@@ -1,17 +1,6 @@
 name: Build CYBER Android APKs
 on:
-  pull_request:
-    paths:
-      - "client/**"
-      - "gestion/**"
-      - ".github/workflows/android-apks.yml"
-  push:
-    branches:
-      - main
-    paths:
-      - "client/**"
-      - "gestion/**"
-      - ".github/workflows/android-apks.yml"
+  workflow_dispatch:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
