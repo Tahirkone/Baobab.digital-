@@ -1,0 +1,57 @@
+name: CYBER build checks
+
+on:
+  push:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - "gestion/**"
+      - ".github/workflows/cyber-build.yml"
+  pull_request:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - "gestion/**"
+      - ".github/workflows/cyber-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build-client:
+    name: Build client app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package.json
+      - run: npm install
+      - run: npm run build
+
+  build-gestion:
+    name: Build management app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gestion
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gestion/package.json
+      - run: npm install
+      - run: npm run build
