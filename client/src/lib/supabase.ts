@@ -1,11 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-if (!url || !key) {
-  console.warn("Les variables VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY doivent être configurées.");
-}
+const url = "https://viqburwdsjdatystlaxf.supabase.co";
+const key = "sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9";
 
 export const supabase = createClient(url || "https://example.supabase.co", key || "public-anon-key", {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
