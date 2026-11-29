@@ -1,5 +1,12 @@
 name: Build CYBER Android APKs
 on:
+  push:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - "gestion/**"
+      - ".github/workflows/android-apks.yml"
   workflow_dispatch:
 jobs:
   build-apk:
