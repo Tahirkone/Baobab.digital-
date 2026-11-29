@@ -12,7 +12,32 @@ const statusLabel=(s:string)=>({nouvelle_demande:"Nouvelle demande",a_clarifier:
 const phoneOf=(v:string)=>{const d=v.replace(/\D/g,"");return d.length===8?"+226"+d:d.startsWith("226")&&d.length===11?"+"+d:""};
 const css=`
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
-:root{font-family:Poppins,system-ui,-apple-system,sans-serif;color:#17231f;background:#f5f7f6}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:10px 14px;background:#1E5FE6;color:white;font-weight:650}button:disabled{opacity:.5}.app{max-width:1250px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;background:white;padding:15px 18px;border-radius:16px}.brand{font-size:21px;font-weight:850;color:#1E5FE6}.layout{display:grid;grid-template-columns:220px 1fr;gap:16px;margin-top:16px}.side,.panel{background:white;border-radius:16px;padding:16px;box-shadow:0 4px 18px #0B2A6F0C}.side{display:flex;flex-direction:column;gap:7px;height:max-content}.side button{text-align:left;background:#EAF0FF;color:#1E5FE6}.side button.active{background:#1E5FE6;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.stat{border:1px solid #DCE6FA;border-radius:14px;padding:16px}.stat b{font-size:23px;display:block;color:#1E5FE6}.field{display:grid;gap:6px;margin:10px 0}.field input,.field textarea,.field select{width:100%;border:1px solid #CBD8F2;border-radius:10px;padding:10px;background:white}.field textarea{min-height:80px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf1ee;flex-wrap:wrap}.muted{color:#53627D;font-size:13px}.tag{border-radius:30px;padding:5px 9px;background:#EAF0FF;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.danger{background:#B42318}.notice{padding:12px;background:#EEF3FF;border-radius:10px;margin:12px 0}.auth{max-width:430px;margin:50px auto}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.app{padding:10px}.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,1fr)}.top{gap:10px;align-items:flex-start;flex-direction:column}.two{grid-template-columns:1fr}}`;
+:root{font-family:Poppins,system-ui,-apple-system,sans-serif;color:#17231f;background:#f5f7f6}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:10px 14px;background:#1E5FE6;color:white;font-weight:650}button:disabled{opacity:.5}.app{max-width:1250px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;background:white;padding:15px 18px;border-radius:16px}.brand{font-size:21px;font-weight:850;color:#1E5FE6}.layout{display:grid;grid-template-columns:220px 1fr;gap:16px;margin-top:16px}.side,.panel{background:white;border-radius:16px;padding:16px;box-shadow:0 4px 18px #0B2A6F0C}.side{display:flex;flex-direction:column;gap:7px;height:max-content}.side button{text-align:left;background:#EAF0FF;color:#1E5FE6}.side button.active{background:#1E5FE6;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.stat{border:1px solid #DCE6FA;border-radius:14px;padding:16px}.stat b{font-size:23px;display:block;color:#1E5FE6}.field{display:grid;gap:6px;margin:10px 0}.field input,.field textarea,.field select{width:100%;border:1px solid #CBD8F2;border-radius:10px;padding:10px;background:white}.field textarea{min-height:80px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf1ee;flex-wrap:wrap}.muted{color:#53627D;font-size:13px}.tag{border-radius:30px;padding:5px 9px;background:#EAF0FF;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.danger{background:#B42318}.notice{padding:12px;background:#EEF3FF;border-radius:10px;margin:12px 0}.auth{max-width:430px;margin:50px auto}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.app{padding:10px}.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,1fr)}.top{gap:10px;align-items:flex-start;flex-direction:column}.two{grid-template-columns:1fr}}
+/* Navigation mobile persistante et disposition compacte */
+@media(max-width:760px){
+ .app{padding:9px 10px calc(92px + env(safe-area-inset-bottom))}
+ .top{position:sticky;top:0;z-index:40;flex-direction:row;align-items:center;padding:9px 10px;gap:8px}
+ .top .brand{font-size:16px;white-space:nowrap}
+ .top .actions{justify-content:flex-end;flex-wrap:wrap;gap:5px}
+ .top .actions button{padding:8px 9px;font-size:10px}
+ .layout{display:block;margin-top:9px;padding-bottom:8px}
+ .side{position:fixed;left:8px;right:8px;bottom:calc(7px + env(safe-area-inset-bottom));z-index:55;display:flex;flex-direction:row;gap:5px;overflow-x:auto;white-space:nowrap;padding:6px;background:#fff;border:1px solid #dce6fa;border-radius:15px;box-shadow:0 8px 26px #0b2a6f24;scrollbar-width:none}
+ .side::-webkit-scrollbar{display:none}
+ .side button{flex:0 0 auto;min-height:38px;padding:8px 10px;font-size:10px;white-space:nowrap;border-radius:9px}
+ .panel{padding:12px;border-radius:14px}
+ .grid,.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .stat{padding:10px}.stat b{font-size:18px}
+ .row{gap:7px;padding:9px 0}
+ .field{margin:7px 0}.field input,.field textarea,.field select{padding:9px}
+ .finance-chart{height:155px;gap:4px}.finance-chart-bars{height:125px}
+ .card{padding:12px;margin-top:9px}
+}
+@media(max-width:420px){
+ .side button{padding:8px 8px;font-size:9px}
+ .welcome-card{padding:13px}.welcome-badge{width:58px;height:58px;flex-basis:58px}
+ .finance-grid{gap:7px}.finance-card{padding:10px}
+}
+`;
 export default function App(){
  const [session,setSession]=useState<Session|null>(null),[admin,setAdmin]=useState(false),[loading,setLoading]=useState(true),[phone,setPhone]=useState(""),[password,setPassword]=useState(""),[note,setNote]=useState(""),[busy,setBusy]=useState(false),[tab,setTab]=useState("dashboard");
  const [orders,setOrders]=useState<Order[]>([]),[services,setServices]=useState<Service[]>([]),[payments,setPayments]=useState<Payment[]>([]),[paymentFilter,setPaymentFilter]=useState("tous"),[paymentSearch,setPaymentSearch]=useState(""),[expenses,setExpenses]=useState<any[]>([]),[news,setNews]=useState<any[]>([]),[ads,setAds]=useState<any[]>([]),[profiles,setProfiles]=useState<Profile[]>([]),[clientSearch,setClientSearch]=useState(""),[orderSearch,setOrderSearch]=useState(""),[statusFilter,setStatusFilter]=useState("tous");
