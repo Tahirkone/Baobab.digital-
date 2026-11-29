@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabase";
 import type { Session } from "@supabase/supabase-js";
 import { QRCodeSVG } from "qrcode.react";
 
-type Service={id:number;name:string;indicative_price_fcfa:number;icon:string|null};
+type Service={id:number;name:string;short_description:string|null;indicative_price_fcfa:number;icon:string|null};
 type Order={id:string;number:string;status:string;total_fcfa:number;created_at:string;description:string|null};
 type Msg={id:string;body:string|null;sender_role:string|null;audio_path:string|null;created_at:string};
 type FileRow={id:string;file_name:string;storage_path:string;kind:string;created_at:string};
