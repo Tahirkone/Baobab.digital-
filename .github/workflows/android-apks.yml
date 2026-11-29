@@ -51,6 +51,9 @@ jobs:
       - name: Build GESTION web application
         if: matrix.app == 'gestion'
         working-directory: gestion
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
       - name: Generate Android project
         working-directory: ${{ matrix.app }}
