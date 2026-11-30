@@ -242,7 +242,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const waiting = s.orders.filter((o) => o.pay === "non_confirme").length;
   const running = s.orders.filter((o) => o.status === "en_cours").length;
   const detail = s.orders.find((o) => o.id === open);
-  const decide = async (o: Order, v: "confirme" | "refuse") => { if (o.payId) ok(act.decide(o.payId, v), v === "confirme" ? "Paiement confirmé" : "Paiement refusé"); };
+  const decide = async (o: Order, v: "confirme" | "refuse") => { if (o.payId) ok(act.decide(o.payId, v, user.id), v === "confirme" ? "Paiement confirmé" : "Paiement refusé"); };
   const name = user.first_name || "Admin";
 
   const body = () => {
