@@ -599,6 +599,23 @@ function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void;
       setBusy(false);
     }
   };
+  const forgotPassword = async () => {
+    const email = f.phone.trim().toLowerCase();
+    if (!allowEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      setFormError("Saisissez d'abord l'adresse e-mail de votre compte.");
+      return;
+    }
+    setBusy(true); setFormError("");
+    try {
+      const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + "/",
+      });
+      if (error) throw error;
+      setFormError("Si cette adresse est enregistrée, un lien de réinitialisation vient d'être envoyé. Vérifiez votre boîte de réception et les courriers indésirables.");
+    } catch (e: any) {
+      setFormError(e?.message || "Impossible d'envoyer le lien. Réessayez.");
+    } finally { setBusy(false); }
+  };
   const on = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setF({ ...f, [k]: e.target.value });
     setFormError("");
@@ -615,6 +632,7 @@ function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void;
         <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
       {formError && <div className="form-error" role="alert">{formError}</div>}
       <button className="btn" disabled={busy || !valid} onClick={go}>{busy ? "Veuillez patienter…" : up ? "Créer mon compte" : "Se connecter"}</button>
+      {allowEmail && !up && <button type="button" className="back" disabled={busy} onClick={forgotPassword}>Mot de passe oublié ? Envoyer un lien par e-mail</button>}
       {allowSignup && <button type="button" className="back" onClick={() => { setUp(!up); setFormError(""); }}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
     </div>
   );
