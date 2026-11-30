@@ -737,8 +737,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="screen">
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
           <h1>Passer commande</h1><p className="muted">Envoyez vos informations.</p>
-          <div className="card">{cartItems.map((c) => <div key={c.id} className="row between"><b>{c.name} × 1</b><span className="price">{fcfa(c.price)}</span></div>)}
-            <div className="small muted">Prix indicatif</div></div>
+          <div className="card"><h2>Mon panier</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name} × 1</b><div className="price">{fcfa(c.price)}</div></div><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); if (cartItems.length === 1) setCheckout(false); }}>Retirer</button></div>)}
+            <div className="row between"><b>Total des prestations</b><b className="price">{fcfa(sum(cartItems.map((x) => x.price)))}</b></div>
+            <div className="small muted">Le prix définitif sera confirmé par l'équipe.</div></div>
           <h2>Comment voulez-vous l'envoyer ?</h2>
           <div>{["Photo de texte manuscrit", "Texte copié-collé", "Capture ou image de texte tapé", "Fichier PDF, Excel, Word…"].map((l) =>
             <button key={l} className="list-row" onClick={() => pick(async (f) => { setFiles((x) => [...x, f]); }, toast, "Fichier ajouté")}><span className="grow bold">{l}</span><span className="chev">›</span></button>)}</div>
@@ -754,7 +755,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div key={x.id} className="list-row"><div className="ico">{x.icon}</div>
               <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div></div>
               <span className="price">{fcfa(x.price)}</span>
-              <button className="icon-btn" aria-label={`Ajouter ${x.name} au panier`} onClick={() => setCart((c) => c.includes(x.id) ? c : [...c, x.id])}>＋</button></div>))}
+              <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={() => { setCart((items) => items.includes(x.id) ? items.filter((id) => id !== x.id) : [...items, x.id]); toast(cart.includes(x.id) ? "Retiré du panier" : "Ajouté au panier"); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
             {s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).length === 0 && <Empty text="Aucune prestation trouvée" />}</div>
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => c.price)))}</span></div>
             <p className="small muted">Le prix définitif sera confirmé avant réalisation.</p>
@@ -780,7 +781,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
           {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setSheet(false); toast("Ajouté au panier"); }}>
             <div className="ico">{x.icon}</div><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(x.price)}</div></div><span className="chev">›</span></button>)}</>}
-        {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name}</span><span className="price">{fcfa(c.price)}</span></div>)}
+        {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name}</span><span className="price">{fcfa(c.price)}</span><button className="btn small second" onClick={() => setCart((items) => items.filter((id) => id !== c.id))}>Retirer</button></div>)}
+          <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => x.price)))}</b></div>
           <button className="btn" onClick={() => { setSheet(false); setTab(2); setCheckout(true); }}>Continuer</button></>)}
         {sheet === "aide" && <p className="muted">Écrivez-nous depuis la conversation d'une commande : l'équipe vous répond directement ici.</p>}
         {sheet === "msgs" && (mine.filter((o) => o.msgs.length).length === 0 ? <Empty text="Aucun message" /> : mine.filter((o) => o.msgs.length).map((o) => <button key={o.num} className="list-row" onClick={() => { setSheet(false); setTab(1); setOpen(o.num); }}>
