@@ -554,7 +554,7 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
   );
 }
 
-function Login({ toast }: { toast: (t: string) => void }) {
+function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup: boolean }) {
   const [up, setUp] = useState(false);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
   const [eye, setEye] = useState(false);
@@ -575,8 +575,8 @@ function Login({ toast }: { toast: (t: string) => void }) {
       <Field label="Numéro de téléphone"><input inputMode="tel" value={f.phone} onChange={on("phone")} placeholder="Ex. 06759219" /></Field>
       <Field label="Mot de passe"><div className="row"><input type={eye ? "text" : "password"} value={f.password} onChange={on("password")} />
         <button className="icon-btn" onClick={() => setEye(!eye)}>👁</button></div></Field>
-      <button className="btn" disabled={busy || !f.phone || f.password.length < 6} onClick={go}>{up ? "Créer mon compte" : "Se connecter"}</button>
-      <button className="back" onClick={() => setUp(!up)}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>
+      <button className="btn" disabled={busy || !f.phone || f.password.length < 6} onClick={go}>{up ? "Créer mon compte{allowSignup && (" : "Se connecter"}</button>
+      <button className="back" onClick={() => setUp(!up)}>{up ? "J'ai déjà un co)}mpte" : "Créer un compte"}</button>
     </div>
   );
 }
@@ -805,7 +805,7 @@ export default function App() {
     <div className="app">
 
       {user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? <Login toast={toast} />
+        : user === null ? <Login toast={toast} allowSignup={mode === "client"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
