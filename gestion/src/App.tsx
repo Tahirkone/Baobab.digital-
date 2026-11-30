@@ -601,7 +601,7 @@ function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void;
   };
   const forgotPassword = async () => {
     const email = f.phone.trim().toLowerCase();
-    if (!allowEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!allowEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setFormError("Saisissez d'abord l'adresse e-mail de votre compte.");
       return;
     }
