@@ -1,4 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
 import { supabase as sb } from "./lib/supabase";
 
 export { sb };
