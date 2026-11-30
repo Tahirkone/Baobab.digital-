@@ -564,24 +564,55 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState("");
+  const digits = f.phone.replace(/\\D/g, "");
+  const valid = digits.length >= 6 && digits.length <= 15 && f.password.length >= 6
+    && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
   const go = async () => {
+    setFormError("");
+    if (!valid) {
+      setFormError(up ? "Remplissez le prénom, le nom, un numéro valide et un mot de passe d'au moins 6 caractères." : "Vérifiez votre numéro et votre mot de passe.");
+      return;
+    }
     setBusy(true);
-    const r = up ? await signUp(f.phone, f.password, f.first, f.last) : await signIn(f.phone, f.password);
-    setBusy(false);
-    if (r.error) toast(r.error.message.includes("Invalid login") ? "Numéro ou mot de passe incorrect" : r.error.message);
+    try {
+      const r = up ? await signUp(f.phone, f.password, f.first, f.last) : await signIn(f.phone, f.password);
+      if (r.error) throw r.error;
+      if (up && r.data.user?.identities?.length === 0) {
+        throw new Error("Un compte existe déjà avec ce numéro. Revenez à Connexion.");
+      }
+      if (up && !r.data.session) {
+        setFormError("Le compte a été créé, mais aucune session n'a été ouverte. Revenez à Connexion et essayez de vous connecter.");
+      } else if (up) {
+        toast("Compte créé avec succès.");
+      }
+    } catch (e: any) {
+      const message = String(e?.message || "Une erreur est survenue pendant la création du compte.");
+      setFormError(message.includes("Invalid login") ? "Numéro ou mot de passe incorrect."
+        : message.includes("User already registered") ? "Un compte existe déjà avec ce numéro. Connectez-vous."
+        : message.includes("Database error saving new user") ? "La création du compte a été bloquée par la base de données. L'administrateur doit vérifier la configuration des profils."
+        : message);
+    } finally {
+      setBusy(false);
+    }
   };
-  const on = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const on = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setF({ ...f, [k]: e.target.value });
+    setFormError("");
+  };
   return (
-    <div className="screen" style={{ paddingTop: 32 }}>
-      <div className="row"><Logo url={brand.logo} /><div className="brand">{brand.name}</div></div>
+    <div className="screen login-screen">
+      <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{allowSignup ? "Espace client" : "Espace privé d'administration"}</div></div></div>
       <h1>{up ? "Créer mon compte" : "Connexion"}</h1>
-      {!configured && <div className="notice">Renseignez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY dans le fichier .env.</div>}
-      {up && <><Field label="Prénom"><input value={f.first} onChange={on("first")} /></Field><Field label="Nom"><input value={f.last} onChange={on("last")} /></Field></>}
-      <Field label="Numéro de téléphone"><input inputMode="tel" value={f.phone} onChange={on("phone")} placeholder="Ex. 06759219" /></Field>
-      <Field label="Mot de passe"><div className="row"><input type={eye ? "text" : "password"} value={f.password} onChange={on("password")} />
-        <button className="icon-btn" onClick={() => setEye(!eye)}>👁</button></div></Field>
-      <button className="btn" disabled={busy || !f.phone || f.password.length < 6} onClick={go}>{up ? "Créer mon compte" : "Se connecter"}</button>
-      {allowSignup && <button className="back" onClick={() => setUp(!up)}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
+      {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
+      {!allowSignup && <div className="notice">Accès privé : les comptes administrateurs sont créés par le responsable. Il n'y a pas d'inscription publique dans Gestion.</div>}
+      {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
+      <Field label="Numéro de téléphone"><input inputMode="tel" autoComplete="tel" value={f.phone} onChange={on("phone")} placeholder="Ex. 70 00 00 00" /></Field>
+      <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder="6 caractères minimum" />
+        <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
+      {formError && <div className="form-error" role="alert">{formError}</div>}
+      <button className="btn" disabled={busy || !valid} onClick={go}>{busy ? "Veuillez patienter…" : up ? "Créer mon compte" : "Se connecter"}</button>
+      {allowSignup && <button type="button" className="back" onClick={() => { setUp(!up); setFormError(""); }}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
     </div>
   );
 }
