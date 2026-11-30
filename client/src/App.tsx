@@ -777,7 +777,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
 
 export default function App() {
   // VITE_APP=client|gestion verrouille l'APK sur une seule application ; sans valeur : sélecteur de test.
-  const lock = (import.meta as any).env?.VITE_APP as "client" | "gestion" | undefined;
+  const lock = "client" as const;
   const [mode, setMode] = useState<"client" | "gestion">(lock ?? "client");
   const [user, setUser] = useState<Profile | null | undefined>(undefined);
   const [unlocked, setUnlocked] = useState(false);
@@ -803,10 +803,7 @@ export default function App() {
   const denied = user && mode === "gestion" && user.role !== "admin";
   return (
     <div className="app">
-      {!lock && <div className="switcher">
-        <button className={mode === "client" ? "on" : ""} onClick={() => setMode("client")}>Cyber Client</button>
-        <button className={mode === "gestion" ? "on" : ""} onClick={() => setMode("gestion")}>Cyber Gestion</button>
-      </div>}
+
       {user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
         : user === null ? <Login toast={toast} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
