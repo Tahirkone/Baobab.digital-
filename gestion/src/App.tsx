@@ -565,9 +565,9 @@ function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void;
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
-  const digits = f.phone.replace(/\\D/g, "");
+  const digits = f.phone.replace(/\D/g, "");
   const identifier = f.phone.trim();
-  const emailLogin = allowEmail && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier);
+  const emailLogin = allowEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
   const validIdentifier = allowEmail ? (emailLogin || (digits.length >= 6 && digits.length <= 15)) : (digits.length >= 6 && digits.length <= 15);
   const valid = validIdentifier && f.password.length >= 6
     && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
