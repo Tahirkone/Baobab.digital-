@@ -1,52 +1,819 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { supabase } from "./lib/supabase";
-import type { Session } from "@supabase/supabase-js";
-import { QRCodeSVG } from "qrcode.react";
+import { useEffect, useState, ReactNode } from "react";
+import "./styles.css";
+import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
+import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store } from "./store";
 
-type Service={id:number;name:string;short_description:string|null;indicative_price_fcfa:number;icon:string|null};
-type Order={id:string;number:string;status:string;total_fcfa:number;created_at:string;description:string|null};
-type Msg={id:string;body:string|null;sender_role:string|null;audio_path:string|null;created_at:string};
-type FileRow={id:string;file_name:string;storage_path:string;kind:string;created_at:string};
-type Payment={id:string;amount_fcfa:number;method:string|null;reference:string|null;status:string;created_at:string};
-const money=(n:number)=>new Intl.NumberFormat("fr-FR").format(n)+" FCFA";
-const statusLabel=(s:string)=>({non_confirme:"Paiement à vérifier",confirme:"Paiement confirmé",refuse:"Paiement refusé",nouvelle_demande:"Nouvelle demande",a_clarifier:"À clarifier",attente_validation_prix:"Prix à confirmer",attente_paiement:"En attente de paiement",en_cours:"En cours de traitement",attente_validation_client:"En attente de votre validation",terminee:"Terminée",livree:"Livrée",annulee:"Annulée"}[s]||s.replaceAll("_"," "));
-const paymentMethodLabel=(v:string|null)=>v==="orange_money"?"Orange Money":v==="cash"?"Espèces":v||"Mode non précisé";
-const phoneOf=(v:string)=>{const d=v.replace(/\D/g,"");return d.length===8?"+226"+d:d.startsWith("226")&&d.length===11?"+"+d:""};
-const authEmailOfPhone=(phone:string)=>`client-${phone.replace(/\D/g,"")}@phone.cyber.invalid`;
-const css=`
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-:root{font-family:Inter,system-ui,sans-serif;color:#172b52;background:#f2f5fc;font-synthesis:none;text-rendering:optimizeLegibility}*{box-sizing:border-box}body{margin:0;background:#f2f5fc}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;background:#2160df;color:#fff;font-weight:700;box-shadow:0 3px 9px #174eb51a}button:disabled{opacity:.5;cursor:not-allowed}.app{max-width:1100px;margin:auto;padding:14px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;padding:10px 14px;border-radius:16px;box-shadow:0 3px 15px #18366b12}.brand{font-weight:850;color:#123a83;font-size:19px;letter-spacing:-.5px}.nav{display:flex;gap:7px;flex-wrap:wrap}.nav button{background:#eaf0ff;color:#1e5fe6}.nav button.active{background:#1e5fe6;color:#fff}.panel{background:#fff;border:1px solid #e6ecf7;border-radius:18px;padding:17px;margin:12px 0;box-shadow:0 5px 18px #1b39700d}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.service,.item{border:1px solid #e1e9f8;border-radius:15px;padding:13px;background:#fff;box-shadow:0 3px 12px #17376d0a}.service-icon{width:38px;height:38px;object-fit:contain;border-radius:10px;vertical-align:middle}.muted{color:#7b879d;font-size:12px}.price{font-weight:800;color:#1556ce}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #edf1f8;padding:11px 0}.field{display:grid;gap:6px;margin:9px 0;font-size:13px;font-weight:650}.field input,.field textarea,select{border:1px solid #dce5f4;border-radius:11px;padding:11px;width:100%;background:#fbfcff;color:#263858}.field textarea{min-height:82px}.notice{padding:12px;background:#edf3ff;border-radius:12px;margin:10px 0;color:#234578;font-size:13px}.danger{background:#fff0f0;color:#b42318}.small{font-size:11px}.right{display:flex;gap:7px;align-items:center}.tag{background:#eaf1ff;color:#1d55bd;border-radius:99px;padding:5px 9px;font-size:11px;font-weight:700}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#edf2fb;color:#59708f}.tabs button.active{background:#2160df;color:white}.auth{max-width:440px;margin:35px auto}.empty{padding:24px;text-align:center;color:#53627d}.search{border:1px solid #dce5f4;border-radius:12px;padding:12px;width:100%;margin:8px 0}.modal{position:fixed;inset:0;background:#07173599;display:grid;place-items:center;padding:16px;z-index:50}.modal-card{background:white;border-radius:18px;padding:20px;width:min(560px,100%);max-height:85vh;overflow:auto}.cartbar{position:sticky;bottom:10px;background:#143b83;color:white;border-radius:15px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;box-shadow:0 7px 22px #12366b30}.adcard{border-radius:15px;overflow:hidden;border:1px solid #e1e9f8}.adcard img{width:100%;max-height:180px;object-fit:cover}.adcard div{padding:12px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.step{background:#f5f7fc;border:1px solid #e7edf8;border-radius:13px;padding:11px}.step b{display:block;color:#2160df;margin-bottom:5px}.progress{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0}.progress span{height:6px;border-radius:9px;background:#e5eaf4}.progress span.done{background:#2160df}.status-label{display:inline-block;padding:6px 10px;background:#eaf1ff;color:#164ba7;border-radius:30px;font-weight:750;font-size:11px}.news-card{overflow:hidden;border:1px solid #e1e9f8;border-radius:15px;margin:10px 0}.news-card img{width:100%;max-height:220px;object-fit:cover;display:block}.news-card .news-body{padding:13px}.empty-action{display:grid;place-items:center;text-align:center;padding:22px;background:#f5f7fc;border:1px dashed #d6e0f1;border-radius:14px}.empty-action strong{font-size:16px;color:#143b83}
-@media(max-width:600px){.app{padding:5px 9px calc(88px + env(safe-area-inset-bottom))}.top{position:sticky;top:0;z-index:25;flex-direction:row;align-items:center;padding:7px 9px;gap:6px;border-radius:13px}.top .muted{font-size:8px}.top .brand{font-size:15px}.top .right{justify-content:flex-end;flex-wrap:wrap;gap:4px}.top .right button{padding:7px 8px;font-size:9px;border-radius:9px}.top .tag{font-size:9px;padding:4px 6px}.tabs{position:fixed;left:7px;right:7px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:35;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:0;padding:5px;background:#fff;border:1px solid #e2e9f5;border-radius:16px;box-shadow:0 7px 25px #17376d24}.tabs button{min-width:0;padding:5px 1px;font-size:8px;line-height:1.1;white-space:nowrap;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:none}.nav-icon{font-size:17px;line-height:1.05;font-weight:700}.panel{padding:11px;margin:8px 0;border-radius:15px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.service,.item{padding:9px;border-radius:13px}.service h3{font-size:12px}.steps{gap:5px}.step{padding:7px;font-size:9px}.step b{font-size:9px}.step .muted{font-size:8px;line-height:1.3}.cartbar{bottom:calc(76px + env(safe-area-inset-bottom));padding:9px;font-size:11px}.cartbar button{padding:8px;font-size:9px}.field{margin:7px 0}.field input,.field textarea,select{padding:9px}.field textarea{min-height:65px}.modal-card{max-height:calc(100dvh - 30px);padding:15px}.news-card img{max-height:145px}.row{gap:7px;padding:9px 0}.status-label{font-size:9px;padding:5px 7px}}
-`;
-export default function App(){
- const [session,setSession]=useState<Session|null>(null),[clientName,setClientName]=useState(""),[services,setServices]=useState<Service[]>([]),[orders,setOrders]=useState<Order[]>([]),[selected,setSelected]=useState<Order|null>(null),[items,setItems]=useState<any[]>([]),[messages,setMessages]=useState<Msg[]>([]),[audioUrls,setAudioUrls]=useState<Record<string,string>>({}),[files,setFiles]=useState<FileRow[]>([]),[payments,setPayments]=useState<Payment[]>([]),[notifications,setNotifications]=useState<any[]>([]),[news,setNews]=useState<any[]>([]),[ads,setAds]=useState<any[]>([]),[settings,setSettings]=useState<any>({});
- const [tab,setTab]=useState("home"),[orderStatusFilter,setOrderStatusFilter]=useState("tous"),[cart,setCart]=useState<Record<number,number>>({}),[serviceSearch,setServiceSearch]=useState(""),[selectedService,setSelectedService]=useState<Service|null>(null),[cartOpen,setCartOpen]=useState(false),[paymentChoice,setPaymentChoice]=useState("orange_money"),[orderUploads,setOrderUploads]=useState<File[]>([]),[authMode,setAuthMode]=useState<"signup"|"login">("signup"),[name,setName]=useState(""),[phone,setPhone]=useState(""),[password,setPassword]=useState(""),[confirmPassword,setConfirmPassword]=useState(""),[note,setNote]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[recording,setRecording]=useState(false);
- const recorderRef=useRef<MediaRecorder|null>(null),audioChunksRef=useRef<Blob[]>([]);
- const total=useMemo(()=>services.reduce((a,s)=>a+(cart[s.id]||0)*s.indicative_price_fcfa,0),[services,cart]);const filteredServices=useMemo(()=>services.filter(s=>s.name.toLowerCase().includes(serviceSearch.toLowerCase())||(s.short_description||"").toLowerCase().includes(serviceSearch.toLowerCase())),[services,serviceSearch]);
- async function load(){const [s,n,st,a]=await Promise.all([supabase.from("services").select("id,name,short_description,indicative_price_fcfa,icon").eq("active",true).order("sort_order"),supabase.from("news").select("*").eq("status","publiee").order("published_at",{ascending:false}),supabase.from("app_settings").select("*").eq("id",1).maybeSingle(),supabase.from("ads").select("*").eq("active",true).order("sort_order")]);if(s.error)throw s.error;let orderRows:Order[]=[];if(session){const {data,error}=await supabase.from("orders").select("id,number,status,total_fcfa,created_at,description").order("created_at",{ascending:false});if(error)throw error;orderRows=data||[];}setServices(s.data||[]);setOrders(orderRows);setNews(n.data||[]);setAds(a.data||[]);setSettings(st.data||{});if(session){const {data:noticeRows,error:noticeError}=await supabase.from("notifications").select("*").order("created_at",{ascending:false}).limit(30);if(noticeError)throw noticeError;setNotifications(noticeRows||[]);const {data:profileRow,error:profileError}=await supabase.from("profiles").select("first_name,last_name").eq("id",session.user.id).maybeSingle();if(profileError)throw profileError;const dbName=[profileRow?.first_name,profileRow?.last_name].filter(Boolean).join(" ").trim();const authName=String(session.user.user_metadata?.full_name||"").trim();setClientName(authName||dbName);}else{setNotifications([]);setClientName("");}}
- async function markNotificationRead(n:any){if(n.read_at)return;const now=new Date().toISOString();const {error}=await supabase.from("notifications").update({read_at:now}).eq("id",n.id);if(error){setNote(error.message);return;}setNotifications(rows=>rows.map(x=>x.id===n.id?{...x,read_at:now}:x));}
- async function loadOrder(o:Order){setSelected(o);const [i,m,f,p]=await Promise.all([supabase.from("order_items").select("*").eq("order_id",o.id),supabase.from("messages").select("*").eq("order_id",o.id).order("created_at"),supabase.from("order_files").select("*").eq("order_id",o.id).order("created_at"),supabase.from("payments").select("*").eq("order_id",o.id).order("created_at",{ascending:false})]);if(i.error||m.error||f.error||p.error)throw i.error||m.error||f.error||p.error;setItems(i.data||[]);setMessages(m.data||[]);setFiles(f.data||[]);setPayments(p.data||[]);}
- useEffect(()=>{supabase.auth.getSession().then(({data})=>setSession(data.session));const {data}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));load().catch(e=>setNote(e.message));return()=>data.subscription.unsubscribe();},[]);
- useEffect(()=>{let cancelled=false;async function loadAudio(){const entries=await Promise.all(messages.filter(m=>m.audio_path).map(async m=>{const {data,error}=await supabase.storage.from("order-files").createSignedUrl(m.audio_path!,300);if(error)throw error;return [m.id,data.signedUrl] as const;}));if(!cancelled)setAudioUrls(Object.fromEntries(entries));}loadAudio().catch(e=>{if(!cancelled)setNote("Lecture du message vocal impossible : "+e.message);});return()=>{cancelled=true;};},[messages]);
- useEffect(()=>{if(session)load().catch(e=>setNote(e.message));},[session]);
- async function auth(e:FormEvent){e.preventDefault();setBusy(true);setNote("");try{const p=phoneOf(phone);if(!p)throw Error("Numéro invalide. Saisis 8 chiffres.");let user:any=null;if(authMode==="signup"){if(!name.trim())throw Error("Saisis ton nom complet.");if(password.length<8)throw Error("Le mot de passe doit contenir au moins 8 caractères.");if(password!==confirmPassword)throw Error("Les deux mots de passe ne correspondent pas.");const parts=name.trim().split(/\\s+/);const {data,error}=await supabase.auth.signUp({email:authEmailOfPhone(p),password,options:{data:{phone:p,full_name:name.trim(),first_name:parts[0]||"",last_name:parts.slice(1).join(" ")}}});if(error)throw error;if(!data.session||!data.user)throw Error("Inscription non terminée : dans Supabase, désactive « Confirm email » pour CYBER. Le compte utilise un identifiant interne basé sur le téléphone, sans envoi de SMS ni d’e-mail.");user=data.user;}else{const {data,error}=await supabase.auth.signInWithPassword({email:authEmailOfPhone(p),password});if(error)throw error;user=data.user;}const meta=user.user_metadata||{};const fullName=String(meta.full_name||name||"").trim();const nameParts=fullName.split(/\\s+/).filter(Boolean);const profileValues={first_name:meta.first_name||nameParts[0]||"",last_name:meta.last_name||nameParts.slice(1).join(" "),phone:p};const {data:existingProfile,error:profileReadError}=await supabase.from("profiles").select("id").eq("id",user.id).maybeSingle();if(profileReadError)throw profileReadError;if(existingProfile){const {error:profileSaveError}=await supabase.from("profiles").update(profileValues).eq("id",user.id);if(profileSaveError)throw profileSaveError;}else{const {error:profileInsertError}=await supabase.from("profiles").insert({id:user.id,role:"client",...profileValues});if(profileInsertError)throw profileInsertError;}setSession((await supabase.auth.getSession()).data.session);setTab("home");setNote(authMode==="signup"?"Compte créé avec succès.":"Connexion réussie.");}catch(e:any){setNote(e.message||"Erreur d’authentification.");}finally{setBusy(false);}}
- async function createOrder(e:FormEvent){e.preventDefault();if(!session){setNote("Connecte-toi pour envoyer ta demande.");setTab("account");return;}const chosen=services.filter(s=>(cart[s.id]||0)>0);if(!chosen.length)return;setBusy(true);try{const detailText=[message.trim(), "Mode de paiement souhaité : "+(paymentChoice==="orange_money"?"Orange Money":"Espèces")].filter(Boolean).join("\n");const {data:o,error}=await supabase.from("orders").insert({client_id:session.user.id,description:detailText||null,total_fcfa:total}).select().single();if(error)throw error;const rows=chosen.map(s=>({order_id:o.id,service_id:s.id,name_snapshot:s.name,unit_price_fcfa:s.indicative_price_fcfa,quantity:cart[s.id]}));const {error:ie}=await supabase.from("order_items").insert(rows);if(ie)throw ie;for(const file of orderUploads){if(file.size>10*1024*1024)throw Error("Un fichier dépasse la limite de 10 Mo.");const path=o.id+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const {error:up}=await supabase.storage.from("order-files").upload(path,file,{contentType:file.type});if(up)throw up;const {error:fr}=await supabase.from("order_files").insert({order_id:o.id,uploader_id:session.user.id,kind:"client_upload",file_name:file.name,mime_type:file.type,size_bytes:file.size,storage_path:path});if(fr)throw fr;}setCart({});setOrderUploads([]);setMessage("");await load();await loadOrder(o as Order);setTab("orders");setNote("Commande envoyée. Référence : "+o.number);}catch(e:any){setNote("Commande non terminée : "+e.message);}finally{setBusy(false);}}
- async function sendMessage(e:FormEvent){e.preventDefault();if(!selected||!message.trim())return;setBusy(true);try{const {error}=await supabase.from("messages").insert({order_id:selected.id,sender_id:session?.user.id,sender_role:"client",body:message.trim()});if(error)throw error;setMessage("");await loadOrder(selected);}catch(e:any){setNote(e.message);}finally{setBusy(false);}}
- async function upload(file:File,kind:"client_upload"|"deliverable"="client_upload"){if(!selected||!session)return;if(file.size>10*1024*1024){setNote("Le fichier dépasse la limite de 10 Mo.");return;}setBusy(true);try{const bucket="order-files",path=selected.id+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const {error}=await supabase.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;const {error:rowError}=await supabase.from("order_files").insert({order_id:selected.id,uploader_id:session.user.id,kind,file_name:file.name,mime_type:file.type,size_bytes:file.size,storage_path:path});if(rowError)throw rowError;await loadOrder(selected);setNote("Fichier envoyé.");}catch(e:any){setNote(e.message);}finally{setBusy(false);}}
- async function startVoice(){if(!selected||!session)return;try{if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined")throw Error("L’enregistrement vocal n’est pas pris en charge sur cet appareil.");const stream=await navigator.mediaDevices.getUserMedia({audio:true});const mimeCandidates=["audio/mp4;codecs=mp4a.40.2","audio/mp4","audio/webm;codecs=opus","audio/webm"];const mime=mimeCandidates.find(type=>MediaRecorder.isTypeSupported(type));const recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);audioChunksRef.current=[];recorder.ondataavailable=(event)=>{if(event.data.size>0)audioChunksRef.current.push(event.data);};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());try{const blob=new Blob(audioChunksRef.current,{type:recorder.mimeType||"audio/webm"});if(blob.size>10*1024*1024)throw Error("Le message vocal dépasse 10 Mo.");const extension=blob.type.includes("mp4")?"m4a":"webm";const path=selected.id+"/audio/"+Date.now()+"."+extension;const {error}=await supabase.storage.from("order-files").upload(path,blob,{contentType:blob.type,upsert:false});if(error)throw error;const {error:me}=await supabase.from("messages").insert({order_id:selected.id,sender_id:session.user.id,sender_role:"client",audio_path:path});if(me)throw me;await loadOrder(selected);setNote("Message vocal envoyé.");}catch(e:any){setNote("Envoi vocal impossible : "+e.message);}finally{setRecording(false);}};recorderRef.current=recorder;recorder.start();setRecording(true);}catch(e:any){setNote(e.message||"Impossible d’accéder au microphone.");}}
- function stopVoice(){if(recorderRef.current&&recorderRef.current.state!=="inactive")recorderRef.current.stop();}
- async function payProof(file:File){if(!selected||!session)return;if(file.size>10*1024*1024){setNote("La preuve dépasse la limite de 10 Mo.");return;}setBusy(true);try{const path=selected.id+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const {error}=await supabase.storage.from("proofs").upload(path,file,{contentType:file.type});if(error)throw error;const {error:pe}=await supabase.from("payments").insert({order_id:selected.id,amount_fcfa:selected.total_fcfa||0,method:"orange_money",proof_path:path,status:"non_confirme"});if(pe)throw pe;await loadOrder(selected);setNote("Preuve de paiement envoyée. Elle sera vérifiée par l’équipe.");}catch(e:any){setNote(e.message);}finally{setBusy(false);}}
- async function signed(path:string){const {data,error}=await supabase.storage.from("order-files").createSignedUrl(path,300);if(error)throw error;window.open(data.signedUrl,"_blank","noopener,noreferrer");}
- function printReceipt(){if(!selected||!payments.some(p=>p.status==="confirme"))return;const escapeHtml=(v:any)=>String(v??"").replace(/[&<>"\']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "\'":"&#39;"}[ch]||ch));const paid=payments.filter(p=>p.status==="confirme").reduce((sum,p)=>sum+p.amount_fcfa,0);const rows=items.map(i=>`<tr><td>${escapeHtml(i.name_snapshot)}</td><td>${Number(i.quantity)||0}</td><td>${money(Number(i.unit_price_fcfa)||0)}</td><td>${money((Number(i.unit_price_fcfa)||0)*(Number(i.quantity)||0))}</td></tr>`).join("");const w=window.open("","_blank","width=720,height=850");if(!w){setNote("Autorise les fenêtres contextuelles pour imprimer le reçu.");return;}w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Reçu ${escapeHtml(selected.number)}</title><style>body{font-family:Arial,sans-serif;padding:32px;color:#14264a}h1{color:#1E5FE6}table{width:100%;border-collapse:collapse;margin:24px 0}td,th{border-bottom:1px solid #ddd;padding:10px;text-align:left}.total{font-size:20px;font-weight:bold;margin-top:22px}</style></head><body><h1>${escapeHtml(settings.brand_name||"CYBER")}</h1><p>${escapeHtml(settings.slogan||"")}</p><h2>Reçu de paiement</h2><p>Référence : <b>${escapeHtml(selected.number)}</b><br>Date : ${new Date().toLocaleString("fr-FR")}</p><table><thead><tr><th>Prestation</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Montant payé : ${money(paid)}</p><p>Statut : Paiement confirmé</p><p>Merci pour votre confiance.</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
- return <><style>{css}</style><div className="app"><header className="top"><div><div className="brand">{settings.logo_url&&<img src={settings.logo_url} alt="" style={{width:34,height:34,objectFit:"contain",verticalAlign:"middle",marginRight:8}}/>}{settings.brand_name||"CYBER"}</div><div className="muted">{settings.slogan||"Vos documents, notre expertise digitale."}</div></div><div className="right">{session?<><button type="button" style={{background:"#EAF0FF",color:"#0B2A6F"}} onClick={()=>setTab("notifications")}>Notifications {notifications.filter(n=>!n.read_at).length>0&&"("+notifications.filter(n=>!n.read_at).length+")"}</button><span className="tag">Connecté</span><button onClick={()=>supabase.auth.signOut()}>Déconnexion</button></>:<button onClick={()=>setTab("account")}>Connexion / inscription</button>}</div></header>
- {note&&<div className="notice">{note}<button style={{float:"right"}} onClick={()=>setNote("")}>×</button></div>}
- <nav className="tabs">{[["home","⌂|Accueil"],["services","▤|Services"],["orders","▣|Commandes"],["news","▧|Actualités"],["settings","⚙|Paramètres"]].map(([v,l])=><button key={v} className={tab===v?"active":""} onClick={()=>setTab(v)}><span className="nav-icon">{l.split("|")[0]}</span><span>{l.split("|")[1]}</span></button>)}</nav>
- {tab==="home"&&<section className="panel"><div style={{background:"linear-gradient(125deg,#0B2A6F,#1E5FE6)",color:"white",padding:24,borderRadius:18}}><div style={{fontSize:13,opacity:.9}}>{session?"ESPACE CLIENT":"BIENVENUE CHEZ"}</div><h1 style={{margin:"8px 0"}}>{session?(clientName?`Bienvenue, ${clientName} !`:"Bienvenue, cher client !"):(settings.welcome_title||settings.brand_name||"CYBER")}</h1><p>{settings.welcome_text||"Vos démarches et documents, simplement."}</p>{settings.home_photo_url&&<img src={settings.home_photo_url} alt="" style={{width:"100%",maxHeight:190,objectFit:"cover",borderRadius:14,marginTop:10}}/>}<div className="right" style={{flexWrap:"wrap"}}><button style={{background:"#F5A623",color:"#0B2A6F"}} onClick={()=>setTab("services")}>Découvrir les services</button><button style={{background:"white",color:"#0B2A6F"}} onClick={()=>setTab(session?"orders":"settings")}>{session?"Suivre mes commandes":"Créer mon compte"}</button></div></div><div className="steps"><div className="step"><b>1. Choisissez</b><span className="muted">Sélectionnez les prestations dont vous avez besoin.</span></div><div className="step"><b>2. Envoyez</b><span className="muted">Ajoutez vos documents et précisez votre demande.</span></div><div className="step"><b>3. Suivez</b><span className="muted">Retrouvez votre commande et échangez avec CYBER.</span></div></div><div className="grid" style={{marginTop:16}}><article className="service" style={{display:"flex",gap:14,alignItems:"center",flexWrap:"wrap"}}><QRCodeSVG value={window.location.origin} size={116} level="M" includeMargin/><div style={{flex:1,minWidth:170}}><b>Partager CYBER</b><p className="muted">Scanne ce QR code pour ouvrir l’application Client.</p><button onClick={()=>navigator.share?navigator.share({title:"CYBER",url:window.location.origin}).catch(()=>{}):navigator.clipboard?.writeText(window.location.origin).then(()=>setNote("Lien CYBER copié."))}>Partager l’application</button></div></article><article className="service"><div style={{fontSize:28}}>📄</div><b>Documents professionnels</b><p className="muted">CV, lettres et documents administratifs.</p></article><article className="service"><div style={{fontSize:28}}>📦</div><b>Suivi des commandes</b><p className="muted">{session?orders.length+" commande(s) dans ton espace.":"Connecte-toi pour retrouver tes commandes."}</p></article><article className="service"><div style={{fontSize:28}}>🎙️</div><b>Échange vocal</b><p className="muted">Explique ta demande par message vocal dans une commande.</p></article></div><h2>Nos services</h2><div className="grid">{services.slice(0,3).map(s=><article className="service" key={s.id}><b>{s.icon?.startsWith("http")?<img className="service-icon" src={s.icon} alt=""/>:s.icon||"📄"} {s.name}</b><p className="price">{money(s.indicative_price_fcfa)}</p><button onClick={()=>{setSelectedService(s);setTab("services");}}>Voir le service</button></article>)}</div>{ads.length>0&&<><h2>Offres et annonces</h2><div className="grid">{ads.map(ad=><article className="adcard" key={ad.id}>{ad.image_url&&<img src={ad.image_url} alt={ad.title||"Annonce CYBER"}/>}<div><b>{ad.title||"Annonce"}</b></div></article>)}</div></>}</section>}
- {tab==="services"&&<section className="panel"><h1>{settings.welcome_title||"Bienvenue chez Cyber"}</h1><p className="muted">{settings.welcome_text||"Vos CV, lettres et documents, avec soin."}</p><input className="search" value={serviceSearch} onChange={e=>setServiceSearch(e.target.value)} placeholder="Rechercher une prestation…"/><div className="grid">{filteredServices.length===0?<div className="empty-action"><strong>Aucune prestation trouvée</strong><p className="muted">Essaie un autre mot ou efface ta recherche.</p><button type="button" onClick={()=>setServiceSearch("")}>Afficher tous les services</button></div>:filteredServices.map(s=><article className="service" key={s.id}><h3>{s.icon?.startsWith("http")?<img className="service-icon" src={s.icon} alt=""/>:s.icon||"📄"} {s.name}</h3><p className="muted">{s.short_description||"Prestation réalisée par l’équipe CYBER."}</p><div className="row"><span className="price">{money(s.indicative_price_fcfa)}</span><div className="right"><button style={{background:"#0B2A6F"}} onClick={()=>setSelectedService(s)}>Détails</button><button onClick={()=>setCart(c=>({...c,[s.id]:Math.max(0,(c[s.id]||0)-1)}))}>−</button><b>{cart[s.id]||0}</b><button onClick={()=>setCart(c=>({...c,[s.id]:(c[s.id]||0)+1}))}>+</button></div></div></article>)}</div><div className="cartbar"><span>{services.reduce((n,s)=>n+(cart[s.id]||0),0)} article(s) · {money(total)}</span><button style={{background:"#F5A623",color:"#0B2A6F"}} onClick={()=>setCartOpen(v=>!v)}>Voir mon panier</button></div>{cartOpen&&<div className="panel"><h3>Mon panier</h3>{services.filter(s=>cart[s.id]>0).map(s=><div className="row" key={s.id}><span>{s.name} × {cart[s.id]}</span><b>{money(s.indicative_price_fcfa*(cart[s.id]||0))}</b><button className="danger" onClick={()=>setCart(c=>({...c,[s.id]:0}))}>Retirer</button></div>)}<b>Total indicatif : {money(total)}</b></div>}<div className="panel"><h3>Votre demande</h3><p>{services.filter(s=>cart[s.id]>0).map(s=>s.name+" × "+cart[s.id]).join(" · ")||"Aucune prestation sélectionnée"}</p><p className="price">Total indicatif : {money(total)}</p><form onSubmit={createOrder}><label className="field">Précisions<textarea value={message} onChange={e=>setMessage(e.target.value)} placeholder="Expliquez votre besoin…"/></label><label className="field">Joindre vos documents ou photos (10 Mo maximum par fichier)<input type="file" multiple accept="image/*,.pdf,.doc,.docx" onChange={e=>setOrderUploads(Array.from(e.target.files||[]))}/></label>{orderUploads.length>0&&<div className="notice">{orderUploads.map(f=>f.name).join(" · ")} <button type="button" className="danger" onClick={()=>setOrderUploads([])}>Retirer les fichiers</button></div>}<label className="field">Mode de paiement souhaité<select value={paymentChoice} onChange={e=>setPaymentChoice(e.target.value)}><option value="orange_money">Orange Money</option><option value="cash">Espèces (avant livraison ou au retrait)</option></select></label><p className="muted">Le montant définitif sera confirmé par CYBER avant le paiement.</p><button disabled={busy||!Object.values(cart).some(Boolean)}>{busy?"Envoi…":"Envoyer la commande"}</button></form></div></section>}
- {tab==="orders"&&<section className="panel"><h2>Mes commandes</h2>{session&&orders.length>0&&<label className="field">Filtrer les commandes<select value={orderStatusFilter} onChange={e=>setOrderStatusFilter(e.target.value)}><option value="tous">Toutes les commandes</option>{Array.from(new Set(orders.map(o=>o.status))).map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>}{!session?<div className="empty-action"><strong>Connecte-toi pour retrouver tes commandes</strong><p className="muted">Tu pourras suivre leur avancement et échanger avec CYBER.</p><button onClick={()=>setTab("account")}>Connexion / inscription</button></div>:orders.length===0?<div className="empty-action"><strong>Aucune commande pour le moment</strong><p className="muted">Découvre nos prestations et envoie ta première demande.</p><button onClick={()=>setTab("services")}>Voir les services</button></div>:orders.filter(o=>orderStatusFilter==="tous"||o.status===orderStatusFilter).length===0?<div className="empty-action"><strong>Aucune commande dans cette catégorie</strong><p className="muted">Essaie un autre statut pour retrouver tes commandes.</p><button type="button" onClick={()=>setOrderStatusFilter("tous")}>Afficher toutes mes commandes</button></div>:orders.filter(o=>orderStatusFilter==="tous"||o.status===orderStatusFilter).map(o=><div className="row" key={o.id}><div><b>{o.number}</b><div className="muted">{new Date(o.created_at).toLocaleString("fr-FR")}</div></div><span className="status-label">{statusLabel(o.status)}</span><b>{money(o.total_fcfa)}</b><button onClick={()=>loadOrder(o).then(()=>setTab("detail")).catch(e=>setNote(e.message))}>Détails</button></div>)}</section>}
- {tab==="detail"&&selected&&<section className="panel"><button onClick={()=>setTab("orders")}>← Retour</button><h2>{selected.number}</h2><p className="muted">Commande passée le {selected.created_at?new Date(selected.created_at).toLocaleString("fr-FR"):"Date inconnue"}</p><p>Statut : <span className="status-label">{statusLabel(selected.status)}</span> · {money(selected.total_fcfa)}</p>{selected.status!=="annulee"&&<><div className="progress" aria-label="Avancement de la commande">{["Demande","Paiement","Traitement","Validation","Livraison"].map((s,i)=><span key={s} className={((["nouvelle_demande","a_clarifier","attente_validation_prix"].includes(selected.status)?0:selected.status==="attente_paiement"?1:selected.status==="en_cours"?2:selected.status==="attente_validation_client"?3:4)>=i)?"done":""}/>)}</div><div className="row" style={{gap:4,marginTop:5}}>{["Demande","Paiement","Traitement","Validation","Livraison"].map(s=><small key={s} className="muted" style={{flex:1,textAlign:"center",fontSize:9}}>{s}</small>)}</div><p className="muted" style={{marginTop:8}}>{selected.status==="nouvelle_demande"?"Votre demande a bien été reçue.":selected.status==="a_clarifier"?"CYBER a besoin de précisions avant de poursuivre.":selected.status==="attente_validation_prix"?"Le montant définitif est en cours de confirmation.":selected.status==="attente_paiement"?"Votre commande attend la confirmation du paiement.":selected.status==="en_cours"?"Votre commande est en cours de traitement.":selected.status==="attente_validation_client"?"Vérifiez le document transmis et faites-nous part de votre validation.":selected.status==="terminee"?"Le travail est terminé et prépare sa livraison.":"Votre commande a été livrée."}</p></>}<h3>Prestations ({items.length})</h3>{items.length===0?<p className="muted">Le détail des prestations sera affiché ici.</p>:items.map(i=><div className="row" key={i.id}><span>{i.name_snapshot} × {i.quantity}</span></div>)}<h3>Documents</h3>{files.length===0?<p className="muted">Aucun document n’a encore été ajouté à cette commande.</p>:files.map(f=><div className="row" key={f.id}><span>{f.file_name} ({f.kind})</span><button onClick={()=>signed(f.storage_path).catch(e=>setNote(e.message))}>Ouvrir</button></div>)}<label className="field">Envoyer un document<input type="file" onChange={e=>e.target.files?.[0]&&upload(e.target.files[0])}/></label><h3>Paiement</h3>{payments.length===0?<p className="muted">Aucun paiement enregistré pour le moment. Les informations apparaîtront ici après votre paiement.</p>:payments.map(p=><div className="row" key={p.id}><span>{money(p.amount_fcfa)}<div className="muted">{paymentMethodLabel(p.method)} · {new Date(p.created_at).toLocaleDateString("fr-FR")}</div></span><span className="status-label">{statusLabel(p.status)}</span></div>)}{payments.some(p=>p.status==="confirme")&&<button type="button" onClick={printReceipt}>Imprimer / enregistrer mon reçu en PDF</button>}<div className="notice"><b>Paiement Orange Money</b><div className="muted">Après avoir effectué le transfert, joins ici la capture ou le reçu de transaction. L’équipe CYBER vérifiera la preuve. Le reçu de paiement sera disponible après confirmation.</div></div><label className="field">Joindre la preuve Orange Money (image ou PDF)<input type="file" accept="image/*,.pdf" disabled={busy} onChange={e=>e.target.files?.[0]&&payProof(e.target.files[0])}/></label><h3>Conversation</h3>{messages.length===0?<p className="muted">Aucun message pour le moment. Vous pouvez écrire à CYBER ou envoyer un message vocal.</p>:messages.map(m=><div className="row" key={m.id}><span>{m.sender_role==="admin"?"CYBER":"Vous"} : {m.body}{m.audio_path&&<audio controls preload="none" src={audioUrls[m.id]||undefined} aria-label="Message vocal du client"/>}</span><span className="muted small">{new Date(m.created_at).toLocaleString("fr-FR")}</span></div>)}<form onSubmit={sendMessage}><label className="field">Votre message<textarea value={message} onChange={e=>setMessage(e.target.value)}/></label><div className="right"><button disabled={busy||recording}>Envoyer</button>{recording?<button type="button" className="danger" onClick={stopVoice}>Arrêter et envoyer le vocal</button>:<button type="button" disabled={busy} onClick={startVoice}>🎙️ Enregistrer un vocal</button>}</div></form></section>}
- {tab==="settings"&&<section className="panel"><h2>Paramètres</h2>{session?<><div className="item"><b>Mon compte</b><p className="muted">Nom : {session.user.user_metadata?.full_name||"Non renseigné"}</p><p className="muted">Téléphone : {session.user.user_metadata?.phone||session.user.phone||"Non renseigné"}</p><p className="muted">Compte connecté et commandes synchronisées.</p></div><button onClick={()=>setTab("orders")}>Consulter mes commandes</button><button style={{marginLeft:8,background:"#0B2A6F"}} onClick={()=>supabase.auth.signOut()}>Se déconnecter</button></>:<><p className="muted">Crée un compte pour suivre tes commandes, envoyer des fichiers et échanger avec CYBER.</p><button onClick={()=>{setAuthMode("signup");setTab("account")}}>Créer un compte</button><button style={{marginLeft:8,background:"#0B2A6F"}} onClick={()=>{setAuthMode("login");setTab("account")}}>Connexion</button></>}<div className="item" style={{marginTop:16}}><b>À propos</b><p className="muted">CYBER · Application Client</p><p className="muted">Version de test</p></div><div className="item"><b>Besoin d'aide ?</b><p className="muted">Contacte l'équipe CYBER pour toute question concernant une commande ou un paiement.</p></div></section>}
- {tab==="notifications"&&<section className="panel"><h2>Mes notifications</h2><p className="muted">Les nouvelles informations concernant tes commandes apparaîtront ici.</p>{notifications.length===0?<div className="empty-action"><strong>Aucune notification</strong><p className="muted">Tu seras informé ici lorsqu’une mise à jour sera disponible.</p></div>:notifications.map(n=><article className="news-card" key={n.id} style={{borderColor:n.read_at?"#DCE6FA":"#1E5FE6",background:n.read_at?"white":"#F3F6FF"}}><div className="news-body"><div className="row"><b>{n.title||"Information CYBER"}</b>{!n.read_at&&<span className="status-label">Nouveau</span>}</div><p>{n.body}</p><small className="muted">{n.created_at?new Date(n.created_at).toLocaleString("fr-FR"):""}</small>{!n.read_at&&<div><button style={{marginTop:10}} onClick={()=>markNotificationRead(n)}>Marquer comme lu</button></div>}{n.order_id&&<button style={{marginTop:10,background:"#0B2A6F"}} onClick={()=>{const o=orders.find(x=>x.id===n.order_id);if(o)loadOrder(o).then(()=>setTab("detail")).catch(e=>setNote(e.message));else setTab("orders");}}>Voir ma commande</button>}</div></article>)}</section>}\n {tab==="news"&&<section className="panel"><h2>Actualités</h2>{news.length===0?<div className="empty-action"><strong>Aucune actualité pour le moment</strong><p className="muted">Les annonces et informations de CYBER apparaîtront ici dès leur publication.</p><button type="button" onClick={()=>setTab("home")}>Retour à l’accueil</button></div>:news.map(n=><article className="news-card" key={n.id}>{n.image_url&&<img src={n.image_url} alt="Illustration de l’actualité"/>}<div className="news-body"><h3>{n.title}</h3><p>{n.body}</p><small className="muted">{n.category||"Actualité CYBER"} · {n.published_at?new Date(n.published_at).toLocaleDateString("fr-FR"):""}</small></div></article>)}</section>}
- {selectedService&&<div className="modal" onClick={()=>setSelectedService(null)}><div className="modal-card" onClick={e=>e.stopPropagation()}><button style={{float:"right"}} onClick={()=>setSelectedService(null)}>Fermer</button><h2>{selectedService.icon?.startsWith("http")?<img className="service-icon" src={selectedService.icon} alt=""/>:selectedService.icon||"📄"} {selectedService.name}</h2><p>{selectedService.short_description||"Une prestation réalisée avec soin par l’équipe CYBER."}</p><p className="price">Prix affiché : {money(selectedService.indicative_price_fcfa)}</p><p className="muted">Le prix définitif de votre commande est confirmé par l’équipe avant le paiement.</p><button onClick={()=>{setCart(v=>({...v,[selectedService.id]:(v[selectedService.id]||0)+1}));setSelectedService(null);setCartOpen(true);setTab("services");}}>Ajouter au panier</button></div></div>}{tab==="account"&&<section className="panel auth"><h2>{authMode==="signup"?"Créer un compte":"Connexion"}</h2>{session?<><p>Bienvenue {session.user.user_metadata?.full_name||"sur ton compte"} · Téléphone : {session.user.user_metadata?.phone||session.user.phone||"Non renseigné"}.</p><button onClick={()=>supabase.auth.signOut()}>Se déconnecter</button></>:<><div className="tabs"><button className={authMode==="signup"?"active":""} onClick={()=>setAuthMode("signup")}>Inscription</button><button className={authMode==="login"?"active":""} onClick={()=>setAuthMode("login")}>Connexion</button></div><form onSubmit={auth}>{authMode==="signup"&&<label className="field">Nom complet<input value={name} onChange={e=>setName(e.target.value)} required/></label>}<label className="field">Téléphone (8 chiffres)<input value={phone} onChange={e=>setPhone(e.target.value)} required/></label><label className="field">Mot de passe<input type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required/></label>{authMode==="signup"&&<label className="field">Confirmer le mot de passe<input type="password" minLength={8} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} required/></label>}<button disabled={busy}>{busy?"Patiente…":authMode==="signup"?"Créer mon compte":"Me connecter"}</button></form></>}</section>}
- <footer className="muted small" style={{textAlign:"center",padding:20}}>CYBER · Vos données et vos commandes sont protégées par votre compte.</footer></div></>;
+/* ============================================================================
+   CYBER : App.tsx (fichier unique) : Cyber Client + Cyber Gestion
+   1. Composants communs  2. Fil d'actualités et paramètres Client
+   3. Cyber Gestion       4. Connexion, PIN, Cyber Client, application
+   ========================================================================== */
+
+/* ================= 1. COMPOSANTS COMMUNS ================= */
+const LABEL: Record<Status, string> = {
+  nouvelle_demande: "Nouvelle demande", en_cours: "En cours", terminee: "Terminée", annulee: "Annulée",
+};
+const PAYLABEL: Record<Pay, string> = {
+  aucun: "Aucun paiement", non_confirme: "Paiement non confirmé", confirme: "Paiement confirmé", refuse: "Paiement refusé",
+};
+const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
+const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+const configured = !!import.meta.env.VITE_SUPABASE_URL;
+
+/* Choisir un fichier sur le téléphone, le valider (10 Mo, formats listés), puis l'envoyer */
+const pick = (cb: (f: File) => Promise<unknown> | void, toast: (t: string) => void, ok = "Fichier envoyé", accept = "*/*") => {
+  const i = document.createElement("input");
+  i.type = "file"; i.accept = accept;
+  i.onchange = async () => {
+    const f = i.files?.[0]; if (!f) return;
+    try { checkFile(f); await cb(f); toast(ok); } catch (e: any) { toast(e.message || "Erreur"); }
+  };
+  i.click();
+};
+const openFile = async (path: string, bucket = "order-files") => { const u = await downloadUrl(path, bucket); if (u) window.open(u, "_blank"); };
+const Photo = ({ url, h }: { url: string | null; h?: number }) => (
+  <div className="photo" style={{ ...(h ? { height: h } : {}), ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center", fontSize: 0 } : {}) }}>👩🏾‍💼</div>
+);
+
+/* ================= Composants communs (style.css) ================= */
+const Logo = ({ url, size = 52 }: { url?: string | null; size?: number }) => (
+  <div className="logo" style={{ width: size, height: size, fontSize: size * 0.54, ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center", color: "transparent" } : {}) }}>C</div>
+);
+const Header = ({ sub, right }: { sub: string; right?: ReactNode }) => (
+  <div className="header">
+    <Logo url={brand.logo} />
+    <div><div className="brand">{brand.name}</div><div className="muted small">{sub}</div></div>
+    <div className="icons">{right}</div>
+  </div>
+);
+const Steps = () => (
+  <div className="steps">
+    <div className="step"><b>Choisissez</b>une prestation</div><div className="step"><b>Envoyez</b>vos informations</div>
+    <div className="step"><b>Échangez</b>avec l'équipe</div><div className="step"><b>Récupérez</b>votre document</div>
+  </div>
+);
+const Badge = ({ k }: { k: Status | Pay }) => (
+  <span className={`badge ${k}`}>{k in LABEL ? LABEL[k as Status] : PAYLABEL[k as Pay]}</span>
+);
+const TabBar = ({ tabs, on, set }: { tabs: [string, string][]; on: number; set: (i: number) => void }) => (
+  <nav className="tabbar">
+    {tabs.map(([ic, lb], i) => (
+      <button key={lb} className={`tab ${on === i ? "on" : ""}`} onClick={() => set(i)}>
+        <span>{ic}</span><span>{lb}</span>
+      </button>
+    ))}
+  </nav>
+);
+const Field = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="field"><label>{label}</label>{children}</div>
+);
+const Switch = ({ on, set }: { on: boolean; set: (v: boolean) => void }) => (
+  <button className={`switch ${on ? "on" : ""}`} onClick={() => set(!on)} aria-pressed={on} />
+);
+const Empty = ({ text }: { text: string }) => <div className="empty"><span>📭</span>{text}</div>;
+const Sheet = ({ title, close, children }: { title: string; close: () => void; children: ReactNode }) => (
+  <div className="scrim" onClick={close}>
+    <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="handle" /><h2>{title}</h2>{children}
+    </div>
+  </div>
+);
+const Offline = ({ retry }: { retry: () => void }) => (
+  <div className="offline">
+    <div className="circle">📡</div><h1>Pas de connexion</h1>
+    <p>Vérifiez votre connexion internet et réessayez.</p>
+    <button className="btn" onClick={retry}>Réessayer</button>
+    <button className="btn second">Contacter le support</button>
+    <button className="btn second">Télécharger le rapport</button>
+  </div>
+);
+
+/* ================= 2. ACTUALITÉS ET PARAMÈTRES (CLIENT) ================= */
+const ago = (iso: string) => {
+  const m = Math.floor((Date.now() - +new Date(iso)) / 60000);
+  if (m < 60) return `il y a ${Math.max(m, 1)} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `il y a ${h} h`;
+  const d = Math.floor(h / 24);
+  return `il y a ${d} jour${d > 1 ? "s" : ""}`;
+};
+
+/* C07 : fil d'actualités (recherche, filtres Tout / Offres / Services / Infos, j'aime) */
+function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void }) {
+  const [cat, setCat] = useState("tout");
+  const [q, setQ] = useState("");
+  const list = s.news.filter((n) => n.status === "publiee" && (cat === "tout" || n.cat === cat) && `${n.t} ${n.b}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="screen">
+      <h1>Fil d'actualités</h1>
+      <div className="row"><div className="field grow"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div><span className="icon-btn" style={{ display: "grid", placeItems: "center" }}>⚙</span></div>
+      <div className="chips">{[["tout", "Tout"], ["offres", "Offres"], ["services", "Services"], ["infos", "Infos"]].map(([k, l]) =>
+        <button key={k} className={`chip ${cat === k ? "on" : ""}`} onClick={() => setCat(k)}>{l}</button>)}</div>
+      {list.length === 0 && <Empty text="Aucune actualité" />}
+      {list.map((n) => (
+        <div key={n.id} className="card">
+          <div className="row"><Logo url={brand.logo} size={40} /><div><b>{brand.name}</b><div className="muted small">{ago(n.iso)}</div></div></div>
+          <h2>{n.t}</h2><p>{n.b}</p>
+          {n.img ? <img className="post-img" src={n.img} alt="" /> : <div className="photo" style={{ height: 120 }}>🖼️</div>}
+          <div className="row"><button className="chip" onClick={() => act.like(n.id, user.id, n.liked).then(reload)}>{n.liked ? "♥" : "♡"} {n.likes}</button><span className="muted small">💬 0</span></div>
+        </div>))}
+    </div>
+  );
+}
+
+/* C08 : paramètres et sous-écrans */
+function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: Profile; me: string; ini: string; toast: (t: string) => void; reload: () => void }) {
+  const [sub, setSub] = useState<string | null>(null);
+  const [push, setPush] = useState(true);
+  const [face, setFace] = useState(false);
+  const [edit, setEdit] = useState(false);
+  const [av, setAv] = useState<File | null>(null);
+  const [pf, setPf] = useState({ last: user.last_name ?? "", first: user.first_name ?? "", birth: user.birth_date ?? "", sex: user.sex ?? "", idDoc: user.id_document ?? "", email: user.email ?? "" });
+  const [pw, setPw] = useState({ a: "", b: "" });
+  const [eye, setEye] = useState(false);
+  const [pin, setPin] = useState("");
+  const [wall, setWall] = useState(localStorage.getItem("cyber_wall"));
+  const [upd, setUpd] = useState(false);
+  const guard = (fn: () => Promise<unknown>, ok: string) => async () => { try { await fn(); toast(ok); reload(); } catch (e: any) { toast(e.message || "Erreur"); } };
+
+  const groups: [string, string[]][] = [
+    ["Compte", ["Photo de profil", "Informations personnelles", "Changer mon mot de passe"]],
+    ["Sécurité", ["Changer mon code PIN"]],
+    ["Préférences", ["Notifications", "Fond d'écran de l'accueil"]],
+    ["Aide", ["Contacter l'assistance"]],
+    ["À propos", ["Mise à jour de l'application"]],
+  ];
+
+  if (sub) {
+    let content;
+    if (sub === "Photo de profil") content = <>
+      <div className="big-avatar" style={user.avatar_url ? { backgroundImage: `url(${user.avatar_url})` } : undefined}>{user.avatar_url ? "" : ini}</div>
+      <button className="btn second" onClick={() => pick(async (x) => setAv(x), toast, "Photo choisie", "image/*")}>Changer l'avatar</button>
+      <button className="btn" disabled={!av} onClick={guard(async () => { await act.setAvatar(user.id, av!); setAv(null); }, "Photo enregistrée")}>Enregistrer</button></>;
+    else if (sub === "Informations personnelles") content = <>
+      <div className="notice">Vos informations restent privées : seul l'administrateur Cyber peut les voir.</div>
+      <h2>Identité</h2>
+      <Field label="Nom"><input disabled={!edit} value={pf.last} onChange={(e) => setPf({ ...pf, last: e.target.value })} /></Field>
+      <Field label="Prénom"><input disabled={!edit} value={pf.first} onChange={(e) => setPf({ ...pf, first: e.target.value })} /></Field>
+      <Field label="Date de naissance"><input type="date" disabled={!edit} value={pf.birth} onChange={(e) => setPf({ ...pf, birth: e.target.value })} /></Field>
+      <Field label="Sexe"><select disabled={!edit} value={pf.sex} onChange={(e) => setPf({ ...pf, sex: e.target.value })}><option value="">Choisir</option><option>Homme</option><option>Femme</option></select></Field>
+      <Field label="Pièce d'identité"><input disabled={!edit} value={pf.idDoc} onChange={(e) => setPf({ ...pf, idDoc: e.target.value })} /></Field>
+      <h2>Contact</h2>
+      <Field label="Téléphone"><input disabled value={user.phone ?? ""} /></Field>
+      <Field label="E-mail"><input disabled={!edit} value={pf.email} onChange={(e) => setPf({ ...pf, email: e.target.value })} /></Field>
+      <button className="btn second" onClick={() => setEdit(true)}>Modifier</button>
+      <button className="btn" disabled={!edit} onClick={guard(async () => { await act.saveProfile(user.id, { last_name: pf.last, first_name: pf.first, birth_date: pf.birth || null, sex: pf.sex || null, id_document: pf.idDoc || null, email: pf.email || null }); setEdit(false); }, "Informations enregistrées")}>Enregistrer</button></>;
+    else if (sub === "Changer mon mot de passe") content = <>
+      <Field label="Nouveau mot de passe"><div className="row"><input type={eye ? "text" : "password"} value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} /><button className="icon-btn" onClick={() => setEye(!eye)}>👁</button></div></Field>
+      <Field label="Confirmation"><input type={eye ? "text" : "password"} value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} /></Field>
+      <button className="btn" disabled={pw.a.length < 6 || pw.a !== pw.b} onClick={guard(async () => { await act.changePassword(pw.a); setPw({ a: "", b: "" }); }, "Mot de passe modifié")}>Enregistrer</button></>;
+    else if (sub === "Changer mon code PIN") content = <>
+      <p className="muted">Choisissez 4 chiffres.</p>
+      <div className="row" style={{ justifyContent: "center" }}>{[0, 1, 2, 3].map((i) => <div key={i} className="pad-cell">{pin[i] ? "●" : ""}</div>)}</div>
+      <div className="field"><input inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="0000" /></div>
+      <button className="btn" disabled={pin.length !== 4} onClick={guard(async () => { localStorage.setItem("cyber_pin_" + user.id, await hashPin(user.id, pin)); setPin(""); }, "Code PIN modifié")}>Enregistrer</button></>;
+    else if (sub === "Notifications") content = <>
+      <p className="muted">Recevez une alerte quand votre commande change de statut, quand l'équipe vous écrit ou qu'un paiement est confirmé.</p>
+      <div className="list-row"><span className="grow bold">Activer les notifications push</span><Switch on={push} set={setPush} /></div></>;
+    else if (sub === "Fond d'écran de l'accueil") content = <>
+      <div className="hero" style={wall ? { backgroundImage: `linear-gradient(rgba(11,42,111,.6),rgba(11,42,111,.6)), url(${wall})`, backgroundSize: "cover" } : undefined}><b>{me}</b><div className="small">{user.phone}</div></div>
+      <button className="btn" onClick={() => pick(async (x) => new Promise<void>((res, rej) => { const r = new FileReader(); r.onload = () => { try { localStorage.setItem("cyber_wall", String(r.result)); setWall(String(r.result)); res(); } catch { rej(new Error("Image trop lourde, choisissez-en une plus petite")); } }; r.readAsDataURL(x); }), toast, "Fond d'écran changé", "image/*")}>Choisir une image</button></>;
+    else if (sub === "Mise à jour de l'application") content = <>
+      <div className="card"><div className="row between"><span>Version</span><b>1.0.0</b></div><div className="row between"><span>Version d'exécution</span><b>1.0.0</b></div><div className="row between"><span>Numéro de build</span><b>1</b></div></div>
+      <button className="btn" onClick={() => setUpd(true)}>Vérifier les mises à jour</button>{upd && <div className="uptodate">Votre application est à jour</div>}</>;
+    else content = <p className="muted">Écrivez-nous depuis la conversation d'une commande : l'équipe {brand.name} vous répond directement.</p>;
+    return (
+      <div className="screen">
+        <div className="sub-head"><button className="back" onClick={() => setSub(null)}>‹</button><h2>{sub}</h2><span /></div>
+        {content}
+      </div>);
+  }
+
+  return (
+    <div className="screen">
+      <h1>Paramètres</h1>
+      <div className="hero"><div className="row"><div className="avatar" style={user.avatar_url ? { backgroundImage: `url(${user.avatar_url})`, backgroundSize: "cover", color: "transparent" } : undefined}>{ini}</div><div><b>{me}</b><div className="small">{user.phone}</div></div></div></div>
+      {groups.map(([g, rows]) => (
+        <div key={g}><h2 style={{ margin: "4px 0 8px" }}>{g}</h2>
+          {rows.map((r) => <button key={r} className="list-row" onClick={() => setSub(r)}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
+          {g === "Sécurité" && <div className="list-row"><span className="grow bold">Face ID / empreinte</span><Switch on={face} set={setFace} /></div>}</div>))}
+      <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
+    </div>
+  );
+}
+
+/* ================= 3. CYBER GESTION ================= */
+type R = PromiseLike<{ error: { message: string } | null }>;
+const today = () => new Date().toISOString().slice(0, 10);
+const PERIODS = ["Aujourd'hui", "7 jours", "Ce mois", "6 mois"];
+const since = (p: string) => {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (p === "7 jours") d.setDate(d.getDate() - 6);
+  else if (p === "Ce mois") d.setDate(1);
+  else if (p === "6 mois") { d.setMonth(d.getMonth() - 5); d.setDate(1); }
+  return d.getTime();
+};
+const short = (n: string) => n.slice(0, 8) + "…" + n.slice(-5);
+
+function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; openClient: () => void }) {
+  const [tab, setTab] = useState(0);
+  const [open, setOpen] = useState<string | null>(null);
+  const [more, setMore] = useState<string | null>(null);
+  const [fin, setFin] = useState<"p" | "d">("p");
+  const [period, setPeriod] = useState("Ce mois");
+  const [bar, setBar] = useState<number | null>(null);
+  const [exp, setExp] = useState({ label: "", amount: "", date: today() });
+  const [f, setF] = useState({ q: "", st: "tous", from: "", to: "" });
+  const [gmsg, setGmsg] = useState("");
+  const [cr, setCr] = useState({ client: "", desc: "", ids: [] as number[], total: "" });
+  const [cq, setCq] = useState("");
+  const [cs, setCs] = useState<string | null>(null);
+  const [nw, setNw] = useState({ t: "", b: "", cat: "infos", file: null as File | null });
+  const [prev, setPrev] = useState(false);
+  const [sv, setSv] = useState({ name: "", desc: "", price: "" });
+
+  const svc = (x: Parameters<typeof act.saveService>[0], m: string) => act.saveService(x).then(() => { toast(m); reload(); }).catch((e) => toast(e.message));
+  const go = (t: number, m: string | null = null) => { setTab(t); setOpen(null); setMore(m); };
+  const ok = (p: R, msg: string) => p.then((r) => { toast(r.error ? r.error.message : msg); if (!r.error) reload(); });
+  const t0 = since(period);
+  const rec = sum(s.pays.filter((p) => +new Date(p.iso) >= t0).map((p) => p.amount));
+  const dep = sum(s.exps.filter((p) => +new Date(p.iso) >= t0).map((p) => p.amount));
+  const unpaid = s.orders.filter((o) => o.status !== "annulee" && o.pay !== "confirme").length;
+  const waiting = s.orders.filter((o) => o.pay === "non_confirme").length;
+  const running = s.orders.filter((o) => o.status === "en_cours").length;
+  const detail = s.orders.find((o) => o.id === open);
+  const decide = async (o: Order, v: "confirme" | "refuse") => { if (o.payId) ok(act.decide(o.payId, v), v === "confirme" ? "Paiement confirmé" : "Paiement refusé"); };
+  const name = user.first_name || "Admin";
+
+  const body = () => {
+    if (more === "settings") return <AppSettings s={s} user={user} toast={toast} reload={reload} back={() => setMore(null)} />;
+
+    if (more === "create") {
+      const picked = s.services.filter((x) => cr.ids.includes(x.id));
+      const auto = sum(picked.map((x) => x.price));
+      return (
+        <div className="screen">
+          <button className="back" onClick={() => setMore(null)}>‹ Retour</button>
+          <h1>Créer une commande</h1>
+          <Field label="Client"><select value={cr.client} onChange={(e) => setCr({ ...cr, client: e.target.value })}><option value="">Choisir un client</option>{s.clients.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}</select></Field>
+          <Field label="Message ou consigne (facultatif)"><textarea value={cr.desc} onChange={(e) => setCr({ ...cr, desc: e.target.value })} /></Field>
+          <div>{s.services.filter((x) => x.active).map((x) => (
+            <button key={x.id} className="list-row" onClick={() => setCr({ ...cr, ids: cr.ids.includes(x.id) ? cr.ids.filter((i) => i !== x.id) : [...cr.ids, x.id], total: "" })}>
+              <span style={{ fontSize: 22 }}>{cr.ids.includes(x.id) ? "☑️" : "⬜"}</span><span className="grow bold">{x.name}</span><span className="price">{fcfa(x.price)}</span></button>))}</div>
+          <Field label="Total (FCFA, ajustable)"><input type="number" value={cr.total || String(auto)} onChange={(e) => setCr({ ...cr, total: e.target.value })} /></Field>
+          <button className="btn" disabled={!cr.client || picked.length === 0} onClick={async () => {
+            try { await act.createOrder(cr.client, picked, cr.desc, Number(cr.total || auto)); setCr({ client: "", desc: "", ids: [], total: "" }); toast("Commande créée"); reload(); setMore(null); } catch (e: any) { toast(e.message); }
+          }}>Créer la commande</button>
+        </div>);
+    }
+
+    if (detail) return (
+      <div className="screen">
+        <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
+        <h2>{detail.num}</h2><p className="muted">Client : {detail.client} · {detail.phone}</p>
+        <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
+        <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
+          <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></div>
+        <div className="card"><h2>Détails de la demande</h2><div>{detail.item}</div>
+          <Field label="Prix définitif (FCFA)"><input type="number" key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix enregistré")} /></Field>
+          {detail.desc && <p className="muted">« {detail.desc} »</p>}</div>
+        <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick((x) => act.addFile(detail.id, x, "deliverable", user.id), toast, "Document ajouté")}>Ajouter</button></div>
+          {detail.files.length === 0 && <p className="muted small">Aucun fichier</p>}
+          {detail.files.map((x) => <button key={x.id} className="list-row" onClick={() => openFile(x.path)}><span className="grow">{x.name}</span><span className="price small">Télécharger</span></button>)}</div>
+        <div className="card"><h2>Conversation avec le client</h2>
+          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from}`}>{m.text}</div>)}</div>
+          <div className="row"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre réponse…" /></div>
+            <button className="icon-btn" onClick={() => pick((x) => act.addFile(detail.id, x, "deliverable", user.id), toast)}>📎</button>
+            <button className="icon-btn" onClick={() => toast("Message vocal : bientôt disponible")}>🎤</button>
+            <button className="icon-btn" onClick={() => { if (!gmsg) return; act.sendMsg(detail.id, gmsg, "admin", user.id); setGmsg(""); }}>➤</button></div></div>
+        <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
+          <div>{fcfa(detail.total)} · {detail.method}</div>
+          <button className="btn" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
+          <button className="btn danger" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "refuse")}>Refuser</button>
+          {detail.proof && <button className="btn second" onClick={() => openFile(detail.proof!, "proofs")}>Voir la preuve</button>}</div>
+      </div>);
+
+    if (tab === 0) {
+      const max = Math.max(...s.months.flatMap((x) => [x.r, x.d]), 1);
+      return (
+        <div className="screen">
+          <div className="hero"><span className="pill-btn">Espace administrateur</span><h1>Bonjour, {name}</h1><p>Voici l'état de votre activité aujourd'hui.</p>
+            <button className="pill-btn" onClick={() => go(2)}>Voir ma vitrine ›</button></div>
+          <h2>Actions rapides</h2>
+          <div className="actions">
+            {([["📋", "Commandes", () => go(1)], ["💳", "Paiement", () => { setFin("p"); go(3); }], ["💸", "Dépense", () => { setFin("d"); go(3); }], ["🛠️", "Services", () => go(4, "services")]] as [string, string, () => void][]).map(([ic, lb, fn]) =>
+              <button key={lb} style={{ color: "var(--text)" }} onClick={fn}><i style={{ background: "var(--soft)" }}>{ic}</i>{lb}</button>)}
+          </div>
+          <div className="row between"><h2>Mon argent</h2>
+            <div className="field"><select value={period} onChange={(e) => setPeriod(e.target.value)}>{PERIODS.map((p) => <option key={p}>{p}</option>)}</select></div></div>
+          <div className="money">
+            <div className="stat in"><span className="small">Recettes encaissées</span><b>{fcfa(rec)}</b></div>
+            <div className="stat out"><span className="small">Dépenses</span><b>{fcfa(dep)}</b></div>
+            <div className="stat sold full"><span className="small">Solde</span><b>{fcfa(rec - dep)}</b></div>
+          </div>
+          <div className="card"><h2>Évolution financière</h2><p className="muted small">Recettes (bleu) et dépenses (or), 6 derniers mois</p>
+            <div className="bars">{s.months.map((x, i) => <div key={x.m} onClick={() => setBar(bar === i ? null : i)}>
+              {bar === i && <span className="bold" style={{ color: "var(--text)" }}>{fcfa(x.r)}<br />{fcfa(x.d)}</span>}
+              <div className="pair"><i style={{ height: `${(x.r / max) * 100}%` }} /><i style={{ height: `${(x.d / max) * 100}%` }} /></div>{x.m}</div>)}</div></div>
+          <h2>Mon activité</h2>
+          <div className="mini">
+            <button className="card" onClick={() => go(1)}><b>{s.orders.length}</b>Commandes</button>
+            <button className="card" onClick={() => go(4, "clients")}><b>{s.clients.length}</b>Clients</button>
+            <button className="card" onClick={() => go(4, "services")}><b>{s.services.filter((x) => x.active).length}</b>Services actifs</button>
+            <button className="card" onClick={() => { setFin("p"); go(3); }}><b>{s.orders.filter((o) => o.pay === "confirme").length}</b>Paiements confirmés</button>
+          </div>
+          <h2>À surveiller</h2>
+          {unpaid + waiting + running === 0 ? <div className="notice">Tout est à jour</div> : <>
+            <button className={`watch ${unpaid ? "alert" : ""}`} onClick={() => { setF({ ...f, st: "tous" }); go(1); }}>Commandes non payées<span className="n">{unpaid}</span></button>
+            <button className={`watch ${waiting ? "alert" : ""}`} onClick={() => { setFin("p"); go(3); }}>Paiements en attente<span className="n">{waiting}</span></button>
+            <button className="watch" onClick={() => { setF({ ...f, st: "en_cours" }); go(1); }}>Commandes en cours<span className="n">{running}</span></button></>}
+        </div>);
+    }
+
+    if (tab === 1) {
+      const list = s.orders.filter((o) => (f.st === "tous" || o.status === f.st) && (!f.from || o.iso.slice(0, 10) >= f.from) && (!f.to || o.iso.slice(0, 10) <= f.to)
+        && `${o.client} ${o.phone} ${o.num}`.toLowerCase().includes(f.q.toLowerCase()));
+      return (
+        <div className="screen">
+          <h1>Commandes</h1><p className="muted">Toutes les demandes de vos clients.</p>
+          <button className="btn" onClick={() => setMore("create")}>+ Créer une commande</button>
+          <div className="filters">
+            <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
+            <div className="field"><label>Du</label><input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></div>
+            <div className="field"><label>Au</label><input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></div>
+          </div>
+          <div className="field"><input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Rechercher client, téléphone, n°…" /></div>
+          <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
+            <button key={o.id} className="list-row" onClick={() => setOpen(o.id)}>
+              <div className="grow"><div className="bold">{short(o.num)}</div><div className="muted small">{o.client} · {o.date}</div></div>
+              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+        </div>);
+    }
+
+    if (tab === 2) return (
+      <div className="screen">
+        <h1>Vitrine</h1><p className="muted">Ce que vos clients voient à l'accueil.</p>
+        <div className="card"><h2>Photo d'accueil</h2><Photo url={s.homePhoto} h={100} /><button className="btn second" onClick={() => pick(act.setPhoto, toast, "Photo changée", "image/*")}>Changer</button></div>
+        <div className="card"><h2>Message de bienvenue</h2>
+          <Field label="Titre"><input defaultValue={s.welcomeTitle} onBlur={(e) => ok(act.saveSettings({ welcome_title: e.target.value }), "Enregistré")} /></Field>
+          <Field label="Texte"><input defaultValue={s.welcomeText} onBlur={(e) => ok(act.saveSettings({ welcome_text: e.target.value }), "Enregistré")} /></Field>
+          <Field label="Bouton"><input defaultValue={s.welcomeButton} onBlur={(e) => ok(act.saveSettings({ welcome_button_label: e.target.value }), "Enregistré")} /></Field>
+          <p className="small muted">Visible tout de suite dans Cyber Client.</p></div>
+        <div className="card"><h2>Publicités (ordre d'affichage)</h2>
+          {s.ads.map((a, i) => <div key={a.id} className="row between"><span className="grow">{i + 1}. {a.title}</span>
+            <button className="icon-btn" disabled={i === 0} onClick={() => { const ids = s.ads.map((x) => x.id); [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]]; act.saveAdOrder(ids).then(reload); }}>↑</button>
+            <button className="icon-btn" disabled={i === s.ads.length - 1} onClick={() => { const ids = s.ads.map((x) => x.id); [ids[i + 1], ids[i]] = [ids[i], ids[i + 1]]; act.saveAdOrder(ids).then(reload); }}>↓</button>
+            <button className="icon-btn" onClick={() => ok(act.delAd(a.id), "Pub supprimée")}>🗑️</button></div>)}
+          <button className="btn second" onClick={() => { const t = window.prompt("Titre court de la pub"); if (t) pick((x) => act.addAd(t, x).then(reload), toast, "Pub ajoutée", "image/*"); }}>+ Ajouter une pub</button>
+          <div className="row between"><span className="bold">Défilement automatique</span><Switch on={s.autoplay} set={(v) => ok(act.saveSettings({ ads_autoplay: v }), "Enregistré")} /></div>
+          <Field label="Délai (secondes)"><select value={s.interval} onChange={(e) => ok(act.saveSettings({ ads_interval_seconds: Number(e.target.value) }), "Enregistré")}>{[3, 4, 6, 8].map((n) => <option key={n}>{n}</option>)}</select></Field></div>
+        <div className="card"><h2>Publier une actualité</h2>
+          <Field label="Titre court"><input value={nw.t} onChange={(e) => setNw({ ...nw, t: e.target.value })} /></Field>
+          <Field label="Texte"><textarea value={nw.b} onChange={(e) => setNw({ ...nw, b: e.target.value })} /></Field>
+          <Field label="Catégorie"><select value={nw.cat} onChange={(e) => setNw({ ...nw, cat: e.target.value })}><option value="offres">Offres</option><option value="services">Services</option><option value="infos">Infos</option></select></Field>
+          <button className="btn second" onClick={() => pick(async (x) => setNw({ ...nw, file: x }), toast, "Image prête", "image/*")}>{nw.file ? "Image : " + nw.file.name : "Grande image"}</button>
+          <button className="btn" disabled={!nw.t} onClick={async () => { try { await act.publish(nw.t, nw.b, nw.cat, nw.file); setNw({ t: "", b: "", cat: "infos", file: null }); toast("Actualité publiée"); reload(); } catch (e: any) { toast(e.message); } }}>Publier</button></div>
+        <h2>Actualités publiées</h2>
+        {s.news.length === 0 && <Empty text="Aucune actualité" />}
+        {s.news.map((n) => <div key={n.id} className="card"><div className="row between"><b>{n.t}</b><span className={`badge ${n.status === "publiee" ? "terminee" : "annulee"}`}>{n.status === "publiee" ? "Publiée" : "Masquée"}</span></div>
+          <div className="row">
+            <button className="btn small second" onClick={() => { const t = window.prompt("Nouveau titre", n.t); if (t) ok(act.editNews(n.id, t), "Modifiée"); }}>Modifier</button>
+            <button className="btn small second" onClick={() => ok(act.setNewsStatus(n.id, n.status === "publiee" ? "masquee" : "publiee"), "Mis à jour")}>{n.status === "publiee" ? "Masquer" : "Afficher"}</button>
+            <button className="btn small danger" onClick={() => ok(act.delNews(n.id), "Supprimée")}>Supprimer</button></div></div>)}
+        <button className="btn" onClick={() => setPrev(true)}>Aperçu Client</button>
+      </div>);
+
+    if (tab === 3) return (
+      <div className="screen">
+        <h1>Finances</h1><p className="muted">Paiements reçus et dépenses.</p>
+        <div className="chips"><button className={`chip ${fin === "p" ? "on" : ""}`} onClick={() => setFin("p")}>Paiements</button>
+          <button className={`chip ${fin === "d" ? "on" : ""}`} onClick={() => setFin("d")}>Dépenses</button></div>
+        <div className="stat sold"><span className="small">Solde actuel</span><b>{fcfa(s.recettes - s.depenses)}</b></div>
+        {fin === "p" ? <>
+          <h2>Paiements à confirmer ({waiting})</h2>
+          {waiting === 0 && <Empty text="Aucun paiement en attente" />}
+          {s.orders.filter((o) => o.pay === "non_confirme").map((o) => (
+            <div key={o.id} className="list-row"><div className="grow"><div className="bold">{o.client} · {short(o.num)}</div><div className="muted small">{fcfa(o.total)} · {o.method}</div></div>
+              <button className="btn small" onClick={() => decide(o, "confirme")}>Confirmer</button></div>))}</> : <>
+          <div className="card"><h2>Ajouter une dépense</h2>
+            <Field label="Description"><input value={exp.label} onChange={(e) => setExp({ ...exp, label: e.target.value })} /></Field>
+            <Field label="Montant (FCFA)"><input type="number" value={exp.amount} onChange={(e) => setExp({ ...exp, amount: e.target.value })} /></Field>
+            <Field label="Date"><input type="date" value={exp.date} onChange={(e) => setExp({ ...exp, date: e.target.value })} /></Field>
+            <button className="btn" disabled={!exp.label || !Number(exp.amount)} onClick={() => ok(act.addExpense(exp.label, Number(exp.amount), exp.date), "Dépense enregistrée").then(() => setExp({ label: "", amount: "", date: today() }))}>Enregistrer la dépense</button></div>
+          <h2>Historique des dépenses</h2>
+          <div>{s.expenses.map((e) => <div key={e.id} className="list-row"><div className="grow"><div className="bold">{e.label}</div><div className="muted small">{e.date}</div></div><span className="neg">− {fcfa(e.amount)}</span></div>)}</div></>}
+      </div>);
+
+    return (
+      <div className="screen">
+        <h1>Plus</h1>
+        <div className="hero"><div className="row"><div className="avatar">{name[0].toUpperCase()}</div><div><b>{name}</b><div className="small">Administrateur · {brand.name}</div></div></div></div>
+        {([["Messages", () => setMore("msgs")], ["Clients", () => setMore("clients")], ["Services et prix", () => setMore("services")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
+          <button key={r} className="list-row" onClick={fn}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
+        <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
+      </div>);
+  };
+
+  const withMsgs = s.orders.filter((o) => o.msgs.length > 0);
+  const cl = s.clients.find((c) => c.id === cs);
+  return (
+    <>
+      <Header sub="Espace de gestion" right={<><button className="icon-btn">🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
+        <button className="icon-btn" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
+      {body()}
+      <TabBar on={tab} set={(i) => go(i)} tabs={[["📊", "Tableau"], ["📋", "Commandes"], ["🖼️", "Vitrine"], ["💰", "Finances"], ["⋯", "Plus"]]} />
+
+      {tab === 4 && more === "msgs" && <Sheet title="Messages" close={() => setMore(null)}>
+        {withMsgs.length === 0 ? <Empty text="Aucune conversation" /> : [...withMsgs].reverse().map((o) => <button key={o.id} className="list-row" onClick={() => { go(1); setOpen(o.id); }}>
+          <div className="grow"><div className="bold">{o.client}</div><div className="muted small">{o.msgs[o.msgs.length - 1].text}</div></div><span className="chev">›</span></button>)}</Sheet>}
+
+      {tab === 4 && more === "clients" && <Sheet title={cl ? cl.name : "Clients"} close={() => { setMore(null); setCs(null); }}>
+        {!cl ? <><div className="field"><input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Rechercher un client…" /></div>
+          {s.clients.filter((c) => `${c.name} ${c.phone}`.toLowerCase().includes(cq.toLowerCase())).map((c) => <button key={c.id} className="list-row" onClick={() => setCs(c.id)}>
+            <div className="ico">{c.name[0]}</div><div className="grow"><div className="bold">{c.name}</div><div className="muted small">{c.phone}</div></div><span className="chev">›</span></button>)}
+          {s.clients.length === 0 && <Empty text="Aucun client" />}</> : <>
+          <p className="muted">Téléphone : {cl.phone}</p>
+          <h2>Commandes</h2>
+          {s.orders.filter((o) => o.clientId === cl.id).map((o) => <button key={o.id} className="list-row" onClick={() => { setCs(null); go(1); setOpen(o.id); }}>
+            <div className="grow bold">{short(o.num)}</div><Badge k={o.status} /></button>)}
+          <button className="btn" onClick={() => { const o = s.orders.filter((x) => x.clientId === cl.id)[0]; if (o) { setCs(null); go(1); setOpen(o.id); } else toast("Aucune commande : créez-en une d'abord"); }}>Écrire</button></>}
+      </Sheet>}
+
+      {tab === 4 && more === "services" && <Sheet title="Services et prix" close={() => setMore(null)}>
+        {s.services.map((x) => <div key={x.id} className="card">
+          <Field label="Nom"><input key={x.name} defaultValue={x.name} onBlur={(e) => svc({ ...x, name: e.target.value }, "Enregistré")} /></Field>
+          <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
+          <Field label="Prix indicatif (FCFA)"><input key={x.price} type="number" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0 }, "Enregistré")} /></Field>
+          <div className="row between"><span className="bold">Actif</span><Switch on={x.active} set={(v) => svc({ ...x, active: v }, "Enregistré")} /></div></div>)}
+        <div className="card"><h2>Ajouter une prestation</h2>
+          <Field label="Nom"><input value={sv.name} onChange={(e) => setSv({ ...sv, name: e.target.value })} /></Field>
+          <Field label="Description courte"><input value={sv.desc} onChange={(e) => setSv({ ...sv, desc: e.target.value })} /></Field>
+          <Field label="Prix indicatif (FCFA)"><input type="number" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
+          <button className="btn" disabled={!sv.name} onClick={() => svc({ name: sv.name, desc: sv.desc, price: Number(sv.price) || 0, active: true }, "Prestation ajoutée").then(() => setSv({ name: "", desc: "", price: "" }))}>Ajouter</button></div>
+      </Sheet>}
+
+      {prev && <Sheet title="Aperçu de l'accueil Client" close={() => setPrev(false)}>
+        <Photo url={s.homePhoto} h={100} />
+        <div className="hero blue"><h2>{s.welcomeTitle}</h2><p>{s.welcomeText}</p><span className="pill-btn">{s.welcomeButton}</span></div>
+        <h2>Publicités</h2>{s.ads.map((a) => <div key={a.id} className="list-row">{a.title}</div>)}
+        {s.news.filter((n) => n.status === "publiee").map((n) => <div key={n.id} className="list-row">📰 {n.t}</div>)}
+      </Sheet>}
+    </>
+  );
+}
+
+/* G08 : paramètres de l'application (marque, couleurs, sections visibles, sécurité, mise à jour) */
+function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; back: () => void }) {
+  const [v, setV] = useState({ name: s.brand, slogan: s.slogan, p: s.colors.primary, d: s.colors.dark, a: s.colors.accent, sv: s.showServices, hw: s.showHow, ct: s.showContact, shape: s.cardShape });
+  const [logo, setLogo] = useState<File | null>(null);
+  const [face, setFace] = useState(false);
+  const [push, setPush] = useState(true);
+  const [upd, setUpd] = useState(false);
+  const save = async () => {
+    try {
+      await act.saveBrand({ brand_name: v.name, slogan: v.slogan, color_primary: v.p, color_dark: v.d, color_accent: v.a, show_services: v.sv, show_how_it_works: v.hw, show_contact: v.ct, card_shape: v.shape }, logo);
+      toast("Modifications enregistrées"); reload();
+    } catch (e: any) { toast(e.message); }
+  };
+  return (
+    <div className="screen">
+      <button className="back" onClick={back}>‹ Retour</button>
+      <div className="card"><h2>Identité de la marque</h2>
+        <Field label="Nom de la marque"><input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
+        <Field label="Slogan"><input value={v.slogan} onChange={(e) => setV({ ...v, slogan: e.target.value })} /></Field>
+        <div className="row"><Logo url={logo ? URL.createObjectURL(logo) : s.logoUrl} /><button className="btn small second" onClick={() => pick(async (x) => setLogo(x), toast, "Logo prêt", "image/*")}>Changer le logo</button></div>
+        <p className="small muted">Le même logo et le même nom s'affichent dans Cyber Client et Cyber Gestion.</p></div>
+      <div className="card"><h2>Couleurs (partagées avec le Client)</h2>
+        <div className="filters">
+          <Field label="Principal"><input className="color-in" type="color" value={v.p} onChange={(e) => setV({ ...v, p: e.target.value })} /></Field>
+          <Field label="Foncé"><input className="color-in" type="color" value={v.d} onChange={(e) => setV({ ...v, d: e.target.value })} /></Field>
+          <Field label="Accent"><input className="color-in" type="color" value={v.a} onChange={(e) => setV({ ...v, a: e.target.value })} /></Field></div></div>
+      <div className="card"><h2>Disposition de l'accueil</h2>
+        <Field label="Forme des cartes"><select value={v.shape} onChange={(e) => setV({ ...v, shape: e.target.value })}><option value="arrondie">Arrondies</option><option value="carree">Carrées</option></select></Field></div>
+      <div className="card"><h2>Sections visibles côté Client</h2>
+        <div className="row between"><span className="bold">Afficher les services</span><Switch on={v.sv} set={(x) => setV({ ...v, sv: x })} /></div>
+        <div className="row between"><span className="bold">Afficher « Comment ça marche ? »</span><Switch on={v.hw} set={(x) => setV({ ...v, hw: x })} /></div>
+        <div className="row between"><span className="bold">Afficher le contact</span><Switch on={v.ct} set={(x) => setV({ ...v, ct: x })} /></div></div>
+      <div className="card"><h2>Sécurité</h2>
+        <button className="btn second" onClick={() => { localStorage.removeItem("cyber_pin_" + user.id); toast("Vous créerez un nouveau PIN au prochain lancement"); }}>Changer le PIN</button>
+        <div className="row between"><span className="bold">Face ID / empreinte</span><Switch on={face} set={setFace} /></div>
+        <div className="row between"><span className="bold">Notifications push</span><Switch on={push} set={setPush} /></div></div>
+      <div className="card"><h2>Mise à jour</h2><p className="muted">Version 1.0.0</p>
+        <button className="btn second" onClick={() => setUpd(true)}>Vérifier les mises à jour</button>{upd && <div className="uptodate">Votre application est à jour</div>}</div>
+      <button className="btn" onClick={save}>Enregistrer les modifications</button>
+    </div>
+  );
+}
+
+/* ================= 4. CONNEXION, PIN, CYBER CLIENT ET APPLICATION ================= */
+function Pin({ title, heading, sub, err, ini, onCode, forgot }: {
+  title: string; ini: string; heading: string; sub: string; err: string; onCode: (c: string) => Promise<void>; forgot: () => void;
+}) {
+  const [code, setCode] = useState("");
+  const press = (d: string) => {
+    const next = d === "<" ? code.slice(0, -1) : (code + d).slice(0, 4);
+    setCode(next);
+    if (next.length === 4) setTimeout(async () => { await onCode(next); setCode(""); }, 150);
+  };
+  return (
+    <div className="pin">
+      <Logo url={brand.logo} />
+      <h2>{title}</h2>
+      <div className="avatar">{ini}</div>
+      <h1>{heading}</h1>
+      <p className="muted">{sub}</p>
+      <div className="dots-pin">{[0, 1, 2, 3].map((i) => <i key={i} className={i < code.length ? "on" : ""} />)}</div>
+      {err && <p style={{ color: "var(--danger)", fontWeight: 700 }}>{err}</p>}
+      <div className="pad">
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "<"].map((d, i) =>
+          d ? <button key={i} onClick={() => press(d)}>{d === "<" ? "⌫" : d}</button> : <span key={i} />)}
+      </div>
+      <button className="back" onClick={forgot}>PIN oublié ?</button>
+    </div>
+  );
+}
+
+function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok: () => void; logout: () => void }) {
+  const key = "cyber_pin_" + user.id;
+  const [stored, setStored] = useState(localStorage.getItem(key));
+  const [first, setFirst] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+  const name = user.first_name || "";
+  const onCode = async (code: string) => {
+    const h = await hashPin(user.id, code);
+    if (stored) { if (h === stored) ok(); else setErr("Code incorrect"); return; }
+    if (!first) { setFirst(code); setErr(""); return; }
+    if (first === code) { localStorage.setItem(key, h); setStored(h); ok(); }
+    else { setFirst(null); setErr("Les deux codes sont différents. Recommencez."); }
+  };
+  return (
+    <Pin title={title} err={err} onCode={onCode} ini={(user.first_name || user.phone || "C")[0].toUpperCase()}
+      heading={stored ? `Bon retour, ${name} 👋` : first ? "Confirmez votre PIN" : "Créez votre code PIN"}
+      sub={stored ? "Saisissez votre code PIN pour continuer" : "4 chiffres pour protéger l'application"}
+      forgot={() => { localStorage.removeItem(key); logout(); }} />
+  );
+}
+
+function Login({ toast }: { toast: (t: string) => void }) {
+  const [up, setUp] = useState(false);
+  const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
+  const [eye, setEye] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    const r = up ? await signUp(f.phone, f.password, f.first, f.last) : await signIn(f.phone, f.password);
+    setBusy(false);
+    if (r.error) toast(r.error.message.includes("Invalid login") ? "Numéro ou mot de passe incorrect" : r.error.message);
+  };
+  const on = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  return (
+    <div className="screen" style={{ paddingTop: 32 }}>
+      <div className="row"><Logo url={brand.logo} /><div className="brand">{brand.name}</div></div>
+      <h1>{up ? "Créer mon compte" : "Connexion"}</h1>
+      {!configured && <div className="notice">Renseignez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY dans le fichier .env.</div>}
+      {up && <><Field label="Prénom"><input value={f.first} onChange={on("first")} /></Field><Field label="Nom"><input value={f.last} onChange={on("last")} /></Field></>}
+      <Field label="Numéro de téléphone"><input inputMode="tel" value={f.phone} onChange={on("phone")} placeholder="Ex. 06759219" /></Field>
+      <Field label="Mot de passe"><div className="row"><input type={eye ? "text" : "password"} value={f.password} onChange={on("password")} />
+        <button className="icon-btn" onClick={() => setEye(!eye)}>👁</button></div></Field>
+      <button className="btn" disabled={busy || !f.phone || f.password.length < 6} onClick={go}>{up ? "Créer mon compte" : "Se connecter"}</button>
+      <button className="back" onClick={() => setUp(!up)}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>
+    </div>
+  );
+}
+
+/* ================= CYBER CLIENT ================= */
+function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void }) {
+  const [tab, setTab] = useState(0);
+  const [open, setOpen] = useState<string | null>(null);
+  const [cart, setCart] = useState<number[]>([]);
+  const [checkout, setCheckout] = useState(false);
+  const [sheet, setSheet] = useState<string | false>(false);
+  const [hidden, setHidden] = useState(true);
+  const [ad, setAd] = useState(0);
+  const [filter, setFilter] = useState<"tous" | Status>("tous");
+  const [desc, setDesc] = useState("");
+  const [msg, setMsg] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [payMethod, setPayMethod] = useState("Orange Money");
+  const [payRef, setPayRef] = useState("");
+  const [proof, setProof] = useState<File | null>(null);
+  const [push, setPush] = useState(true);
+  const [faceId, setFaceId] = useState(false);
+  const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
+  const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const mine = s.orders;
+  const wall = localStorage.getItem("cyber_wall");
+  const [q, setQ] = useState("");
+  const [dates, setDates] = useState({ from: "", to: "" });
+  const adList = [...s.news.map((n) => n.t), ...s.ads.map((a) => a.title)];
+  useEffect(() => { const t = setInterval(() => s.autoplay && setAd((a) => (a + 1) % (adList.length || 1)), (s.interval || 4) * 1000); return () => clearInterval(t); }, [adList.length]);
+
+  const cartItems = s.services.filter((x) => cart.includes(x.id));
+
+  const send = async () => {
+    try {
+      await act.placeOrder(cartItems, desc, user.id, files);
+      setCart([]); setCheckout(false); setDesc(""); setFiles([]); setTab(1); toast("Demande envoyée"); reload();
+    } catch (e: any) { toast(e.message || "Erreur"); }
+  };
+
+  const detail = mine.find((o) => o.num === open);
+  const pendingTotal = sum(mine.filter((o) => o.status === "nouvelle_demande" || o.status === "en_cours").map((o) => o.total));
+
+  const body = () => {
+    if (detail) return (
+      <div className="screen">
+        <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
+        <h2>{detail.num}</h2>
+        <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
+        <div className="card"><h2>Détails de la demande</h2>
+          <div className="row between"><span>{detail.item}</span><span className="price">{fcfa(detail.total)}</span></div>
+          {detail.desc && <p className="muted">« {detail.desc} »</p>}
+          <p className="small muted">Le prix définitif sera confirmé avant réalisation.</p>
+        </div>
+        <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick((f) => act.addFile(detail.id, f, "client_upload", user.id), toast)}>Ajouter</button></div>
+          <p className="muted small">Formats : PDF, Excel, Publisher, PowerPoint, Word, images.</p>{detail.files.map((f) => <button key={f.id} className="list-row" onClick={() => openFile(f.path)}><span className="grow">{f.name}</span><span className="muted small">{f.kind === "deliverable" ? "Document terminé" : "Envoyé"}</span></button>)}</div>
+        <div className="card"><h2>Conversation avec l'équipe</h2>
+          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from}`}>{m.text}</div>)}</div>
+          <div className="row"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Votre message…" /></div>
+            <button className="icon-btn" onClick={() => pick((f) => act.addFile(detail.id, f, "client_upload", user.id), toast)}>📎</button>
+            <button className="icon-btn" onClick={() => toast("Message vocal : bientôt disponible")}>🎤</button>
+            <button className="icon-btn" onClick={() => { if (!msg) return; act.sendMsg(detail.id, msg, "client", user.id).then((r) => r.error && toast(r.error.message)); setMsg(""); }}>➤</button></div></div>
+        <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
+          <div className="price">{fcfa(detail.total)}</div>
+          <Field label="Moyen de paiement"><select value={payMethod} onChange={(e) => setPayMethod(e.target.value)}><option>Orange Money</option><option>Autre</option></select></Field>
+          <Field label="Référence (facultatif)"><input value={payRef} onChange={(e) => setPayRef(e.target.value)} placeholder="Ex. OM123456" /></Field>
+          <button className="btn second" onClick={() => pick(async (f) => setProof(f), toast, "Preuve jointe", "image/*,application/pdf")}>{proof ? "Preuve : " + proof.name : "Joindre la preuve"}</button>
+          <button className="btn" disabled={detail.pay === "confirme" || detail.pay === "non_confirme"} onClick={async () => { try { await act.pay(detail, payMethod, payRef, proof, user.id); setProof(null); toast("Choix envoyé"); reload(); } catch (e: any) { toast(e.message || "Erreur"); } }}>Confirmer mon choix</button></div>
+      </div>);
+
+    if (tab === 0) return (
+      <div className="screen">
+        <div className="hero" style={wall ? { backgroundImage: `linear-gradient(rgba(11,42,111,.6),rgba(11,42,111,.6)), url(${wall})`, backgroundSize: "cover" } : undefined}>
+          <div className="row"><div className="avatar">{ini}</div><div className="grow"><b>{me}</b><div className="small">{user.phone}</div></div><span>▦</span></div>
+          <div className="row"><button className="pill-btn" onClick={() => setHidden(!hidden)}>{hidden ? "Afficher" : "Masquer"}</button>
+            <button className="pill-btn" onClick={() => { reload(); toast("Données actualisées"); }}>Rafraîchir</button></div>
+          <div><div className="small">Commandes en cours</div><div className="secret">{hidden ? "** ** **" : fcfa(pendingTotal)}</div></div>
+          <div className="actions">
+            <button onClick={() => setTab(2)}><i>＋</i>Nouvelle commande</button>
+            <button onClick={() => setTab(2)}><i>📎</i>Envoyer un document</button>
+            <button onClick={() => setTab(1)}><i>🔎</i>Suivre</button>
+            <button onClick={() => setSheet("pay")}><i>💳</i>Payer</button>
+          </div>
+        </div>
+        <div className="adstrip">
+          <div className="qr"><svg viewBox="0 0 10 10"><path d="M0 0h4v4H0zM6 0h4v4H6zM0 6h4v4H0zM6 6h2v2H6zM9 7h1v3H8V9h1z" /></svg></div>
+          <div className="carousel"><button className="ad" onClick={() => setTab(3)}>{adList[ad]}</button>
+            <div className="dots">{adList.map((_, i) => <i key={i} className={i === ad ? "on" : ""} />)}</div></div>
+        </div>
+        <div className="tiles">
+          <button className="tile" onClick={() => setSheet("prest")}><span>📄</span>Prestations</button>
+          <button className="tile" onClick={() => setSheet("panier")}><span>🛒</span>Mon panier{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
+        </div>
+        <button className="banner" onClick={() => setTab(1)}><div><b>Suivre mes commandes</b><small>Statut, fichiers, paiement</small></div><span className="round">→</span></button>
+        <div className="tiles">
+          <button className="tile" onClick={() => setSheet("msgs")}><span>💬</span>Messages</button>
+          <button className="tile" onClick={() => setSheet("aide")}><span>❓</span>Aide</button>
+        </div>
+        <Photo url={s.homePhoto} />
+        <div className="hero blue"><h2>{s.welcomeTitle}</h2><p>{s.welcomeText}</p>
+          <button className="btn" style={{ background: "#fff", color: "var(--primary)" }} onClick={() => setTab(2)}>{s.welcomeButton}</button></div>
+        {s.showHow && <><h2>Comment ça marche ?</h2><Steps /></>}
+      </div>);
+
+    if (tab === 1) {
+      const list = mine.filter((o) => (filter === "tous" || o.status === filter) && (!dates.from || o.iso.slice(0, 10) >= dates.from) && (!dates.to || o.iso.slice(0, 10) <= dates.to));
+      return (
+        <div className="screen">
+          <div className="row between"><h1>Commandes</h1><button className="btn small" onClick={() => setTab(2)}>+ Nouvelle demande</button></div>
+          <div className="filters">
+            <div className="field full"><select value={filter} onChange={(e) => setFilter(e.target.value as "tous" | Status)}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
+            <div className="field"><label>Du</label><input type="date" value={dates.from} onChange={(e) => setDates({ ...dates, from: e.target.value })} /></div>
+            <div className="field"><label>Au</label><input type="date" value={dates.to} onChange={(e) => setDates({ ...dates, to: e.target.value })} /></div>
+          </div>
+          <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
+            <button key={o.num} className="list-row" onClick={() => setOpen(o.num)}>
+              <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.date}</div></div>
+              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+        </div>);
+    }
+
+    if (tab === 2) {
+      if (checkout) return (
+        <div className="screen">
+          <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
+          <h1>Passer commande</h1><p className="muted">Envoyez vos informations.</p>
+          <div className="card">{cartItems.map((c) => <div key={c.id} className="row between"><b>{c.name} × 1</b><span className="price">{fcfa(c.price)}</span></div>)}
+            <div className="small muted">Prix indicatif</div></div>
+          <h2>Comment voulez-vous l'envoyer ?</h2>
+          <div>{["Photo de texte manuscrit", "Texte copié-collé", "Capture ou image de texte tapé", "Fichier PDF, Excel, Word…"].map((l) =>
+            <button key={l} className="list-row" onClick={() => pick(async (f) => { setFiles((x) => [...x, f]); }, toast, "Fichier ajouté")}><span className="grow bold">{l}</span><span className="chev">›</span></button>)}</div>
+          {files.length > 0 && <p className="muted small">{files.length} fichier(s) : {files.map((f) => f.name).join(", ")}</p>}
+          <Field label="Description"><textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ex. je veux un CV" /></Field>
+          <button className="btn" onClick={send}>Envoyer la demande</button>
+        </div>);
+      return (
+        <div className="screen">
+          <h1>Services</h1>
+          <div className="field"><input placeholder="Rechercher une prestation…" /></div>
+          <div>{s.services.filter((x) => x.active).map((x) => (
+            <div key={x.id} className="list-row"><div className="ico">{x.icon}</div>
+              <div className="grow"><div className="bold">{x.name}</div><div className="muted small">Prix indicatif</div></div>
+              <span className="price">{fcfa(x.price)}</span>
+              <button className="icon-btn" onClick={() => setCart((c) => c.includes(x.id) ? c : [...c, x.id])}>＋</button></div>))}</div>
+          {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => c.price)))}</span></div>
+            <p className="small muted">Le prix définitif sera confirmé avant réalisation.</p>
+            <button className="btn" onClick={() => setCheckout(true)}>Continuer</button></div>}
+        <h2>Comment ça marche ?</h2><Steps />
+        </div>);
+    }
+
+    if (tab === 3) return <NewsFeed s={s} user={user} toast={toast} reload={reload} />;
+
+    return <ClientSettings s={s} user={user} me={me} ini={ini} toast={toast} reload={reload} />;
+  };
+
+  return (
+    <>
+      <Header sub={s.slogan || "Vos documents, notre expertise"} right={<>
+        <button className="icon-btn">🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
+        <button className="icon-btn" onClick={() => setTab(2)}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
+        <button className="icon-btn" onClick={() => setTab(4)}>👤</button></>} />
+      {body()}
+      <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["🏠", "Accueil"], ["🧾", "Commandes"], ["🛍️", "Services"], ["📰", "Actualités"], ["⚙️", "Paramètres"]]} />
+      {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Aide", msgs: "Messages", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
+        {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
+          {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setSheet(false); toast("Ajouté au panier"); }}>
+            <div className="ico">{x.icon}</div><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(x.price)}</div></div><span className="chev">›</span></button>)}</>}
+        {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name}</span><span className="price">{fcfa(c.price)}</span></div>)}
+          <button className="btn" onClick={() => { setSheet(false); setTab(2); setCheckout(true); }}>Continuer</button></>)}
+        {sheet === "aide" && <p className="muted">Écrivez-nous depuis la conversation d'une commande : l'équipe vous répond directement ici.</p>}
+        {sheet === "msgs" && (mine.filter((o) => o.msgs.length).length === 0 ? <Empty text="Aucun message" /> : mine.filter((o) => o.msgs.length).map((o) => <button key={o.num} className="list-row" onClick={() => { setSheet(false); setTab(1); setOpen(o.num); }}>
+          <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.msgs[o.msgs.length - 1].text}</div></div><span className="chev">›</span></button>))}
+        {sheet === "pay" && ["Orange Money", "Autre"].map((m) => <button key={m} className="list-row" onClick={() => { setSheet(false); setTab(1); }}><div className="ico">💳</div><span className="grow bold">{m}</span><span className="chev">›</span></button>)}
+      </Sheet>}
+    </>
+  );
+}
+
+/* ================= Application (connexion Supabase, PIN, un seul backend) ================= */
+function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void }) {
+  const { s, reload, err } = useCyber(user.role, user.id);
+  useEffect(() => {
+    (async () => {
+      try {
+        const { Capacitor } = await import("@capacitor/core");
+        if (!Capacitor.isNativePlatform()) return;
+        const { PushNotifications } = await import("@capacitor/push-notifications");
+        if ((await PushNotifications.requestPermissions()).receive !== "granted") return;
+        await PushNotifications.addListener("registration", (t) => savePushToken(t.value, user.id));
+        await PushNotifications.register();
+      } catch { /* notifications facultatives */ }
+    })();
+  }, [user.id]);
+  if (err) return <Offline retry={reload} />;
+  return mode === "client" ? <Client s={s} user={user} toast={toast} reload={reload} /> : <Gestion s={s} user={user} toast={toast} reload={reload} openClient={openClient} />;
+}
+
+export default function App() {
+  // VITE_APP=client|gestion verrouille l'APK sur une seule application ; sans valeur : sélecteur de test.
+  const lock = (import.meta as any).env?.VITE_APP as "client" | "gestion" | undefined;
+  const [mode, setMode] = useState<"client" | "gestion">(lock ?? "client");
+  const [user, setUser] = useState<Profile | null | undefined>(undefined);
+  const [unlocked, setUnlocked] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [offline, setOffline] = useState(false);
+  const [, setTick] = useState(0);
+  useEffect(() => { if (configured) getSettings().then((st) => { applyBrand(st); setTick((t) => t + 1); }); }, []);
+  const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
+
+  useEffect(() => {
+    if (!configured) { setUser(null); return; }
+    const refresh = async () => setUser(((await loadMe()) as Profile | null) ?? null);
+    refresh();
+    const { data } = sb.auth.onAuthStateChange((_e, sess) => { if (!sess) { setUser(null); setUnlocked(false); } else refresh(); });
+    return () => data.subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    const off = () => setOffline(true), on = () => setOffline(false);
+    window.addEventListener("offline", off); window.addEventListener("online", on);
+    return () => { window.removeEventListener("offline", off); window.removeEventListener("online", on); };
+  }, []);
+
+  const denied = user && mode === "gestion" && user.role !== "admin";
+  return (
+    <div className="app">
+      {!lock && <div className="switcher">
+        <button className={mode === "client" ? "on" : ""} onClick={() => setMode("client")}>Cyber Client</button>
+        <button className={mode === "gestion" ? "on" : ""} onClick={() => setMode("gestion")}>Cyber Gestion</button>
+      </div>}
+      {user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
+        : user === null ? <Login toast={toast} />
+        : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
+        : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
+        : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
+      {msg && <div className="toast">{msg}</div>}
+      {offline && <Offline retry={() => setOffline(!navigator.onLine)} />}
+    </div>
+  );
 }
