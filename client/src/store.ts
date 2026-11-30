@@ -122,7 +122,8 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
     showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie",
     unread: notifications.data?.length ?? 0, recettes: ps.reduce((a: number,b: any) => a+b.amount,0),
-    depenses: ex.reduce((a: number,b: any) => a+b.amount,0),\n    months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
+    depenses: ex.reduce((a: number,b: any) => a+b.amount,0),
+    months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
   };
 }
 export function useCyber(role: string, userId: string) {
@@ -269,7 +270,8 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
     showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie",
     unread: notifications.data?.length ?? 0, recettes: ps.reduce((a: number,b: any) => a+b.amount,0),
-    depenses: ex.reduce((a: number,b: any) => a+b.amount,0),\n    months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
+    depenses: ex.reduce((a: number,b: any) => a+b.amount,0),
+    months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
   };
 }
 export function useCyber(role: string, userId: string) {
@@ -366,7 +368,8 @@ export const act = {
   delAd: (id: string) => sb.from("ads").delete().eq("id", id),
   addAd: async (title: string, file: File) => { const path = await upload(file, "ads", "vitrine"); const image_url = sb.storage.from("vitrine").getPublicUrl(path).data.publicUrl; const { error } = await sb.from("ads").insert({ title, image_url, active: true }); if (error) throw error; },
   publish: async (title: string, body: string, category: string, file: File | null) => {
-    const imagePath = file ? await upload(file, "news", "vitrine") : null;\n    const image_url = imagePath ? sb.storage.from("vitrine").getPublicUrl(imagePath).data.publicUrl : null;
+    const imagePath = file ? await upload(file, "news", "vitrine") : null;
+    const image_url = imagePath ? sb.storage.from("vitrine").getPublicUrl(imagePath).data.publicUrl : null;
     const { error } = await sb.from("news").insert({ title, body, category, image_url, status: "publiee" });
     if (error) throw error;
   },
