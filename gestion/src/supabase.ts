@@ -7,8 +7,24 @@ const phoneEmail = (phone: string) => {
   return `client-${digits}@phone.cyber.invalid`;
 };
 
+const phoneEmailCandidates = (phone: string) => {
+  const digits = phone.replace(/\\D/g, "");
+  const variants = digits.startsWith("226") && digits.length === 11
+    ? [digits, digits.slice(3)]
+    : digits.length === 8
+      ? [digits, "226" + digits]
+      : [digits];
+  return [...new Set(variants)].map((value) => `client-${value}@phone.cyber.invalid`);
+};
+
 export async function signIn(phone: string, password: string) {
-  return sb.auth.signInWithPassword({ email: phoneEmail(phone), password });
+  const emails = phoneEmailCandidates(phone);
+  let result = await sb.auth.signInWithPassword({ email: emails[0], password });
+  for (const email of emails.slice(1)) {
+    if (!result.error || !/invalid login credentials/i.test(result.error.message)) break;
+    result = await sb.auth.signInWithPassword({ email, password });
+  }
+  return result;
 }
 
 export async function signUp(phone: string, password: string, first: string, last: string) {
