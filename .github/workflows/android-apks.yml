@@ -53,15 +53,17 @@ jobs:
         if: matrix.app == 'client'
         working-directory: client
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+          VITE_APP: client
         run: npm run build
       - name: Build GESTION web application
         if: matrix.app == 'gestion'
         working-directory: gestion
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+          VITE_APP: gestion
         run: npm run build
       - name: Generate Android project
         working-directory: ${{ matrix.app }}
