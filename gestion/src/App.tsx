@@ -561,7 +561,7 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
 
 function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean }) {
   const [up, setUp] = useState(false);
-  const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
+  const [f, setF] = useState({ phone: "", signupEmail: "", signupPhone: "", password: "", first: "", last: "" });
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
@@ -569,8 +569,9 @@ function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void;
   const identifier = f.phone.trim();
   const emailLogin = allowEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
   const validIdentifier = allowEmail ? (emailLogin || (digits.length >= 6 && digits.length <= 15)) : (digits.length >= 6 && digits.length <= 15);
-  const valid = validIdentifier && f.password.length >= 6
-    && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
+  const valid = up && allowEmail
+    ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.signupEmail.trim()) && f.signupPhone.replace(/\D/g, "").length >= 6 && f.signupPhone.replace(/\D/g, "").length <= 15 && f.password.length >= 8 && f.first.trim().length > 0 && f.last.trim().length > 0
+    : validIdentifier && f.password.length >= 6 && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
   const go = async () => {
     setFormError("");
     if (!valid) {
@@ -579,7 +580,7 @@ function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void;
     }
     setBusy(true);
     try {
-      const r = up ? await signUp(f.phone, f.password, f.first, f.last) : await signIn(f.phone, f.password);
+      const r = up ? (allowEmail ? await signUpWithEmail(f.signupEmail, f.signupPhone, f.password, f.first, f.last) : await signUp(f.phone, f.password, f.first, f.last)) : await signIn(f.phone, f.password);
       if (r.error) throw r.error;
       if (up && r.data.user?.identities?.length === 0) {
         throw new Error("Un compte existe déjà avec ce numéro. Revenez à Connexion.");
@@ -622,13 +623,13 @@ function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void;
   };
   return (
     <div className="screen login-screen">
-      <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{allowSignup ? "Espace client" : "Espace privé d'administration"}</div></div></div>
+      <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{allowEmail ? "Espace privé d'administration" : "Espace client"}</div></div></div>
       <h1>{up ? "Créer mon compte" : "Connexion"}</h1>
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
-      {!allowSignup && <div className="notice">Accès privé : les comptes administrateurs sont créés par le responsable. Il n'y a pas d'inscription publique dans Gestion.</div>}
+      {!allowSignup && <div className="notice">Accès privé : seuls les comptes autorisés peuvent entrer dans Gestion.</div>}{up && allowEmail && <div className="notice">Après création, votre compte devra être autorisé comme administrateur avant de pouvoir accéder à Gestion.</div>}
       {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
-      <Field label={allowEmail && !up ? "Adresse e-mail ou numéro de téléphone" : "Numéro de téléphone"}><input inputMode={allowEmail && !up ? "email" : "tel"} autoComplete={up ? "tel" : "username"} value={f.phone} onChange={on("phone")} placeholder={allowEmail && !up ? "E-mail ou numéro de téléphone" : "Ex. 70 00 00 00"} /></Field>
-      <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder="6 caractères minimum" />
+      {up && allowEmail ? <><Field label="Adresse e-mail"><input type="email" autoComplete="email" value={f.signupEmail} onChange={on("signupEmail")} placeholder="exemple@gmail.com" /></Field><Field label="Numéro de téléphone"><input type="tel" autoComplete="tel" value={f.signupPhone} onChange={on("signupPhone")} placeholder="Ex. 70 00 00 00" /></Field></> : <Field label={allowEmail ? "Adresse e-mail ou numéro de téléphone" : "Numéro de téléphone"}><input inputMode={allowEmail ? "email" : "tel"} autoComplete="username" value={f.phone} onChange={on("phone")} placeholder={allowEmail ? "E-mail ou numéro de téléphone" : "Ex. 70 00 00 00"} /></Field>}
+      <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder={up && allowEmail ? "8 caractères minimum" : "6 caractères minimum"} />
         <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
       {formError && <div className="form-error" role="alert">{formError}</div>}
       <button className="btn" disabled={busy || !valid} onClick={go}>{busy ? "Veuillez patienter…" : up ? "Créer mon compte" : "Se connecter"}</button>
@@ -911,7 +912,7 @@ export default function App() {
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? <Login toast={toast} allowSignup={mode === "client"} allowEmail={mode === "gestion"} />
+        : user === null ? <Login toast={toast} allowSignup={true} allowEmail={mode === "gestion"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
