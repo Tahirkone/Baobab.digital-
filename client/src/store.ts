@@ -47,11 +47,11 @@ export function applyBrand(row: any) {
   document.documentElement.style.setProperty("--accent", row.color_accent ?? "#F5A623");
 }
 const isoDate = (v: string) => new Date(v).toLocaleDateString("fr-FR");
-const upload = async (file: File, folder: string) => {
+const upload = async (file: File, folder: string, bucket = "order-files") => {
   checkFile(file);
   const ext = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "") || "bin";
   const path = `${folder}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await sb.storage.from("order-files").upload(path, file, { upsert: false, contentType: file.type || undefined });
+  const { error } = await sb.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type || undefined });
   if (error) throw error;
   return path;
 };
@@ -337,7 +337,7 @@ export const act = {
   sendMsg: (orderId: string, body: string, role: "client" | "admin", userId: string) => sb.from("messages").insert({ order_id: orderId, body, sender_role: role, sender_id: userId }),
   pay: async (order: Order, method: string, reference: string, proof: File | null, userId: string) => {
     let proof_path: string | null = null;
-    if (proof) proof_path = await upload(proof, `payments/${order.id}`);
+    if (proof) proof_path = await upload(proof, `payments/${order.id}`, "proofs");
     const { error } = await sb.from("payments").insert({ order_id: order.id, amount_fcfa: order.total, method: method.toLowerCase().includes("orange") ? "orange_money" : "autre", reference: reference || null, proof_path, status: "non_confirme" });
     if (error) throw error;
   },
@@ -358,15 +358,15 @@ export const act = {
   saveSettings: (values: Record<string, any>) => sb.from("app_settings").update(values).eq("id", 1),
   saveBrand: async (values: Record<string, any>, logo: File | null) => {
     const row: Record<string, any> = { brand_name: values.brand_name, slogan: values.slogan, color_primary: values.color_primary, color_dark: values.color_dark, color_accent: values.color_accent, show_services: values.show_services, show_how_it_works: values.show_how_it_works, show_contact: values.show_contact, card_shape: values.card_shape };
-    if (logo) row.logo_url = await upload(logo, "brand");
+    if (logo) { const path = await upload(logo, "brand", "vitrine"); row.logo_url = sb.storage.from("vitrine").getPublicUrl(path).data.publicUrl; }
     const { error } = await sb.from("app_settings").update(row).eq("id", 1);
     if (error) throw error;
   },
   saveAdOrder: async (ids: string[]) => { for (let i=0;i<ids.length;i++) { const { error } = await sb.from("ads").update({ sort_order: i }).eq("id", ids[i]); if (error) throw error; } },
   delAd: (id: string) => sb.from("ads").delete().eq("id", id),
-  addAd: async (title: string, file: File) => { const path = await upload(file, "ads"); const { error } = await sb.from("ads").insert({ title, image_url: path, active: true }); if (error) throw error; },
+  addAd: async (title: string, file: File) => { const path = await upload(file, "ads", "vitrine"); const image_url = sb.storage.from("vitrine").getPublicUrl(path).data.publicUrl; const { error } = await sb.from("ads").insert({ title, image_url, active: true }); if (error) throw error; },
   publish: async (title: string, body: string, category: string, file: File | null) => {
-    const image_url = file ? await upload(file, "news") : null;
+    const imagePath = file ? await upload(file, "news", "vitrine") : null;\n    const image_url = imagePath ? sb.storage.from("vitrine").getPublicUrl(imagePath).data.publicUrl : null;
     const { error } = await sb.from("news").insert({ title, body, category, image_url, status: "publiee" });
     if (error) throw error;
   },
