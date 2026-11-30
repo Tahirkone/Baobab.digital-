@@ -31,6 +31,17 @@ export async function signIn(identifier: string, password: string) {
   return result;
 }
 
+export async function signUpWithEmail(email: string, phone: string, password: string, first: string, last: string) {
+  if (password.length < 8) return { data: { user: null, session: null }, error: new Error("Le mot de passe doit contenir au moins 8 caractères.") };
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 6 || digits.length > 15) return { data: { user: null, session: null }, error: new Error("Numéro de téléphone invalide.") };
+  return sb.auth.signUp({
+    email: email.trim().toLowerCase(),
+    password,
+    options: { data: { phone: phone.trim(), first_name: first.trim(), last_name: last.trim(), role: "client" } },
+  });
+}
+
 export async function signUp(phone: string, password: string, first: string, last: string) {
   if (password.length < 6) return { data: { user: null, session: null }, error: new Error("Le mot de passe doit contenir au moins 6 caractères.") };
   return sb.auth.signUp({
