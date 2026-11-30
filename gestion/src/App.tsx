@@ -406,10 +406,15 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
     return (
       <div className="screen">
-        <h1>Plus</h1>
+        <h1>Administration</h1>
         <div className="hero"><div className="row"><div className="avatar">{name[0].toUpperCase()}</div><div><b>{name}</b><div className="small">Administrateur · {brand.name}</div></div></div></div>
-        {([["Messages", () => setMore("msgs")], ["Clients", () => setMore("clients")], ["Services et prix", () => setMore("services")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
-          <button key={r} className="list-row" onClick={fn}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
+        <h2 className="section-heading">Communication</h2>
+        <button className="list-row" onClick={() => setMore("msgs")}><span className="ico">💬</span><span className="grow bold">Messages clients</span><span className="chev">›</span></button>
+        <h2 className="section-heading">Gestion commerciale</h2>
+        <button className="list-row" onClick={() => setMore("clients")}><span className="ico">👥</span><span className="grow bold">Clients et dossiers</span><span className="chev">›</span></button>
+        <button className="list-row" onClick={() => setMore("services")}><span className="ico">🛠️</span><span className="grow bold">Services et tarifs</span><span className="chev">›</span></button>
+        <h2 className="section-heading">Application</h2>
+        <button className="list-row" onClick={() => setMore("settings")}><span className="ico">⚙️</span><span className="grow bold">Paramètres et personnalisation</span><span className="chev">›</span></button>
         <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
       </div>);
   };
@@ -421,7 +426,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <Header sub="Espace de gestion" right={<><button className="icon-btn">🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
         <button className="icon-btn" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
       {body()}
-      <TabBar on={tab} set={(i) => go(i)} tabs={[["📊", "Tableau"], ["📋", "Commandes"], ["🖼️", "Vitrine"], ["💰", "Finances"], ["⋯", "Plus"]]} />
+      <TabBar on={tab} set={(i) => go(i)} tabs={[["📊", "Tableau"], ["📋", "Commandes"], ["🖼️", "Vitrine"], ["💰", "Finances"], ["⚙️", "Menu"]]} />
 
       {tab === 4 && more === "msgs" && <Sheet title="Messages" close={() => setMore(null)}>
         {withMsgs.length === 0 ? <Empty text="Aucune conversation" /> : [...withMsgs].reverse().map((o) => <button key={o.id} className="list-row" onClick={() => { go(1); setOpen(o.id); }}>
