@@ -8,7 +8,7 @@ const phoneEmail = (phone: string) => {
 };
 
 const phoneEmailCandidates = (phone: string) => {
-  const digits = phone.replace(/\\D/g, "");
+  const digits = phone.replace(/\D/g, "");
   const variants = digits.startsWith("226") && digits.length === 11
     ? [digits, digits.slice(3)]
     : digits.length === 8
