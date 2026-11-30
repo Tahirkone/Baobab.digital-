@@ -576,7 +576,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
       <Field label="Mot de passe"><div className="row"><input type={eye ? "text" : "password"} value={f.password} onChange={on("password")} />
         <button className="icon-btn" onClick={() => setEye(!eye)}>👁</button></div></Field>
       <button className="btn" disabled={busy || !f.phone || f.password.length < 6} onClick={go}>{up ? "Créer mon compte" : "Se connecter"}</button>
-      <button className="back" onClick={() => setUp(!up)}>{allowSignup && <button className="back" onClick={() => setUp(!up)}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
+      {allowSignup && <button className="back" onClick={() => setUp(!up)}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
     </div>
   );
 }
