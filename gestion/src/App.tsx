@@ -559,19 +559,22 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
   );
 }
 
-function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup: boolean }) {
+function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean }) {
   const [up, setUp] = useState(false);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
   const digits = f.phone.replace(/\\D/g, "");
-  const valid = digits.length >= 6 && digits.length <= 15 && f.password.length >= 6
+  const identifier = f.phone.trim();
+  const emailLogin = allowEmail && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier);
+  const validIdentifier = allowEmail ? (emailLogin || (digits.length >= 6 && digits.length <= 15)) : (digits.length >= 6 && digits.length <= 15);
+  const valid = validIdentifier && f.password.length >= 6
     && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
   const go = async () => {
     setFormError("");
     if (!valid) {
-      setFormError(up ? "Remplissez le prénom, le nom, un numéro valide et un mot de passe d'au moins 6 caractères." : "Vérifiez votre numéro et votre mot de passe.");
+      setFormError(up ? "Remplissez le prénom, le nom, un numéro valide et un mot de passe d'au moins 6 caractères." : allowEmail ? "Saisissez un e-mail ou un numéro valide et votre mot de passe." : "Vérifiez votre numéro et votre mot de passe.");
       return;
     }
     setBusy(true);
@@ -607,7 +610,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : les comptes administrateurs sont créés par le responsable. Il n'y a pas d'inscription publique dans Gestion.</div>}
       {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
-      <Field label="Numéro de téléphone"><input inputMode="tel" autoComplete="tel" value={f.phone} onChange={on("phone")} placeholder="Ex. 70 00 00 00" /></Field>
+      <Field label={allowEmail && !up ? "Adresse e-mail ou numéro de téléphone" : "Numéro de téléphone"}><input inputMode={allowEmail && !up ? "email" : "tel"} autoComplete={up ? "tel" : "username"} value={f.phone} onChange={on("phone")} placeholder={allowEmail && !up ? "E-mail ou numéro de téléphone" : "Ex. 70 00 00 00"} /></Field>
       <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder="6 caractères minimum" />
         <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
       {formError && <div className="form-error" role="alert">{formError}</div>}
@@ -841,7 +844,7 @@ export default function App() {
     <div className="app">
 
       {user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? <Login toast={toast} allowSignup={mode === "client"} />
+        : user === null ? <Login toast={toast} allowSignup={mode === "client"} allowEmail={mode === "gestion"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
