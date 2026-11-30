@@ -807,6 +807,7 @@ function PasswordRecovery({ onDone, toast }: { onDone: () => void; toast: (t: st
     try {
       const { error: updateError } = await sb.auth.updateUser({ password });
       if (updateError) throw updateError;
+      window.history.replaceState({}, document.title, window.location.pathname);
       await sb.auth.signOut();
       onDone();
       toast("Mot de passe modifié. Connectez-vous avec le nouveau.");
@@ -862,12 +863,22 @@ export default function App() {
 
   useEffect(() => {
     if (!configured) { setUser(null); return; }
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const query = new URLSearchParams(window.location.search);
+    const recoveryLink = hash.get("type") === "recovery" || query.get("type") === "recovery" || query.has("code");
     const refresh = async () => setUser(((await loadMe()) as Profile | null) ?? null);
     refresh();
     const { data } = sb.auth.onAuthStateChange((event, sess) => {
       if (event === "PASSWORD_RECOVERY") { setRecovery(true); return; }
       if (!sess) { setUser(null); setUnlocked(false); } else refresh();
     });
+    // Supabase peut traiter le lien avant que React n'installe son écouteur.
+    // On vérifie donc aussi la session déjà créée à partir du lien de récupération.
+    if (recoveryLink) {
+      sb.auth.getSession().then(({ data: { session } }) => {
+        if (session) setRecovery(true);
+      });
+    }
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => {
