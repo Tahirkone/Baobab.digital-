@@ -146,7 +146,7 @@ export async function hashPin(userId: string, pin: string) {
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 async function insertFile(orderId: string, file: File, kind: "client_upload" | "deliverable", userId: string) {
-  const path = await upload(file, `orders/${orderId}`);
+  const path = await upload(file, orderId);
   const { error } = await sb.from("order_files").insert({ order_id: orderId, uploader_id: userId, kind, file_name: file.name, mime_type: file.type, size_bytes: file.size, storage_path: path });
   if (error) throw error;
 }
@@ -157,7 +157,7 @@ export const act = {
     return sb.from("news_likes").upsert({ news_id: newsId, user_id: userId });
   },
   setAvatar: async (userId: string, file: File) => {
-    const path = await upload(file, `profiles/${userId}`, "avatars");
+    const path = await upload(file, userId, "avatars");
     const { data } = sb.storage.from("avatars").getPublicUrl(path);
     const { error } = await sb.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", userId);
     if (error) throw error;
@@ -185,7 +185,7 @@ export const act = {
   sendMsg: (orderId: string, body: string, role: "client" | "admin", userId: string) => sb.from("messages").insert({ order_id: orderId, body, sender_role: role, sender_id: userId }),
   pay: async (order: Order, method: string, reference: string, proof: File | null, userId: string) => {
     let proof_path: string | null = null;
-    if (proof) proof_path = await upload(proof, `payments/${order.id}`, "proofs");
+    if (proof) proof_path = await upload(proof, order.id, "proofs");
     const { error } = await sb.from("payments").insert({ order_id: order.id, amount_fcfa: order.total, method: method.toLowerCase().includes("orange") ? "orange_money" : "autre", reference: reference || null, proof_path, status: "non_confirme" });
     if (error) throw error;
   },
