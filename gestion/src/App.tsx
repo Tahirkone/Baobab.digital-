@@ -865,7 +865,7 @@ export default function App() {
     const refresh = async () => setUser(((await loadMe()) as Profile | null) ?? null);
     refresh();
     const { data } = sb.auth.onAuthStateChange((event, sess) => {
-      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (event === "PASSWORD_RECOVERY") { setRecovery(true); return; }
       if (!sess) { setUser(null); setUnlocked(false); } else refresh();
     });
     return () => data.subscription.unsubscribe();
