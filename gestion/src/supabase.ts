@@ -17,8 +17,12 @@ const phoneEmailCandidates = (phone: string) => {
   return [...new Set(variants)].map((value) => `client-${value}@phone.cyber.invalid`);
 };
 
-export async function signIn(phone: string, password: string) {
-  const emails = phoneEmailCandidates(phone);
+export async function signIn(identifier: string, password: string) {
+  const value = identifier.trim();
+  if (value.includes("@")) {
+    return sb.auth.signInWithPassword({ email: value.toLowerCase(), password });
+  }
+  const emails = phoneEmailCandidates(value);
   let result = await sb.auth.signInWithPassword({ email: emails[0], password });
   for (const email of emails.slice(1)) {
     if (!result.error || !/invalid login credentials/i.test(result.error.message)) break;
