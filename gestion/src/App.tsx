@@ -795,6 +795,39 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   );
 }
 
+function PasswordRecovery({ onDone, toast }: { onDone: () => void; toast: (t: string) => void }) {
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const valid = password.length >= 8 && password === confirm;
+  const save = async () => {
+    if (!valid || busy) return;
+    setBusy(true); setError("");
+    try {
+      const { error: updateError } = await sb.auth.updateUser({ password });
+      if (updateError) throw updateError;
+      await sb.auth.signOut();
+      onDone();
+      toast("Mot de passe modifié. Connectez-vous avec le nouveau.");
+    } catch (e: any) {
+      setError(e?.message || "Impossible de modifier le mot de passe. Demandez un nouveau lien.");
+    } finally { setBusy(false); }
+  };
+  return (
+    <div className="screen login-screen">
+      <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">Espace privé d'administration</div></div></div>
+      <h1>Créer un nouveau mot de passe</h1>
+      <p className="muted">Le lien de réinitialisation est validé. Choisissez maintenant un nouveau mot de passe d'au moins 8 caractères.</p>
+      <Field label="Nouveau mot de passe"><input type="password" autoComplete="new-password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} placeholder="8 caractères minimum" /></Field>
+      <Field label="Confirmer le mot de passe"><input type="password" autoComplete="new-password" value={confirm} onChange={(e) => { setConfirm(e.target.value); setError(""); }} placeholder="Répétez le nouveau mot de passe" /></Field>
+      {confirm && password !== confirm && <div className="form-error" role="alert">Les deux mots de passe ne correspondent pas.</div>}
+      {error && <div className="form-error" role="alert">{error}</div>}
+      <button className="btn" disabled={!valid || busy} onClick={save}>{busy ? "Enregistrement…" : "Enregistrer le nouveau mot de passe"}</button>
+    </div>
+  );
+}
+
 /* ================= Application (connexion Supabase, PIN, un seul backend) ================= */
 function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void }) {
   const { s, reload, err } = useCyber(user.role, user.id);
@@ -822,6 +855,7 @@ export default function App() {
   const [unlocked, setUnlocked] = useState(false);
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
+  const [recovery, setRecovery] = useState(false);
   const [, setTick] = useState(0);
   useEffect(() => { if (configured) getSettings().then((st) => { applyBrand(st); setTick((t) => t + 1); }); }, []);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
@@ -830,7 +864,10 @@ export default function App() {
     if (!configured) { setUser(null); return; }
     const refresh = async () => setUser(((await loadMe()) as Profile | null) ?? null);
     refresh();
-    const { data } = sb.auth.onAuthStateChange((_e, sess) => { if (!sess) { setUser(null); setUnlocked(false); } else refresh(); });
+    const { data } = sb.auth.onAuthStateChange((event, sess) => {
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (!sess) { setUser(null); setUnlocked(false); } else refresh();
+    });
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => {
@@ -843,7 +880,8 @@ export default function App() {
   return (
     <div className="app">
 
-      {user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
+      {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
+        : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
         : user === null ? <Login toast={toast} allowSignup={mode === "client"} allowEmail={mode === "gestion"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
