@@ -42,8 +42,9 @@ jobs:
         if: matrix.app == 'client'
         working-directory: client
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+          VITE_APP: ${{ matrix.app }}
         run: |
           if [[ -z "$VITE_SUPABASE_URL" || -z "$VITE_SUPABASE_ANON_KEY" ]]; then
             echo "::warning::Supabase GitHub Actions secrets are not fully configured; the CLIENT APK may not connect to the live database."
