@@ -715,12 +715,13 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       return (
         <div className="screen">
           <h1>Services</h1>
-          <div className="field"><input placeholder="Rechercher une prestation…" /></div>
-          <div>{s.services.filter((x) => x.active).map((x) => (
+          <div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une prestation…" /></div>
+          <div>{s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).map((x) => (
             <div key={x.id} className="list-row"><div className="ico">{x.icon}</div>
-              <div className="grow"><div className="bold">{x.name}</div><div className="muted small">Prix indicatif</div></div>
+              <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div></div>
               <span className="price">{fcfa(x.price)}</span>
-              <button className="icon-btn" onClick={() => setCart((c) => c.includes(x.id) ? c : [...c, x.id])}>＋</button></div>))}</div>
+              <button className="icon-btn" aria-label={`Ajouter ${x.name} au panier`} onClick={() => setCart((c) => c.includes(x.id) ? c : [...c, x.id])}>＋</button></div>))}
+            {s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).length === 0 && <Empty text="Aucune prestation trouvée" />}</div>
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => c.price)))}</span></div>
             <p className="small muted">Le prix définitif sera confirmé avant réalisation.</p>
             <button className="btn" onClick={() => setCheckout(true)}>Continuer</button></div>}
