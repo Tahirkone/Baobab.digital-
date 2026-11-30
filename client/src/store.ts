@@ -172,7 +172,7 @@ export const act = {
     const q = ("id" in x && x.id) ? sb.from("services").update(row).eq("id", x.id) : sb.from("services").insert(row);
     const { error } = await q; if (error) throw error;
   },
-  decide: (paymentId: string, status: "confirme" | "refuse") => sb.from("payments").update({ status, confirmed_at: status === "confirme" ? new Date().toISOString() : null }).eq("id", paymentId),
+  decide: (paymentId: string, status: "confirme" | "refuse", adminId: string) => sb.from("payments").update({ status, confirmed_by: adminId, confirmed_at: status === "confirme" ? new Date().toISOString() : null }).eq("id", paymentId),
   createOrder: async (clientId: string, services: Service[], description: string, total: number) => {
     const { data, error } = await sb.from("orders").insert({ client_id: clientId, description, total_fcfa: total, status: "nouvelle_demande", created_by: "admin" }).select().single();
     if (error) throw error;
