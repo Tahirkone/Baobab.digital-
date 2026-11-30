@@ -233,3 +233,55 @@ body { background: var(--bg); color: var(--text); }
 @media (min-width: 521px) {
   .app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
 }
+
+
+/* CYBER CLIENT — organisation des écrans et confort de lecture */
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 22px 2px 10px !important;
+  color: var(--dark);
+  font-size: 15px;
+  font-weight: 700;
+}
+.section-heading::before {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 19px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.screen > .hero:first-child { margin-bottom: 18px; }
+.screen > .hero:first-child .actions { margin-top: 18px; }
+.screen > .adstrip { border: 1px solid rgba(255,255,255,.12); }
+.service-search { display:flex; align-items:center; gap:10px; padding:10px 12px; background:#fff; border:1px solid var(--border); border-radius:15px; }
+.service-search > span { color:var(--muted); font-size:25px; line-height:1; }
+.service-search .field { flex:1; min-width:0; }
+.service-search .field input { border:0; padding:8px 2px; min-height:36px; outline:0; box-shadow:none; }
+.screen .filters { padding:12px; background:var(--surface); border:1px solid var(--border); border-radius:16px; }
+.screen .list-row { min-height:72px; }
+.screen .list-row .price { font-size:13px; }
+.screen .tiles { gap:10px; }
+.screen .tile { min-height:118px; aspect-ratio:auto; border-radius:17px; font-size:14px; }
+.screen .tile span { font-size:30px; }
+.screen .banner { min-height:76px; border-radius:17px; background:var(--dark); }
+.screen .card .btn { margin-top:8px; }
+.screen .back { min-height:40px; }
+.screen .chat { min-height:100px; max-height:260px; overflow:auto; padding:10px; background:var(--bg); border-radius:14px; }
+.screen .field { min-width:0; }
+.tabbar { position:relative; z-index:5; }
+.tab { min-width:0; }
+@media (max-width:360px) {
+  .header { gap:8px; padding-left:12px; padding-right:12px; }
+  .header .logo { width:44px !important; height:44px !important; }
+  .brand { font-size:17px; }
+  .header .icons { gap:3px; }
+  .header .icon-btn { width:38px; height:38px; font-size:17px; }
+  .screen { padding-left:12px; padding-right:12px; }
+  .actions { gap:5px; }
+  .actions i { width:44px; height:44px; }
+  .tab { font-size:10px; }
+  .tab span:first-child { font-size:20px; }
+}
