@@ -335,7 +335,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         && `${o.client} ${o.phone} ${o.num}`.toLowerCase().includes(f.q.toLowerCase()));
       return (
         <div className="screen">
-          <h1>Commandes</h1><p className="muted">Toutes les demandes de vos clients.</p>
+          <h1>Mes commandes</h1><p className="muted">Retrouvez ici vos demandes et leur avancement.</p>
           <button className="btn" onClick={() => setMore("create")}>+ Créer une commande</button>
           <div className="filters">
             <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
@@ -666,11 +666,14 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="carousel"><button className="ad" onClick={() => setTab(3)}>{adList[ad]}</button>
             <div className="dots">{adList.map((_, i) => <i key={i} className={i === ad ? "on" : ""} />)}</div></div>
         </div>
+        <h2 className="section-heading">Accès rapide</h2>
         <div className="tiles">
           <button className="tile" onClick={() => setSheet("prest")}><span>📄</span>Prestations</button>
           <button className="tile" onClick={() => setSheet("panier")}><span>🛒</span>Mon panier{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
         </div>
+        <h2 className="section-heading">Mes demandes</h2>
         <button className="banner" onClick={() => setTab(1)}><div><b>Suivre mes commandes</b><small>Statut, fichiers, paiement</small></div><span className="round">→</span></button>
+        <h2 className="section-heading">Besoin d'aide ?</h2>
         <div className="tiles">
           <button className="tile" onClick={() => setSheet("msgs")}><span>💬</span>Messages</button>
           <button className="tile" onClick={() => setSheet("aide")}><span>❓</span>Aide</button>
@@ -715,7 +718,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       return (
         <div className="screen">
           <h1>Services</h1>
-          <div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une prestation…" /></div>
+          <div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une prestation…" /></div></div>
           <div>{s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).map((x) => (
             <div key={x.id} className="list-row"><div className="ico">{x.icon}</div>
               <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div></div>
