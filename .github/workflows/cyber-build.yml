@@ -69,7 +69,11 @@ jobs:
           for attempt in $(seq 1 20); do
             CODE=$(curl -L -sS -o /tmp/cyber-preview.html -w "%{http_code}" --max-time 20 "$URL" || true)
             if [ "$CODE" = "200" ] && grep -q 'id="root"' /tmp/cyber-preview.html; then
-              echo "Cloudflare Pages preview responds with HTTP 200 and the app root is present."
+              curl -fsS "$URL/manifest.webmanifest" -o /tmp/cyber-manifest.json
+              grep -q '"display": "standalone"' /tmp/cyber-manifest.json
+              curl -fsS "$URL/sw.js" | grep -q 'self.addEventListener("install"'
+              curl -fsS "$URL/icon.svg" -o /dev/null
+              echo "Cloudflare Pages preview, PWA manifest, service worker and icon are reachable."
               exit 0
             fi
             echo "Preview not ready yet (attempt $attempt/20, HTTP $CODE)."
