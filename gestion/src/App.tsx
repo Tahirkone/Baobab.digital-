@@ -887,7 +887,24 @@ export default function App() {
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const query = new URLSearchParams(window.location.search);
     const recoveryLink = hash.get("type") === "recovery" || query.get("type") === "recovery" || query.has("code");
-    const refresh = async () => setUser(((await loadMe()) as Profile | null) ?? null);
+    const refresh = async () => {
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const profile = await Promise.race([
+          loadMe(),
+          new Promise<never>((_, reject) => {
+            timeoutId = setTimeout(() => reject(new Error("Le serveur met trop de temps à répondre. Vérifiez votre connexion Internet puis réessayez.")), 15000);
+          }),
+        ]);
+        setUser((profile as Profile | null) ?? null);
+      } catch (e: any) {
+        console.error("CYBER: échec du chargement du profil", e);
+        setUser(null);
+        toast(e?.message || "Impossible de charger votre compte. Vérifiez Internet puis réessayez.");
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
+    };
     refresh();
     const { data } = sb.auth.onAuthStateChange((event, sess) => {
       if (event === "PASSWORD_RECOVERY") { setRecovery(true); return; }
