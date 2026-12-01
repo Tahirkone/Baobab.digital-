@@ -594,6 +594,7 @@ function PinGate({ user, title, ok, logout, allowReset = false, onResetDone = ()
         if (!data?.ok) throw new Error(data?.error || "Impossible d'enregistrer le PIN.");
         setServerHasPin(true);
         setFirst(null);
+        onResetDone();
         ok();
       } catch (e: any) {
         setErr(e?.message || "La vérification du PIN a échoué.");
