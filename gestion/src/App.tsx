@@ -841,6 +841,17 @@ function PasswordRecovery({ onDone, toast }: { onDone: () => void; toast: (t: st
   );
 }
 
+const Offline = ({ retry }: { retry: () => void }) => (
+  <div className="screen">
+    <div className="card">
+      <div className="circle">📡</div>
+      <h1>Impossible de charger les données</h1>
+      <p className="muted">La connexion au serveur a échoué. Vérifiez Internet, puis réessayez.</p>
+      <button className="btn" onClick={retry}>Réessayer</button>
+    </div>
+  </div>
+);
+
 /* ================= Application (connexion Supabase, PIN, un seul backend) ================= */
 function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void }) {
   const { s, reload, err } = useCyber(user.role, user.id);
