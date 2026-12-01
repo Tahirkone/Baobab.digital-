@@ -984,15 +984,15 @@ export default function App() {
     return () => { window.removeEventListener("offline", off); window.removeEventListener("online", on); };
   }, []);
 
-  const denied = user && mode === "gestion" && user.role !== "admin";
+  const denied = false; // Accès provisoire ouvert aux comptes connectés; retirer à la fermeture de la phase de test.
   return (
     <div className="app">
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? <Login toast={toast} allowSignup={mode !== "gestion"} allowEmail={mode === "gestion"} />
+        : user === null ? <Login toast={toast} allowSignup={true} allowEmail={true} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
-        : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
+        : mode === "gestion" ? <Main mode="gestion" user={{ ...user, role: "admin" }} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} /> : !unlocked ? <PinGate user={user} title="Cyber" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
       {offline && <div className="toast" role="status">Connexion réseau signalée indisponible par le navigateur. L’application reste accessible ; vérifiez Internet si une opération échoue.</div>}
