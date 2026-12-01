@@ -1,0 +1,31 @@
+name: CYBER Gestion verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "gestion/**"
+      - "supabase/functions/admin-pin/**"
+      - "supabase/functions/admin-pin-login/**"
+      - "supabase/migrations/20261201180000_secure_admin_pin_credentials.sql"
+      - ".github/workflows/cyber-gestion-only.yml"
+  workflow_dispatch:
+
+jobs:
+  build-gestion:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gestion
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gestion/package.json
+      - run: npm install
+      - run: npm run build
