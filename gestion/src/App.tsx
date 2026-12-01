@@ -1,6 +1,6 @@
 import React, { useEffect, useState, type ReactNode } from "react";
 import "./style.css";
-import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
+import { sb, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store } from "./store";
 
 /* ============================================================================
