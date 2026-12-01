@@ -544,118 +544,55 @@ function Pin({ title, heading, sub, err, ini, onCode, forgot, forgotLabel = "PIN
   );
 }
 
-function PinGate({ user, title, ok, logout, allowReset = false, onResetDone = () => {} }: { user: Profile; title: string; ok: () => void; logout: () => void; allowReset?: boolean; onResetDone?: () => void }) {
+function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok: () => void; logout: () => void }) {
   const key = "cyber_pin_" + user.id;
-  const isAdmin = user.role === "admin";
   const [stored, setStored] = useState(localStorage.getItem(key));
-  const [serverHasPin, setServerHasPin] = useState<boolean | null>(isAdmin ? null : false);
   const [first, setFirst] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const name = user.first_name || "";
 
+  // Même fonctionnement que l'ancienne Gestion :
+  // après une authentification Supabase par mot de passe, le PIN local par défaut est 1971.
+  // Seul son hash PBKDF2 est conservé sur cet appareil ; Supabase reste responsable des droits.
   useEffect(() => {
-    if (!isAdmin) return;
     let active = true;
-    sb.functions.invoke("admin-pin", { body: { action: "status" } }).then(({ data, error }) => {
-      if (error) throw error;
-      if (active) {
-        setServerHasPin(data?.hasPin === true);
-        localStorage.removeItem(key);
+    const initialize = async () => {
+      if (localStorage.getItem(key)) return;
+      const defaultHash = await hashPin(user.id, "1971");
+      if (!localStorage.getItem(key)) {
+        localStorage.setItem(key, defaultHash);
+        if (active) setStored(defaultHash);
       }
-    }).catch((e: any) => {
-      if (active) setErr(e?.message || "Impossible de vérifier le code PIN auprès du serveur.");
+    };
+    initialize().catch((e: any) => {
+      if (active) setErr(e?.message || "Impossible d'initialiser le code PIN sur cet appareil.");
     });
     return () => { active = false; };
-  }, [isAdmin, key]);
+  }, [key, user.id]);
 
   const onCode = async (code: string) => {
-    if (isAdmin) {
-      if (serverHasPin === null) { setErr("La sécurité du serveur n'est pas joignable. Réessayez dans un instant."); return; }
-      try {
-        if (serverHasPin && !allowReset) {
-          const { data, error } = await sb.functions.invoke("admin-pin", { body: { action: "verify", pin: code } });
-          if (error) throw error;
-          if (data?.ok) ok(); else setErr(data?.error || "Code PIN incorrect.");
-          return;
-        }
-        if (serverHasPin && allowReset) {
-          if (!first) { setFirst(code); setErr(""); return; }
-          if (first !== code) { setFirst(null); setErr("Les deux codes sont différents. Recommencez."); return; }
-          const { data, error } = await sb.functions.invoke("admin-pin", { body: { action: "reset", pin: code } });
-          if (error) throw error;
-          if (!data?.ok) throw new Error(data?.error || "Impossible de réinitialiser le PIN.");
-          setFirst(null); onResetDone(); ok();
-          return;
-        }
-        if (!first) { setFirst(code); setErr(""); return; }
-        if (first !== code) { setFirst(null); setErr("Les deux codes sont différents. Recommencez."); return; }
-        const { data, error } = await sb.functions.invoke("admin-pin", { body: { action: "enroll", pin: code } });
-        if (error) throw error;
-        if (!data?.ok) throw new Error(data?.error || "Impossible d'enregistrer le PIN.");
-        setServerHasPin(true);
-        setFirst(null);
-        onResetDone();
-        ok();
-      } catch (e: any) {
-        setErr(e?.message || "La vérification du PIN a échoué.");
+    if (!stored) { setErr("Initialisation du code PIN… Réessayez dans un instant."); return; }
+    const valid = await verifyPin(user.id, code, stored);
+    if (valid) {
+      if (!stored.startsWith("pbkdf2$")) {
+        const upgraded = await hashPin(user.id, code);
+        localStorage.setItem(key, upgraded);
+        setStored(upgraded);
       }
-      return;
-    }
-
-    if (stored) {
-      const valid = await verifyPin(user.id, code, stored);
-      if (valid) {
-        if (!stored.startsWith("pbkdf2$")) {
-          const upgraded = await hashPin(user.id, code);
-          localStorage.setItem(key, upgraded);
-          setStored(upgraded);
-        }
-        ok();
-      } else setErr("Code incorrect");
-      return;
-    }
-    if (!first) { setFirst(code); setErr(""); return; }
-    if (first === code) {
-      const h = await hashPin(user.id, code);
-      localStorage.setItem(key, h); setStored(h); ok();
-    } else { setFirst(null); setErr("Les deux codes sont différents. Recommencez."); }
+      ok();
+    } else setErr("Code PIN incorrect.");
   };
 
   const forgot = async () => {
-    // Un oubli du PIN impose une nouvelle authentification par mot de passe.
-    // Ne pas supprimer le PIN depuis une session existante ou un JWT simplement rafraîchi.
+    // Pour rétablir l'accès, retour à la connexion Supabase par e-mail et mot de passe.
     await logout();
   };
 
-  const hasPin = isAdmin ? serverHasPin === true : !!stored;
-  const heading = allowReset && hasPin ? (first ? "Confirmez votre nouveau PIN" : "Choisissez un nouveau PIN") : hasPin ? `Bon retour, ${name} 👋` : first ? "Confirmez votre PIN" : "Créez votre code PIN";
-  const sub = isAdmin && serverHasPin === null
-    ? "Vérification de la sécurité du serveur…"
-    : allowReset && hasPin ? "Réinitialisation après vérification par mot de passe" : hasPin ? "Saisissez votre code PIN pour continuer" : "4 chiffres pour protéger l'application";
   return (
     <Pin title={title} err={err} onCode={onCode} ini={(user.first_name || user.phone || "C")[0].toUpperCase()}
-      heading={heading} sub={sub} forgot={forgot} />
+      heading={`Bon retour${name ? ", " + name : ""} 👋`}
+      sub="Saisissez votre code PIN à 4 chiffres" forgot={forgot} forgotLabel="Se déconnecter et utiliser le mot de passe" />
   );
-}
-function AdminPinLogin({ toast, onSuccess, onSetup }: { toast: (t: string) => void; onSuccess: () => void; onSetup: () => void }) {
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const onCode = async (pin: string) => {
-    if (busy) return;
-    setBusy(true); setErr("");
-    try {
-      const { data, error } = await sb.functions.invoke("admin-pin-login", { body: { pin } });
-      if (error) throw error;
-      if (!data?.token_hash) throw new Error(data?.error || "Code PIN incorrect.");
-      const { error: authError } = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: "magiclink" });
-      if (authError) throw authError;
-      onSuccess();
-      toast("Connexion administrateur réussie.");
-    } catch (e: any) {
-      setErr(e?.context?.status === 429 ? "Trop de tentatives. Réessayez dans 15 minutes." : e?.message || "Connexion impossible. Vérifiez le PIN.");
-    } finally { setBusy(false); }
-  };
-  return <Pin title="CYBER Gestion" heading="Connexion administrateur" sub={busy ? "Vérification en cours…" : "Saisissez votre code PIN à 4 chiffres"} err={err} ini="A" onCode={onCode} forgot={onSetup} forgotLabel="Première connexion ou PIN oublié ?" />;
 }
 
 function Login({ toast, allowSignup, allowEmail, onPasswordLogin }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean; onPasswordLogin?: () => void }) {
@@ -1045,7 +982,7 @@ export default function App() {
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? (mode === "gestion" ? (setupLogin ? <Login toast={toast} allowSignup={false} allowEmail={true} onPasswordLogin={() => setPinReset(true)} /> : <AdminPinLogin toast={toast} onSuccess={() => setUnlocked(true)} onSetup={() => setSetupLogin(true)} />) : <Login toast={toast} allowSignup={true} allowEmail={false} />)
+        : user === null ? <Login toast={toast} allowSignup={mode !== "gestion"} allowEmail={mode === "gestion"} onPasswordLogin={() => setPinReset(false)} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} allowReset={mode === "gestion" && pinReset} onResetDone={() => setPinReset(false)} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
