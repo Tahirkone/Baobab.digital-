@@ -609,7 +609,9 @@ function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void;
     setBusy(true); setFormError("");
     try {
       const { error } = await sb.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + "/",
+        // Toujours revenir sur CYBER Gestion hébergé sur Cloudflare,
+        // même si la demande est lancée depuis une ancienne URL Netlify.
+        redirectTo: "https://cyber-adaptation.baobab-digital-gestion.pages.dev/",
       });
       if (error) throw error;
       setFormError("Si cette adresse est enregistrée, un lien de réinitialisation vient d'être envoyé. Vérifiez votre boîte de réception et les courriers indésirables.");
