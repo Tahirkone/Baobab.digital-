@@ -55,14 +55,18 @@ export async function me() {
   const { data: { user }, error } = await sb.auth.getUser();
   if (error || !user) return null;
 
-  // Même contrôle d'accès que l'ancienne version Gestion :
-  // le rôle administrateur est vérifié côté serveur par la fonction SQL.
-  const { data: isAdmin, error: adminError } = await sb.rpc("is_admin");
-  if (adminError) throw adminError;
+  // Lire le rôle du profil de l'utilisateur connecté directement.
+  // Cela évite de dépendre de la résolution RPC is_admin() dans le cache PostgREST.
+  const { data: profile, error: profileError } = await sb
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (profileError) throw profileError;
 
   return {
     id: user.id,
-    role: isAdmin === true ? "admin" : "client",
+    role: profile?.role === "admin" ? "admin" : "client",
     email: user.email ?? null,
     phone: user.user_metadata?.phone ?? null,
     first_name: user.user_metadata?.first_name ?? null,
