@@ -23,6 +23,16 @@ function equal(a: Uint8Array, b: Uint8Array) {
 function validPin(pin: unknown): pin is string {
   return typeof pin === "string" && /^\d{4}$/.test(pin);
 }
+function hasRecentAuthentication(token: string) {
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, "=")));
+    const age = Date.now() / 1000 - Number(payload.auth_time || 0);
+    return Number.isFinite(age) && age >= 0 && age <= 300;
+  } catch {
+    return false;
+  }
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -44,10 +54,25 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json().catch(() => ({}));
     const action = body?.action;
+    if ((action === "enroll" || action === "reset") && !hasRecentAuthentication(token)) {
+      return json({ error: "Reconnectez-vous avec votre mot de passe avant de configurer ou réinitialiser le PIN." }, 401);
+    }
     const { data: row, error: readError } = await admin.from("admin_pin_credentials").select("*").eq("user_id", userId).maybeSingle();
     if (readError) return json({ error: "Lecture de la sécurité impossible." }, 500);
     if (action === "status") return json({ hasPin: !!row });
 
+    if (action === "reset") {
+      if (!row) return json({ error: "Aucun PIN à réinitialiser." }, 409);
+      if (!validPin(body.pin)) return json({ error: "Le nouveau PIN doit contenir exactement 4 chiffres." }, 400);
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const hash = await derive(body.pin, salt, ITERATIONS);
+      const { error } = await admin.from("admin_pin_credentials").update({
+        salt: encode(salt), pin_hash: encode(hash), iterations: ITERATIONS,
+        failed_attempts: 0, locked_until: null, updated_at: new Date().toISOString(),
+      }).eq("user_id", userId);
+      if (error) return json({ error: "Impossible de réinitialiser le PIN." }, 500);
+      return json({ ok: true });
+    }
 
     if (action === "enroll") {
       if (row) return json({ error: "Un code PIN existe déjà." }, 409);
