@@ -496,8 +496,8 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
       <div className="card"><h2>Sécurité</h2>
         <button className="btn second" onClick={() => setPinChangeOpen(!pinChangeOpen)}>Changer le PIN</button>
         {pinChangeOpen && <>
-          <Field label="Code PIN actuel"><input inputMode="numeric" type="password" maxLength={4} value={pinCurrent} onChange={(e) => setPinCurrent(e.target.value.replace(/\\D/g, "").slice(0, 4))} placeholder="4 chiffres" /></Field>
-          <Field label="Nouveau code PIN"><input inputMode="numeric" type="password" maxLength={4} value={pinNew} onChange={(e) => setPinNew(e.target.value.replace(/\\D/g, "").slice(0, 4))} placeholder="4 chiffres" /></Field>
+          <Field label="Code PIN actuel"><input inputMode="numeric" type="password" maxLength={4} value={pinCurrent} onChange={(e) => setPinCurrent(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="4 chiffres" /></Field>
+          <Field label="Nouveau code PIN"><input inputMode="numeric" type="password" maxLength={4} value={pinNew} onChange={(e) => setPinNew(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="4 chiffres" /></Field>
           <button className="btn" disabled={pinCurrent.length !== 4 || pinNew.length !== 4 || pinCurrent === pinNew} onClick={async () => {
             try {
               const { data, error } = await sb.functions.invoke("admin-pin", { body: { action: "change", currentPin: pinCurrent, newPin: pinNew } });
