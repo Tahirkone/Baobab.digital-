@@ -531,11 +531,52 @@ function Pin({ title, heading, sub, err, ini, onCode, forgot }: {
 
 function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok: () => void; logout: () => void }) {
   const key = "cyber_pin_" + user.id;
+  const isAdmin = user.role === "admin";
   const [stored, setStored] = useState(localStorage.getItem(key));
+  const [serverHasPin, setServerHasPin] = useState<boolean | null>(isAdmin ? null : false);
   const [first, setFirst] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const name = user.first_name || "";
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    sb.functions.invoke("admin-pin", { body: { action: "status" } }).then(({ data, error }) => {
+      if (error) throw error;
+      if (active) {
+        setServerHasPin(data?.hasPin === true);
+        localStorage.removeItem(key);
+      }
+    }).catch((e: any) => {
+      if (active) setErr(e?.message || "Impossible de vérifier le code PIN auprès du serveur.");
+    });
+    return () => { active = false; };
+  }, [isAdmin, key]);
+
   const onCode = async (code: string) => {
+    if (isAdmin) {
+      if (serverHasPin === null) { setErr("La sécurité du serveur n'est pas joignable. Réessayez dans un instant."); return; }
+      try {
+        if (serverHasPin) {
+          const { data, error } = await sb.functions.invoke("admin-pin", { body: { action: "verify", pin: code } });
+          if (error) throw error;
+          if (data?.ok) ok(); else setErr(data?.error || "Code PIN incorrect.");
+          return;
+        }
+        if (!first) { setFirst(code); setErr(""); return; }
+        if (first !== code) { setFirst(null); setErr("Les deux codes sont différents. Recommencez."); return; }
+        const { data, error } = await sb.functions.invoke("admin-pin", { body: { action: "enroll", pin: code } });
+        if (error) throw error;
+        if (!data?.ok) throw new Error(data?.error || "Impossible d'enregistrer le PIN.");
+        setServerHasPin(true);
+        setFirst(null);
+        ok();
+      } catch (e: any) {
+        setErr(e?.message || "La vérification du PIN a échoué.");
+      }
+      return;
+    }
+
     if (stored) {
       const valid = await verifyPin(user.id, code, stored);
       if (valid) {
@@ -549,17 +590,41 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
       return;
     }
     if (!first) { setFirst(code); setErr(""); return; }
-    if (first === code) { const h = await hashPin(user.id, code); localStorage.setItem(key, h); setStored(h); ok(); }
-    else { setFirst(null); setErr("Les deux codes sont différents. Recommencez."); }
+    if (first === code) {
+      const h = await hashPin(user.id, code);
+      localStorage.setItem(key, h); setStored(h); ok();
+    } else { setFirst(null); setErr("Les deux codes sont différents. Recommencez."); }
   };
+
+  const forgot = async () => {
+    if (isAdmin) {
+      try {
+        const { data, error } = await sb.functions.invoke("admin-pin", { body: { action: "reset" } });
+        if (error) throw error;
+        if (data?.ok) {
+          setServerHasPin(false);
+          setFirst(null);
+          setErr("Créez un nouveau code PIN et confirmez-le.");
+          return;
+        }
+      } catch { /* Une reconnexion par mot de passe sera nécessaire. */ }
+      await logout();
+      return;
+    }
+    localStorage.removeItem(key);
+    await logout();
+  };
+
+  const hasPin = isAdmin ? serverHasPin === true : !!stored;
+  const heading = hasPin ? `Bon retour, ${name} 👋` : first ? "Confirmez votre PIN" : "Créez votre code PIN";
+  const sub = isAdmin && serverHasPin === null
+    ? "Vérification de la sécurité du serveur…"
+    : hasPin ? "Saisissez votre code PIN pour continuer" : "4 chiffres pour protéger l'application";
   return (
     <Pin title={title} err={err} onCode={onCode} ini={(user.first_name || user.phone || "C")[0].toUpperCase()}
-      heading={stored ? `Bon retour, ${name} 👋` : first ? "Confirmez votre PIN" : "Créez votre code PIN"}
-      sub={stored ? "Saisissez votre code PIN pour continuer" : "4 chiffres pour protéger l'application"}
-      forgot={() => { localStorage.removeItem(key); logout(); }} />
+      heading={heading} sub={sub} forgot={forgot} />
   );
 }
-
 function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean }) {
   const [up, setUp] = useState(false);
   const [f, setF] = useState({ phone: allowEmail ? "contact.konetahir@gmail.com" : "", signupEmail: "", signupPhone: "", password: "", first: "", last: "" });
