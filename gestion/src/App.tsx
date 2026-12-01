@@ -544,7 +544,7 @@ function Pin({ title, heading, sub, err, ini, onCode, forgot, forgotLabel = "PIN
   );
 }
 
-function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok: () => void; logout: () => void }) {
+function PinGate({ user, title, ok, logout, allowReset = false, onResetDone = () => {} }: { user: Profile; title: string; ok: () => void; logout: () => void; allowReset?: boolean; onResetDone?: () => void }) {
   const key = "cyber_pin_" + user.id;
   const isAdmin = user.role === "admin";
   const [stored, setStored] = useState(localStorage.getItem(key));
@@ -572,10 +572,19 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
     if (isAdmin) {
       if (serverHasPin === null) { setErr("La sécurité du serveur n'est pas joignable. Réessayez dans un instant."); return; }
       try {
-        if (serverHasPin) {
+        if (serverHasPin && !allowReset) {
           const { data, error } = await sb.functions.invoke("admin-pin", { body: { action: "verify", pin: code } });
           if (error) throw error;
           if (data?.ok) ok(); else setErr(data?.error || "Code PIN incorrect.");
+          return;
+        }
+        if (serverHasPin && allowReset) {
+          if (!first) { setFirst(code); setErr(""); return; }
+          if (first !== code) { setFirst(null); setErr("Les deux codes sont différents. Recommencez."); return; }
+          const { data, error } = await sb.functions.invoke("admin-pin", { body: { action: "reset", pin: code } });
+          if (error) throw error;
+          if (!data?.ok) throw new Error(data?.error || "Impossible de réinitialiser le PIN.");
+          setFirst(null); onResetDone(); ok();
           return;
         }
         if (!first) { setFirst(code); setErr(""); return; }
@@ -618,10 +627,10 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
   };
 
   const hasPin = isAdmin ? serverHasPin === true : !!stored;
-  const heading = hasPin ? `Bon retour, ${name} 👋` : first ? "Confirmez votre PIN" : "Créez votre code PIN";
+  const heading = allowReset && hasPin ? (first ? "Confirmez votre nouveau PIN" : "Choisissez un nouveau PIN") : hasPin ? `Bon retour, ${name} 👋` : first ? "Confirmez votre PIN" : "Créez votre code PIN";
   const sub = isAdmin && serverHasPin === null
     ? "Vérification de la sécurité du serveur…"
-    : hasPin ? "Saisissez votre code PIN pour continuer" : "4 chiffres pour protéger l'application";
+    : allowReset && hasPin ? "Réinitialisation après vérification par mot de passe" : hasPin ? "Saisissez votre code PIN pour continuer" : "4 chiffres pour protéger l'application";
   return (
     <Pin title={title} err={err} onCode={onCode} ini={(user.first_name || user.phone || "C")[0].toUpperCase()}
       heading={heading} sub={sub} forgot={forgot} />
@@ -648,7 +657,7 @@ function AdminPinLogin({ toast, onSuccess, onSetup }: { toast: (t: string) => vo
   return <Pin title="CYBER Gestion" heading="Connexion administrateur" sub={busy ? "Vérification en cours…" : "Saisissez votre code PIN à 4 chiffres"} err={err} ini="A" onCode={onCode} forgot={onSetup} forgotLabel="Première connexion ou PIN oublié ?" />;
 }
 
-function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean }) {
+function Login({ toast, allowSignup, allowEmail, onPasswordLogin }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean; onPasswordLogin?: () => void }) {
   const [up, setUp] = useState(false);
   const [f, setF] = useState({ phone: allowEmail ? "contact.konetahir@gmail.com" : "", signupEmail: "", signupPhone: "", password: "", first: "", last: "" });
   const [eye, setEye] = useState(false);
@@ -671,6 +680,7 @@ function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void;
     try {
       const r = up ? (allowEmail ? await signUpWithEmail(f.signupEmail, f.signupPhone, f.password, f.first, f.last) : await signUp(f.phone, f.password, f.first, f.last)) : await signIn(f.phone, f.password);
       if (r.error) throw r.error;
+      if (!up) onPasswordLogin?.();
       if (up && r.data.user?.identities?.length === 0) {
         throw new Error("Un compte existe déjà avec ce numéro. Revenez à Connexion.");
       }
@@ -979,6 +989,7 @@ export default function App() {
   const [offline, setOffline] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [setupLogin, setSetupLogin] = useState(false);
+  const [pinReset, setPinReset] = useState(false);
   const [, setTick] = useState(0);
   useEffect(() => { if (configured) getSettings().then((st) => { applyBrand(st); setTick((t) => t + 1); }); }, []);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
@@ -1033,9 +1044,9 @@ export default function App() {
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? (mode === "gestion" ? (setupLogin ? <Login toast={toast} allowSignup={false} allowEmail={true} /> : <AdminPinLogin toast={toast} onSuccess={() => setUnlocked(true)} onSetup={() => setSetupLogin(true)} />) : <Login toast={toast} allowSignup={true} allowEmail={false} />)
+        : user === null ? (mode === "gestion" ? (setupLogin ? <Login toast={toast} allowSignup={false} allowEmail={true} onPasswordLogin={() => setPinReset(true)} /> : <AdminPinLogin toast={toast} onSuccess={() => setUnlocked(true)} onSetup={() => setSetupLogin(true)} />) : <Login toast={toast} allowSignup={true} allowEmail={false} />)
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
-        : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
+        : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} allowReset={mode === "gestion" && pinReset} onResetDone={() => setPinReset(false)} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
       {offline && <div className="toast" role="status">Connexion réseau signalée indisponible par le navigateur. L’application reste accessible ; vérifiez Internet si une opération échoue.</div>}
