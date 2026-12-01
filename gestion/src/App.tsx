@@ -546,15 +546,17 @@ function Pin({ title, heading, sub, err, ini, onCode, forgot, forgotLabel = "PIN
 
 function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok: () => void; logout: () => void }) {
   const key = "cyber_pin_" + user.id;
+  const isAdmin = user.role === "admin";
   const [stored, setStored] = useState(localStorage.getItem(key));
   const [first, setFirst] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const name = user.first_name || "";
 
-  // Même fonctionnement que l'ancienne Gestion :
-  // après une authentification Supabase par mot de passe, le PIN local par défaut est 1971.
-  // Seul son hash PBKDF2 est conservé sur cet appareil ; Supabase reste responsable des droits.
+  // Gestion : après la première connexion Supabase par mot de passe,
+  // le PIN local par défaut est 1971. Seul son hash PBKDF2 est conservé sur l'appareil.
+  // Client conserve son ancien parcours : création locale du PIN choisi par le client.
   useEffect(() => {
+    if (!isAdmin) return;
     let active = true;
     const initialize = async () => {
       if (localStorage.getItem(key)) return;
@@ -568,30 +570,39 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
       if (active) setErr(e?.message || "Impossible d'initialiser le code PIN sur cet appareil.");
     });
     return () => { active = false; };
-  }, [key, user.id]);
+  }, [isAdmin, key, user.id]);
 
   const onCode = async (code: string) => {
-    if (!stored) { setErr("Initialisation du code PIN… Réessayez dans un instant."); return; }
-    const valid = await verifyPin(user.id, code, stored);
-    if (valid) {
-      if (!stored.startsWith("pbkdf2$")) {
-        const upgraded = await hashPin(user.id, code);
-        localStorage.setItem(key, upgraded);
-        setStored(upgraded);
-      }
-      ok();
-    } else setErr("Code PIN incorrect.");
+    if (stored) {
+      const valid = await verifyPin(user.id, code, stored);
+      if (valid) {
+        if (!stored.startsWith("pbkdf2$")) {
+          const upgraded = await hashPin(user.id, code);
+          localStorage.setItem(key, upgraded);
+          setStored(upgraded);
+        }
+        ok();
+      } else setErr("Code PIN incorrect.");
+      return;
+    }
+    if (isAdmin) { setErr("Initialisation du code PIN… Réessayez dans un instant."); return; }
+    if (!first) { setFirst(code); setErr(""); return; }
+    if (first === code) {
+      const h = await hashPin(user.id, code);
+      localStorage.setItem(key, h); setStored(h); ok();
+    } else { setFirst(null); setErr("Les deux codes sont différents. Recommencez."); }
   };
 
   const forgot = async () => {
-    // Pour rétablir l'accès, retour à la connexion Supabase par e-mail et mot de passe.
+    // Pour Gestion, retour à l'authentification Supabase par mot de passe.
     await logout();
   };
 
+  const heading = stored ? `Bon retour${name ? ", " + name : ""} 👋` : first ? "Confirmez votre PIN" : "Créez votre code PIN";
+  const sub = stored ? "Saisissez votre code PIN pour continuer" : "4 chiffres pour protéger l'application";
   return (
     <Pin title={title} err={err} onCode={onCode} ini={(user.first_name || user.phone || "C")[0].toUpperCase()}
-      heading={`Bon retour${name ? ", " + name : ""} 👋`}
-      sub="Saisissez votre code PIN à 4 chiffres" forgot={forgot} forgotLabel="Se déconnecter et utiliser le mot de passe" />
+      heading={heading} sub={sub} forgot={forgot} forgotLabel={isAdmin ? "Se déconnecter et utiliser le mot de passe" : undefined} />
   );
 }
 
