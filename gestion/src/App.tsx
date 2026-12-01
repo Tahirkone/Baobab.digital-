@@ -937,8 +937,6 @@ export default function App() {
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
   const [recovery, setRecovery] = useState(false);
-  const [setupLogin, setSetupLogin] = useState(false);
-  const [pinReset, setPinReset] = useState(false);
   const [, setTick] = useState(0);
   useEffect(() => { if (configured) getSettings().then((st) => { applyBrand(st); setTick((t) => t + 1); }); }, []);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
@@ -969,7 +967,6 @@ export default function App() {
     refresh();
     const { data } = sb.auth.onAuthStateChange((event, sess) => {
       if (event === "PASSWORD_RECOVERY") { setRecovery(true); return; }
-      if (event === "SIGNED_IN") setSetupLogin(false);
       if (!sess) { setUser(null); setUnlocked(false); } else refresh();
     });
     // Supabase peut traiter le lien avant que React n'installe son écouteur.
@@ -993,9 +990,9 @@ export default function App() {
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? <Login toast={toast} allowSignup={mode !== "gestion"} allowEmail={mode === "gestion"} onPasswordLogin={() => setPinReset(false)} />
+        : user === null ? <Login toast={toast} allowSignup={mode !== "gestion"} allowEmail={mode === "gestion"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
-        : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} allowReset={mode === "gestion" && pinReset} onResetDone={() => setPinReset(false)} />
+        : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
       {offline && <div className="toast" role="status">Connexion réseau signalée indisponible par le navigateur. L’application reste accessible ; vérifiez Internet si une opération échoue.</div>}
