@@ -535,11 +535,11 @@ function Pin({ title, heading, sub, err, ini, onCode, forgot, forgotLabel = "PIN
       <p className="muted">{sub}</p>
       <div className="dots-pin">{[0, 1, 2, 3].map((i) => <i key={i} className={i < code.length ? "on" : ""} />)}</div>
       {err && <p style={{ color: "var(--danger)", fontWeight: 700 }}>{err}</p>}
+      <button className="back" style={{ margin: "8px 0 14px", fontWeight: 700 }} onClick={forgot}>{forgotLabel}</button>
       <div className="pad">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "<"].map((d, i) =>
           d ? <button key={i} onClick={() => press(d)}>{d === "<" ? "⌫" : d}</button> : <span key={i} />)}
       </div>
-      <button className="back" onClick={forgot}>{forgotLabel}</button>
     </div>
   );
 }
