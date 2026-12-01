@@ -561,7 +561,7 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
 
 function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean }) {
   const [up, setUp] = useState(false);
-  const [f, setF] = useState({ phone: "", signupEmail: "", signupPhone: "", password: "", first: "", last: "" });
+  const [f, setF] = useState({ phone: allowEmail ? "contact.konetahir@gmail.com" : "", signupEmail: "", signupPhone: "", password: "", first: "", last: "" });
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
