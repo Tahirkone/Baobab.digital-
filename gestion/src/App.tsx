@@ -78,15 +78,6 @@ const Sheet = ({ title, close, children }: { title: string; close: () => void; c
     </div>
   </div>
 );
-const Offline = ({ retry }: { retry: () => void }) => (
-  <div className="offline">
-    <div className="circle">📡</div><h1>Pas de connexion</h1>
-    <p>Vérifiez votre connexion internet et réessayez.</p>
-    <button className="btn" onClick={retry}>Réessayer</button>
-    <button className="btn second">Contacter le support</button>
-    <button className="btn second">Télécharger le rapport</button>
-  </div>
-);
 
 /* ================= 2. ACTUALITÉS ET PARAMÈTRES (CLIENT) ================= */
 const ago = (iso: string) => {
