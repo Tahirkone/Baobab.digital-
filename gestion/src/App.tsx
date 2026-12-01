@@ -1,7 +1,7 @@
 import React, { useEffect, useState, type ReactNode } from "react";
 import "./style.css";
 import { sb, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
-import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store } from "./store";
+import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store } from "./store";
 
 /* ============================================================================
    CYBER : App.tsx (fichier unique) : Cyber Client + Cyber Gestion
@@ -536,10 +536,20 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
   const [err, setErr] = useState("");
   const name = user.first_name || "";
   const onCode = async (code: string) => {
-    const h = await hashPin(user.id, code);
-    if (stored) { if (h === stored) ok(); else setErr("Code incorrect"); return; }
+    if (stored) {
+      const valid = await verifyPin(user.id, code, stored);
+      if (valid) {
+        if (!stored.startsWith("pbkdf2$")) {
+          const upgraded = await hashPin(user.id, code);
+          localStorage.setItem(key, upgraded);
+          setStored(upgraded);
+        }
+        ok();
+      } else setErr("Code incorrect");
+      return;
+    }
     if (!first) { setFirst(code); setErr(""); return; }
-    if (first === code) { localStorage.setItem(key, h); setStored(h); ok(); }
+    if (first === code) { const h = await hashPin(user.id, code); localStorage.setItem(key, h); setStored(h); ok(); }
     else { setFirst(null); setErr("Les deux codes sont différents. Recommencez."); }
   };
   return (
