@@ -54,11 +54,16 @@ export async function signUp(phone: string, password: string, first: string, las
 export async function me() {
   const { data: { user }, error } = await sb.auth.getUser();
   if (error || !user) return null;
-  const { data, error: profileError } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
-  if (profileError) throw profileError;
-  return data ?? {
+
+  // Même contrôle d'accès que l'ancienne version Gestion :
+  // le rôle administrateur est vérifié côté serveur par la fonction SQL.
+  const { data: isAdmin, error: adminError } = await sb.rpc("is_baobab_admin");
+  if (adminError) throw adminError;
+
+  return {
     id: user.id,
-    role: user.app_metadata?.role === "admin" ? "admin" : "client",
+    role: isAdmin === true ? "admin" : "client",
+    email: user.email ?? null,
     phone: user.user_metadata?.phone ?? null,
     first_name: user.user_metadata?.first_name ?? null,
     last_name: user.user_metadata?.last_name ?? null,
