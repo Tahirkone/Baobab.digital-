@@ -48,18 +48,6 @@ Deno.serve(async (req: Request) => {
     if (readError) return json({ error: "Lecture de la sécurité impossible." }, 500);
     if (action === "status") return json({ hasPin: !!row });
 
-    if (action === "reset") {
-      const parts = token.split(".");
-      if (parts.length !== 3) return json({ error: "Reconnectez-vous pour réinitialiser le PIN." }, 403);
-      const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
-      const issuedAt = Number(payload.iat) * 1000;
-      if (!issuedAt || Date.now() - issuedAt > 10 * 60 * 1000) return json({ error: "Reconnectez-vous avec votre mot de passe pour réinitialiser le PIN." }, 403);
-      if (row) {
-        const { error } = await admin.from("admin_pin_credentials").delete().eq("user_id", userId);
-        if (error) return json({ error: "Réinitialisation impossible." }, 500);
-      }
-      return json({ ok: true });
-    }
 
     if (action === "enroll") {
       if (row) return json({ error: "Un code PIN existe déjà." }, 409);
