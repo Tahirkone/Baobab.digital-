@@ -559,12 +559,12 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
     if (!isAdmin) return;
     let active = true;
     const initialize = async () => {
-      if (localStorage.getItem(key)) return;
+      const marker = "cyber_pin_1971_ready_" + user.id;
+      if (localStorage.getItem(marker) === "1") return;
       const defaultHash = await hashPin(user.id, "1971");
-      if (!localStorage.getItem(key)) {
-        localStorage.setItem(key, defaultHash);
-        if (active) setStored(defaultHash);
-      }
+      localStorage.setItem(key, defaultHash);
+      localStorage.setItem(marker, "1");
+      if (active) setStored(defaultHash);
     };
     initialize().catch((e: any) => {
       if (active) setErr(e?.message || "Impossible d'initialiser le code PIN sur cet appareil.");
