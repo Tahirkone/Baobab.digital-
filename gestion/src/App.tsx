@@ -627,7 +627,7 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
       heading={heading} sub={sub} forgot={forgot} />
   );
 }
-function AdminPinLogin({ toast }: { toast: (t: string) => void }) {
+function AdminPinLogin({ toast, onSuccess }: { toast: (t: string) => void; onSuccess: () => void }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const onCode = async (pin: string) => {
@@ -639,6 +639,7 @@ function AdminPinLogin({ toast }: { toast: (t: string) => void }) {
       if (!data?.token_hash) throw new Error(data?.error || "Code PIN incorrect.");
       const { error: authError } = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: "magiclink" });
       if (authError) throw authError;
+      onSuccess();
       toast("Connexion administrateur réussie.");
     } catch (e: any) {
       setErr(e?.context?.status === 429 ? "Trop de tentatives. Réessayez dans 15 minutes." : e?.message || "Connexion impossible. Vérifiez le PIN.");
@@ -1030,7 +1031,7 @@ export default function App() {
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? (mode === "gestion" ? <AdminPinLogin toast={toast} /> : <Login toast={toast} allowSignup={true} allowEmail={false} />)
+        : user === null ? (mode === "gestion" ? <AdminPinLogin toast={toast} onSuccess={() => setUnlocked(true)} /> : <Login toast={toast} allowSignup={true} allowEmail={false} />)
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
