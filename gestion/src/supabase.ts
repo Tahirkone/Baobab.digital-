@@ -57,7 +57,7 @@ export async function me() {
 
   // Même contrôle d'accès que l'ancienne version Gestion :
   // le rôle administrateur est vérifié côté serveur par la fonction SQL.
-  const { data: isAdmin, error: adminError } = await sb.rpc("is_baobab_admin");
+  const { data: isAdmin, error: adminError } = await sb.rpc("is_admin");
   if (adminError) throw adminError;
 
   return {
