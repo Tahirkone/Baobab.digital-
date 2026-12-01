@@ -1,0 +1,83 @@
+name: CYBER build checks
+
+on:
+  push:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - "gestion/**"
+      - ".github/workflows/cyber-build.yml"
+  pull_request:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - "gestion/**"
+      - ".github/workflows/cyber-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build-client:
+    name: Build client app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+      VITE_APP: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package.json
+      - run: npm install
+      - run: npm run build
+
+  build-gestion:
+    name: Build management app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gestion
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+      VITE_APP: gestion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gestion/package.json
+      - run: npm install
+      - run: npm run build
+
+  verify-cloudflare-preview:
+    name: Verify Cloudflare Pages preview
+    needs: build-gestion
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check CYBER Gestion preview URL
+        run: |
+          URL="https://cyber-adaptation.baobab-digital-gestion.pages.dev/"
+          for attempt in $(seq 1 20); do
+            CODE=$(curl -L -sS -o /tmp/cyber-preview.html -w "%{http_code}" --max-time 20 "$URL" || true)
+            if [ "$CODE" = "200" ] && grep -q 'id="root"' /tmp/cyber-preview.html; then
+              curl -fsS "$URL/manifest.webmanifest" -o /tmp/cyber-manifest.json
+              grep -q '"display": "standalone"' /tmp/cyber-manifest.json
+              curl -fsS "$URL/sw.js" | grep -q 'self.addEventListener("install"'
+              curl -fsS "$URL/icon.svg" -o /dev/null
+              echo "Cloudflare Pages preview, PWA manifest, service worker and icon are reachable."
+              exit 0
+            fi
+            echo "Preview not ready yet (attempt $attempt/20, HTTP $CODE)."
+            sleep 10
+          done
+          echo "::error::Cloudflare Pages preview did not return the expected app page."
+          exit 1
