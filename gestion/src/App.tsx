@@ -517,8 +517,8 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
 }
 
 /* ================= 4. CONNEXION, PIN, CYBER CLIENT ET APPLICATION ================= */
-function Pin({ title, heading, sub, err, ini, onCode, forgot }: {
-  title: string; ini: string; heading: string; sub: string; err: string; onCode: (c: string) => Promise<void>; forgot: () => void;
+function Pin({ title, heading, sub, err, ini, onCode, forgot, forgotLabel = "PIN oublié ?" }: {
+  title: string; ini: string; heading: string; sub: string; err: string; onCode: (c: string) => Promise<void>; forgot: () => void; forgotLabel?: string;
 }) {
   const [code, setCode] = useState("");
   const press = (d: string) => {
@@ -539,7 +539,7 @@ function Pin({ title, heading, sub, err, ini, onCode, forgot }: {
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "<"].map((d, i) =>
           d ? <button key={i} onClick={() => press(d)}>{d === "<" ? "⌫" : d}</button> : <span key={i} />)}
       </div>
-      <button className="back" onClick={forgot}>PIN oublié ?</button>
+      <button className="back" onClick={forgot}>{forgotLabel}</button>
     </div>
   );
 }
@@ -627,7 +627,7 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
       heading={heading} sub={sub} forgot={forgot} />
   );
 }
-function AdminPinLogin({ toast, onSuccess }: { toast: (t: string) => void; onSuccess: () => void }) {
+function AdminPinLogin({ toast, onSuccess, onSetup }: { toast: (t: string) => void; onSuccess: () => void; onSetup: () => void }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const onCode = async (pin: string) => {
@@ -645,7 +645,7 @@ function AdminPinLogin({ toast, onSuccess }: { toast: (t: string) => void; onSuc
       setErr(e?.context?.status === 429 ? "Trop de tentatives. Réessayez dans 15 minutes." : e?.message || "Connexion impossible. Vérifiez le PIN.");
     } finally { setBusy(false); }
   };
-  return <Pin title="CYBER Gestion" heading="Connexion administrateur" sub={busy ? "Vérification en cours…" : "Saisissez votre code PIN à 4 chiffres"} err={err} ini="A" onCode={onCode} forgot={() => setErr("PIN oublié : utilisez la procédure de récupération administrateur avant de réessayer.")} />;
+  return <Pin title="CYBER Gestion" heading="Connexion administrateur" sub={busy ? "Vérification en cours…" : "Saisissez votre code PIN à 4 chiffres"} err={err} ini="A" onCode={onCode} forgot={onSetup} forgotLabel="Première connexion ou PIN oublié ?" />;
 }
 
 function Login({ toast, allowSignup, allowEmail }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean }) {
@@ -978,6 +978,7 @@ export default function App() {
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
   const [recovery, setRecovery] = useState(false);
+  const [setupLogin, setSetupLogin] = useState(false);
   const [, setTick] = useState(0);
   useEffect(() => { if (configured) getSettings().then((st) => { applyBrand(st); setTick((t) => t + 1); }); }, []);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
@@ -1008,6 +1009,7 @@ export default function App() {
     refresh();
     const { data } = sb.auth.onAuthStateChange((event, sess) => {
       if (event === "PASSWORD_RECOVERY") { setRecovery(true); return; }
+      if (event === "SIGNED_IN") setSetupLogin(false);
       if (!sess) { setUser(null); setUnlocked(false); } else refresh();
     });
     // Supabase peut traiter le lien avant que React n'installe son écouteur.
@@ -1031,7 +1033,7 @@ export default function App() {
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? (mode === "gestion" ? <AdminPinLogin toast={toast} onSuccess={() => setUnlocked(true)} /> : <Login toast={toast} allowSignup={true} allowEmail={false} />)
+        : user === null ? (mode === "gestion" ? (setupLogin ? <Login toast={toast} allowSignup={false} allowEmail={true} /> : <AdminPinLogin toast={toast} onSuccess={() => setUnlocked(true)} onSetup={() => setSetupLogin(true)} />) : <Login toast={toast} allowSignup={true} allowEmail={false} />)
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
