@@ -612,21 +612,8 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
   };
 
   const forgot = async () => {
-    if (isAdmin) {
-      try {
-        const { data, error } = await sb.functions.invoke("admin-pin", { body: { action: "reset" } });
-        if (error) throw error;
-        if (data?.ok) {
-          setServerHasPin(false);
-          setFirst(null);
-          setErr("Créez un nouveau code PIN et confirmez-le.");
-          return;
-        }
-      } catch { /* Une reconnexion par mot de passe sera nécessaire. */ }
-      await logout();
-      return;
-    }
-    localStorage.removeItem(key);
+    // Un oubli du PIN impose une nouvelle authentification par mot de passe.
+    // Ne pas supprimer le PIN depuis une session existante ou un JWT simplement rafraîchi.
     await logout();
   };
 
