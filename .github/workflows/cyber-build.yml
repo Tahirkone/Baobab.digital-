@@ -57,3 +57,23 @@ jobs:
           cache-dependency-path: gestion/package.json
       - run: npm install
       - run: npm run build
+
+  verify-cloudflare-preview:
+    name: Verify Cloudflare Pages preview
+    needs: build-gestion
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check CYBER Gestion preview URL
+        run: |
+          URL="https://cyber-adaptation.baobab-digital-gestion.pages.dev/"
+          for attempt in $(seq 1 20); do
+            CODE=$(curl -L -sS -o /tmp/cyber-preview.html -w "%{http_code}" --max-time 20 "$URL" || true)
+            if [ "$CODE" = "200" ] && grep -q 'id="root"' /tmp/cyber-preview.html; then
+              echo "Cloudflare Pages preview responds with HTTP 200 and the app root is present."
+              exit 0
+            fi
+            echo "Preview not ready yet (attempt $attempt/20, HTTP $CODE)."
+            sleep 10
+          done
+          echo "::error::Cloudflare Pages preview did not return the expected app page."
+          exit 1
