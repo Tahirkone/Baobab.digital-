@@ -134,20 +134,27 @@ export default function App(){
  function decrease(service:Service){setCart(c=>{const next={...c};const quantity=(next[service.id]||0)-1;if(quantity<=0)delete next[service.id];else next[service.id]=quantity;return next;});}
  function removeFromCart(service:Service){setCart(c=>{const next={...c};delete next[service.id];return next;});setNotice(service.name+" retiré du panier.");}
  function normalizeClientPhone(value:string){const digits=value.replace(/\D/g,"");if(digits.length===8)return "+226"+digits;if(digits.length===11&&digits.startsWith("226"))return "+"+digits;return "";}
+function clientPhoneEmailCandidates(value:string){const digits=value.replace(/\D/g,"");const variants=digits.startsWith("226")&&digits.length===11?[digits,digits.slice(3)]:digits.length===8?[digits,"226"+digits]:[digits];return [...new Set(variants)].map(value=>"client-"+value+"@phone.cyber.invalid");}
  async function submitAuth(e:FormEvent){e.preventDefault();setAuthBusy(true);setNotice("");try{
   if(authMode==="signup"){
    const normalizedPhone=normalizeClientPhone(phone);
    if(!fullName.trim())throw new Error("Saisis ton nom complet.");
    if(!normalizedPhone)throw new Error("Saisis un numéro valide à 8 chiffres ou au format +226.");
-   const {data,error}=await supabase.auth.signUp({phone:normalizedPhone,password,options:{data:{full_name:fullName.trim(),phone:normalizedPhone,email_contact:email.trim()||null}}});
+   const authEmail=clientPhoneEmailCandidates(normalizedPhone)[0];
+   const {data,error}=await supabase.auth.signUp({email:authEmail,password,options:{data:{full_name:fullName.trim(),phone:normalizedPhone,email_contact:email.trim()||null,role:"client"}}});
    if(error)throw error;
    if(data.session){setSession(data.session);setNotice("Compte créé. Bienvenue sur CYBER !");setAuthOpen(false);setPage("home");setMobileTab("home");}
    else throw new Error("Compte créé sans session active. Vérifie que la confirmation téléphonique est bien désactivée dans Supabase, puis réessaie.");
   }else{
    const normalizedPhone=normalizeClientPhone(email);
    if(!normalizedPhone)throw new Error("Saisis un numéro de téléphone valide à 8 chiffres ou au format +226.");
-   const {error}=await supabase.auth.signInWithPassword({phone:normalizedPhone,password});
-   if(error)throw error;
+   const candidates=clientPhoneEmailCandidates(normalizedPhone);
+   let result=await supabase.auth.signInWithPassword({email:candidates[0],password});
+   for(const candidate of candidates.slice(1)){
+    if(!result.error||!/invalid login credentials/i.test(result.error.message))break;
+    result=await supabase.auth.signInWithPassword({email:candidate,password});
+   }
+   if(result.error)throw result.error;
    setNotice("Connexion réussie.");setAuthOpen(false);setPage("home");setMobileTab("home");
   }
   setPassword("");
