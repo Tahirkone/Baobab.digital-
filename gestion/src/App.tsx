@@ -18,7 +18,7 @@ const PAYLABEL: Record<Pay, string> = {
 };
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-const configured = !!import.meta.env.VITE_SUPABASE_URL;
+const configured = true; // URL et clé publiques de secours définies dans lib/supabase.ts.
 
 /* Choisir un fichier sur le téléphone, le valider (10 Mo, formats listés), puis l'envoyer */
 const pick = (cb: (f: File) => Promise<unknown> | void, toast: (t: string) => void, ok = "Fichier envoyé", accept = "*/*") => {
@@ -606,16 +606,16 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
   );
 }
 
-function Login({ toast, allowSignup, allowEmail, onPasswordLogin }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean; onPasswordLogin?: () => void }) {
+function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLogin }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean; emailOnly?: boolean; onPasswordLogin?: () => void }) {
   const [up, setUp] = useState(false);
-  const [f, setF] = useState({ phone: allowEmail ? "contact.konetahir@gmail.com" : "", signupEmail: "", signupPhone: "", password: "", first: "", last: "" });
+  const [f, setF] = useState({ phone: emailOnly ? "konetahir10@gmail.com" : allowEmail ? "contact.konetahir@gmail.com" : "", signupEmail: "", signupPhone: "", password: "", first: "", last: "" });
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
   const digits = f.phone.replace(/\D/g, "");
   const identifier = f.phone.trim();
   const emailLogin = allowEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
-  const validIdentifier = allowEmail ? (emailLogin || (digits.length >= 6 && digits.length <= 15)) : (digits.length >= 6 && digits.length <= 15);
+  const validIdentifier = emailOnly ? emailLogin : allowEmail ? (emailLogin || (digits.length >= 6 && digits.length <= 15)) : (digits.length >= 6 && digits.length <= 15);
   const valid = up && allowEmail
     ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.signupEmail.trim()) && f.signupPhone.replace(/\D/g, "").length >= 6 && f.signupPhone.replace(/\D/g, "").length <= 15 && f.password.length >= 8 && f.first.trim().length > 0 && f.last.trim().length > 0
     : validIdentifier && f.password.length >= 6 && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
@@ -659,7 +659,7 @@ function Login({ toast, allowSignup, allowEmail, onPasswordLogin }: { toast: (t:
       const { error } = await sb.auth.resetPasswordForEmail(email, {
         // Toujours revenir sur CYBER Gestion hébergé sur Cloudflare,
         // même si la demande est lancée depuis une ancienne URL Netlify.
-        redirectTo: "https://cyber-adaptation.baobab-digital-gestion.pages.dev/",
+        redirectTo: "https://baobab-digital-gestion.pages.dev/",
       });
       if (error) throw error;
       setFormError("Si cette adresse est enregistrée, un lien de réinitialisation vient d'être envoyé. Vérifiez votre boîte de réception et les courriers indésirables.");
@@ -678,7 +678,7 @@ function Login({ toast, allowSignup, allowEmail, onPasswordLogin }: { toast: (t:
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : seuls les comptes autorisés peuvent entrer dans Gestion.</div>}{up && allowEmail && <div className="notice">Phase provisoire : tout compte créé peut accéder à Gestion avec son e-mail et son mot de passe.</div>}
       {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
-      {up && allowEmail ? <><Field label="Adresse e-mail"><input type="email" autoComplete="email" value={f.signupEmail} onChange={on("signupEmail")} placeholder="exemple@gmail.com" /></Field><Field label="Numéro de téléphone"><input type="tel" autoComplete="tel" value={f.signupPhone} onChange={on("signupPhone")} placeholder="Ex. 70 00 00 00" /></Field></> : <Field label={allowEmail ? "Adresse e-mail ou numéro de téléphone" : "Numéro de téléphone"}><input inputMode={allowEmail ? "email" : "tel"} autoComplete="username" value={f.phone} onChange={on("phone")} placeholder={allowEmail ? "E-mail ou numéro de téléphone" : "Ex. 70 00 00 00"} /></Field>}
+      {up && allowEmail ? <><Field label="Adresse e-mail"><input type="email" autoComplete="email" value={f.signupEmail} onChange={on("signupEmail")} placeholder="exemple@gmail.com" /></Field><Field label="Numéro de téléphone"><input type="tel" autoComplete="tel" value={f.signupPhone} onChange={on("signupPhone")} placeholder="Ex. 70 00 00 00" /></Field></> : <Field label={emailOnly ? "Adresse e-mail" : allowEmail ? "Adresse e-mail ou numéro de téléphone" : "Numéro de téléphone"}><input inputMode={emailOnly || allowEmail ? "email" : "tel"} autoComplete="username" value={f.phone} onChange={on("phone")} placeholder={emailOnly ? "Votre adresse e-mail" : allowEmail ? "E-mail ou numéro de téléphone" : "Ex. 70 00 00 00"} /></Field>}
       <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder={up && allowEmail ? "8 caractères minimum" : "6 caractères minimum"} />
         <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
       {formError && <div className="form-error" role="alert">{formError}</div>}
@@ -984,15 +984,15 @@ export default function App() {
     return () => { window.removeEventListener("offline", off); window.removeEventListener("online", on); };
   }, []);
 
-  const denied = false; // Accès provisoire ouvert aux comptes connectés; retirer à la fermeture de la phase de test.
+  const denied = user !== null && user !== undefined && mode === "gestion" && user.role !== "admin";
   return (
     <div className="app">
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? <Login toast={toast} allowSignup={true} allowEmail={true} />
+        : user === null ? <Login toast={toast} allowSignup={false} allowEmail={true} emailOnly={true} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
-        : mode === "gestion" ? <Main mode="gestion" user={{ ...user, role: "admin" }} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} /> : !unlocked ? <PinGate user={user} title="Cyber" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
+        : mode === "gestion" ? <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} /> : !unlocked ? <PinGate user={user} title="Cyber" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
       {offline && <div className="toast" role="status">Connexion réseau signalée indisponible par le navigateur. L’application reste accessible ; vérifiez Internet si une opération échoue.</div>}
