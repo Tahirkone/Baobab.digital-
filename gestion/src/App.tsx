@@ -465,9 +465,6 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [face, setFace] = useState(false);
   const [push, setPush] = useState(true);
   const [upd, setUpd] = useState(false);
-  const [pinChangeOpen, setPinChangeOpen] = useState(false);
-  const [pinCurrent, setPinCurrent] = useState("");
-  const [pinNew, setPinNew] = useState("");
   const save = async () => {
     try {
       await act.saveBrand({ brand_name: v.name, slogan: v.slogan, color_primary: v.p, color_dark: v.d, color_accent: v.a, show_services: v.sv, show_how_it_works: v.hw, show_contact: v.ct, card_shape: v.shape }, logo);
@@ -493,20 +490,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <div className="row between"><span className="bold">Afficher les services</span><Switch on={v.sv} set={(x) => setV({ ...v, sv: x })} /></div>
         <div className="row between"><span className="bold">Afficher « Comment ça marche ? »</span><Switch on={v.hw} set={(x) => setV({ ...v, hw: x })} /></div>
         <div className="row between"><span className="bold">Afficher le contact</span><Switch on={v.ct} set={(x) => setV({ ...v, ct: x })} /></div></div>
-      <div className="card"><h2>Sécurité</h2>
-        <button className="btn second" onClick={() => setPinChangeOpen(!pinChangeOpen)}>Changer le PIN</button>
-        {pinChangeOpen && <>
-          <Field label="Code PIN actuel"><input inputMode="numeric" type="password" maxLength={4} value={pinCurrent} onChange={(e) => setPinCurrent(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="4 chiffres" /></Field>
-          <Field label="Nouveau code PIN"><input inputMode="numeric" type="password" maxLength={4} value={pinNew} onChange={(e) => setPinNew(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="4 chiffres" /></Field>
-          <button className="btn" disabled={pinCurrent.length !== 4 || pinNew.length !== 4 || pinCurrent === pinNew} onClick={async () => {
-            try {
-              const { data, error } = await sb.functions.invoke("admin-pin", { body: { action: "change", currentPin: pinCurrent, newPin: pinNew } });
-              if (error) throw error;
-              if (!data?.ok) throw new Error(data?.error || "Modification du PIN impossible.");
-              setPinCurrent(""); setPinNew(""); setPinChangeOpen(false); toast("Code PIN modifié.");
-            } catch (e: any) { toast(e?.message || "Impossible de modifier le PIN."); }
-          }}>Enregistrer le nouveau PIN</button>
-        </>}
+      <div className="card"><h2>Préférences</h2>
         <div className="row between"><span className="bold">Face ID / empreinte</span><Switch on={face} set={setFace} /></div>
         <div className="row between"><span className="bold">Notifications push</span><Switch on={push} set={setPush} /></div></div>
       <div className="card"><h2>Mise à jour</h2><p className="muted">Version 1.0.0</p>
