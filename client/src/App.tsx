@@ -560,7 +560,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
-  const digits = f.phone.replace(/\\D/g, "");
+  const digits = f.phone.replace(/\D/g, "");
   const valid = digits.length >= 6 && digits.length <= 15 && f.password.length >= 6
     && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
   const go = async () => {
