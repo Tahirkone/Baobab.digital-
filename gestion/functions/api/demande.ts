@@ -1,5 +1,4 @@
 interface Env {
-  SUPABASE_URL: string;
   SUPABASE_SERVICE_ROLE_KEY: string;
   TURNSTILE_SECRET_KEY: string;
   PUBLIC_SITE_HOSTNAME?: string;
@@ -20,17 +19,12 @@ function json(body: unknown, status = 200) {
   });
 }
 
-function supabaseRestBaseUrl(value: string) {
-  // Accept either the project URL or a URL that already ends in /rest/v1.
-  return value.trim().replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
-}
-
 export async function onRequestPost({ request, env }: PagesContext) {
-  const supabaseUrl = supabaseRestBaseUrl(env.SUPABASE_URL ?? "");
+  const supabaseUrl = "https://viqburwdsjdatystlaxf.supabase.co";
   const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
   const turnstileSecret = (env.TURNSTILE_SECRET_KEY ?? "").trim();
 
-  if (!supabaseUrl || !serviceKey || !turnstileSecret) {
+  if (!serviceKey || !turnstileSecret) {
     return json(
       { error: "Le formulaire n'est pas encore configuré. Réessaie plus tard." },
       503,
