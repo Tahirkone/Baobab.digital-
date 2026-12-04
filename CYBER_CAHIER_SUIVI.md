@@ -287,3 +287,9 @@ La première note de l'audit indiquant des limites Storage nulles était obsolè
 - [ ] `is_admin()` reste exécutable par `anon` et `authenticated` ; elle ne renvoie qu'un booléen basé sur le rôle du compte connecté et est utilisée par les politiques RLS/Storage. Examiner si l'accès anonyme est encore nécessaire avant de le retirer.
 - [ ] Le paramètre Supabase Auth de protection contre les mots de passe compromis reste à vérifier/configurer dans les paramètres Auth.
 - [x] Aucun changement de privilège RPC n'a été appliqué pendant ce contrôle ; les permissions fonctionnelles existantes sont préservées.
+
+
+### Résultats CI après les corrections vocales
+- [x] Build checks Client/Gestion + vérification de l'aperçu Cloudflare : run `47362377088`, succès, commit applicatif `11eca90687bed8ae822e45658e9c627d90e6bacc`.
+- [ ] Workflow APK Client/Gestion : run `47362377148`, encore en cours au dernier contrôle. Ne pas annoncer les APK comme générés tant que le workflow n'est pas terminé.
+- [x] Dernière mise à jour documentaire de cette liste : commit `be8d4a3b88152adca565a76fa69d8a88390e909c`.
