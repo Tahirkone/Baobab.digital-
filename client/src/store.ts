@@ -9,7 +9,8 @@ export type Profile = {
   id_document?: string | null; avatar_url?: string | null;
 };
 export type OrderFile = { id: string; name: string; path: string; kind: "client_upload" | "deliverable" };
-export type OrderMessage = { text: string; from: "client" | "admin"; iso: string };
+export type OrderMessage = { text: string; from: "client" | "admin" | "ai"; iso: string };
+export type AssistantMessage = { id: string; body: string; sender_role: string; created_at: string };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
   pay: Pay; payId?: string; total: number; date: string; iso: string; item: string;
@@ -96,7 +97,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
       item: its.map((x: any) => x.name_snapshot).filter(Boolean).join(", ") || "Prestation",
       desc: o.description ?? "", method: pay?.method ?? "—",
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
-      msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : "client", iso: x.created_at })),
+      msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at })),
     };
   });
   const ps = payRows.filter((p: any) => p.status === "confirme").map((p: any) => ({ id: p.id, amount: Number(p.amount_fcfa), iso: p.confirmed_at ?? p.created_at }));
@@ -182,7 +183,32 @@ export const act = {
   setStatus: (orderId: string, status: Status) => sb.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", orderId),
   setPrice: (orderId: string, total: number) => sb.from("orders").update({ total_fcfa: total, updated_at: new Date().toISOString() }).eq("id", orderId),
   addFile: insertFile,
-  sendMsg: (orderId: string, body: string, role: "client" | "admin", userId: string) => sb.from("messages").insert({ order_id: orderId, body, sender_role: role, sender_id: userId }),
+  sendMsg: async (orderId: string, body: string, role: "client" | "admin", userId: string) => {
+    const { error } = await sb.from("messages").insert({ order_id: orderId, body, sender_role: role, sender_id: userId, thread: "order", kind: "text" });
+    if (error) return { error };
+    if (role === "client") {
+      // L'IA répond dans le même fil de commande ; une panne IA ne bloque jamais le message client.
+      await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_message" } }).catch(() => undefined);
+    }
+    return { error: null };
+  },
+  loadAssistantMessages: async (userId: string) => {
+    const { data, error } = await sb.from("messages").select("id,body,sender_role,created_at")
+      .eq("client_id", userId).eq("thread", "ai").order("created_at", { ascending: true }).limit(100);
+    if (error) throw error;
+    return (data ?? []) as AssistantMessage[];
+  },
+  askAssistant: async (userId: string, body: string) => {
+    const text = body.trim();
+    if (!text) throw new Error("Écrivez votre message.");
+    const { error } = await sb.from("messages").insert({
+      client_id: userId, sender_id: userId, sender_role: "client", thread: "ai", kind: "text", body: text,
+    });
+    if (error) throw error;
+    const { error: aiError } = await sb.functions.invoke("assistant", { body: { thread: "ai" } });
+    if (aiError) throw new Error("Votre message est enregistré, mais l'assistant ne répond pas pour le moment.");
+    return act.loadAssistantMessages(userId);
+  },
   pay: async (order: Order, method: string, reference: string, proof: File | null, userId: string) => {
     let proof_path: string | null = null;
     if (proof) proof_path = await upload(proof, order.id, "proofs");
@@ -197,6 +223,8 @@ export const act = {
     const { error: itemsError } = await sb.from("order_items").insert(services.map((x) => ({ order_id: data.id, service_id: x.id, name_snapshot: x.name, unit_price_fcfa: x.price, quantity: 1 })));
     if (itemsError) throw itemsError;
     for (const file of files) await insertFile(data.id, file, "client_upload", userId);
+    // Message d'accueil automatique après l'enregistrement réussi de la commande.
+    await sb.functions.invoke("assistant", { body: { order_id: data.id, event: "order_created" } }).catch(() => undefined);
   },
   setPhoto: async (file: File) => {
     const path = await upload(file, "home", "vitrine");
