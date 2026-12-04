@@ -203,15 +203,30 @@ export const act = {
     const q = ("id" in x && x.id) ? sb.from("services").update(row).eq("id", x.id) : sb.from("services").insert(row);
     const { error } = await q; if (error) throw error;
   },
-  decide: (paymentId: string, status: "confirme" | "refuse", adminId: string) => sb.from("payments").update({ status, confirmed_by: adminId, confirmed_at: status === "confirme" ? new Date().toISOString() : null }).eq("id", paymentId),
+  decide: async (paymentId: string, status: "confirme" | "refuse", adminId: string) => {
+    const { data: payment } = await sb.from("payments").select("order_id").eq("id", paymentId).single();
+    const result = await sb.from("payments").update({ status, confirmed_by: adminId, confirmed_at: status === "confirme" ? new Date().toISOString() : null }).eq("id", paymentId);
+    if (!result.error && payment?.order_id) {
+      await sb.functions.invoke("assistant", { body: { order_id: payment.order_id, event: "payment_status_changed" } }).catch(() => undefined);
+    }
+    return result;
+  },
   createOrder: async (clientId: string, services: Service[], description: string, total: number) => {
     const { data, error } = await sb.from("orders").insert({ client_id: clientId, description, total_fcfa: total, status: "nouvelle_demande", created_by: "admin" }).select().single();
     if (error) throw error;
     const { error: itemError } = await sb.from("order_items").insert(services.map((x) => ({ order_id: data.id, service_id: x.id, name_snapshot: x.name, unit_price_fcfa: x.price, quantity: 1 })));
     if (itemError) throw itemError;
   },
-  setStatus: (orderId: string, status: Status) => sb.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", orderId),
-  setPrice: (orderId: string, total: number) => sb.from("orders").update({ total_fcfa: total, updated_at: new Date().toISOString() }).eq("id", orderId),
+  setStatus: async (orderId: string, status: Status) => {
+    const result = await sb.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", orderId);
+    if (!result.error) await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_status_changed" } }).catch(() => undefined);
+    return result;
+  },
+  setPrice: async (orderId: string, total: number) => {
+    const result = await sb.from("orders").update({ total_fcfa: total, updated_at: new Date().toISOString() }).eq("id", orderId);
+    if (!result.error) await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_price_changed" } }).catch(() => undefined);
+    return result;
+  },
   addFile: insertFile,
   sendMsg: async (orderId: string, body: string, role: "client" | "admin", userId: string) => {
     const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
