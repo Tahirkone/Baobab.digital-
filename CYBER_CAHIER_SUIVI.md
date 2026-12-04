@@ -94,3 +94,13 @@ Branche de travail : `cyber-adaptation`.
 - Ces réussites ne prouvent pas à elles seules le fonctionnement réel des paiements, la signature release, les tests sur téléphone ou la publication de production.
 - Le workflow Android prévoit une signature release conditionnelle aux secrets GitHub `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD` et `ANDROID_KEY_PASSWORD`. Leur présence n'a pas été vérifiée.
 - La demande de fusion #24 doit rester non fusionnée tant que les contrôles et corrections ne sont pas terminés.
+
+## Audit technique — assistance IA (4 décembre 2026)
+- [x] La fonction Supabase `assistant` existe et est ACTIVE (version 2) sur le projet `viqburwdsjdatystlaxf`, avec vérification JWT activée.
+- [ ] Le code de cette fonction déployée n'est pas présent dans la branche GitHub `cyber-adaptation` : le dépôt ne contient actuellement que les fonctions `admin-pin` et `admin-pin-login`. Il faut remettre le code source de l'assistant dans Git avant de le modifier durablement.
+- [ ] Dans le code Client audité, aucune interface d'assistant IA ni aucun appel à `supabase.functions.invoke("assistant")` n'a été trouvé.
+- [ ] La messagerie Client et Gestion actuelle est centrée sur les conversations liées aux commandes ; l'interface Client affiche encore le bouton vocal comme « bientôt disponible ».
+- [ ] La fonction IA actuellement déployée traite seulement le fil `ai`, enregistre la réponse en base mais renvoie seulement `{ok:true}` au navigateur ; l'intégration de l'affichage immédiat et du contexte de commande / support reste à réaliser.
+- [ ] Le chargement des messages dans le store Client récupère principalement les messages associés aux commandes affichées ; les fils sans commande (`ai` / `support`) doivent être chargés explicitement.
+- [ ] Avant de déployer une nouvelle version, tester la présence de `ANTHROPIC_API_KEY` sans jamais afficher sa valeur, vérifier les politiques RLS et tester avec un compte client authentifié.
+- [ ] Étapes de réalisation : synchroniser le code source de la fonction déployée dans Git ; créer l'interface IA Client ; connecter le fil IA et le fil support ; connecter les événements de création / changement de commande ; permettre la reprise par l'administration ; tester l'isolation entre clients.
