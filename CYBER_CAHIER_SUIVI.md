@@ -369,3 +369,10 @@ Référence code : commit ce5adc744981884894cbdad53c6746ab2c14848e.
 - [ ] Le contrôle de lecture Storage et l'aperçu PDF ont été audités dans le code ; un test d'accès réel avec deux comptes client reste nécessaire.
 
 Migration appliquée : unique_payment_provider_reference. Source webhook : supabase/functions/payment-webhook/index.ts sur cyber-adaptation.
+
+
+## Durcissement supplémentaire des conversations — 4 décembre 2026
+- [x] Audit du code Client/Gestion : aucune fonction applicative ne modifie les messages déjà envoyés.
+- [x] Correction RLS : les clients ne peuvent plus modifier les messages des conversations, y compris les réponses admin/IA ; seules les sessions administrateur autorisées peuvent effectuer une mise à jour.
+- [x] Migration appliquée : restrict_message_updates_to_admins.
+- [ ] Vérifier par test réel qu'un client ne peut pas modifier un message et que l'administration conserve ses fonctions normales.
