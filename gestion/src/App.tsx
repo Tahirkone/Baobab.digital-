@@ -321,7 +321,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>{detail.num}</h2><p className="muted">Client : {detail.client} · {detail.phone}</p>
         <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
-        {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && <div className="card"><h2>Annuler ma demande</h2><p className="muted small">Indiquez pourquoi vous souhaitez annuler. Ce motif sera enregistré.</p><Field label="Motif obligatoire"><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Expliquez la raison de l'annulation…" /></Field><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer l'annulation</button></div>}
+
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
           <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></div>
         <div className="card"><h2>Détails de la demande</h2><div>{detail.item}</div>
@@ -848,6 +848,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>{detail.num}</h2>
         <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
+        {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && <div className="card"><h2>Annuler ma demande</h2><p className="muted small">Indiquez pourquoi vous souhaitez annuler. Ce motif sera enregistré.</p><Field label="Motif obligatoire"><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Expliquez la raison de l'annulation…" /></Field><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer l'annulation</button></div>}
         <div className="card"><h2>Détails de la demande</h2>
           <div className="row between"><span>{detail.item}</span><span className="price">{fcfa(detail.total)}</span></div>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
