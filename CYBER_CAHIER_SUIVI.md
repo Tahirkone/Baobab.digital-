@@ -127,3 +127,54 @@ Branche de travail : `cyber-adaptation`.
 - [x] Lorsqu'un paiement est confirmé ou refusé par l'administration, l'IA prépare une explication du statut réel du paiement.
 - [x] Edge Function assistant redéployée après ces évolutions : version 5, ACTIVE, JWT activé.
 - [ ] La messagerie générale de support indépendante d'une commande n'est pas encore intégrée à Gestion ; pour le moment l'IA autonome et les fils de commande sont connectés.
+
+
+## Audit complémentaire — état réel du projet (4 décembre 2026, après intégration IA)
+
+Cette section est la référence la plus récente et remplace les états de versions antérieures notés plus haut lorsqu'ils se contredisent.
+
+### IA et messagerie
+- [x] Edge Function `assistant` ACTIVE, version 5, JWT activé sur le projet `viqburwdsjdatystlaxf`.
+- [x] Les modifications Client/Gestion pour l'assistant sont dans la branche `cyber-adaptation` et la PR #24 ; elles ne sont pas encore fusionnées dans `main` ni publiées en production.
+- [ ] Présence et fonctionnement de `ANTHROPIC_API_KEY` non vérifiés. Ne jamais afficher la valeur du secret.
+- [ ] Tests réels de bout en bout non effectués avec un vrai compte Client et un compte Gestion.
+- [ ] Fil général de support indépendant d'une commande non finalisé côté Gestion.
+- [ ] L'assistant ne doit pas être considéré comme opérationnel en production avant les tests réels et la vérification du secret.
+
+### Messages vocaux et fichiers
+- [x] La table `messages` possède déjà le champ `audio_path`.
+- [ ] L'audit du code Client/Gestion n'a trouvé aucun enregistreur vocal `MediaRecorder`, aucune commande d'enregistrement et aucun lecteur audio intégré : l'envoi et la lecture de véritables messages vocaux restent à développer.
+- [ ] Les buckets `order-files`, `proofs` et `products` sont privés ; `avatars` et `vitrine` sont publics.
+- [ ] Les limites de taille et les types MIME ne sont pas configurés au niveau des buckets Supabase (limites configurées nulles). La validation côté navigateur seule ne suffit pas : imposer aussi les limites côté stockage/serveur.
+- [ ] Tester les URL signées, les pièces jointes et les livrables non payés avec deux comptes clients distincts.
+
+### Base de données et sécurité — constat Supabase
+- [x] RLS est activé sur les tables publiques inspectées.
+- [x] Les commandes, paiements, fichiers et messages utilisent des règles d'accès conditionnées par le propriétaire de la commande ou le rôle administrateur ; les fichiers de commande, preuves de paiement et produits sont stockés dans des buckets privés.
+- [x] La fonction RPC `cancel_order` exige une session, un motif d'au moins 3 caractères, vérifie le propriétaire et refuse l'annulation si un paiement est confirmé.
+- [x] La fonction RPC `place_order` exige une session, ne prend que des services actifs, calcule le montant côté serveur et enregistre les quantités dans les lignes de commande.
+- [ ] Le contrôle Supabase signale une table `admin_pin_credentials` avec RLS activé sans politique. C'est potentiellement intentionnel si l'accès est exclusivement réalisé par une Edge Function privilégiée ; vérifier que le navigateur n'interroge jamais directement cette table.
+- [ ] Le contrôle Supabase signale que `public.is_admin()` est une fonction SECURITY DEFINER exécutable par anon et authenticated. Examiner et réduire les droits EXECUTE sans casser les politiques qui l'utilisent.
+- [ ] Les RPC `cancel_order` et `place_order` sont aussi signalées comme SECURITY DEFINER exécutables par authenticated ; elles vérifient `auth.uid()` dans leur corps, mais leurs privilèges doivent être limités explicitement aux utilisateurs authentifiés.
+- [ ] La protection des mots de passe compromis (Leaked Password Protection) est désactivée dans Supabase Auth.
+- [ ] Plusieurs politiques RLS sont déclarées pour le rôle `public` mais reposent sur `auth.uid()` et/ou `is_admin()`. Faire un durcissement contrôlé vers `authenticated` pour les opérations privées, sans retirer l'accès public légitime au catalogue, à la vitrine ou aux actualités.
+- [ ] Aucun changement de politique ou de fonction SQL n'a été appliqué pendant cet audit : ne pas considérer les alertes comme corrigées.
+
+### Paiement et APK
+- [x] Les fonctions Edge `payment-webhook`, `document-preview`, `admin-pin`, `admin-pin-login` et `assistant` sont listées ACTIVE sur le projet.
+- [ ] La présence de `PAYMENT_WEBHOOK_SECRET` et l'intégration réelle Orange Money ne sont pas vérifiées. L'existence d'une fonction webhook ne prouve pas qu'un opérateur de paiement est connecté.
+- [x] Workflow Android run `47347251810` terminé avec succès : APK debug Client et Gestion générés.
+- [x] Artefacts GitHub Actions : `cyber-client-android-apk` (ID `15848156193`) et `cyber-gestion-android-apk` (ID `15849530149`).
+- [ ] Ce sont des APK debug ; la signature release a été ignorée. Aucun APK de publication signé n'est confirmé.
+- [ ] Le keystore Android persistant et les secrets de signature ne sont pas vérifiés ; ne jamais générer une nouvelle clé de publication sans procédure de sauvegarde et accord.
+- [ ] Le workflow de build Client/Gestion run `47347251945` est réussi, mais ne prouve pas le test sur appareil ni la mise en production.
+- [ ] La PR #24 reste draft/non fusionnée. Aucun déploiement de production ne doit être annoncé.
+
+### Prochaines priorités
+1. Ajouter l'enregistrement, l'envoi et la lecture des messages vocaux dans Client et Gestion en réutilisant `messages.audio_path` et le stockage privé.
+2. Terminer le fil général de support indépendant des commandes.
+3. Durcir les permissions RPC/RLS de façon additive et vérifier les politiques Storage.
+4. Vérifier les secrets côté serveur sans jamais les exposer, puis tester l'assistant IA de bout en bout.
+5. Vérifier la passerelle Orange Money réelle et les signatures webhook.
+6. Configurer la signature Android release avec une clé sauvegardée et tester sur un téléphone Android.
+7. Ne fusionner/publier qu'après les tests d'isolation, de paiement, de livraison et d'accès privé.
