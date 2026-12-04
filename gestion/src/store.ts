@@ -213,7 +213,11 @@ export const act = {
   setStatus: (orderId: string, status: Status) => sb.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", orderId),
   setPrice: (orderId: string, total: number) => sb.from("orders").update({ total_fcfa: total, updated_at: new Date().toISOString() }).eq("id", orderId),
   addFile: insertFile,
-  sendMsg: (orderId: string, body: string, role: "client" | "admin", userId: string) => sb.from("messages").insert({ order_id: orderId, body, sender_role: role, sender_id: userId }),
+  sendMsg: async (orderId: string, body: string, role: "client" | "admin", userId: string) => {
+    const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
+    if (orderError || !order) return { error: orderError ?? new Error("Commande introuvable") };
+    return sb.from("messages").insert({ order_id: orderId, client_id: order.client_id, body, sender_role: role, sender_id: userId, thread: "order", kind: "text" });
+  },
   pay: async (order: Order, method: string, reference: string, proof: File | null, userId: string) => {
     let proof_path: string | null = null;
     if (proof) proof_path = await upload(proof, order.id, "proofs");
