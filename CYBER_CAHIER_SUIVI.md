@@ -293,3 +293,13 @@ La première note de l'audit indiquant des limites Storage nulles était obsolè
 - [x] Build checks Client/Gestion + vérification de l'aperçu Cloudflare : run `47362377088`, succès, commit applicatif `11eca90687bed8ae822e45658e9c627d90e6bacc`.
 - [ ] Workflow APK Client/Gestion : run `47362377148`, encore en cours au dernier contrôle. Ne pas annoncer les APK comme générés tant que le workflow n'est pas terminé.
 - [x] Dernière mise à jour documentaire de cette liste : commit `be8d4a3b88152adca565a76fa69d8a88390e909c`.
+
+
+## CI et APK — mise à jour après les corrections (4 décembre 2026)
+- [x] Build checks Client + Gestion + vérification Cloudflare preview : réussite sur le commit `05b6a7ff95863e96d6ad4024eef87f25dc85f06e`, run `47362566780`.
+- [x] Les deux applications compilent après l'intégration du support, des vocaux, du panier avec quantités et de l'annulation avec motif.
+- [x] APK debug Client + Gestion générés avec succès sur le commit `01d0c402783c52c234b78398baff75d0fb0fa6fb`, run `47362213360`.
+- [x] Artefact Client : `cyber-client-android-apk`, ID `15854327774`.
+- [x] Artefact Gestion : `cyber-gestion-android-apk`, ID `15856011411`.
+- [ ] Un nouveau run APK sur le commit `05b6a7ff95863e96d6ad4024eef87f25dc85f06e` est en cours ; les artefacts plus récents remplaceront ceux ci-dessus une fois les deux jobs terminés.
+- [ ] Signature release toujours ignorée : les APK confirmés ici sont des APK debug. Ne pas les présenter comme APK officiels signés.
