@@ -303,3 +303,15 @@ La première note de l'audit indiquant des limites Storage nulles était obsolè
 - [x] Artefact Gestion : `cyber-gestion-android-apk`, ID `15856011411`.
 - [ ] Un nouveau run APK sur le commit `05b6a7ff95863e96d6ad4024eef87f25dc85f06e` est en cours ; les artefacts plus récents remplaceront ceux ci-dessus une fois les deux jobs terminés.
 - [ ] Signature release toujours ignorée : les APK confirmés ici sont des APK debug. Ne pas les présenter comme APK officiels signés.
+
+
+## Vérification complémentaire de l'assistant IA (4 décembre 2026)
+- [x] Relecture du code vocal : le même composant d'enregistrement et de lecture est présent dans Client et Gestion ; le vocal est limité à 60 secondes.
+- [x] Vérification directe des buckets : order-files et proofs sont privés, avec limite de 10 Mo et types MIME autorisés ; le bucket accepte audio WebM/MP4/MP3.
+- [x] Vérification des règles Storage : les fichiers de commande sont soumis à des règles de lecture privées et le téléchargement des livrables est conditionné au paiement confirmé (ou au montant nul) ; les fichiers de support sont isolés dans le dossier du client.
+- [x] Correction du code de l'Edge Function : suppression d'une seconde branche vocale dupliquée qui était inaccessible car le même événement était déjà traité juste avant.
+- [x] Edge Function assistant redéployée avec succès : version 8, ACTIVE, vérification JWT activée.
+- [ ] Test authentifié en conditions réelles des réponses IA, des vocaux et de l'isolation entre clients encore requis ; la présence de ANTHROPIC_API_KEY et le fonctionnement complet de l'appel Anthropic ne sont pas confirmés par un simple déploiement.
+- [ ] Le run CI 47362566780 concerne le commit 05b6a7ff95863e96d6ad4024eef87f25dc85f06e, antérieur au correctif de fonction 1c1d5af5d88d882e713263a40ae0295a3ea136ec ; il ne valide donc pas ce dernier commit.
+
+Références : branche cyber-adaptation, commit fonction 1c1d5af5d88d882e713263a40ae0295a3ea136ec, version active de l'assistant 8.
