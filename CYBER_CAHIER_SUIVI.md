@@ -221,3 +221,12 @@ Cette section est la référence la plus récente et remplace les états de vers
 - [ ] Tester en réel les quantités, les promotions, une prestation désactivée entre l'affichage et la validation, et le total sauvegardé.
 - [ ] Vérifier le comportement si un fichier joint échoue après la création de la commande (éviter une commande sans pièces jointes attendues ou permettre la reprise).
 - [ ] Vérifier que les changements de prix définitif faits par l'administration sont bien appliqués avant le paiement.
+
+
+## Annulation des commandes — branchement de l'interface (4 décembre 2026)
+- [x] Le détail d'une commande Client propose une annulation pour les commandes nouvelles ou en cours, si aucun paiement n'est confirmé.
+- [x] Le client doit saisir un motif (au moins 3 caractères, limite d'interface 500 caractères).
+- [x] L'application appelle le RPC `cancel_order(oid, p_reason)` ; elle ne modifie pas directement le statut.
+- [x] Le RPC vérifie la session, le propriétaire, le statut autorisé et l'absence de paiement confirmé, puis enregistre le motif côté serveur.
+- [ ] Tester les cas refusés : motif vide, commande d'un autre client, commande terminée, paiement confirmé.
+- [ ] Builds CI de cette dernière modification à confirmer.
