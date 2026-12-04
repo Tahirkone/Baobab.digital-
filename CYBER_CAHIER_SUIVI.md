@@ -376,3 +376,16 @@ Migration appliquée : unique_payment_provider_reference. Source webhook : supab
 - [x] Correction RLS : les clients ne peuvent plus modifier les messages des conversations, y compris les réponses admin/IA ; seules les sessions administrateur autorisées peuvent effectuer une mise à jour.
 - [x] Migration appliquée : restrict_message_updates_to_admins.
 - [ ] Vérifier par test réel qu'un client ne peut pas modifier un message et que l'administration conserve ses fonctions normales.
+
+
+## Mise à jour du 4 décembre 2026 — correctifs vérifiés
+- [x] Le trigger de paiement conserve maintenant le chemin du justificatif et vérifie qu'il appartient au dossier de la commande.
+- [x] Test transactionnel SQL du justificatif : conservation du chemin valide, rejet d'un chemin étranger, reçu confirmé toujours généré ; aucun paiement de test conservé.
+- [x] Le bucket proofs reste privé, limité à 10 Mo et accessible via URL signée de 10 minutes dans Gestion.
+- [ ] Test réel Client → téléversement → lecture depuis Gestion à faire : aucun objet justificatif n'est actuellement présent dans le bucket.
+- [x] Le verrouillage du PIN est désormais atomique via register_admin_pin_failure ; exécution SQL réservée à service_role.
+- [x] admin-pin ACTIVE version 5 et admin-pin-login ACTIVE version 2, toutes deux adaptées à l'opération atomique.
+- [x] Test SQL transactionnel : le 5e échec verrouille pendant 15 minutes et le verrou persiste ; transaction annulée après test.
+- [ ] Test réel du PIN à faire avec l'administrateur ; ne pas confondre test SQL avec authentification réelle.
+- [ ] Vérifier les workflows CI sur le dernier commit de la PR #24 avant de valider les builds.
+- [ ] La PR #24 reste en brouillon/non fusionnée ; aucun déploiement de production n'est confirmé.
