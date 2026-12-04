@@ -805,6 +805,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
   const [cart, setCart] = useState<number[]>([]);
+  const [cartQty, setCartQty] = useState<Record<number, number>>({});
   const [checkout, setCheckout] = useState(false);
   const [sheet, setSheet] = useState<string | false>(false);
   const [hidden, setHidden] = useState(true);
@@ -831,8 +832,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
   const send = async () => {
     try {
-      await act.placeOrder(cartItems, desc, user.id, files);
-      setCart([]); setCheckout(false); setDesc(""); setFiles([]); setTab(1); toast("Demande envoyée"); reload();
+      await act.placeOrder(cartItems, desc, user.id, files, cartQty);
+      setCart([]); setCartQty({}); setCheckout(false); setDesc(""); setFiles([]); setTab(1); toast("Demande envoyée"); reload();
     } catch (e: any) { toast(e.message || "Erreur"); }
   };
 
@@ -939,8 +940,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div key={x.id} className="list-row"><div className="ico">{x.icon}</div>
               <div className="grow"><div className="bold">{x.name}</div><div className="muted small">Prix indicatif</div></div>
               <span className="price">{fcfa(x.price)}</span>
-              <button className="icon-btn" onClick={() => setCart((c) => c.includes(x.id) ? c : [...c, x.id])}>＋</button></div>))}</div>
-          {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => c.price)))}</span></div>
+              <button className="icon-btn" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); }}>＋</button></div>))}</div>
+          {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => c.price * (cartQty[c.id] ?? 1))))}</span></div>
             <p className="small muted">Le prix définitif sera confirmé avant réalisation.</p>
             <button className="btn" onClick={() => setCheckout(true)}>Continuer</button></div>}
         <h2>Comment ça marche ?</h2><Steps />
@@ -962,9 +963,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["🏠", "Accueil"], ["🧾", "Commandes"], ["🛍️", "Services"], ["📰", "Actualités"], ["⚙️", "Paramètres"]]} />
       {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Aide", msgs: "Messages", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
         {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
-          {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setSheet(false); toast("Ajouté au panier"); }}>
+          {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); setSheet(false); toast("Ajouté au panier"); }}>
             <div className="ico">{x.icon}</div><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(x.price)}</div></div><span className="chev">›</span></button>)}</>}
-        {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name}</span><span className="price">{fcfa(c.price)}</span></div>)}
+        {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(c.price * (cartQty[c.id] ?? 1))}</span></div>)}
           <button className="btn" onClick={() => { setSheet(false); setTab(2); setCheckout(true); }}>Continuer</button></>)}
         {sheet === "aide" && <SupportChat user={user} toast={toast} />}
         {sheet === "msgs" && (mine.filter((o) => o.msgs.length).length === 0 ? <Empty text="Aucun message" /> : mine.filter((o) => o.msgs.length).map((o) => <button key={o.num} className="list-row" onClick={() => { setSheet(false); setTab(1); setOpen(o.num); }}>
