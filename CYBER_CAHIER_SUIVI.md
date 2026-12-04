@@ -21,6 +21,14 @@ Branche de travail : `cyber-adaptation`.
 - [ ] Commande avec description, pièces jointes photo/PDF et autres formats autorisés.
 - [ ] Envoi de messages texte, fichiers et véritables messages vocaux.
 - [ ] Conversations d'assistance indépendantes d'une commande et assistant IA.
+- [ ] Assistant IA proactif dans le parcours de commande : accueillir le client, confirmer la réception, expliquer les étapes et demander les informations manquantes si nécessaire.
+- [ ] Assistant IA connecté au suivi des commandes : expliquer les statuts et transmettre les mises à jour utiles au client, sans inventer de statut ni de délai.
+- [ ] Assistant IA présent dans les conversations client-administration : première réponse, compréhension et catégorisation de la demande, orientation vers le bon service.
+- [ ] L'IA peut transmettre au client les réponses de l'administration en conservant fidèlement leur sens ; elle ne doit jamais se faire passer pour un administrateur humain.
+- [ ] Transfert vers un administrateur humain lorsque le client le demande, en cas de réclamation, de paiement litigieux, de demande sensible ou lorsque l'IA n'est pas sûre.
+- [ ] Historique partagé et sécurisé : l'IA ne consulte que les commandes et conversations du client authentifié concerné ; aucune donnée d'un autre client.
+- [ ] Distinguer clairement les messages rédigés par l'IA, par le client et par l'administration ; l'IA ne doit pas envoyer de décision administrative ou confirmer un paiement sans validation réelle.
+- [ ] Encadrer les actions de l'IA : aucune modification de prix, statut, paiement, annulation ou livraison sans autorisation et validation côté serveur.
 - [ ] Suivi des commandes, historique, notifications et reçus.
 - [ ] Annulation avec motif obligatoire et contrôle serveur.
 - [ ] Paiement intégral seulement ; pas d'acompte.
