@@ -1,7 +1,7 @@
 import React, { useEffect, useState, type ReactNode } from "react";
 import "./styles.css";
 import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
-import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store } from "./store";
+import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage } from "./store";
 
 /* ============================================================================
    CYBER : App.tsx (fichier unique) : Cyber Client + Cyber Gestion
@@ -281,7 +281,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {detail.files.length === 0 && <p className="muted small">Aucun fichier</p>}
           {detail.files.map((x) => <button key={x.id} className="list-row" onClick={() => openFile(x.path)}><span className="grow">{x.name}</span><span className="price small">Télécharger</span></button>)}</div>
         <div className="card"><h2>Conversation avec le client</h2>
-          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from}`}>{m.text}</div>)}</div>
+          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.text}</div>)}</div>
           <div className="row"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre réponse…" /></div>
             <button className="icon-btn" onClick={() => pick((x) => act.addFile(detail.id, x, "deliverable", user.id), toast)}>📎</button>
             <button className="icon-btn" onClick={() => toast("Message vocal : bientôt disponible")}>🎤</button>
@@ -624,6 +624,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [filter, setFilter] = useState<"tous" | Status>("tous");
   const [desc, setDesc] = useState("");
   const [msg, setMsg] = useState("");
+  const [aiMessages, setAiMessages] = useState<AssistantMessage[]>([]);
+  const [aiDraft, setAiDraft] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [payMethod, setPayMethod] = useState("Orange Money");
   const [payRef, setPayRef] = useState("");
@@ -640,6 +643,18 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   useEffect(() => { const t = setInterval(() => s.autoplay && setAd((a) => (a + 1) % (adList.length || 1)), (s.interval || 4) * 1000); return () => clearInterval(t); }, [adList.length]);
 
   const cartItems = s.services.filter((x) => cart.includes(x.id));
+
+  const openAi = async () => {
+    setSheet("ai");
+    try { setAiMessages(await act.loadAssistantMessages(user.id)); } catch (e: any) { toast(e.message || "Impossible de charger l’assistance"); }
+  };
+  const sendAi = async () => {
+    if (!aiDraft.trim() || aiBusy) return;
+    const value = aiDraft.trim(); setAiDraft(""); setAiBusy(true);
+    try { setAiMessages(await act.askAssistant(user.id, value)); }
+    catch (e: any) { toast(e.message || "L’assistant est indisponible"); try { setAiMessages(await act.loadAssistantMessages(user.id)); } catch {} }
+    finally { setAiBusy(false); }
+  };
 
   const send = async () => {
     try {
@@ -707,6 +722,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <h2 className="section-heading">Besoin d'aide ?</h2>
         <div className="tiles">
           <button className="tile" onClick={() => setSheet("msgs")}><span>💬</span>Messages</button>
+          <button className="tile" onClick={openAi}><span>🤖</span>Assistance IA</button>
           <button className="tile" onClick={() => setSheet("aide")}><span>❓</span>Aide</button>
         </div>
         <Photo url={s.homePhoto} />
@@ -777,14 +793,19 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <button className="icon-btn" onClick={() => setTab(4)}>👤</button></>} />
       {body()}
       <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["🏠", "Accueil"], ["🧾", "Commandes"], ["🛍️", "Services"], ["📰", "Actualités"], ["⚙️", "Paramètres"]]} />
-      {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Aide", msgs: "Messages", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
+      {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Aide", msgs: "Messages", ai: "Assistance IA CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
         {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
           {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setSheet(false); toast("Ajouté au panier"); }}>
             <div className="ico">{x.icon}</div><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(x.price)}</div></div><span className="chev">›</span></button>)}</>}
         {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name}</span><span className="price">{fcfa(c.price)}</span><button className="btn small second" onClick={() => setCart((items) => items.filter((id) => id !== c.id))}>Retirer</button></div>)}
           <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => x.price)))}</b></div>
           <button className="btn" onClick={() => { setSheet(false); setTab(2); setCheckout(true); }}>Continuer</button></>)}
-        {sheet === "aide" && <p className="muted">Écrivez-nous depuis la conversation d'une commande : l'équipe vous répond directement ici.</p>}
+                {sheet === "ai" && <>
+          <div className="notice">Je suis l’assistant IA de CYBER. Je peux vous guider pour vos prestations et vos commandes. Pour un paiement ou une réclamation, l’administration pourra reprendre la conversation.</div>
+          <div className="chat">{aiMessages.map((m) => <div key={m.id} className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.body}</div>)}</div>
+          <div className="row"><div className="field grow"><input value={aiDraft} onChange={(e) => setAiDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") sendAi(); }} placeholder="Écrivez votre question…" /></div><button className="btn small" disabled={!aiDraft.trim() || aiBusy} onClick={sendAi}>{aiBusy ? "…" : "Envoyer"}</button></div>
+        </>}
+        {sheet === "aide" && <p className="muted">Utilisez l’Assistance IA pour une réponse immédiate ou les Messages pour échanger avec l’administration au sujet d’une commande.</p>}
         {sheet === "msgs" && (mine.filter((o) => o.msgs.length).length === 0 ? <Empty text="Aucun message" /> : mine.filter((o) => o.msgs.length).map((o) => <button key={o.num} className="list-row" onClick={() => { setSheet(false); setTab(1); setOpen(o.num); }}>
           <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.msgs[o.msgs.length - 1].text}</div></div><span className="chev">›</span></button>))}
         {sheet === "pay" && ["Orange Money", "Autre"].map((m) => <button key={m} className="list-row" onClick={() => { setSheet(false); setTab(1); }}><div className="ico">💳</div><span className="grow bold">{m}</span><span className="chev">›</span></button>)}
