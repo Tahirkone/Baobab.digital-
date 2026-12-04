@@ -192,3 +192,19 @@ Cette section est la référence la plus récente et remplace les états de vers
 - [ ] La transcription automatique des messages vocaux par IA n'est pas incluse.
 - [ ] La conversation générale de support indépendante d'une commande reste à développer.
 - [ ] Les builds CI de cette implémentation sont en cours ; ne pas déclarer la fonctionnalité testée sur appareil.
+
+
+## Messagerie générale de support — première intégration (4 décembre 2026)
+- [x] Conversation Client « Écrire à CYBER » séparée des commandes.
+- [x] Historique support chargé par client authentifié, avec `order_id IS NULL` et `thread='support'`.
+- [x] Chaque message client texte déclenche l'Edge Function `assistant` sur le fil support.
+- [x] Réponses IA enregistrées dans le fil support et identifiées comme messages IA.
+- [x] Boîte de réception « Support général » ajoutée au tableau de bord Gestion, avec sélection du client et réponse humaine.
+- [x] L'administration peut envoyer texte et message vocal dans ce fil indépendant.
+- [x] Les messages vocaux utilisent la valeur `kind='voice'`, conforme à la contrainte SQL existante (les valeurs `audio` et `voice` ne sont pas interchangeables).
+- [x] Les conversations support réutilisent les règles RLS existantes : client limité à son `client_id`, administrateur autorisé selon son rôle.
+- [ ] Vérifier en conditions réelles les messages client → IA → administration → client avec deux comptes distincts.
+- [ ] Vérifier que le secret Anthropic est configuré et que l'IA répond réellement ; la présence de l'interface ne prouve pas la disponibilité du fournisseur.
+- [ ] Les messages vocaux ne sont pas transcrits automatiquement par l'IA.
+- [ ] Vérifier que l'actualisation manuelle suffit à rafraîchir la boîte de réception ; temps réel / notifications support à améliorer ensuite.
+- [ ] Builds Client/Gestion et APK de cette version à confirmer après exécution CI.
