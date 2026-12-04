@@ -1,0 +1,88 @@
+# CYBER — cahier de suivi des corrections et améliorations
+
+Ce document est la liste de référence pour éviter de perdre une demande pendant les corrections.
+Projet Supabase à conserver : `viqburwdsjdatystlaxf`.
+Applications : `client/` (CYBER Client) et `gestion/` (CYBER Gestion).
+Branche de travail : `cyber-adaptation`.
+
+## Règles de travail
+- Ne pas relancer le schéma initial ni les migrations déjà appliquées.
+- Ne jamais exposer la clé `service_role` dans le navigateur ou dans les APK.
+- Ne pas fusionner dans `main` ni publier en production avant validation.
+- Toute correction doit être vérifiée dans les deux applications si elle touche une fonction partagée.
+- Distinguer clairement fonctionnalité codée, compilée, déployée et testée en conditions réelles.
+
+## CYBER Client — fonctionnalités à conserver et valider
+- [ ] Interface simple en français, avec parcours visuels et instructions audio.
+- [ ] Inscription/connexion par téléphone et mot de passe, sans OTP.
+- [ ] Profil client et synchronisation du dossier client dans Gestion.
+- [ ] Catalogue de services et produits administrable depuis Gestion.
+- [ ] Panier multi-articles, quantités modifiables, prix définitifs calculés côté serveur.
+- [ ] Commande avec description, pièces jointes photo/PDF et autres formats autorisés.
+- [ ] Envoi de messages texte, fichiers et véritables messages vocaux.
+- [ ] Conversations d'assistance indépendantes d'une commande et assistant IA.
+- [ ] Suivi des commandes, historique, notifications et reçus.
+- [ ] Annulation avec motif obligatoire et contrôle serveur.
+- [ ] Paiement intégral seulement ; pas d'acompte.
+- [ ] Paiement Orange Money : vérifier l'intégration opérateur réelle et le webhook signé.
+- [ ] Paiement en espèces avant livraison ou au retrait, selon les règles définies.
+- [ ] Aucun téléchargement du livrable final ni reçu avant confirmation de paiement, selon les règles métier.
+- [ ] Aperçu limité et filigrané si cette fonction est activée.
+- [ ] Numéro de paiement et instructions modifiables dans Gestion.
+- [ ] Promotions et tarifs appliqués côté serveur, sans faire confiance au navigateur.
+- [ ] Paramètres, photo de profil et préférences persistants côté serveur quand nécessaire.
+
+## CYBER Gestion — fonctionnalités à conserver et valider
+- [ ] Accès privé réservé aux administrateurs autorisés ; aucun accès public par simple installation.
+- [ ] Authentification, contrôle de rôle côté serveur et PIN administrateur sécurisé.
+- [ ] Tableau de bord, commandes, clients, archives et historique.
+- [ ] Gestion des statuts et fixation du prix final.
+- [ ] Validation/refus des paiements et numéros de reçus cohérents.
+- [ ] Gestion des livrables et contrôle d'accès après paiement.
+- [ ] Messagerie client et assistance.
+- [ ] Gestion des services, produits, prix, activation/désactivation et fichiers.
+- [ ] Gestion des dépenses, recettes, portefeuille et retraits (ne pas simuler un transfert réel).
+- [ ] Vitrine, textes, photos, publicités, actualités et promotions.
+- [ ] Gestion de l'identité visuelle, logo, couleurs et icône Client.
+- [ ] Numéro Orange Money et instructions de paiement modifiables.
+- [ ] Paramètres et notifications réellement persistants.
+
+## Installation et distribution
+- [ ] PWA Client distincte, installable et mise à jour web automatique.
+- [ ] PWA Gestion distincte, privée, installable et mise à jour web automatique.
+- [ ] APK Client et APK Gestion avec identifiants Android distincts.
+- [ ] APK release signés avec une clé de signature conservée en sécurité.
+- [ ] Procédure de mise à jour APK qui conserve la même clé de signature.
+- [ ] Icônes officielles CYBER, remplacer les icônes temporaires.
+- [ ] Tester installation, partage de fichiers et mises à jour sur Android.
+- [ ] Déploiements Cloudflare Pages séparés, domaines et variables corrects.
+- [ ] Ne jamais mettre de secret serveur dans les variables VITE_.
+
+## Services externes et sécurité
+- [ ] Vérifier secrets Supabase : ANTHROPIC_API_KEY et PAYMENT_WEBHOOK_SECRET.
+- [ ] Vérifier les fonctions Edge admin-pin, admin-pin-login, assistant, document-preview et payment-webhook.
+- [ ] Vérifier politiques RLS, Storage et fonctions RPC avec comptes client et admin.
+- [ ] Configurer Firebase et tester les notifications push natives.
+- [ ] Tester signatures HMAC, doublons de webhook, paiements refusés/confirmés et reçus.
+- [ ] Vérifier les limites de taille et types de fichiers, accès privé et expiration des liens.
+- [ ] Vérifier qu'aucune clé service_role ou donnée privée n'est embarquée dans le front.
+
+## Validation obligatoire avant déclaration « prêt »
+- [ ] Build TypeScript + Vite Client réussi.
+- [ ] Build TypeScript + Vite Gestion réussi.
+- [ ] APK debug des deux apps générés et installés pour tests.
+- [ ] APK release signés et testés sur appareil Android.
+- [ ] Parcours complet client : inscription, commande, fichier, chat, paiement, livraison.
+- [ ] Parcours complet admin : réception, prix, traitement, paiement, livrable.
+- [ ] Test d'isolation : un client ne voit jamais les données d'un autre.
+- [ ] Test : un client ne peut pas accéder à Gestion.
+- [ ] Test : un livrable non payé n'est pas téléchargeable.
+- [ ] Test des mises à jour PWA et APK.
+- [ ] Publication uniquement après tous les contrôles requis.
+
+## État confirmé au dernier audit GitHub
+- Workflow de compilation CI : exécution du 2 décembre 2026 terminée avec succès.
+- Workflow de génération Android : exécution du 2 décembre 2026 terminée avec succès ; artefacts debug disponibles.
+- Ces réussites ne prouvent pas à elles seules le fonctionnement réel des paiements, la signature release, les tests sur téléphone ou la publication de production.
+- Le workflow Android prévoit une signature release conditionnelle aux secrets GitHub `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD` et `ANDROID_KEY_PASSWORD`. Leur présence n'a pas été vérifiée.
+- La demande de fusion #24 doit rester non fusionnée tant que les contrôles et corrections ne sont pas terminés.
