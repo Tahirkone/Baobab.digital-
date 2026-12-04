@@ -230,3 +230,14 @@ Cette section est la référence la plus récente et remplace les états de vers
 - [x] Le RPC vérifie la session, le propriétaire, le statut autorisé et l'absence de paiement confirmé, puis enregistre le motif côté serveur.
 - [ ] Tester les cas refusés : motif vide, commande d'un autre client, commande terminée, paiement confirmé.
 - [ ] Builds CI de cette dernière modification à confirmer.
+
+
+## Vérification finale de cette séquence (4 décembre 2026)
+- [x] Correction appliquée : la base accepte `kind='voice'` (et non `kind='audio'`) pour les messages vocaux.
+- [x] L'assistant reçoit maintenant un événement après un vocal Client et accuse réception sans prétendre écouter ou transcrire le fichier audio.
+- [x] Edge Function `assistant` redéployée avec succès : version 7, ACTIVE, vérification JWT activée.
+- [x] Build checks Client + Gestion + vérification du preview Cloudflare réussis sur le commit applicatif `5a6549f83ad34965258d5572fa0be66004061bc3`.
+- [x] Le build Client est aussi réussi après le branchement de l'annulation et les builds Gestion/Client réussissent ensemble sur ce commit.
+- [ ] APK debug de la dernière version : génération encore en cours au dernier contrôle.
+- [ ] Tests réels micro, support, annulation et commande à faire avec les comptes de test ; aucun test sur appareil n'est encore attesté.
+- [ ] Secret `ANTHROPIC_API_KEY` non vérifié ; ne pas annoncer que les réponses IA fonctionnent réellement tant qu'un test authentifié n'a pas confirmé le résultat.
