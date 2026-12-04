@@ -105,3 +105,16 @@ Branche de travail : `cyber-adaptation`.
 - [ ] Avant de déployer une nouvelle version, tester la présence de `ANTHROPIC_API_KEY` sans jamais afficher sa valeur, vérifier les politiques RLS et tester avec un compte client authentifié.
 - [ ] Étapes de réalisation restantes : faire répondre l'Edge Function avec le texte IA et accepter les contextes commande / support ; créer l'interface IA Client ; connecter les événements de création / changement de commande ; permettre la reprise par l'administration ; tester l'isolation entre clients.
 - [ ] Les icônes PWA Client et Gestion sont encore des pictogrammes temporaires bleus en forme de C / symbole abstrait, pas les icônes officielles CYBER ; ne pas considérer l'identité visuelle comme terminée.
+
+## Intégration Assistance IA — travail du 4 décembre 2026
+- [x] Bouton « Assistance IA » ajouté à l'accueil de CYBER Client.
+- [x] Conversation IA dédiée : chargement de l'historique, envoi du message, affichage des réponses IA.
+- [x] Après la création d'une commande, un événement appelle l'IA pour accueillir le client et expliquer les prochaines étapes.
+- [x] Après un message client dans une conversation de commande, l'IA est appelée pour répondre dans le même fil.
+- [x] Les messages IA sont identifiés visuellement dans les fils de commande côté Client et Gestion.
+- [x] Les messages liés à une commande sont associés au bon client pour permettre le contexte de conversation et l'isolation.
+- [x] Edge Function `assistant` déployée sur le projet CYBER, version 3, statut ACTIVE, vérification JWT activée.
+- [ ] Tests réels à faire avec un compte client : premier message IA, commande nouvellement créée, réponse IA dans une commande, réponse de l'administration puis réponse client, contrôle d'isolation entre deux clients.
+- [ ] Vérifier les secrets serveur sans afficher leur valeur, notamment `ANTHROPIC_API_KEY`, et contrôler les logs de la fonction pendant les tests.
+- [ ] L'IA ne déclenche pas encore de message automatique à chaque changement de statut par l'administration ; cette automatisation reste à faire après validation du flux de conversation.
+- [ ] La messagerie générale de support indépendante d'une commande n'est pas encore intégrée à Gestion ; pour le moment l'IA autonome et les fils de commande sont connectés.
