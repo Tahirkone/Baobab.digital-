@@ -283,14 +283,14 @@ export const act = {
     const { error } = await sb.from("payments").insert({ order_id: order.id, amount_fcfa: order.total, method: method.toLowerCase().includes("orange") ? "orange_money" : "autre", reference: reference || null, proof_path, status: "non_confirme" });
     if (error) throw error;
   },
-  placeOrder: async (services: Service[], description: string, userId: string, files: File[]) => {
+  placeOrder: async (services: Service[], description: string, userId: string, files: File[], quantities: Record<number, number> = {}) => {
     if (!services.length) throw new Error("Choisissez au moins une prestation.");
-    const total = services.reduce((sum, x) => sum + x.price, 0);
-    const { data, error } = await sb.from("orders").insert({ client_id: userId, description, total_fcfa: total, status: "nouvelle_demande", created_by: "client" }).select().single();
+    const p_items = services.map((service) => ({ id: service.id, qty: Math.max(1, Math.floor(quantities[service.id] ?? 1)) }));
+    const { data: orderId, error } = await sb.rpc("place_order", { p_items, p_desc: description });
     if (error) throw error;
-    const { error: itemsError } = await sb.from("order_items").insert(services.map((x) => ({ order_id: data.id, service_id: x.id, name_snapshot: x.name, unit_price_fcfa: x.price, quantity: 1 })));
-    if (itemsError) throw itemsError;
-    for (const file of files) await insertFile(data.id, file, "client_upload", userId);
+    if (!orderId) throw new Error("La commande n'a pas été créée.");
+    for (const file of files) await insertFile(orderId, file, "client_upload", userId);
+    await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_created" } }).catch(() => undefined);
   },
   setPhoto: async (file: File) => {
     const path = await upload(file, "home", "vitrine");
