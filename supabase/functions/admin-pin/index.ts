@@ -99,13 +99,13 @@ Deno.serve(async (req: Request) => {
       const locked = !!failure.locked_until && new Date(failure.locked_until).getTime() > Date.now();
       return json({ error: locked ? "Trop de tentatives. Réessayez dans 15 minutes." : "Code PIN incorrect.", locked }, locked ? 429 : 401);
       }
-      if (action === "verify") {
-        await admin.from("admin_pin_credentials").update({
-          failed_attempts: 0, locked_until: null, updated_at: new Date().toISOString(),
-        }).eq("user_id", userId);
-        return json({ ok: true });
+      if (action === "change" && !validPin(body.newPin)) {
+        return json({ error: "Le nouveau code doit contenir exactement 4 chiffres." }, 400);
       }
-      if (!validPin(body.newPin)) return json({ error: "Le nouveau code doit contenir exactement 4 chiffres." }, 400);
+      const { data: resetOk, error: resetError } = await admin.rpc("admin_pin_reset_failures", { p_user_id: userId });
+      if (resetError) return json({ error: "Impossible de réinitialiser le compteur de sécurité." }, 500);
+      if (resetOk !== true) return json({ error: "Trop de tentatives. Réessayez dans 15 minutes.", locked: true }, 429);
+      if (action === "verify") return json({ ok: true });
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const hash = await derive(body.newPin, salt, ITERATIONS);
       const { error } = await admin.from("admin_pin_credentials").update({
