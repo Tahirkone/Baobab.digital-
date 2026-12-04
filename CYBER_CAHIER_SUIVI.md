@@ -178,3 +178,17 @@ Cette section est la référence la plus récente et remplace les états de vers
 5. Vérifier la passerelle Orange Money réelle et les signatures webhook.
 6. Configurer la signature Android release avec une clé sauvegardée et tester sur un téléphone Android.
 7. Ne fusionner/publier qu'après les tests d'isolation, de paiement, de livraison et d'accès privé.
+
+
+## Messages vocaux — première implémentation (4 décembre 2026)
+- [x] Enregistrement vocal depuis les conversations de commande avec autorisation du microphone.
+- [x] Durée maximale d'un enregistrement : 60 secondes.
+- [x] Encodage compatible selon le navigateur (MP4 ou WebM), normalisation du type MIME et envoi du fichier dans le bucket privé `order-files`.
+- [x] Enregistrement du chemin audio dans `messages.audio_path` avec `kind='audio'`, associé à la commande et au client.
+- [x] Lecture dans Client et Gestion au moyen d'une URL signée temporaire ; aucun lien public permanent.
+- [x] Les contrôles Storage existants autorisent l'envoi par le propriétaire de la commande et la lecture par le propriétaire ou un administrateur, sous les règles existantes du bucket.
+- [ ] Tests réels microphone iPhone/Safari et Android/Chrome, envoi, lecture, durée limite et autorisations.
+- [ ] Vérifier l'expérience lorsque le navigateur refuse le microphone ou que l'envoi échoue.
+- [ ] La transcription automatique des messages vocaux par IA n'est pas incluse.
+- [ ] La conversation générale de support indépendante d'une commande reste à développer.
+- [ ] Les builds CI de cette implémentation sont en cours ; ne pas déclarer la fonctionnalité testée sur appareil.
