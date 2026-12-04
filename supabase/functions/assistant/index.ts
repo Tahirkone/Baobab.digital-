@@ -90,6 +90,16 @@ Deno.serve(async (req) => {
   } else if (event === "order_message") {
     const last = messages[messages.length - 1];
     if (actorIsAdmin || !last || last.role !== "user") return json({ error: "Aucun nouveau message client à traiter." }, 400);
+  } else if (event === "order_voice_received" || event === "support_voice_received") {
+    if (actorIsAdmin || !messages.length || messages[messages.length - 1].role !== "user") {
+      return json({ error: "Événement vocal non autorisé ou message client absent." }, 400);
+    }
+    messages.push({
+      role: "user",
+      content: event === "order_voice_received"
+        ? "Événement : le client vient d'envoyer un message vocal dans cette commande. Tu ne peux pas écouter ni transcrire le fichier audio. Accuse réception honnêtement, précise qu'un membre de l'équipe pourra l'écouter et invite le client à ajouter un texte s'il souhaite une réponse immédiate."
+        : "Événement : le client vient d'envoyer un message vocal au support général. Tu ne peux pas écouter ni transcrire le fichier audio. Accuse réception honnêtement, précise qu'un membre de l'équipe pourra l'écouter et invite le client à ajouter un texte s'il souhaite une réponse immédiate."
+    });
   } else if (["order_status_changed", "order_price_changed", "payment_status_changed"].includes(event)) {
     if (!actorIsAdmin || !orderId) return json({ error: "Événement réservé à l'administration." }, 403);
     const instruction = event === "order_status_changed"
