@@ -1,7 +1,7 @@
 import React, { useEffect, useState, type ReactNode } from "react";
 import "./style.css";
 import { sb, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
-import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store } from "./store";
+import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
 
 /* ============================================================================
    CYBER : App.tsx (fichier unique) : Cyber Client + Cyber Gestion
@@ -240,6 +240,30 @@ function VoicePlayer({ path }: { path: string }) {
   return url ? <audio controls preload="none" src={url} style={{ maxWidth: "100%", width: "240px" }}>Votre navigateur ne peut pas lire cet audio.</audio> : <span className="small muted">Chargement du vocal…</span>;
 }
 
+function SupportChat({ user, toast }: { user: Profile; toast: (message: string) => void }) {
+  const [messages, setMessages] = useState<SupportMessage[]>([]); const [draft, setDraft] = useState(""); const [busy, setBusy] = useState(false);
+  const refresh = async () => { try { setMessages(await act.loadSupportMessages(user.id)); } catch (error: any) { toast(error?.message || "Impossible de charger le support."); } };
+  useEffect(() => { let active = true; act.loadSupportMessages(user.id).then((rows) => { if (active) setMessages(rows); }).catch((error: any) => { if (active) toast(error?.message || "Impossible de charger le support."); }); return () => { active = false; }; }, [user.id]);
+  const send = async () => { if (!draft.trim() || busy) return; const value = draft; setDraft(""); setBusy(true); try { await act.sendSupportMessage(user.id, value, "client", user.id); } catch (error: any) { toast(error?.message || "Le message n'a pas pu être envoyé."); } finally { await refresh(); setBusy(false); } };
+  return <div className="card"><div className="row between"><h2>Écrire à CYBER</h2><button className="btn small second" onClick={refresh}>Actualiser</button></div>
+    <p className="muted small">Cette conversation est indépendante de vos commandes. L’assistant IA peut vous orienter et l’administration peut reprendre la discussion.</p>
+    <div className="chat">{messages.map((m) => <div key={m.id} className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> : m.body}</div>)}</div>
+    <div className="row"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Votre message…" /></div><VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(user.id, file, "client", user.id); await refresh(); }} /><button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}>➤</button></div></div>;
+}
+function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
+  const [rows, setRows] = useState<SupportMessage[]>([]); const [selected, setSelected] = useState(""); const [draft, setDraft] = useState(""); const [busy, setBusy] = useState(false);
+  const refresh = async () => { try { const data = await act.loadSupportInbox(); setRows(data); if (!selected && data.length) setSelected(data[0].client_id); } catch (error: any) { toast(error?.message || "Impossible de charger les demandes de support."); } };
+  useEffect(() => { let active = true; act.loadSupportInbox().then((data) => { if (active) { setRows(data); if (data.length) setSelected(data[0].client_id); } }).catch((error: any) => { if (active) toast(error?.message || "Impossible de charger les demandes de support."); }); return () => { active = false; }; }, []);
+  const clients = Array.from(new Set(rows.map((m) => m.client_id))); const thread = rows.filter((m) => m.client_id === selected).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const send = async () => { if (!draft.trim() || !selected || busy) return; const value = draft; setDraft(""); setBusy(true); try { await act.sendSupportMessage(selected, value, "admin", user.id); await refresh(); } catch (error: any) { toast(error?.message || "Réponse non envoyée."); } finally { setBusy(false); } };
+  return <div className="card"><div className="row between"><h2>Support général</h2><button className="btn small second" onClick={refresh}>Actualiser</button></div><p className="muted small">Conversations client-administration indépendantes des commandes.</p>
+    {clients.length === 0 ? <p className="muted small">Aucune demande pour le moment.</p> : <div className="row" style={{ alignItems: "flex-start", gap: 8 }}>
+      <div style={{ minWidth: 105, maxWidth: 125 }}>{clients.map((id) => { const c = s.clients.find((x) => x.id === id); const last = rows.find((m) => m.client_id === id); return <button key={id} className={"list-row " + (selected === id ? "active" : "")} style={{ width: "100%", fontSize: 12 }} onClick={() => setSelected(id)}>{c?.name || c?.phone || "Client"}<div className="small muted">{last?.body || "Message vocal"}</div></button>; })}</div>
+      <div className="grow"><div className="chat">{thread.map((m) => <div key={m.id} className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> : m.body}</div>)}</div>
+        <div className="row"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Répondre au client…" /></div><VoiceRecorder toast={toast} onSend={async (file) => { if (selected) { await act.sendSupportVoice(selected, file, "admin", user.id); await refresh(); } }} /><button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}>➤</button></div></div>
+    </div>}</div>;
+}
+
 function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; openClient: () => void }) {
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
@@ -306,7 +330,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {detail.files.length === 0 && <p className="muted small">Aucun fichier</p>}
           {detail.files.map((x) => <button key={x.id} className="list-row" onClick={() => openFile(x.path)}><span className="grow">{x.name}</span><span className="price small">Télécharger</span></button>)}</div>
         <div className="card"><h2>Conversation avec le client</h2>
-          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "audio" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.text}</div>)}</div>
+          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.text}</div>)}</div>
           <div className="row"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre réponse…" /></div>
             <button className="icon-btn" onClick={() => pick((x) => act.addFile(detail.id, x, "deliverable", user.id), toast)}>📎</button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
@@ -329,6 +353,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             {([["📋", "Commandes", () => go(1)], ["💳", "Paiement", () => { setFin("p"); go(3); }], ["💸", "Dépense", () => { setFin("d"); go(3); }], ["🛠️", "Services", () => go(4, "services")]] as [string, string, () => void][]).map(([ic, lb, fn]) =>
               <button key={lb} style={{ color: "var(--text)" }} onClick={fn}><i style={{ background: "var(--soft)" }}>{ic}</i>{lb}</button>)}
           </div>
+          <SupportInbox s={s} user={user} toast={toast} />
           <div className="row between"><h2>Mon argent</h2>
             <div className="field"><select value={period} onChange={(e) => setPeriod(e.target.value)}>{PERIODS.map((p) => <option key={p}>{p}</option>)}</select></div></div>
           <div className="money">
@@ -828,7 +853,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick((f) => act.addFile(detail.id, f, "client_upload", user.id), toast)}>Ajouter</button></div>
           <p className="muted small">Formats : PDF, Excel, Publisher, PowerPoint, Word, images.</p>{detail.files.map((f) => <button key={f.id} className="list-row" onClick={() => openFile(f.path)}><span className="grow">{f.name}</span><span className="muted small">{f.kind === "deliverable" ? "Document terminé" : "Envoyé"}</span></button>)}</div>
         <div className="card"><h2>Conversation avec l'équipe</h2>
-          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "audio" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.text}</div>)}</div>
+          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.text}</div>)}</div>
           <div className="row"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Votre message…" /></div>
             <button className="icon-btn" onClick={() => pick((f) => act.addFile(detail.id, f, "client_upload", user.id), toast)}>📎</button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
@@ -941,7 +966,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div className="ico">{x.icon}</div><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(x.price)}</div></div><span className="chev">›</span></button>)}</>}
         {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name}</span><span className="price">{fcfa(c.price)}</span></div>)}
           <button className="btn" onClick={() => { setSheet(false); setTab(2); setCheckout(true); }}>Continuer</button></>)}
-        {sheet === "aide" && <p className="muted">Écrivez-nous depuis la conversation d'une commande : l'équipe vous répond directement ici.</p>}
+        {sheet === "aide" && <SupportChat user={user} toast={toast} />}
         {sheet === "msgs" && (mine.filter((o) => o.msgs.length).length === 0 ? <Empty text="Aucun message" /> : mine.filter((o) => o.msgs.length).map((o) => <button key={o.num} className="list-row" onClick={() => { setSheet(false); setTab(1); setOpen(o.num); }}>
           <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.msgs[o.msgs.length - 1].text}</div></div><span className="chev">›</span></button>))}
         {sheet === "pay" && ["Orange Money", "Autre"].map((m) => <button key={m} className="list-row" onClick={() => { setSheet(false); setTab(1); }}><div className="ico">💳</div><span className="grow bold">{m}</span><span className="chev">›</span></button>)}
