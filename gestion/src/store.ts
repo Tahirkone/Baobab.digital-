@@ -9,7 +9,7 @@ export type Profile = {
   id_document?: string | null; avatar_url?: string | null;
 };
 export type OrderFile = { id: string; name: string; path: string; kind: "client_upload" | "deliverable" };
-export type OrderMessage = { text: string; from: "client" | "admin"; iso: string };
+export type OrderMessage = { text: string; from: "client" | "admin" | "ai"; iso: string };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
   pay: Pay; payId?: string; total: number; date: string; iso: string; item: string;
@@ -96,7 +96,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
       item: its.map((x: any) => x.name_snapshot).filter(Boolean).join(", ") || "Prestation",
       desc: o.description ?? "", method: pay?.method ?? "—",
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
-      msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : "client", iso: x.created_at })),
+      msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at })),
     };
   });
   const ps = payRows.filter((p: any) => p.status === "confirme").map((p: any) => ({ id: p.id, amount: Number(p.amount_fcfa), iso: p.confirmed_at ?? p.created_at }));
