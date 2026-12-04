@@ -269,3 +269,12 @@ Cette section est la référence la plus récente et remplace les états de vers
 - Edge Function assistant : version 6.
 - Migration Storage : `set_storage_file_limits_and_mime_types`.
 - PR #24 : toujours non fusionnée ; ne pas publier en production avant les tests.
+
+
+## Correction après relecture des paramètres Storage (4 décembre 2026)
+La première note de l'audit indiquant des limites Storage nulles était obsolète. Une nouvelle lecture directe des buckets Supabase confirme :
+- [x] `order-files` privé : limite 10 Mo ; types autorisés incluent PDF, Office, images, texte et audio WebM/MP4/MP3.
+- [x] `proofs` privé : limite 10 Mo ; PDF et images autorisés.
+- [x] `products` privé : limite 10 Mo ; PDF, Word et images autorisés.
+- [x] `avatars` public : limite 5 Mo ; images autorisées.
+- [x] `vitrine` public : limite 10 Mo ; images autorisées.
