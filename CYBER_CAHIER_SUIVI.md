@@ -404,3 +404,11 @@ Migration appliquée : unique_payment_provider_reference. Source webhook : supab
 - [x] La table admin_pin_credentials est inaccessible directement à anon/authenticated.
 - [ ] Protection des mots de passe compromis à activer dans Supabase Auth Dashboard.
 - [ ] Workflow GitHub Actions run 47367552675 en cours ; le run 47367286760 a réussi pour Client, Gestion et contrôle PWA Gestion.
+
+
+## 4 décembre 2026 — intégrité des paiements
+- [x] L'insertion client ne peut plus imposer un statut confirmé, un numéro de reçu, une date de confirmation, un identifiant d'administrateur ou une référence opérateur.
+- [x] Le montant est recalculé côté serveur ; la génération du reçu reste côté base lors de la confirmation.
+- [x] Test transactionnel SQL avec faux champs privilégiés réussi, transaction annulée ensuite.
+- [ ] Nouveau téléversement réel Client → Gestion à tester.
+- [ ] CI run 47367841498 encore en cours au dernier contrôle.
