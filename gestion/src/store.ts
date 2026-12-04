@@ -218,6 +218,10 @@ export const act = {
     const { error: itemError } = await sb.from("order_items").insert(services.map((x) => ({ order_id: data.id, service_id: x.id, name_snapshot: x.name, unit_price_fcfa: x.price, quantity: 1 })));
     if (itemError) throw itemError;
   },
+  cancelOrder: async (orderId: string, reason: string) => {
+    const { error } = await sb.rpc("cancel_order", { oid: orderId, p_reason: reason.trim() });
+    if (error) throw error;
+  },
   setStatus: async (orderId: string, status: Status) => {
     const result = await sb.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", orderId);
     if (!result.error) await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_status_changed" } }).catch(() => undefined);
