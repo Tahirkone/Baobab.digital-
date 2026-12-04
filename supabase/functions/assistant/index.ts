@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
       .select("id", { count: "exact", head: true })
       .eq("sender_id", user.id).eq("sender_role", "client").gte("created_at", since);
     if (countError) return json({ error: "Impossible de vérifier la limite de messages." }, 503);
-    if ((count ?? 0) > 30) return json({ error: "Limite de 30 messages par heure atteinte." }, 429);
+    if ((count ?? 0) >= 30) return json({ error: "Limite de 30 messages par heure atteinte." }, 429);
   }
 
   let historyQuery = admin.from("messages").select("sender_role,body,created_at")
