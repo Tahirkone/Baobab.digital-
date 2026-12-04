@@ -436,3 +436,12 @@ Migration appliquée : unique_payment_provider_reference. Source webhook : supab
 - [x] Workflow de build Android ajoute vérification de signature `apksigner`, empreinte SHA-256 et versionCode/versionName progressifs.
 - [ ] Keystore persistant et secrets GitHub non encore configurés ; pas d'APK release signé confirmé.
 - [ ] Run APK 47368714090 en cours au moment de la mise à jour.
+
+
+## Résultat APK Android — 4 décembre 2026
+- [x] Run 47368714090 réussi pour Client et Gestion.
+- [x] APK debug Client généré (artifact 15857627747) et APK debug Gestion généré (artifact 15859221167), disponibles jusqu'au 18 décembre 2026.
+- [x] Les deux archives ont été inspectées : elles contiennent chacune `app-debug.apk`.
+- [ ] Les étapes de signature release ont été ignorées ; aucun APK de production signé n'est encore généré.
+- [ ] Keystore permanent et secrets GitHub à configurer avant diffusion et mises à jour Android fiables.
+- [ ] Tests d'installation sur téléphone Android à faire.
