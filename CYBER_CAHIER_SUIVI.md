@@ -315,3 +315,34 @@ La première note de l'audit indiquant des limites Storage nulles était obsolè
 - [ ] Le run CI 47362566780 concerne le commit 05b6a7ff95863e96d6ad4024eef87f25dc85f06e, antérieur au correctif de fonction 1c1d5af5d88d882e713263a40ae0295a3ea136ec ; il ne valide donc pas ce dernier commit.
 
 Références : branche cyber-adaptation, commit fonction 1c1d5af5d88d882e713263a40ae0295a3ea136ec, version active de l'assistant 8.
+
+
+## Bilan de contrôle complémentaire — 4 décembre 2026, 15:16 UTC
+
+### Builds et APK
+- [x] Build web Client + Gestion réussi : workflow `47362377088`, commit applicatif `11eca90687bed8ae822e45658e9c627d90e6bacc`.
+- [x] Vérification du preview Cloudflare Gestion réussie dans le workflow CI ; cela ne constitue pas un déploiement de production.
+- [x] APK Android debug Gestion généré : artefact `cyber-gestion-android-apk`, ID `15855174403`, environ 4,48 Mo.
+- [x] APK Android debug Client généré : artefact `cyber-client-android-apk`, ID `15856260981`, environ 4,45 Mo.
+- [x] Workflow APK `47362377148` terminé avec succès pour les deux applications.
+- [ ] Les étapes de signature release ont été ignorées. Les APK disponibles sont des APK debug, pas des APK de diffusion signés. Les quatre secrets Android de signature ne sont pas tous configurés.
+- [ ] Les artefacts GitHub expirent le 18 décembre 2026 ; les télécharger avant cette date si nécessaire.
+
+### Vérifications Supabase
+- [x] Edge Functions `assistant` version 7, `admin-pin` version 4, `admin-pin-login` version 1, `payment-webhook` version 1 et `document-preview` version 1 sont ACTIVE.
+- [x] La fonction `document-preview` prépare un aperçu PDF filigrané « NON PAYÉ » limité aux deux premières pages.
+- [x] La politique Storage `s_priv_r` empêche le client de créer une URL signée pour un livrable tant que le paiement de la commande n'est pas confirmé ; l'administrateur conserve l'accès.
+- [x] Les fichiers `order-files` et `proofs` restent dans des buckets privés avec les limites de taille et types MIME déjà enregistrées.
+- [!] Défaut identifié à corriger : le trigger `trg_pay_before()` met systématiquement `proof_path` à NULL lors de l'insertion d'un paiement. Le Client téléverse bien le justificatif, mais sa référence n'est pas conservée dans la ligne de paiement ; l'administration risque donc de ne pas pouvoir ouvrir la preuve depuis la commande. Correction et test réel nécessaires avant ouverture publique.
+- [ ] Le parcours de paiement reste manuel : le Client envoie une référence et/ou un justificatif, puis l'administration confirme ou refuse. La fonction webhook HMAC existe, mais aucun raccordement opérateur Orange Money ni test de webhook signé n'est confirmé.
+- [ ] La présence et le fonctionnement de `ANTHROPIC_API_KEY` et `PAYMENT_WEBHOOK_SECRET` n'ont pas été vérifiés par un test réel. Ne pas annoncer l'IA ou le paiement automatique comme opérationnels avant ces tests.
+- [!] Le contrôle Supabase signale que la protection Auth contre les mots de passe compromis est désactivée ; à activer dans les paramètres Auth.
+- [ ] `is_admin()` est une fonction SECURITY DEFINER exécutable par anon/authenticated, mais son code ne renvoie qu'un booléen fondé sur `auth.uid()` et renvoie faux pour une session anonyme. Elle est utilisée par les politiques RLS/Storage ; ne pas révoquer anon sans réviser ces politiques.
+- [ ] Avertissements non bloquants de performance : appels auth réévalués dans certaines politiques RLS, politiques permissives multiples et clés étrangères sans index. À optimiser après validation fonctionnelle.
+
+### État de publication
+- [x] Branche de travail : `cyber-adaptation`.
+- [x] Pull request #24 toujours ouverte en brouillon : https://github.com/Tahirkone/Baobab.digital-/pull/24
+- [ ] Aucune fusion vers `main`, aucun déploiement de production confirmé.
+- [ ] Tests réels sur iPhone/Android (micro, téléversement, lecture vocale, commande, annulation, support, connexion PIN, paiement et accès aux livrables) toujours requis.
+- [ ] La création d'un keystore Android unique et persistant reste à faire avant toute APK release signée ; ne jamais remplacer cette clé une fois utilisée.
