@@ -116,5 +116,8 @@ Branche de travail : `cyber-adaptation`.
 - [x] Edge Function `assistant` déployée sur le projet CYBER, version 3, statut ACTIVE, vérification JWT activée.
 - [ ] Tests réels à faire avec un compte client : premier message IA, commande nouvellement créée, réponse IA dans une commande, réponse de l'administration puis réponse client, contrôle d'isolation entre deux clients.
 - [ ] Vérifier les secrets serveur sans afficher leur valeur, notamment `ANTHROPIC_API_KEY`, et contrôler les logs de la fonction pendant les tests.
-- [ ] L'IA ne déclenche pas encore de message automatique à chaque changement de statut par l'administration ; cette automatisation reste à faire après validation du flux de conversation.
+- [x] Lorsqu'un administrateur modifie le statut d'une commande, l'IA prépare un message dans le fil de cette commande pour expliquer le nouveau statut réel.
+- [x] Lorsqu'un administrateur modifie le montant, l'IA prépare une explication du montant enregistré sans le présenter comme définitif avant validation.
+- [x] Lorsqu'un paiement est confirmé ou refusé par l'administration, l'IA prépare une explication du statut réel du paiement.
+- [x] Edge Function assistant redéployée après ces évolutions : version 5, ACTIVE, JWT activé.
 - [ ] La messagerie générale de support indépendante d'une commande n'est pas encore intégrée à Gestion ; pour le moment l'IA autonome et les fils de commande sont connectés.
