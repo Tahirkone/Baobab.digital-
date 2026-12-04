@@ -208,3 +208,16 @@ Cette section est la référence la plus récente et remplace les états de vers
 - [ ] Les messages vocaux ne sont pas transcrits automatiquement par l'IA.
 - [ ] Vérifier que l'actualisation manuelle suffit à rafraîchir la boîte de réception ; temps réel / notifications support à améliorer ensuite.
 - [ ] Builds Client/Gestion et APK de cette version à confirmer après exécution CI.
+
+
+## Panier et création des commandes — sécurisation (4 décembre 2026)
+- [x] Le panier Client permet maintenant d'augmenter et de diminuer la quantité de chaque prestation.
+- [x] Le récapitulatif calcule le sous-total avec les quantités choisies.
+- [x] Le Client envoie les identifiants de prestations et quantités au RPC Supabase `place_order` au lieu de créer lui-même le montant et les lignes de commande.
+- [x] Le serveur relit les prestations actives, applique les promotions actives et calcule le total FCFA ; le navigateur ne décide plus du montant enregistré.
+- [x] Migration additive `harden_place_order_quantity_limits` appliquée et définition SQL vérifiée.
+- [x] Limites côté serveur : 1 à 20 prestations par panier, quantité de chaque prestation limitée à 99.
+- [x] Après création serveur, les fichiers sont associés à l'identifiant de commande retourné et l'événement d'accueil IA est déclenché.
+- [ ] Tester en réel les quantités, les promotions, une prestation désactivée entre l'affichage et la validation, et le total sauvegardé.
+- [ ] Vérifier le comportement si un fichier joint échoue après la création de la commande (éviter une commande sans pièces jointes attendues ou permettre la reprise).
+- [ ] Vérifier que les changements de prix définitif faits par l'administration sont bien appliqués avant le paiement.
