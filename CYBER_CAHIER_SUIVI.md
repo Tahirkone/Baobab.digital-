@@ -115,6 +115,10 @@ Branche de travail : `cyber-adaptation`.
 - [x] Les messages liés à une commande sont associés au bon client pour permettre le contexte de conversation et l'isolation.
 - [x] Edge Function `assistant` déployée sur le projet CYBER, version 3, statut ACTIVE, vérification JWT activée.
 - [ ] Tests réels à faire avec un compte client : premier message IA, commande nouvellement créée, réponse IA dans une commande, réponse de l'administration puis réponse client, contrôle d'isolation entre deux clients.
+- [x] Les notifications IA sont déclenchées après changement de statut, changement de montant et confirmation/refus d'un paiement côté Gestion.
+- [x] Les réponses IA générées dans les conversations de commande sont visibles dans les fils Client et Gestion.
+- [x] Vérification CI GitHub des applications Client et Gestion réussie sur le commit applicatif `4493197726ee7f49d449188a564a6e6efd62c297`.
+- [ ] Vérification de la génération des APK debug sur le même commit encore en cours ; les étapes de compilation web, génération Android, synchronisation Capacitor et génération des icônes ont réussi.
 - [ ] Vérifier les secrets serveur sans afficher leur valeur, notamment `ANTHROPIC_API_KEY`, et contrôler les logs de la fonction pendant les tests.
 - [x] Lorsqu'un administrateur modifie le statut d'une commande, l'IA prépare un message dans le fil de cette commande pour expliquer le nouveau statut réel.
 - [x] Lorsqu'un administrateur modifie le montant, l'IA prépare une explication du montant enregistré sans le présenter comme définitif avant validation.
