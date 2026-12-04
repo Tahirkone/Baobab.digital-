@@ -389,3 +389,11 @@ Migration appliquée : unique_payment_provider_reference. Source webhook : supab
 - [ ] Test réel du PIN à faire avec l'administrateur ; ne pas confondre test SQL avec authentification réelle.
 - [ ] Vérifier les workflows CI sur le dernier commit de la PR #24 avant de valider les builds.
 - [ ] La PR #24 reste en brouillon/non fusionnée ; aucun déploiement de production n'est confirmé.
+
+
+## Contrôle sécurité du 4 décembre 2026 — fonctions SQL
+- [x] is_admin, place_order et cancel_order utilisent désormais un search_path vide et des références qualifiées.
+- [x] place_order/cancel_order : EXECUTE réservé à authenticated ; anon refusé.
+- [x] is_admin reste appelable pour les politiques RLS publiques ; le test anon retourne false.
+- [ ] L'alerte sur les mots de passe compromis est toujours à traiter dans Supabase Authentication > Password Security.
+- [ ] CI sur la dernière migration en cours : GitHub Actions run 47367286760.
