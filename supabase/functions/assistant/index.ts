@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
   const since = new Date(Date.now() - 3600_000).toISOString();
   const { count, error: countError } = await admin.from("messages")
     .select("id", { count: "exact", head: true })
-    .eq("client_id", user.id).eq("sender_role", "client").gte("created_at", since);
+    .eq("sender_id", user.id).eq("sender_role", "client").gte("created_at", since);
   if (countError) return json({ error: "Impossible de vérifier la limite de messages." }, 503);
   if ((count ?? 0) > 30) return json({ error: "Limite de 30 messages par heure atteinte." }, 429);
 
