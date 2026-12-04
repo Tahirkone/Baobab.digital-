@@ -53,11 +53,11 @@ Deno.serve(async (req) => {
     orderContext = [
       "Commande du client :",
       "Numéro : " + order.number,
-      "Statut réel : " + order.status,
-      "Montant enregistré : " + order.total_fcfa + " FCFA",
+      "Statut réel : " + ({ nouvelle_demande: "demande reçue, en attente de traitement", en_cours: "en cours de traitement", terminee: "terminée", annulee: "annulée" }[order.status] ?? order.status),
+      "Montant actuellement enregistré (à confirmer par l’administration si la demande est encore nouvelle) : " + order.total_fcfa + " FCFA",
       "Description : " + (order.description ?? "Non précisée"),
       "Prestations : " + (items ?? []).map((x) => x.name_snapshot + " × " + x.quantity).join(", "),
-      "Paiement : " + (payments?.[0]?.status ?? "Aucun paiement enregistré"),
+      "Paiement : " + ({ confirme: "confirmé", non_confirme: "en attente de vérification", refuse: "refusé", aucun: "aucun paiement enregistré" }[payments?.[0]?.status ?? "aucun"] ?? "statut non disponible"),
     ].join("\n");
   }
 
