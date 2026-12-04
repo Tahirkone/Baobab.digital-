@@ -7,9 +7,11 @@ on:
     paths:
       - "client/**"
       - "gestion/**"
+      - "supabase/**"
       - ".github/workflows/cyber-build.yml"
   pull_request:
     branches:
+      - main
       - cyber-adaptation
     paths:
       - "client/**"
