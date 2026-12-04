@@ -31,13 +31,21 @@ Deno.serve(async (req) => {
   const event = payload.event ?? "message";
   const thread = orderId ? "order" : (payload.thread === "support" ? "support" : "ai");
   const admin = createClient(url, service);
+  const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const actorIsAdmin = profile?.role === "admin";
+  let conversationClientId = user.id;
 
   let orderContext = "";
   if (orderId) {
     const { data: order, error } = await admin.from("orders")
       .select("id,number,status,total_fcfa,description,created_at,client_id")
-      .eq("id", orderId).eq("client_id", user.id).maybeSingle();
+      .eq("id", orderId).maybeSingle();
     if (error || !order) return json({ error: "Commande introuvable ou accès refusé." }, 404);
+    if (order.client_id !== user.id && !actorIsAdmin) return json({ error: "Accès refusé." }, 403);
+    if (actorIsAdmin && !["order_status_changed", "order_price_changed", "payment_status_changed"].includes(event)) {
+      return json({ error: "Événement réservé au client ou non autorisé." }, 403);
+    }
+    conversationClientId = order.client_id;
     const [{ data: items }, { data: payments }] = await Promise.all([
       admin.from("order_items").select("name_snapshot,quantity,unit_price_fcfa").eq("order_id", orderId),
       admin.from("payments").select("status,method").eq("order_id", orderId).order("created_at", { ascending: false }).limit(1),
@@ -53,15 +61,17 @@ Deno.serve(async (req) => {
     ].join("\n");
   }
 
-  const since = new Date(Date.now() - 3600_000).toISOString();
-  const { count, error: countError } = await admin.from("messages")
-    .select("id", { count: "exact", head: true })
-    .eq("sender_id", user.id).eq("sender_role", "client").gte("created_at", since);
-  if (countError) return json({ error: "Impossible de vérifier la limite de messages." }, 503);
-  if ((count ?? 0) > 30) return json({ error: "Limite de 30 messages par heure atteinte." }, 429);
+  if (!actorIsAdmin) {
+    const since = new Date(Date.now() - 3600_000).toISOString();
+    const { count, error: countError } = await admin.from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("sender_id", user.id).eq("sender_role", "client").gte("created_at", since);
+    if (countError) return json({ error: "Impossible de vérifier la limite de messages." }, 503);
+    if ((count ?? 0) > 30) return json({ error: "Limite de 30 messages par heure atteinte." }, 429);
+  }
 
   let historyQuery = admin.from("messages").select("sender_role,body,created_at")
-    .eq("client_id", user.id).eq("thread", thread);
+    .eq("client_id", conversationClientId).eq("thread", thread);
   if (orderId) historyQuery = historyQuery.eq("order_id", orderId);
   else historyQuery = historyQuery.is("order_id", null);
   const { data: history, error: historyError } = await historyQuery.order("created_at", { ascending: false }).limit(12);
@@ -79,7 +89,15 @@ Deno.serve(async (req) => {
     });
   } else if (event === "order_message") {
     const last = messages[messages.length - 1];
-    if (!last || last.role !== "user") return json({ error: "Aucun nouveau message client à traiter." }, 400);
+    if (actorIsAdmin || !last || last.role !== "user") return json({ error: "Aucun nouveau message client à traiter." }, 400);
+  } else if (["order_status_changed", "order_price_changed", "payment_status_changed"].includes(event)) {
+    if (!actorIsAdmin || !orderId) return json({ error: "Événement réservé à l'administration." }, 403);
+    const instruction = event === "order_status_changed"
+      ? "L'administration vient de modifier le statut de la commande. Informe le client du statut réel indiqué dans le contexte, sans inventer de délai."
+      : event === "order_price_changed"
+      ? "L'administration vient de modifier le montant de la commande. Explique au client le montant actuel enregistré et précise que seul ce montant validé par l'administration fait foi."
+      : "L'administration vient de mettre à jour le paiement. Explique uniquement le statut de paiement réel indiqué dans le contexte. Ne demande jamais de code secret.";
+    messages.push({ role: "user", content: "Événement interne destiné à préparer une notification au client : " + instruction });
   } else if (!messages.length || messages[messages.length - 1].role !== "user") {
     return json({ error: "Aucun nouveau message à traiter." }, 400);
   }
@@ -114,7 +132,7 @@ Règles :
   if (!answer) return json({ error: "Réponse vide." }, 502);
 
   const { error: saveError } = await admin.from("messages").insert({
-    client_id: user.id, order_id: orderId, thread, sender_role: "ai", body: answer, kind: "text",
+    client_id: conversationClientId, order_id: orderId, thread, sender_role: "ai", body: answer, kind: "text",
   });
   if (saveError) return json({ error: "La réponse IA n'a pas pu être enregistrée." }, 500);
   return json({ ok: true, answer });
