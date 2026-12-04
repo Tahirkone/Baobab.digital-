@@ -278,3 +278,12 @@ La première note de l'audit indiquant des limites Storage nulles était obsolè
 - [x] `products` privé : limite 10 Mo ; PDF, Word et images autorisés.
 - [x] `avatars` public : limite 5 Mo ; images autorisées.
 - [x] `vitrine` public : limite 10 Mo ; images autorisées.
+
+
+## Contrôle complémentaire des permissions RPC (4 décembre 2026)
+- [x] Vérification des privilèges PostgreSQL : `cancel_order(uuid,text)` et `place_order(jsonb,text)` sont exécutables par `authenticated` et non exécutables par `anon`.
+- [x] Le corps de `cancel_order` contrôle l'identité, le motif, le propriétaire, le statut et l'absence de paiement confirmé.
+- [x] Le corps de `place_order` contrôle la session, le panier, les services actifs et calcule le total côté serveur.
+- [ ] `is_admin()` reste exécutable par `anon` et `authenticated` ; elle ne renvoie qu'un booléen basé sur le rôle du compte connecté et est utilisée par les politiques RLS/Storage. Examiner si l'accès anonyme est encore nécessaire avant de le retirer.
+- [ ] Le paramètre Supabase Auth de protection contre les mots de passe compromis reste à vérifier/configurer dans les paramètres Auth.
+- [x] Aucun changement de privilège RPC n'a été appliqué pendant ce contrôle ; les permissions fonctionnelles existantes sont préservées.
