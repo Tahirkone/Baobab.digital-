@@ -241,3 +241,31 @@ Cette section est la référence la plus récente et remplace les états de vers
 - [ ] APK debug de la dernière version : génération encore en cours au dernier contrôle.
 - [ ] Tests réels micro, support, annulation et commande à faire avec les comptes de test ; aucun test sur appareil n'est encore attesté.
 - [ ] Secret `ANTHROPIC_API_KEY` non vérifié ; ne pas annoncer que les réponses IA fonctionnent réellement tant qu'un test authentifié n'a pas confirmé le résultat.
+
+
+## Mise à jour — messages vocaux, support général et stockage (4 décembre 2026)
+
+### Fonctionnalités présentes dans la branche
+- [x] Enregistrement vocal via `MediaRecorder` dans Client et Gestion, avec arrêt manuel et limite automatique de 60 secondes.
+- [x] Envoi du vocal dans les conversations liées aux commandes.
+- [x] Lecture audio via URL signée temporaire dans les deux applications.
+- [x] Conversation de support général indépendante des commandes dans Client.
+- [x] Boîte de réception Support général dans Gestion, avec sélection des conversations client et réponse texte/vocale.
+- [x] Envoi et stockage des vocaux du support général dans le bucket privé `order-files`.
+- [x] Les messages vocaux envoyés par le client déclenchent désormais une réponse IA d'accusé de réception, dans le fil de commande ou le support général.
+- [x] L'IA précise honnêtement qu'elle ne peut pas écouter/transcrire le fichier audio et qu'un humain pourra l'écouter ; elle invite le client à ajouter un texte pour une réponse immédiate.
+- [x] Une panne IA ne fait plus apparaître un message de support déjà enregistré comme s'il n'avait pas été envoyé.
+- [x] Les buckets Supabase disposent maintenant de limites serveur et de listes MIME : `order-files` 10 Mo (documents/images/audio), `proofs` 10 Mo (PDF/images), `avatars` 5 Mo (images), `vitrine` 10 Mo (images), `products` 10 Mo (documents/images).
+- [x] Les buckets `order-files` et `proofs` restent privés ; les règles Storage existantes ont été conservées.
+- [x] Edge Function `assistant` redéployée version 6, ACTIVE, vérification JWT activée.
+- [ ] Les builds GitHub déclenchés par les derniers commits doivent terminer ; le contrôle CI du commit précédent est passé.
+- [ ] Tester l'autorisation microphone, l'enregistrement, l'envoi et la lecture sur Safari iPhone et sur Android.
+- [ ] Tester le support général entre deux vrais comptes client/admin et vérifier l'isolation des conversations.
+- [ ] Les vocaux ne sont pas transcrits ni compris par l'IA : la réponse IA actuelle est seulement un accusé de réception transparent.
+
+### Références des changements
+- Branche : `cyber-adaptation`.
+- Dernier commit Client : `11eca90687bed8ae822e45658e9c627d90e6bacc`.
+- Edge Function assistant : version 6.
+- Migration Storage : `set_storage_file_limits_and_mime_types`.
+- PR #24 : toujours non fusionnée ; ne pas publier en production avant les tests.
