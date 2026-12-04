@@ -100,6 +100,14 @@ Deno.serve(async (req) => {
         ? "Événement : le client vient d'envoyer un message vocal dans cette commande. Tu ne peux pas écouter ni transcrire le fichier audio. Accuse réception honnêtement, précise qu'un membre de l'équipe pourra l'écouter et invite le client à ajouter un texte s'il souhaite une réponse immédiate."
         : "Événement : le client vient d'envoyer un message vocal au support général. Tu ne peux pas écouter ni transcrire le fichier audio. Accuse réception honnêtement, précise qu'un membre de l'équipe pourra l'écouter et invite le client à ajouter un texte s'il souhaite une réponse immédiate."
     });
+  } else if (event === "order_voice_received" || event === "support_voice_received") {
+    if (actorIsAdmin) return json({ error: "Événement vocal réservé au client." }, 403);
+    if (event === "order_voice_received" && !orderId) return json({ error: "Commande requise." }, 400);
+    if (event === "support_voice_received" && (orderId || thread !== "support")) return json({ error: "Fil de support invalide." }, 400);
+    messages.push({
+      role: "user",
+      content: "Le client vient d'envoyer un message vocal. Tu ne peux ni écouter ni transcrire ce fichier audio. Accuse réception du vocal, explique qu'il est bien joint à la conversation et qu'un membre de l'administration va l'écouter et répondre. Ne prétends pas connaître le contenu du vocal et n'invente aucune information.",
+    });
   } else if (["order_status_changed", "order_price_changed", "payment_status_changed"].includes(event)) {
     if (!actorIsAdmin || !orderId) return json({ error: "Événement réservé à l'administration." }, 403);
     const instruction = event === "order_status_changed"
