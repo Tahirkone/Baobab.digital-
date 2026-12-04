@@ -412,3 +412,10 @@ Migration appliquée : unique_payment_provider_reference. Source webhook : supab
 - [x] Test transactionnel SQL avec faux champs privilégiés réussi, transaction annulée ensuite.
 - [ ] Nouveau téléversement réel Client → Gestion à tester.
 - [ ] CI run 47367841498 encore en cours au dernier contrôle.
+
+
+## CI — résultat du 4 décembre 2026
+- [x] Run GitHub Actions 47367841498 : build Client réussi.
+- [x] Build Gestion réussi.
+- [x] Preview Cloudflare Gestion : page, manifest, service worker et icône vérifiés.
+- [ ] Aucun test téléphone réel, aucune preuve paiement réelle, aucun APK release signé, aucune mise en production Client confirmée.
