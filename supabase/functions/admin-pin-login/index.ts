@@ -42,12 +42,10 @@ Deno.serve(async (req: Request) => {
 
     const candidate = await derive(pin, decode(row.salt), Number(row.iterations));
     if (!equal(candidate, decode(row.pin_hash))) {
-      const attempts = Number(row.failed_attempts || 0) + 1;
-      const lock = attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : null;
-      await admin.from("admin_pin_credentials").update({
-        failed_attempts: lock ? 0 : attempts, locked_until: lock, updated_at: new Date().toISOString(),
-      }).eq("user_id", ADMIN_ID);
-      return json({ error: lock ? "Trop de tentatives. Réessayez dans 15 minutes." : "Code PIN incorrect.", locked: !!lock }, lock ? 429 : 401);
+      const { data: failure, error: failureError } = await admin.rpc("register_admin_pin_failure", { p_user_id: ADMIN_ID });
+      if (failureError || !failure) return json({ error: "Enregistrement de la tentative impossible." }, 500);
+      const locked = !!failure.locked_until && new Date(failure.locked_until).getTime() > Date.now();
+      return json({ error: locked ? "Trop de tentatives. Réessayez dans 15 minutes." : "Code PIN incorrect.", locked }, locked ? 429 : 401);
     }
 
     await admin.from("admin_pin_credentials").update({
