@@ -397,3 +397,10 @@ Migration appliquée : unique_payment_provider_reference. Source webhook : supab
 - [x] is_admin reste appelable pour les politiques RLS publiques ; le test anon retourne false.
 - [ ] L'alerte sur les mots de passe compromis est toujours à traiter dans Supabase Authentication > Password Security.
 - [ ] CI sur la dernière migration en cours : GitHub Actions run 47367286760.
+
+
+## 4 décembre 2026 — contrôle PIN interne
+- [x] Les fonctions SQL internes PIN sont protégées par search_path vide et service_role uniquement.
+- [x] La table admin_pin_credentials est inaccessible directement à anon/authenticated.
+- [ ] Protection des mots de passe compromis à activer dans Supabase Auth Dashboard.
+- [ ] Workflow GitHub Actions run 47367552675 en cours ; le run 47367286760 a réussi pour Client, Gestion et contrôle PWA Gestion.
