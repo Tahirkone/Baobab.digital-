@@ -118,7 +118,9 @@ Branche de travail : `cyber-adaptation`.
 - [x] Les notifications IA sont déclenchées après changement de statut, changement de montant et confirmation/refus d'un paiement côté Gestion.
 - [x] Les réponses IA générées dans les conversations de commande sont visibles dans les fils Client et Gestion.
 - [x] Vérification CI GitHub des applications Client et Gestion réussie sur le commit applicatif `4493197726ee7f49d449188a564a6e6efd62c297`.
-- [ ] Vérification de la génération des APK debug sur le même commit encore en cours ; les étapes de compilation web, génération Android, synchronisation Capacitor et génération des icônes ont réussi.
+- [x] APK debug CYBER Gestion généré et téléversé comme artefact GitHub Actions (run 47347251810, artefact `cyber-gestion-android-apk`).
+- [ ] APK debug CYBER Client : génération encore en cours au dernier contrôle.
+- [ ] Signature de publication non configurée : les étapes de signature ont été ignorées car le keystore et les secrets Android de signature ne sont pas configurés. Ne pas fabriquer ni remplacer une clé de signature sans validation et sauvegarde sûre.
 - [ ] Vérifier les secrets serveur sans afficher leur valeur, notamment `ANTHROPIC_API_KEY`, et contrôler les logs de la fonction pendant les tests.
 - [x] Lorsqu'un administrateur modifie le statut d'une commande, l'IA prépare un message dans le fil de cette commande pour expliquer le nouveau statut réel.
 - [x] Lorsqu'un administrateur modifie le montant, l'IA prépare une explication du montant enregistré sans le présenter comme définitif avant validation.
