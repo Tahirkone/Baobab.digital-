@@ -355,3 +355,17 @@ Références : branche cyber-adaptation, commit fonction 1c1d5af5d88d882e713263a
 - [ ] Le dernier changement concerne uniquement la fonction Supabase ; les compilations des applications précédentes ne couvrent pas un test runtime de cette fonction.
 
 Référence code : commit ce5adc744981884894cbdad53c6746ab2c14848e.
+
+
+## Audit paiements et livraison — 4 décembre 2026
+- [x] Vérification des règles RLS : un client ne lit que ses propres commandes, paiements, messages et fichiers ; le rôle admin est contrôlé par is_admin().
+- [x] Vérification Storage : les buckets de commandes/preuves sont privés ; l'accès aux fichiers livrables est conditionné au paiement confirmé (ou commande gratuite). Les URL signées restent soumises aux règles Storage lors de leur création.
+- [x] Vérification du reçu : le trigger SQL crée un numéro de reçu et confirmed_at lors du passage à confirmé ; les triggers associés créent notification et écriture de portefeuille.
+- [x] Renforcement du webhook : signature HMAC obligatoire, limite de taille, statut limité à confirmé/refusé, référence opérateur obligatoire, devise XOF, montant vérifié par rapport au paiement enregistré, traitement uniquement si le paiement est encore non confirmé.
+- [x] Ajout d'un index unique partiel sur payments.provider_ref pour empêcher la réutilisation d'une référence opérateur.
+- [x] Webhook payment-webhook actif version 3, verify_jwt=false (normal pour un callback fournisseur ; l'authentification repose sur la signature HMAC).
+- [ ] Aucun contrat d'intégration Orange Money ou agrégateur n'est encore configuré/validé. Le webhook est une base sécurisée générique ; ne pas annoncer le paiement Orange Money automatique tant qu'un vrai prestataire, ses identifiants et un test réel ne sont pas validés.
+- [ ] Tester les cas : signature incorrecte, mauvais montant, devise différente, référence déjà utilisée, paiement déjà traité et callback réel signé.
+- [ ] Le contrôle de lecture Storage et l'aperçu PDF ont été audités dans le code ; un test d'accès réel avec deux comptes client reste nécessaire.
+
+Migration appliquée : unique_payment_provider_reference. Source webhook : supabase/functions/payment-webhook/index.ts sur cyber-adaptation.
