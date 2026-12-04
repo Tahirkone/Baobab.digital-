@@ -429,3 +429,10 @@ Migration appliquée : unique_payment_provider_reference. Source webhook : supab
 - [ ] Protection des mots de passe compromis encore désactivée ; Supabase indique que cette option nécessite Pro ou supérieur et se configure dans Authentication > Password Security.
 - [x] CI run 47367841498 : Client et Gestion compilés, preview PWA Gestion vérifiée.
 - [ ] Aucun test utilisateur réel, paiement réel, déploiement Client production ou APK release signé confirmé.
+
+
+## APK Android — 4 décembre 2026
+- [x] Capacitor utilise deux identifiants distincts : `bf.cyber.client` et `bf.cyber.gestion`.
+- [x] Workflow de build Android ajoute vérification de signature `apksigner`, empreinte SHA-256 et versionCode/versionName progressifs.
+- [ ] Keystore persistant et secrets GitHub non encore configurés ; pas d'APK release signé confirmé.
+- [ ] Run APK 47368714090 en cours au moment de la mise à jour.
