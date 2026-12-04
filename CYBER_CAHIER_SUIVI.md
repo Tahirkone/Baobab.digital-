@@ -346,3 +346,12 @@ Références : branche cyber-adaptation, commit fonction 1c1d5af5d88d882e713263a
 - [ ] Aucune fusion vers `main`, aucun déploiement de production confirmé.
 - [ ] Tests réels sur iPhone/Android (micro, téléversement, lecture vocale, commande, annulation, support, connexion PIN, paiement et accès aux livrables) toujours requis.
 - [ ] La création d'un keystore Android unique et persistant reste à faire avant toute APK release signée ; ne jamais remplacer cette clé une fois utilisée.
+
+
+## Limite d'utilisation de l'assistant IA (4 décembre 2026)
+- [x] Correction d'une erreur de seuil : la limite est maintenant strictement de 30 messages client par heure ; le 30e message est refusé lorsque les 30 messages précédents sont déjà comptabilisés dans l'heure.
+- [x] Edge Function assistant redéployée : version 9, ACTIVE, vérification JWT activée.
+- [ ] Test authentifié de cette limite et des réponses IA encore nécessaire. Aucun log d'appel assistant n'était disponible dans la période consultée ; cela ne prouve ni succès ni échec de la configuration Anthropic.
+- [ ] Le dernier changement concerne uniquement la fonction Supabase ; les compilations des applications précédentes ne couvrent pas un test runtime de cette fonction.
+
+Référence code : commit ce5adc744981884894cbdad53c6746ab2c14848e.
