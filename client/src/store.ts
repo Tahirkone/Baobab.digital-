@@ -184,7 +184,12 @@ export const act = {
   setPrice: (orderId: string, total: number) => sb.from("orders").update({ total_fcfa: total, updated_at: new Date().toISOString() }).eq("id", orderId),
   addFile: insertFile,
   sendMsg: async (orderId: string, body: string, role: "client" | "admin", userId: string) => {
-    const { error } = await sb.from("messages").insert({ order_id: orderId, body, sender_role: role, sender_id: userId, thread: "order", kind: "text" });
+    const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
+    if (orderError || !order) return { error: orderError ?? new Error("Commande introuvable") };
+    const { error } = await sb.from("messages").insert({
+      order_id: orderId, client_id: order.client_id, body, sender_role: role,
+      sender_id: userId, thread: "order", kind: "text",
+    });
     if (error) return { error };
     if (role === "client") {
       // L'IA répond dans le même fil de commande ; une panne IA ne bloque jamais le message client.
