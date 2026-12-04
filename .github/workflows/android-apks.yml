@@ -71,6 +71,24 @@ jobs:
       - name: Sync Capacitor
         working-directory: ${{ matrix.app }}
         run: npx cap sync android
+      - name: Set Android release version
+        working-directory: ${{ matrix.app }}/android
+        run: |
+          VERSION_CODE="$(date +%s)"
+          VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          export VERSION_CODE VERSION_NAME
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          path = Path("app/build.gradle")
+          source = path.read_text()
+          source, code_count = re.subn(r"(?m)^(\\s*versionCode\\s+)\\d+", lambda m: m.group(1) + os.environ["VERSION_CODE"], source, count=1)
+          source, name_count = re.subn(r'(?m)^(\\s*versionName\\s+)"[^"]+"', lambda m: m.group(1) + '"' + os.environ["VERSION_NAME"] + '"', source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Impossible de régler versionCode/versionName dans app/build.gradle")
+          path.write_text(source)
+          print(f"Android versionCode={os.environ['VERSION_CODE']} versionName={os.environ['VERSION_NAME']}")
+          PY
       - name: Render CYBER launcher icon
         working-directory: ${{ matrix.app }}
         run: |
