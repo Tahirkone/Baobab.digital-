@@ -220,8 +220,8 @@ export const act = {
     });
     if (error) throw error;
     if (role === "client") {
-      const { error: aiError } = await sb.functions.invoke("assistant", { body: { thread: "support" } });
-      if (aiError) throw new Error("Message enregistré, mais l'assistant est indisponible pour le moment.");
+      // Le message client est déjà enregistré : une panne IA ne doit pas le présenter comme perdu.
+      await sb.functions.invoke("assistant", { body: { thread: "support" } }).catch(() => undefined);
     }
   },
   sendSupportVoice: async (clientId: string, file: File, role: "client" | "admin", senderId: string) => {
