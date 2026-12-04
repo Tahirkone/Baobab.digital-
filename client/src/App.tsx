@@ -284,7 +284,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.text}</div>)}</div>
           <div className="row"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre réponse…" /></div>
             <button className="icon-btn" onClick={() => pick((x) => act.addFile(detail.id, x, "deliverable", user.id), toast)}>📎</button>
-            <button className="icon-btn" onClick={() => toast("Message vocal : bientôt disponible")}>🎤</button>
+            <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "client", user.id); await reload(); }} />
             <button className="icon-btn" onClick={() => { if (!gmsg) return; act.sendMsg(detail.id, gmsg, "admin", user.id); setGmsg(""); }}>➤</button></div></div>
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div>{fcfa(detail.total)} · {detail.method}</div>
@@ -613,6 +613,40 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
 }
 
 /* ================= CYBER CLIENT ================= */
+function VoiceRecorder({ onSend, toast }: { onSend: (file: File) => Promise<void>; toast: (message: string) => void }) {
+  const [recording, setRecording] = useState(false); const [busy, setBusy] = useState(false);
+  const recorderRef = React.useRef<MediaRecorder | null>(null); const chunksRef = React.useRef<Blob[]>([]);
+  const streamRef = React.useRef<MediaStream | null>(null); const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const start = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { toast("Enregistrement vocal non pris en charge par ce navigateur."); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); streamRef.current = stream;
+      const preferred = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(stream, preferred ? { mimeType: preferred } : undefined); chunksRef.current = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) chunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        if (timerRef.current) clearTimeout(timerRef.current); stream.getTracks().forEach((track) => track.stop()); streamRef.current = null;
+        const rawType = recorder.mimeType || chunksRef.current[0]?.type || "audio/webm";
+        const type = rawType.startsWith("audio/mp4") ? "audio/mp4" : rawType.startsWith("audio/mpeg") ? "audio/mpeg" : "audio/webm";
+        const blob = new Blob(chunksRef.current, { type }); const extension = type === "audio/mp4" ? "mp4" : type === "audio/mpeg" ? "mp3" : "webm";
+        const file = new File([blob], "message-vocal-" + Date.now() + "." + extension, { type });
+        if (!file.size) { toast("Enregistrement vide. Réessayez."); setRecording(false); return; }
+        setBusy(true); try { await onSend(file); toast("Message vocal envoyé."); } catch (error: any) { toast(error?.message || "Impossible d'envoyer le message vocal."); } finally { setBusy(false); setRecording(false); }
+      };
+      recorderRef.current = recorder; recorder.start(); setRecording(true); timerRef.current = setTimeout(() => recorder.state === "recording" && recorder.stop(), 60000);
+    } catch (error: any) { streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; toast(error?.name === "NotAllowedError" ? "Autorisez le micro dans les réglages du navigateur." : "Accès au microphone impossible."); }
+  };
+  const stop = () => { if (recorderRef.current?.state === "recording") recorderRef.current.stop(); };
+  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); if (recorderRef.current?.state === "recording") recorderRef.current.stop(); streamRef.current?.getTracks().forEach((track) => track.stop()); }, []);
+  return <button className="icon-btn" disabled={busy} aria-label={recording ? "Arrêter l'enregistrement" : "Enregistrer un message vocal"} title={recording ? "Arrêter et envoyer" : "Enregistrer un message vocal"} onClick={recording ? stop : start}>{busy ? "…" : recording ? "⏹️" : "🎤"}</button>;
+}
+function VoicePlayer({ path }: { path: string }) {
+  const [url, setUrl] = useState(""); const [error, setError] = useState(false);
+  useEffect(() => { let active = true; downloadUrl(path).then((value) => { if (active) setUrl(value); }).catch(() => { if (active) setError(true); }); return () => { active = false; }; }, [path]);
+  if (error) return <span className="small muted">Audio indisponible</span>;
+  return url ? <audio controls preload="none" src={url} style={{ maxWidth: "100%", width: "240px" }}>Votre navigateur ne peut pas lire cet audio.</audio> : <span className="small muted">Chargement du vocal…</span>;
+}
+
 function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void }) {
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
@@ -680,10 +714,10 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick((f) => act.addFile(detail.id, f, "client_upload", user.id), toast)}>Ajouter</button></div>
           <p className="muted small">Formats : PDF, Excel, Publisher, PowerPoint, Word, images.</p>{detail.files.map((f) => <button key={f.id} className="list-row" onClick={() => openFile(f.path)}><span className="grow">{f.name}</span><span className="muted small">{f.kind === "deliverable" ? "Document terminé" : "Envoyé"}</span></button>)}</div>
         <div className="card"><h2>Conversation avec l'équipe</h2>
-          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from}`}>{m.text}</div>)}</div>
+          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={"bubble " + m.from}>{m.kind === "audio" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.text}</div>)}</div>
           <div className="row"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Votre message…" /></div>
             <button className="icon-btn" onClick={() => pick((f) => act.addFile(detail.id, f, "client_upload", user.id), toast)}>📎</button>
-            <button className="icon-btn" onClick={() => toast("Message vocal : bientôt disponible")}>🎤</button>
+            <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "client", user.id); await reload(); }} />
             <button className="icon-btn" onClick={() => { if (!msg) return; act.sendMsg(detail.id, msg, "client", user.id).then((r) => r.error && toast(r.error.message)); setMsg(""); }}>➤</button></div></div>
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
