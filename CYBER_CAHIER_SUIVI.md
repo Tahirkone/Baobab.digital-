@@ -419,3 +419,13 @@ Migration appliquée : unique_payment_provider_reference. Source webhook : supab
 - [x] Build Gestion réussi.
 - [x] Preview Cloudflare Gestion : page, manifest, service worker et icône vérifiés.
 - [ ] Aucun test téléphone réel, aucune preuve paiement réelle, aucun APK release signé, aucune mise en production Client confirmée.
+
+
+## Revue RLS/Storage/Auth — 4 décembre 2026
+- [x] Buckets `proofs` et `order-files` privés ; limites 10 Mo ; accès des preuves limité au client propriétaire et aux administrateurs.
+- [x] Paiements : insertion par client connecté, lecture limitée, modification admin uniquement ; trigger neutralise les faux champs de confirmation.
+- [x] Les clients ne peuvent pas s'attribuer le rôle admin dans `profiles`.
+- [x] Pas de droit CREATE sur le schéma public pour anon/authenticated.
+- [ ] Protection des mots de passe compromis encore désactivée ; Supabase indique que cette option nécessite Pro ou supérieur et se configure dans Authentication > Password Security.
+- [x] CI run 47367841498 : Client et Gestion compilés, preview PWA Gestion vérifiée.
+- [ ] Aucun test utilisateur réel, paiement réel, déploiement Client production ou APK release signé confirmé.
