@@ -48,9 +48,9 @@ Deno.serve(async (req: Request) => {
       return json({ error: locked ? "Trop de tentatives. Réessayez dans 15 minutes." : "Code PIN incorrect.", locked }, locked ? 429 : 401);
     }
 
-    await admin.from("admin_pin_credentials").update({
-      failed_attempts: 0, locked_until: null, updated_at: new Date().toISOString(),
-    }).eq("user_id", ADMIN_ID);
+    const { data: resetOk, error: resetError } = await admin.rpc("admin_pin_reset_failures", { p_user_id: ADMIN_ID });
+    if (resetError) return json({ error: "Impossible de réinitialiser le compteur de sécurité." }, 500);
+    if (resetOk !== true) return json({ error: "Trop de tentatives. Réessayez dans 15 minutes.", locked: true }, 429);
     const { data: authUser, error: userError } = await admin.auth.admin.getUserById(ADMIN_ID);
     if (userError || !authUser.user?.email) return json({ error: "Compte administrateur introuvable." }, 500);
     const { data: link, error: linkError } = await admin.auth.admin.generateLink({
