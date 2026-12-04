@@ -9,7 +9,7 @@ export type Profile = {
   id_document?: string | null; avatar_url?: string | null;
 };
 export type OrderFile = { id: string; name: string; path: string; kind: "client_upload" | "deliverable" };
-export type OrderMessage = { text: string; from: "client" | "admin" | "ai"; iso: string };
+export type OrderMessage = { text: string; from: "client" | "admin" | "ai"; iso: string; kind?: string; audioPath?: string | null };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
   pay: Pay; payId?: string; total: number; date: string; iso: string; item: string;
@@ -96,7 +96,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
       item: its.map((x: any) => x.name_snapshot).filter(Boolean).join(", ") || "Prestation",
       desc: o.description ?? "", method: pay?.method ?? "—",
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
-      msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at })),
+      msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at, kind: x.kind ?? "text", audioPath: x.audio_path ?? null })),
     };
   });
   const ps = payRows.filter((p: any) => p.status === "confirme").map((p: any) => ({ id: p.id, amount: Number(p.amount_fcfa), iso: p.confirmed_at ?? p.created_at }));
@@ -228,6 +228,16 @@ export const act = {
     return result;
   },
   addFile: insertFile,
+  sendVoice: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
+    const path = await upload(file, orderId, "order-files");
+    const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
+    if (orderError || !order) throw orderError ?? new Error("Commande introuvable");
+    const { error } = await sb.from("messages").insert({
+      order_id: orderId, client_id: order.client_id, body: "Message vocal", audio_path: path,
+      sender_role: role, sender_id: userId, thread: "order", kind: "audio",
+    });
+    if (error) throw error;
+  },
   sendMsg: async (orderId: string, body: string, role: "client" | "admin", userId: string) => {
     const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
     if (orderError || !order) return { error: orderError ?? new Error("Commande introuvable") };
