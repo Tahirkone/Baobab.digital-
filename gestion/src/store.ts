@@ -242,6 +242,7 @@ export const act = {
       sender_role: role, sender_id: userId, thread: "order", kind: "voice",
     });
     if (error) throw error;
+    if (role === "client") await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_voice_received" } }).catch(() => undefined);
   },
   loadSupportMessages: async (clientId: string) => {
     const { data, error } = await sb.from("messages").select("id,client_id,body,sender_role,created_at,kind,audio_path")
@@ -275,6 +276,7 @@ export const act = {
       thread: "support", kind: "voice", audio_path: path, body: "Message vocal",
     });
     if (error) throw error;
+    if (role === "client") await sb.functions.invoke("assistant", { body: { thread: "support", event: "support_voice_received" } }).catch(() => undefined);
   },
   sendMsg: async (orderId: string, body: string, role: "client" | "admin", userId: string) => {
     const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
