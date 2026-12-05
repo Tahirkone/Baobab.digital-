@@ -11,7 +11,7 @@ export type Profile = {
 export type OrderFile = { id: string; name: string; path: string; kind: "client_upload" | "deliverable" };
 export type OrderMessage = { text: string; from: "client" | "admin" | "ai"; iso: string; kind?: string; audioPath?: string | null; filePath?: string | null; fileName?: string | null };
 export type AssistantMessage = { id: string; body: string; sender_role: string; created_at: string };
-export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; kind: string; audio_path: string | null };
+export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; kind: string; audio_path: string | null; attachment_path?: string | null; file_name?: string | null };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
   pay: Pay; payId?: string; total: number; date: string; iso: string; item: string;
@@ -234,13 +234,13 @@ export const act = {
     if (role === "client") await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_voice_received" } }).catch(() => undefined);
   },
   loadSupportMessages: async (clientId: string) => {
-    const { data, error } = await sb.from("messages").select("id,client_id,body,sender_role,created_at,kind,audio_path")
+    const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
       .eq("client_id", clientId).eq("thread", "support").is("order_id", null).order("created_at", { ascending: true }).limit(150);
     if (error) throw error;
     return (data ?? []) as SupportMessage[];
   },
   loadSupportInbox: async () => {
-    const { data, error } = await sb.from("messages").select("id,client_id,body,sender_role,created_at,kind,audio_path")
+    const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
       .eq("thread", "support").is("order_id", null).order("created_at", { ascending: false }).limit(300);
     if (error) throw error;
     return (data ?? []) as SupportMessage[];
@@ -257,6 +257,14 @@ export const act = {
       // Le message client est déjà enregistré : une panne IA ne doit pas le présenter comme perdu.
       await sb.functions.invoke("assistant", { body: { thread: "support" } }).catch(() => undefined);
     }
+  },
+  sendSupportFile: async (clientId: string, file: File, role: "client" | "admin", senderId: string) => {
+    const path = await upload(file, clientId, "order-files");
+    const { error } = await sb.from("messages").insert({
+      order_id: null, client_id: clientId, sender_id: senderId, sender_role: role,
+      thread: "support", kind: "file", attachment_path: path, file_name: file.name, body: file.name,
+    });
+    if (error) throw error;
   },
   sendSupportVoice: async (clientId: string, file: File, role: "client" | "admin", senderId: string) => {
     const path = await upload(file, clientId, "order-files");
