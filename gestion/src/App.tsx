@@ -32,6 +32,14 @@ const pick = (cb: (f: File) => Promise<unknown> | void, toast: (t: string) => vo
   i.click();
 };
 const openFile = async (path: string, bucket = "order-files") => { const u = await downloadUrl(path, bucket); if (u) window.open(u, "_blank"); };
+const downloadReceipt = async (orderId: string) => {
+  const { data, error } = await sb.functions.invoke("receipt-pdf", { body: { order_id: orderId } });
+  if (error) throw error;
+  const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a"); link.href = url; link.download = "recu-cyber.pdf"; link.click();
+  URL.revokeObjectURL(url);
+};
 const Photo = ({ url, h }: { url: string | null; h?: number }) => (
   <div className="photo" style={{ ...(h ? { height: h } : {}), ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center", fontSize: 0 } : {}) }}>👩🏾‍💼</div>
 );
@@ -341,6 +349,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className="icon-btn" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}>📎</button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
             <button className="icon-btn" onClick={() => { if (!gmsg) return; act.sendMsg(detail.id, gmsg, "admin", user.id); setGmsg(""); }}>➤</button></div></div>
+        {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div>{fcfa(detail.total)} · {detail.method}</div>
           <button className="btn" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
