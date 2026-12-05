@@ -48,10 +48,29 @@ export function applyBrand(row: any) {
   document.documentElement.style.setProperty("--accent", row.color_accent ?? "#F5A623");
 }
 const isoDate = (v: string) => new Date(v).toLocaleDateString("fr-FR");
-const upload = async (file: File, folder: string, bucket = "order-files") => {
+const compressImage = async (source: File): Promise<File> => {
+  if (!source.type.startsWith("image/") || source.type === "image/svg+xml" || source.size < 350 * 1024) return source;
+  try {
+    const bitmap = await createImageBitmap(source);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) { bitmap.close(); return source; }
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.78));
+    if (!blob || blob.size >= source.size) return source;
+    return new File([blob], source.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg", lastModified: source.lastModified });
+  } catch { return source; }
+};
+const upload = async (source: File, folder: string, bucket = "order-files") => {
+  checkFile(source);
+  const file = await compressImage(source);
   checkFile(file);
   const ext = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "") || "bin";
-  const path = `${folder}/${crypto.randomUUID()}.${ext}`;
+  const path = folder + "/" + crypto.randomUUID() + "." + ext;
   const { error } = await sb.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type || undefined });
   if (error) throw error;
   return path;
