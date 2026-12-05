@@ -99,8 +99,8 @@ const Sheet = ({ title, close, children }: { title: string; close: () => void; c
 );
 const Offline = ({ retry }: { retry: () => void }) => (
   <div className="offline">
-    <div className="circle">📡</div><h1>Pas de connexion</h1>
-    <p>Vérifiez votre connexion internet et réessayez.</p>
+    <div className="circle">📡</div><h1>Impossible de charger les données</h1>
+    <p>CYBER n'arrive pas à joindre son service de données. Cela ne signifie pas forcément que votre téléphone est hors ligne.</p>
     <button className="btn" onClick={retry}>Réessayer</button>
   </div>
 );
