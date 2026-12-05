@@ -41,6 +41,15 @@ const downloadReceipt = async (orderId: string) => {
   link.href = url; link.download = "recu-cyber.pdf"; link.click();
   URL.revokeObjectURL(url);
 };
+const downloadProduct = async (orderId: string, serviceId: number, name: string) => {
+  const { data, error } = await sb.functions.invoke("product-download", { body: { order_id: orderId, service_id: serviceId } });
+  if (error) throw error;
+  const blob = data instanceof Blob ? data : new Blob([data], { type: "application/octet-stream" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = name.replace(/[^a-zA-Z0-9._ -]/g, "_"); link.click();
+  URL.revokeObjectURL(url);
+};
 const Photo = ({ url, h }: { url: string | null; h?: number }) => (
   <div className="photo" style={{ ...(h ? { height: h } : {}), ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center", fontSize: 0 } : {}) }}>👩🏾‍💼</div>
 );
@@ -795,7 +804,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <p className="small muted"></p>
         </div>
         {detail.products.length > 0 && <div className="card"><h2>Mes produits numériques</h2>
-          {detail.pay === "confirme" ? detail.products.map((product, index) => <button key={index} className="list-row" onClick={() => openFile(product.path, "products")}><span className="grow">{product.name}</span><span className="price small">Télécharger</span></button>)
+          {detail.pay === "confirme" || detail.total === 0 ? detail.products.map((product) => <button key={product.id} className="list-row" onClick={async () => { try { await downloadProduct(detail.id, product.id, product.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}><span className="grow">{product.name}</span><span className="price small">Télécharger</span></button>)
             : <p className="muted small">Vos produits seront disponibles après confirmation du paiement.</p>}
         </div>}
         <button className="btn second" onClick={() => { setMessageOrderNum(detail.num); setTab(4); }}>Consulter mes messages</button>
