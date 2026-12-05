@@ -775,7 +775,10 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const wall = localStorage.getItem("cyber_wall");
   const [q, setQ] = useState("");
   const [dates, setDates] = useState({ from: "", to: "" });
-  const adList = [...s.news.map((n) => n.t), ...s.ads.map((a) => a.title)];
+  const adList = [
+    ...s.ads.filter((a) => a.active).map((a) => ({ title: a.title, image: a.image })),
+    ...s.news.filter((n) => n.status === "publiee").map((n) => ({ title: n.t, image: n.img })),
+  ];
   useEffect(() => { const t = setInterval(() => s.autoplay && setAd((a) => (a + 1) % (adList.length || 1)), (s.interval || 4) * 1000); return () => clearInterval(t); }, [adList.length]);
 
   const cartItems = s.services.filter((x) => cart.includes(x.id));
@@ -836,6 +839,29 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
     if (tab === 0) return (
       <div className="screen">
+        <div className="adstrip">
+          <div className="qr">{s.appDownloadUrl ? <QRCodeSVG value={s.appDownloadUrl} size={78} /> : <span className="small muted">QR non configuré</span>}</div>
+          <div className="carousel">
+            {adList.length === 0 ? <div className="ad">Actualités et offres CYBER</div> : <>
+              <button className="ad" onClick={() => setTab(3)}>
+                {adList[ad]?.image && <img src={adList[ad].image!} alt="" style={{ width: "100%", height: 104, objectFit: "contain", display: "block" }} />}
+                <span>{adList[ad]?.title}</span>
+              </button>
+              <div className="row between">
+                <button className="icon-btn" aria-label="Publicité précédente" onClick={() => setAd((a) => (a - 1 + adList.length) % adList.length)}>‹</button>
+                <div className="dots">{adList.map((_, i) => <i key={i} className={i === ad ? "on" : ""} />)}</div>
+                <button className="icon-btn" aria-label="Publicité suivante" onClick={() => setAd((a) => (a + 1) % adList.length)}>›</button>
+              </div>
+            </>}
+          </div>
+        </div>
+        <div className="welcome-carousel" style={{ position: "relative", width: "100%", minHeight: 210, overflow: "hidden", borderRadius: 18, background: "#0B2A6F", marginBottom: 16 }}>
+          {s.homePhoto && <img src={s.homePhoto} alt="" style={{ width: "100%", height: 220, objectFit: "contain", display: "block" }} />}
+          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start", padding: 18, background: "linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.12))", color: "#fff" }}>
+            <h2>{s.welcomeTitle}</h2><p>{s.welcomeText}</p>
+            <button className="btn" style={{ background: "#fff", color: "var(--primary)" }} onClick={() => setTab(2)}>{s.welcomeButton}</button>
+          </div>
+        </div>
         <div className="hero" style={{ background: wall || "#F4F7FC" }}>
           <div className="row"><div className="avatar" style={user.avatar_url ? { backgroundImage: `url(${user.avatar_url})`, backgroundSize: "cover", backgroundPosition: "center", color: "transparent" } : undefined}>{ini}</div><div className="grow"><b>{me}</b><div className="small">{user.phone}</div></div><span>▦</span></div>
           <div className="row"><button className="pill-btn" onClick={() => setHidden(!hidden)}>{hidden ? "Afficher" : "Masquer"}</button>
@@ -847,11 +873,6 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <button onClick={() => setTab(1)}><i>🔎</i>Suivre</button>
             <button onClick={() => setSheet("pay")}><i>💳</i>Payer</button>
           </div>
-        </div>
-        <div className="adstrip">
-          <div className="qr">{s.appDownloadUrl ? <QRCodeSVG value={s.appDownloadUrl} size={78} /> : <span className="small muted">QR non configuré</span>}</div>
-          <div className="carousel"><button className="ad" onClick={() => setTab(3)}>{adList[ad]}</button>
-            <div className="dots">{adList.map((_, i) => <i key={i} className={i === ad ? "on" : ""} />)}</div></div>
         </div>
         <h2 className="section-heading">Accès rapide</h2>
         <div className="tiles">
@@ -866,9 +887,6 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <button className="tile" onClick={openAi}><span>🤖</span>Assistance IA</button>
           <button className="tile" onClick={() => setSheet("aide")}><span>❓</span>Aide</button>
         </div>
-        <Photo url={s.homePhoto} />
-        <div className="hero blue"><h2>{s.welcomeTitle}</h2><p>{s.welcomeText}</p>
-          <button className="btn" style={{ background: "#fff", color: "var(--primary)" }} onClick={() => setTab(2)}>{s.welcomeButton}</button></div>
         {s.showHow && <><h2>Comment ça marche ?</h2><Steps /></>}
       </div>);
 
