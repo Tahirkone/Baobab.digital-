@@ -688,6 +688,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [filter, setFilter] = useState<"tous" | Status>("tous");
   const [desc, setDesc] = useState("");
   const [msg, setMsg] = useState("");
+  const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [aiMessages, setAiMessages] = useState<AssistantMessage[]>([]);
   const [aiDraft, setAiDraft] = useState("");
@@ -847,6 +848,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     <>
       <Header sub={s.slogan || "Vos documents, notre expertise"} right={<>
         <button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
+        <button className="icon-btn" aria-label="Messages" onClick={() => { setMessageOrderNum(null); setSheet("msgs"); }}>💬</button>
         <button className="icon-btn" onClick={() => setTab(2)}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
         <button className="icon-btn" onClick={() => setTab(4)}>👤</button></>} />
       {body()}
@@ -877,8 +879,29 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="row"><div className="field grow"><input value={aiDraft} onChange={(e) => setAiDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") sendAi(); }} placeholder="Écrivez votre question…" /></div><button className="btn small" disabled={!aiDraft.trim() || aiBusy} onClick={sendAi}>{aiBusy ? "…" : "Envoyer"}</button></div>
         </>}
         {sheet === "aide" && <SupportChat user={user} toast={toast} />}
-        {sheet === "msgs" && (mine.filter((o) => o.msgs.length).length === 0 ? <Empty text="Aucun message" /> : mine.filter((o) => o.msgs.length).map((o) => <button key={o.num} className="list-row" onClick={() => { setSheet(false); setTab(1); setOpen(o.num); }}>
-          <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.msgs[o.msgs.length - 1].text}</div></div><span className="chev">›</span></button>))}
+        {sheet === "msgs" && (() => {
+          const selected = mine.find((o) => o.num === messageOrderNum);
+          if (!selected) return <div>
+            <p className="muted small">Vos conversations par commande. Les fichiers et messages vocaux restent ici.</p>
+            {mine.length === 0 ? <Empty text="Aucune commande" /> : mine.map((o) => <button key={o.num} className="list-row" style={{ width: "100%", textAlign: "left" }} onClick={() => setMessageOrderNum(o.num)}>
+              <div className="grow"><div className="bold">{o.num}</div><div className="muted small">{o.msgs.length ? (o.msgs[o.msgs.length - 1].text || "Pièce jointe") : "Démarrer la conversation"}</div></div><span className="chev">›</span>
+            </button>)}
+          </div>;
+          return <div>
+            <button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); }}>‹ Toutes les conversations</button>
+            <h3>{selected.num}</h3>
+            <div className="chat">{selected.msgs.map((m, i) => <div key={i} className={"bubble " + m.from}>
+              {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
+                : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>{m.fileName || "Ouvrir la pièce jointe"}</button>
+                : m.text}
+            </div>)}</div>
+            <div className="row"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Votre message…" /></div>
+              <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendFile(selected.id, file, "client", user.id); await reload(); }, toast, "Fichier envoyé")}>📎</button>
+              <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(selected.id, file, "client", user.id); await reload(); }} />
+              <button className="icon-btn" disabled={!msg.trim()} onClick={async () => { const value = msg; setMsg(""); const result = await act.sendMsg(selected.id, value, "client", user.id); if (result.error) toast(result.error.message); else await reload(); }}>➤</button>
+            </div>
+          </div>;
+        })()}
         {sheet === "pay" && ["Orange Money", "Autre"].map((m) => <button key={m} className="list-row" onClick={() => { setSheet(false); setTab(1); }}><div className="ico">💳</div><span className="grow bold">{m}</span><span className="chev">›</span></button>)}
       </Sheet>}
     </>
