@@ -173,7 +173,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <p className="muted">Recevez une alerte quand votre commande change de statut, quand l'équipe vous écrit ou qu'un paiement est confirmé.</p>
       <div className="list-row"><span className="grow bold">Activer les notifications push</span><Switch on={push} set={setPush} /></div></>;
     else if (sub === "Fond d'écran de l'accueil") content = <>
-      <div className="hero" style={{ background: wall }}><b>{me}</b><div className="small">{user.phone}</div></div>
+      <div className="hero" style={{ background: wall || "#F4F7FC" }}><b>{me}</b><div className="small">{user.phone}</div></div>
       <p className="muted">Choisissez une couleur pour le fond de votre accueil.</p>
       <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
         {["#F4F7FC","#E8F1FF","#FFF1E6","#EAF7EF","#F3EAFE","#FFF7D6","#EDEDED"].map((color) => <button key={color} aria-label={"Choisir la couleur "+color} title={color} onClick={() => { localStorage.setItem("cyber_wall", color); setWall(color); }} style={{ width: 42, height: 42, borderRadius: 999, background: color, border: wall === color ? "3px solid var(--primary)" : "1px solid #bbb" }} />)}
@@ -767,7 +767,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
     if (tab === 0) return (
       <div className="screen">
-        <div className="hero" style={{ background: wall }}>
+        <div className="hero" style={{ background: wall || "#F4F7FC" }}>
           <div className="row"><div className="avatar">{ini}</div><div className="grow"><b>{me}</b><div className="small">{user.phone}</div></div><span>▦</span></div>
           <div className="row"><button className="pill-btn" onClick={() => setHidden(!hidden)}>{hidden ? "Afficher" : "Masquer"}</button>
             <button className="pill-btn" onClick={() => { reload(); toast("Données actualisées"); }}>Rafraîchir</button></div>
