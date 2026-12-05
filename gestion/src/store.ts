@@ -339,6 +339,12 @@ export const act = {
     if (error) throw error;
   },
   saveSettings: (values: Record<string, any>) => sb.from("app_settings").update(values).eq("id", 1),
+  saveClientIcon: async (file: File) => {
+    const form = new FormData(); form.append("icon", file);
+    const { data, error } = await sb.functions.invoke("update-client-icon", { body: form });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || "Icône non enregistrée.");
+  },
   markNotificationRead: (id: string) => sb.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id),
   addPromotion: (label: string, percent: number) => sb.from("promotions").insert({ label, percent, active: true }),
   setPromotion: (id: number, active: boolean) => sb.from("promotions").update({ active }).eq("id", id),
