@@ -1,4 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import "./style.css";
 import { sb, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
@@ -116,7 +117,6 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
 function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: Profile; me: string; ini: string; toast: (t: string) => void; reload: () => void }) {
   const [sub, setSub] = useState<string | null>(null);
   const [push, setPush] = useState(true);
-  const [face, setFace] = useState(false);
   const [edit, setEdit] = useState(false);
   const [av, setAv] = useState<File | null>(null);
   const [pf, setPf] = useState({ last: user.last_name ?? "", first: user.first_name ?? "", birth: user.birth_date ?? "", sex: user.sex ?? "", idDoc: user.id_document ?? "", email: user.email ?? "" });
@@ -131,7 +131,6 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
     ["Compte", ["Photo de profil", "Informations personnelles", "Changer mon mot de passe"]],
     ["Sécurité", ["Changer mon code PIN"]],
     ["Préférences", ["Notifications", "Fond d'écran de l'accueil"]],
-    ["Aide", ["Contacter l'assistance"]],
     ["À propos", ["Mise à jour de l'application"]],
   ];
 
@@ -167,8 +166,12 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <p className="muted">Recevez une alerte quand votre commande change de statut, quand l'équipe vous écrit ou qu'un paiement est confirmé.</p>
       <div className="list-row"><span className="grow bold">Activer les notifications push</span><Switch on={push} set={setPush} /></div></>;
     else if (sub === "Fond d'écran de l'accueil") content = <>
-      <div className="hero" style={wall ? { backgroundImage: `linear-gradient(rgba(11,42,111,.6),rgba(11,42,111,.6)), url(${wall})`, backgroundSize: "cover" } : undefined}><b>{me}</b><div className="small">{user.phone}</div></div>
-      <button className="btn" onClick={() => pick(async (x) => new Promise<void>((res, rej) => { const r = new FileReader(); r.onload = () => { try { localStorage.setItem("cyber_wall", String(r.result)); setWall(String(r.result)); res(); } catch { rej(new Error("Image trop lourde, choisissez-en une plus petite")); } }; r.readAsDataURL(x); }), toast, "Fond d'écran changé", "image/*")}>Choisir une image</button></>;
+      <div className="hero" style={{ background: wall || "#F4F7FC" }}><b>{me}</b><div className="small">{user.phone}</div></div>
+      <p className="muted">Choisissez une couleur pour le fond de votre accueil.</p>
+      <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+        {["#F4F7FC","#E8F1FF","#FFF1E6","#EAF7EF","#F3EAFE","#FFF7D6","#EDEDED"].map((color) => <button key={color} aria-label={"Choisir la couleur "+color} title={color} onClick={() => { localStorage.setItem("cyber_wall", color); setWall(color); }} style={{ width: 42, height: 42, borderRadius: 999, background: color, border: wall === color ? "3px solid var(--primary)" : "1px solid #bbb" }} />)}
+      </div>
+    </>;
     else if (sub === "Mise à jour de l'application") content = <>
       <div className="card"><div className="row between"><span>Version</span><b>1.0.0</b></div><div className="row between"><span>Version d'exécution</span><b>1.0.0</b></div><div className="row between"><span>Numéro de build</span><b>1</b></div></div>
       <button className="btn" onClick={() => setUpd(true)}>Vérifier les mises à jour</button>{upd && <div className="uptodate">Votre application est à jour</div>}</>;
@@ -187,7 +190,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       {groups.map(([g, rows]) => (
         <div key={g}><h2 style={{ margin: "4px 0 8px" }}>{g}</h2>
           {rows.map((r) => <button key={r} className="list-row" onClick={() => setSub(r)}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
-          {g === "Sécurité" && <div className="list-row"><span className="grow bold">Face ID / empreinte</span><Switch on={face} set={setFace} /></div>}</div>))}
+</div>))}
       <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
     </div>
   );
@@ -522,7 +525,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; back: () => void }) {
   const [v, setV] = useState({ name: s.brand, slogan: s.slogan, p: s.colors.primary, d: s.colors.dark, a: s.colors.accent, sv: s.showServices, hw: s.showHow, ct: s.showContact, shape: s.cardShape });
   const [logo, setLogo] = useState<File | null>(null);
-  const [face, setFace] = useState(false);
+  const [payPhone, setPayPhone] = useState(s.payPhone);
+  const [appDownloadUrl, setAppDownloadUrl] = useState(s.appDownloadUrl);
   const [push, setPush] = useState(true);
   const [upd, setUpd] = useState(false);
   const [pinChangeOpen, setPinChangeOpen] = useState(false);
@@ -531,6 +535,8 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const save = async () => {
     try {
       await act.saveBrand({ brand_name: v.name, slogan: v.slogan, color_primary: v.p, color_dark: v.d, color_accent: v.a, show_services: v.sv, show_how_it_works: v.hw, show_contact: v.ct, card_shape: v.shape }, logo);
+      const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, app_download_url: appDownloadUrl.trim() || null });
+      if (error) throw error;
       toast("Modifications enregistrées"); reload();
     } catch (e: any) { toast(e.message); }
   };
@@ -547,6 +553,12 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
           <Field label="Principal"><input className="color-in" type="color" value={v.p} onChange={(e) => setV({ ...v, p: e.target.value })} /></Field>
           <Field label="Foncé"><input className="color-in" type="color" value={v.d} onChange={(e) => setV({ ...v, d: e.target.value })} /></Field>
           <Field label="Accent"><input className="color-in" type="color" value={v.a} onChange={(e) => setV({ ...v, a: e.target.value })} /></Field></div></div>
+      <div className="card"><h2>Paiement et téléchargement</h2>
+        <Field label="Numéro Orange Money du bénéficiaire"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Numéro de paiement" /></Field>
+        <Field label="Lien de téléchargement de l'application"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
+        <div className="row between"><span className="muted small">QR de téléchargement</span>{appDownloadUrl ? <QRCodeSVG value={appDownloadUrl} size={92} /> : <span className="muted small">Lien non configuré</span>}</div>
+        <p className="small muted">Le numéro et le lien seront utilisés dans CYBER CLIENT.</p>
+      </div>
       <div className="card"><h2>Disposition de l'accueil</h2>
         <Field label="Forme des cartes"><select value={v.shape} onChange={(e) => setV({ ...v, shape: e.target.value })}><option value="arrondie">Arrondies</option><option value="carree">Carrées</option></select></Field></div>
       <div className="card"><h2>Sections visibles côté Client</h2>
@@ -820,7 +832,6 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [payRef, setPayRef] = useState("");
   const [proof, setProof] = useState<File | null>(null);
   const [push, setPush] = useState(true);
-  const [faceId, setFaceId] = useState(false);
   const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const mine = s.orders;
