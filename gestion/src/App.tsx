@@ -548,7 +548,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {s.services.map((x) => <div key={x.id} className="card">
           <Field label="Nom"><input key={x.name} defaultValue={x.name} onBlur={(e) => svc({ ...x, name: e.target.value }, "Enregistré")} /></Field>
           <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
-          <Field label="Prix indicatif (FCFA)"><input key={x.price} type="number" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0 }, "Enregistré")} /></Field>
+          <Field label="Prix fixe (FCFA)"><input key={x.price} type="number" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0 }, "Enregistré")} /></Field>
           <div className="row between"><span className="bold">Actif</span><Switch on={x.active} set={(v) => svc({ ...x, active: v }, "Enregistré")} /></div></div>)}
         <div className="card"><h2>Ajouter une prestation</h2>
           <Field label="Nom"><input value={sv.name} onChange={(e) => setSv({ ...sv, name: e.target.value })} /></Field>
@@ -993,7 +993,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
           <h1>Passer commande</h1><p className="muted">Envoyez vos informations.</p>
           <div className="card">{cartItems.map((c) => <div key={c.id} className="row between"><b>{c.name} × 1</b><span className="price">{fcfa(c.price)}</span></div>)}
-            <div className="small muted">Prix indicatif</div></div>
+            <div className="small muted">Prix fixe</div></div>
           <h2>Comment voulez-vous l'envoyer ?</h2>
           <div>{["Photo de texte manuscrit", "Texte copié-collé", "Capture ou image de texte tapé", "Fichier PDF, Excel, Word…"].map((l) =>
             <button key={l} className="list-row" onClick={() => pick(async (f) => { setFiles((x) => [...x, f]); }, toast, "Fichier ajouté")}><span className="grow bold">{l}</span><span className="chev">›</span></button>)}</div>
@@ -1007,7 +1007,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="field"><input placeholder="Rechercher une prestation…" /></div>
           <div>{s.services.filter((x) => x.active).map((x) => (
             <div key={x.id} className="list-row"><div className="ico">{x.icon}</div>
-              <div className="grow"><div className="bold">{x.name}</div><div className="muted small">Prix indicatif</div></div>
+              <div className="grow"><div className="bold">{x.name}</div><div className="muted small">Prix fixe</div></div>
               <span className="price">{fcfa(x.price)}</span>
               <button className="icon-btn" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); }}>＋</button></div>))}</div>
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => c.price * (cartQty[c.id] ?? 1))))}</span></div>
