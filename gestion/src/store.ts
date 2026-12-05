@@ -26,7 +26,7 @@ export type Store = {
   brand: string; slogan: string; colors: { primary: string; dark: string; accent: string };
   logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string;
   autoplay: boolean; interval: number; showServices: boolean; showHow: boolean; showContact: boolean;
-  cardShape: string; unread: number; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
+  cardShape: string; payPhone: string; unread: number; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
 const defaults: Store = {
   services: [], orders: [], clients: [], pays: [], exps: [], expenses: [], news: [], ads: [],
@@ -120,7 +120,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     welcomeButton: st.welcome_button_label ?? defaults.welcomeButton,
     autoplay: st.ads_autoplay ?? true, interval: st.ads_interval_seconds ?? 4,
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
-    showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie",
+    showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie", payPhone: st.pay_phone ?? "",
     unread: notifications.data?.length ?? 0, recettes: ps.reduce((a: number,b: any) => a+b.amount,0),
     depenses: ex.reduce((a: number,b: any) => a+b.amount,0),
     months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), m: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
