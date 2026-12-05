@@ -32,6 +32,12 @@ const pick = (cb: (f: File) => Promise<unknown> | void, toast: (t: string) => vo
   i.click();
 };
 const openFile = async (path: string, bucket = "order-files") => { const u = await downloadUrl(path, bucket); if (u) window.open(u, "_blank"); };
+const downloadOrderDocument = async (path: string, name: string) => {
+  const url = await downloadUrl(path);
+  const link = document.createElement("a");
+  link.href = url; link.download = name || "document-cyber"; link.rel = "noopener";
+  document.body.appendChild(link); link.click(); link.remove();
+};
 const downloadReceipt = async (orderId: string) => {
   const { data, error } = await sb.functions.invoke("receipt-pdf", { body: { order_id: orderId } });
   if (error) throw error;
@@ -852,7 +858,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           {detail.files.filter((file) => file.kind === "deliverable").length === 0
             ? <div className="document-preview"><span>📄</span><b>{detail.pay === "confirme" || detail.total === 0 ? "Document en préparation" : "NON PAYÉ"}</b><p className="small muted">Le document final sera accessible ici après sa livraison et la confirmation du paiement.</p></div>
             : detail.files.filter((file) => file.kind === "deliverable").map((file) => detail.pay === "confirme" || detail.total === 0
-              ? <button key={file.id} className="btn" onClick={() => openFile(file.path)}>Télécharger mon document</button>
+              ? <button key={file.id} className="btn" onClick={async () => { try { await downloadOrderDocument(file.path, file.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}>Télécharger mon document</button>
               : <button key={file.id} className="btn second" onClick={async () => {
                   const previewWindow = window.open("about:blank", "_blank");
                   try {
