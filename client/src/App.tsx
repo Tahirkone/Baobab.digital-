@@ -851,7 +851,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           {detail.pay === "confirme" || detail.total === 0 ? detail.products.map((product) => <button key={product.id} className="list-row" onClick={async () => { try { await downloadProduct(detail.id, product.id, product.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}><span className="grow">{product.name}</span><span className="price small">Télécharger</span></button>)
             : <p className="muted small">Vos produits seront disponibles après confirmation du paiement.</p>}
         </div>}
-        <button className="btn second" onClick={() => { setMessageOrderNum(detail.num); setTab(4); }}>Consulter mes messages</button>
+        <button className="btn second" onClick={() => { setMessageOrderNum(detail.num); setTab(2); }}>Discuter avec l'équipe</button>
         {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
@@ -872,7 +872,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="qr">{s.appDownloadUrl ? <QRCodeSVG value={s.appDownloadUrl} size={78} /> : <span className="small muted">QR non configuré</span>}</div>
           <div className="carousel">
             {adList.length === 0 ? <div className="ad">Actualités et offres CYBER</div> : <>
-              <button className="ad" onClick={() => setTab(3)}>
+              <button className="ad" onClick={() => setTab(4)}>
                 {adList[ad]?.image && <img src={adList[ad].image!} alt="" style={{ width: "100%", height: 104, objectFit: "contain", display: "block" }} />}
                 <span>{adList[ad]?.title}</span>
               </button>
@@ -888,7 +888,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           {s.homePhoto && <img src={s.homePhoto} alt="" style={{ width: "100%", height: 220, objectFit: "contain", display: "block" }} />}
           <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start", padding: 18, background: "linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.12))", color: "#fff" }}>
             <h2>{s.welcomeTitle}</h2><p>{s.welcomeText}</p>
-            <button className="btn" style={{ background: "#fff", color: "var(--primary)" }} onClick={() => setTab(2)}>{s.welcomeButton}</button>
+            <button className="btn" style={{ background: "#fff", color: "var(--primary)" }} onClick={() => setTab(3)}>{s.welcomeButton}</button>
           </div>
         </div>
         <div className="hero" style={{ background: wall || "#F4F7FC" }}>
@@ -897,8 +897,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <button className="pill-btn" onClick={() => { reload(); toast("Données actualisées"); }}>Rafraîchir</button></div>
           <div><div className="small">Commandes en cours</div><div className="secret">{hidden ? "** ** **" : fcfa(pendingTotal)}</div></div>
           <div className="actions">
-            <button onClick={() => setTab(2)}><i>＋</i>Nouvelle commande</button>
-            <button onClick={() => setTab(4)}><i>💬</i>Messages et fichiers</button>
+            <button onClick={() => setTab(3)}><i>＋</i>Nouvelle commande</button>
+            <button onClick={() => setTab(2)}><i>💬</i>Messages et fichiers</button>
             <button onClick={() => setTab(1)}><i>🔎</i>Suivre mes commandes</button>
           </div>
         </div>
@@ -914,7 +914,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       const list = mine.filter((o) => (filter === "tous" || o.status === filter) && (!dates.from || o.iso.slice(0, 10) >= dates.from) && (!dates.to || o.iso.slice(0, 10) <= dates.to));
       return (
         <div className="screen">
-          <div className="row between"><h1>Commandes</h1><button className="btn small" onClick={() => setTab(2)}>+ Nouvelle demande</button></div>
+          <div className="row between"><h1>Commandes</h1><button className="btn small" onClick={() => setTab(3)}>+ Nouvelle demande</button></div>
           <div className="filters">
             <div className="field full"><select value={filter} onChange={(e) => setFilter(e.target.value as "tous" | Status)}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
             <div className="field"><label>Du</label><input type="date" value={dates.from} onChange={(e) => setDates({ ...dates, from: e.target.value })} /></div>
@@ -927,7 +927,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         </div>);
     }
 
-    if (tab === 2) {
+    if (tab === 3) {
       if (checkout) return (
         <div className="screen">
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
@@ -960,8 +960,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         </div>);
     }
 
-    if (tab === 3) return <NewsFeed s={s} user={user} toast={toast} reload={reload} />;
-    if (tab === 4) {
+    if (tab === 4) return <NewsFeed s={s} user={user} toast={toast} reload={reload} />;
+    if (tab === 2) {
       const selected = mine.find((o) => o.num === messageOrderNum);
       if (!selected) return <div className="screen">
         <h1>Messages</h1>
@@ -1008,11 +1008,11 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     <>
       <Header sub={s.slogan || "Vos documents, notre expertise"} right={<>
         <button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
-        <button className="icon-btn" aria-label="Messages" onClick={() => { setMessageOrderNum(null); setTab(4); setSheet(false); }}>💬</button>
-        <button className="icon-btn" onClick={() => setTab(2)}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
+        <button className="icon-btn" aria-label="Messages" onClick={() => { setMessageOrderNum(null); setTab(2); setSheet(false); }}>💬</button>
+        <button className="icon-btn" onClick={() => setTab(3)}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
         <button className="icon-btn" aria-label="Mon compte" onClick={() => setTab(5)}>{user.avatar_url ? <img src={user.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} /> : "👤"}</button></>} />
       {body()}
-      <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["🏠", "Accueil"], ["🧾", "Commandes"], ["🛍️", "Services"], ["📰", "Actualités"], ["💬", "Messages"], ["⚙️", "Paramètres"]]} />
+      <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["🏠", "Accueil"], ["🧾", "Commandes"], ["💬", "Messages"], ["🛍️", "Services"], ["📰", "Actualités"], ["⚙️", "Paramètres"]]} />
       {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Aide", msgs: "Messages", ai: "Assistance IA CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
         {sheet === "notifications" && <div className="notifications-list">
           {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => {
@@ -1032,7 +1032,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div className="ico">{x.icon}</div><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(discountedPrice(x.price))}</div></div><span className="chev">›</span></button>)}</>}
         {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
           <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
-          <button className="btn" onClick={() => { setSheet(false); setTab(2); setCheckout(true); }}>Continuer</button></>)}
+          <button className="btn" onClick={() => { setSheet(false); setTab(3); setCheckout(true); }}>Continuer</button></>)}
                 {sheet === "ai" && <>
           <div className="notice">Je suis l’assistant IA de CYBER. Je peux vous guider pour vos prestations et vos commandes. Pour un paiement ou une réclamation, l’administration pourra reprendre la conversation.</div>
           <div className="chat">{aiMessages.map((m) => <div key={m.id} className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.body}</div>)}</div>
