@@ -271,6 +271,12 @@ export const act = {
     const path = await upload(file, orderId, "order-files");
     const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
     if (orderError || !order) throw orderError ?? new Error("Commande introuvable");
+    const kind = role === "admin" ? "deliverable" : "client_upload";
+    const { error: fileError } = await sb.from("order_files").insert({
+      order_id: orderId, uploader_id: userId, kind, file_name: file.name,
+      mime_type: file.type, size_bytes: file.size, storage_path: path,
+    });
+    if (fileError) throw fileError;
     const { error } = await sb.from("messages").insert({
       order_id: orderId, client_id: order.client_id, body: file.name, attachment_path: path,
       file_name: file.name, sender_role: role, sender_id: userId, thread: "order", kind: "file",
