@@ -25,7 +25,7 @@ export type Store = {
   news: { id: string; t: string; b: string; img: string | null; cat: string; status: string; iso: string; likes: number; liked: boolean }[];
   ads: { id: string; title: string; image: string | null; active: boolean }[];
   brand: string; slogan: string; colors: { primary: string; dark: string; accent: string };
-  logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string; payPhone: string; payInstructions: string;
+  logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string; payPhone: string; payInstructions: string; appDownloadUrl: string;
   autoplay: boolean; interval: number; showServices: boolean; showHow: boolean; showContact: boolean;
   cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
@@ -34,7 +34,7 @@ const defaults: Store = {
   brand: "Cyber", slogan: "Vos documents, notre expertise digitale.",
   colors: { primary: "#1E5FE6", dark: "#0B2A6F", accent: "#F5A623" },
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
-  welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations", payPhone: "", payInstructions: "Composez le code Orange Money, saisissez le montant et confirmez dans votre application opérateur.",
+  welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations", payPhone: "", payInstructions: "Composez le code Orange Money, saisissez le montant et confirmez dans votre application opérateur.", appDownloadUrl: "",
   autoplay: true, interval: 4, showServices: true, showHow: true, showContact: true,
   cardShape: "arrondie", unread: 0, notifications: [], recettes: 0, depenses: 0, months: [],
 };
@@ -119,7 +119,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     logoUrl: st.logo_url ?? null, homePhoto: st.home_photo_url ?? null,
     welcomeTitle: st.welcome_title ?? defaults.welcomeTitle, welcomeText: st.welcome_text ?? defaults.welcomeText,
     welcomeButton: st.welcome_button_label ?? defaults.welcomeButton,
-    payPhone: st.pay_phone ?? "", payInstructions: st.pay_instructions ?? defaults.payInstructions,
+    payPhone: st.pay_phone ?? "", payInstructions: st.pay_instructions ?? defaults.payInstructions, appDownloadUrl: st.app_download_url ?? "",
     autoplay: st.ads_autoplay ?? true, interval: st.ads_interval_seconds ?? 4,
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
     showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie",
