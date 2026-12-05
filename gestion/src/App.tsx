@@ -572,6 +572,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [v, setV] = useState({ name: s.brand, slogan: s.slogan, p: s.colors.primary, d: s.colors.dark, a: s.colors.accent, sv: s.showServices, hw: s.showHow, ct: s.showContact, shape: s.cardShape });
   const [logo, setLogo] = useState<File | null>(null);
   const [payPhone, setPayPhone] = useState(s.payPhone);
+  const [payInstructions, setPayInstructions] = useState(s.payInstructions);
   const [appDownloadUrl, setAppDownloadUrl] = useState(s.appDownloadUrl);
   const [push, setPush] = useState(true);
   const [upd, setUpd] = useState(false);
@@ -581,7 +582,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const save = async () => {
     try {
       await act.saveBrand({ brand_name: v.name, slogan: v.slogan, color_primary: v.p, color_dark: v.d, color_accent: v.a, show_services: v.sv, show_how_it_works: v.hw, show_contact: v.ct, card_shape: v.shape }, logo);
-      const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, app_download_url: appDownloadUrl.trim() || null });
+      const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, pay_instructions: payInstructions.trim(), app_download_url: appDownloadUrl.trim() || null });
       if (error) throw error;
       toast("Modifications enregistrées"); reload();
     } catch (e: any) { toast(e.message); }
@@ -601,6 +602,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
           <Field label="Accent"><input className="color-in" type="color" value={v.a} onChange={(e) => setV({ ...v, a: e.target.value })} /></Field></div></div>
       <div className="card"><h2>Paiement et téléchargement</h2>
         <Field label="Numéro Orange Money du bénéficiaire"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Numéro de paiement" /></Field>
+        <Field label="Instructions de paiement"><textarea value={payInstructions} onChange={(e) => setPayInstructions(e.target.value)} rows={3} /></Field>
         <Field label="Lien de téléchargement de l'application"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
         <div className="row between"><span className="muted small">QR de téléchargement</span>{appDownloadUrl ? <QRCodeSVG value={appDownloadUrl} size={92} /> : <span className="muted small">Lien non configuré</span>}</div>
         <p className="small muted">Le numéro et le lien seront utilisés dans CYBER CLIENT.</p>
