@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cyber-adaptation-baobab-digital-client",
+  // Keep this name aligned with the existing workers.dev production URL.
   "compatibility_date": "2026-11-22",
   "assets": {
     "directory": "./dist",
