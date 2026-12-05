@@ -27,7 +27,7 @@ export type Store = {
   logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string;
   autoplay: boolean; interval: number; showServices: boolean; showHow: boolean; showContact: boolean;
   cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[];
-  payPhone: string; appDownloadUrl: string;
+  payPhone: string; payInstructions: string; appDownloadUrl: string;
   promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
   wallet: { id: string; kind: "credit" | "retrait"; amount: number; note: string; created_at: string }[];
   recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
@@ -39,7 +39,7 @@ const defaults: Store = {
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
   welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations",
   autoplay: true, interval: 4, showServices: true, showHow: true, showContact: true,
-  cardShape: "arrondie", unread: 0, notifications: [], payPhone: "", appDownloadUrl: "", promotions: [], wallet: [], recettes: 0, depenses: 0, months: [],
+  cardShape: "arrondie", unread: 0, notifications: [], payPhone: "", payInstructions: "Composez le code Orange Money, puis revenez indiquer le numéro utilisé.", appDownloadUrl: "", promotions: [], wallet: [], recettes: 0, depenses: 0, months: [],
 };
 export const brand = { name: "Cyber", slogan: "", logo: null as string | null };
 export function applyBrand(row: any) {
@@ -124,7 +124,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     logoUrl: st.logo_url ?? null, homePhoto: st.home_photo_url ?? null,
     welcomeTitle: st.welcome_title ?? defaults.welcomeTitle, welcomeText: st.welcome_text ?? defaults.welcomeText,
     welcomeButton: st.welcome_button_label ?? defaults.welcomeButton,
-    payPhone: st.pay_phone ?? "", appDownloadUrl: st.app_download_url ?? "",
+    payPhone: st.pay_phone ?? "", payInstructions: st.pay_instructions ?? defaults.payInstructions, appDownloadUrl: st.app_download_url ?? "",
     notifications: (notifications.data ?? []).map((n: any) => ({ id: n.id, title: n.title ?? "Notification CYBER", body: n.body ?? "", type: n.type ?? "info", order_id: n.order_id ?? null, read_at: n.read_at ?? null, created_at: n.created_at })),
     promotions: (promotions.data ?? []).map((p: any) => ({ id: p.id, label: p.label, percent: Number(p.percent), active: p.active !== false, starts_at: p.starts_at ?? null, ends_at: p.ends_at ?? null })),
     wallet: (wallet.data ?? []).map((w: any) => ({ id: w.id, kind: w.kind, amount: Number(w.amount_fcfa), note: w.note ?? "", created_at: w.created_at })),
