@@ -1,4 +1,4 @@
-import React, { useEffect, useState, type ReactNode } from "react";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import "./styles.css";
 import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
@@ -773,6 +773,33 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const mine = s.orders;
   const wall = localStorage.getItem("cyber_wall");
+  const notificationInit = useRef(false);
+  const seenNotificationIds = useRef(new Set<string>());
+  useEffect(() => {
+    if (!notificationInit.current) {
+      s.notifications.forEach((n) => seenNotificationIds.current.add(n.id));
+      notificationInit.current = true;
+      return;
+    }
+    const ready = s.notifications.filter((n) => n.type === "document" && !seenNotificationIds.current.has(n.id));
+    ready.forEach((n) => seenNotificationIds.current.add(n.id));
+    if (ready.length) {
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (!AudioCtx) return;
+        const audio = new AudioCtx();
+        void audio.resume().then(() => {
+          const oscillator = audio.createOscillator();
+          const gain = audio.createGain();
+          oscillator.type = "sine"; oscillator.frequency.value = 880;
+          gain.gain.value = 0.08;
+          oscillator.connect(gain); gain.connect(audio.destination);
+          oscillator.onended = () => { void audio.close(); };
+          oscillator.start(); oscillator.stop(audio.currentTime + 0.18);
+        }).catch(() => undefined);
+      } catch { /* Son désactivé ou non pris en charge par le navigateur. */ }
+    }
+  }, [s.notifications]);
   const [q, setQ] = useState("");
   const [dates, setDates] = useState({ from: "", to: "" });
   const adList = [
