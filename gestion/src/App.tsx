@@ -481,10 +481,22 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const cl = s.clients.find((c) => c.id === cs);
   return (
     <>
-      <Header sub="Espace de gestion" right={<><button className="icon-btn">🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
+      <Header sub="Espace de gestion" right={<><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
         <button className="icon-btn" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
       {body()}
       <TabBar on={tab} set={(i) => go(i)} tabs={[["📊", "Tableau"], ["📋", "Commandes"], ["🖼️", "Vitrine"], ["💰", "Finances"], ["⚙️", "Menu"]]} />
+
+      {tab === 4 && more === "notifications" && <Sheet title="Notifications" close={() => setMore(null)}>
+        {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => <button key={n.id} className="list-row" style={{ width: "100%", textAlign: "left", opacity: n.read_at ? .7 : 1 }} onClick={async () => {
+          try { if (!n.read_at) { const result = await act.markNotificationRead(n.id); if (result.error) throw result.error; } await reload(); } catch (e: any) { toast(e.message || "Impossible de mettre à jour la notification."); }
+          setMore(null);
+          const order = n.order_id ? s.orders.find((o) => o.id === n.order_id) : undefined;
+          if (order) { setTab(1); setOpen(order.id); }
+        }}>
+          <div className="grow"><b>{n.title}</b><div className="small muted">{n.body}</div><div className="small muted">{new Date(n.created_at).toLocaleString("fr-FR")}</div></div>
+          {!n.read_at && <span className="badge">Nouveau</span>}
+        </button>)}
+      </Sheet>}
 
       {tab === 4 && more === "msgs" && <Sheet title="Messages" close={() => setMore(null)}>
         {withMsgs.length === 0 ? <Empty text="Aucune conversation" /> : [...withMsgs].reverse().map((o) => <button key={o.id} className="list-row" onClick={() => { go(1); setOpen(o.id); }}>
