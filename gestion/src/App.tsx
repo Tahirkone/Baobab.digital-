@@ -571,6 +571,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; back: () => void }) {
   const [v, setV] = useState({ name: s.brand, slogan: s.slogan, p: s.colors.primary, d: s.colors.dark, a: s.colors.accent, sv: s.showServices, hw: s.showHow, ct: s.showContact, shape: s.cardShape });
   const [logo, setLogo] = useState<File | null>(null);
+  const [clientIcon, setClientIcon] = useState<File | null>(null);
   const [payPhone, setPayPhone] = useState(s.payPhone);
   const [payInstructions, setPayInstructions] = useState(s.payInstructions);
   const [appDownloadUrl, setAppDownloadUrl] = useState(s.appDownloadUrl);
@@ -584,6 +585,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
       await act.saveBrand({ brand_name: v.name, slogan: v.slogan, color_primary: v.p, color_dark: v.d, color_accent: v.a, show_services: v.sv, show_how_it_works: v.hw, show_contact: v.ct, card_shape: v.shape }, logo);
       const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, pay_instructions: payInstructions.trim(), app_download_url: appDownloadUrl.trim() || null });
       if (error) throw error;
+      if (clientIcon) { await act.saveClientIcon(clientIcon); setClientIcon(null); }
       toast("Modifications enregistrées"); reload();
     } catch (e: any) { toast(e.message); }
   };
@@ -605,6 +607,8 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <Field label="Instructions de paiement"><textarea value={payInstructions} onChange={(e) => setPayInstructions(e.target.value)} rows={3} /></Field>
         <Field label="Lien de téléchargement de l'application"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
         <div className="row between"><span className="muted small">QR de téléchargement</span>{appDownloadUrl ? <QRCodeSVG value={appDownloadUrl} size={92} /> : <span className="muted small">Lien non configuré</span>}</div>
+        <div className="row between"><div><b>Icône de CYBER CLIENT</b><p className="small muted">Image PNG carrée recommandée, 512 × 512 pixels.</p></div><button className="btn small second" onClick={() => pick(async (file) => setClientIcon(file), toast, "Icône prête", "image/png")}>{clientIcon ? "Icône sélectionnée" : "Changer l'icône"}</button></div>
+        <p className="small muted">Après changement, certains téléphones peuvent demander de réinstaller l'application pour actualiser son icône.</p>
         <p className="small muted">Le numéro et le lien seront utilisés dans CYBER CLIENT.</p>
       </div>
       <div className="card"><h2>Disposition de l'accueil</h2>
