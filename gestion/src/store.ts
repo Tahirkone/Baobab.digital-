@@ -35,7 +35,7 @@ const defaults: Store = {
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
   welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations",
   autoplay: true, interval: 4, showServices: true, showHow: true, showContact: true,
-  cardShape: "arrondie", unread: 0, recettes: 0, depenses: 0, months: [],
+  cardShape: "arrondie", payPhone: "", unread: 0, recettes: 0, depenses: 0, months: [],
 };
 export const brand = { name: "Cyber", slogan: "", logo: null as string | null };
 export function applyBrand(row: any) {
