@@ -751,7 +751,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
           <p className="small muted"></p>
         </div>
-        <button className="btn second" onClick={() => setSheet("msgs")}>Consulter mes messages</button>
+        <button className="btn second" onClick={() => { setMessageOrderNum(detail.num); setTab(4); }}>Consulter mes messages</button>
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
           {s.payPhone ? <>
@@ -853,7 +853,30 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     }
 
     if (tab === 3) return <NewsFeed s={s} user={user} toast={toast} reload={reload} />;
-
+    if (tab === 4) {
+      const selected = mine.find((o) => o.num === messageOrderNum);
+      if (!selected) return <div className="screen">
+        <h1>Messages</h1>
+        <div className="row"><button className="btn second" onClick={() => setSheet("aide")}>Assistance CYBER</button><button className="btn second" onClick={openAi}>Assistant IA</button></div>
+        <p className="muted small">Conversations liées à vos commandes. Les fichiers et messages vocaux sont regroupés ici.</p>
+        {mine.length === 0 ? <Empty text="Aucune commande" /> : mine.map((o) => <button key={o.num} className="list-row" style={{ width: "100%", textAlign: "left" }} onClick={() => setMessageOrderNum(o.num)}>
+          <div className="grow"><div className="bold">{o.num}</div><div className="muted small">{o.msgs.length ? (o.msgs[o.msgs.length - 1].text || "Pièce jointe") : "Démarrer la conversation"}</div></div><span className="chev">›</span>
+        </button>)}
+      </div>;
+      return <div className="screen">
+        <div className="row between"><button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); }}>‹ Toutes les conversations</button><b>{selected.num}</b></div>
+        <div className="chat">{selected.msgs.map((m, i) => <div key={i} className={"bubble " + m.from}>
+          {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
+            : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>{m.fileName || "Ouvrir la pièce jointe"}</button>
+            : m.text}
+        </div>)}</div>
+        <div className="row"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Votre message…" /></div>
+          <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendFile(selected.id, file, "client", user.id); await reload(); }, toast, "Fichier envoyé")}>📎</button>
+          <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(selected.id, file, "client", user.id); await reload(); }} />
+          <button className="icon-btn" disabled={!msg.trim()} onClick={async () => { const value = msg; setMsg(""); const result = await act.sendMsg(selected.id, value, "client", user.id); if (result.error) toast(result.error.message); else await reload(); }}>➤</button>
+        </div>
+      </div>;
+    }
     return <ClientSettings s={s} user={user} me={me} ini={ini} toast={toast} reload={reload} />;
   };
 
@@ -861,11 +884,11 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     <>
       <Header sub={s.slogan || "Vos documents, notre expertise"} right={<>
         <button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
-        <button className="icon-btn" aria-label="Messages" onClick={() => { setMessageOrderNum(null); setSheet("msgs"); }}>💬</button>
+        <button className="icon-btn" aria-label="Messages" onClick={() => { setMessageOrderNum(null); setTab(4); setSheet(false); }}>💬</button>
         <button className="icon-btn" onClick={() => setTab(2)}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
-        <button className="icon-btn" onClick={() => setTab(4)}>👤</button></>} />
+        <button className="icon-btn" onClick={() => setTab(5)}>👤</button></>} />
       {body()}
-      <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["🏠", "Accueil"], ["🧾", "Commandes"], ["🛍️", "Services"], ["📰", "Actualités"], ["⚙️", "Paramètres"]]} />
+      <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["🏠", "Accueil"], ["🧾", "Commandes"], ["🛍️", "Services"], ["📰", "Actualités"], ["💬", "Messages"], ["⚙️", "Paramètres"]]} />
       {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Aide", msgs: "Messages", ai: "Assistance IA CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
         {sheet === "notifications" && <div className="notifications-list">
           {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => {
