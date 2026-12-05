@@ -9,7 +9,7 @@ export type Profile = {
   id_document?: string | null; avatar_url?: string | null;
 };
 export type OrderFile = { id: string; name: string; path: string; kind: "client_upload" | "deliverable" };
-export type OrderMessage = { text: string; from: "client" | "admin" | "ai"; iso: string; kind?: string; audioPath?: string | null };
+export type OrderMessage = { text: string; from: "client" | "admin" | "ai"; iso: string; kind?: string; audioPath?: string | null; filePath?: string | null; fileName?: string | null };
 export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; kind: string; audio_path: string | null };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
@@ -103,7 +103,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
       item: its.map((x: any) => x.name_snapshot).filter(Boolean).join(", ") || "Prestation",
       desc: o.description ?? "", method: pay?.method ?? "—",
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
-      msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at, kind: x.kind ?? "text", audioPath: x.audio_path ?? null })),
+      msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at, kind: x.kind ?? "text", audioPath: x.audio_path ?? null, filePath: x.attachment_path ?? null, fileName: x.file_name ?? null })),
     };
   });
   const ps = payRows.filter((p: any) => p.status === "confirme").map((p: any) => ({ id: p.id, amount: Number(p.amount_fcfa), iso: p.confirmed_at ?? p.created_at }));
@@ -252,6 +252,16 @@ export const act = {
     return result;
   },
   addFile: insertFile,
+  sendFile: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
+    const path = await upload(file, orderId, "order-files");
+    const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
+    if (orderError || !order) throw orderError ?? new Error("Commande introuvable");
+    const kind = role === "admin" ? "deliverable" : "client_upload";
+    const { error: fileError } = await sb.from("order_files").insert({ order_id: orderId, uploader_id: userId, kind, file_name: file.name, mime_type: file.type, size_bytes: file.size, storage_path: path });
+    if (fileError) throw fileError;
+    const { error } = await sb.from("messages").insert({ order_id: orderId, client_id: order.client_id, body: file.name, attachment_path: path, file_name: file.name, sender_role: role, sender_id: userId, thread: "order", kind: "file" });
+    if (error) throw error;
+  },
   sendVoice: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
     const path = await upload(file, orderId, "order-files");
     const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
