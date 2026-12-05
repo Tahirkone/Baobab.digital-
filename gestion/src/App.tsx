@@ -40,6 +40,21 @@ const downloadReceipt = async (orderId: string) => {
   const link = document.createElement("a"); link.href = url; link.download = "recu-cyber.pdf"; link.click();
   URL.revokeObjectURL(url);
 };
+const normalizeIconPng = async (file: File): Promise<File> => {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image(); image.src = url; await image.decode();
+    const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 512;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Conversion de l'icône impossible.");
+    context.fillStyle = "#FFFFFF"; context.fillRect(0, 0, 512, 512);
+    const scale = Math.min(512 / image.naturalWidth, 512 / image.naturalHeight);
+    const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
+    context.drawImage(image, (512 - width) / 2, (512 - height) / 2, width, height);
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Conversion PNG impossible.")), "image/png"));
+    return new File([blob], "app-icon.png", { type: "image/png" });
+  } finally { URL.revokeObjectURL(url); }
+};
 const Photo = ({ url, h }: { url: string | null; h?: number }) => (
   <div className="photo" style={{ ...(h ? { height: h } : {}), ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center", fontSize: 0 } : {}) }}>👩🏾‍💼</div>
 );
@@ -616,7 +631,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <Field label="Instructions de paiement"><textarea value={payInstructions} onChange={(e) => setPayInstructions(e.target.value)} rows={3} /></Field>
         <Field label="Lien de téléchargement de l'application"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
         <div className="row between"><span className="muted small">QR de téléchargement</span>{appDownloadUrl ? <QRCodeSVG value={appDownloadUrl} size={92} /> : <span className="muted small">Lien non configuré</span>}</div>
-        <div className="row between"><div><b>Icône de CYBER CLIENT</b><p className="small muted">Image PNG carrée recommandée, 512 × 512 pixels.</p></div><button className="btn small second" onClick={() => pick(async (file) => setClientIcon(file), toast, "Icône prête", "image/png")}>{clientIcon ? "Icône sélectionnée" : "Changer l'icône"}</button></div>
+        <div className="row between"><div><b>Icône de CYBER CLIENT</b><p className="small muted">Choisissez une image PNG ou JPG ; elle sera convertie en PNG carré 512 × 512.</p></div><button className="btn small second" onClick={() => pick(async (file) => setClientIcon(await normalizeIconPng(file)), toast, "Icône prête", "image/*")}>{clientIcon ? "Icône sélectionnée" : "Changer l'icône"}</button></div>
         <p className="small muted">Après changement, certains téléphones peuvent demander de réinstaller l'application pour actualiser son icône.</p>
         <p className="small muted">Le numéro et le lien seront utilisés dans CYBER CLIENT.</p>
       </div>
