@@ -83,8 +83,6 @@ const Offline = ({ retry }: { retry: () => void }) => (
     <div className="circle">📡</div><h1>Pas de connexion</h1>
     <p>Vérifiez votre connexion internet et réessayez.</p>
     <button className="btn" onClick={retry}>Réessayer</button>
-    <button className="btn second">Contacter le support</button>
-    <button className="btn second">Télécharger le rapport</button>
   </div>
 );
 
@@ -125,7 +123,6 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
 function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: Profile; me: string; ini: string; toast: (t: string) => void; reload: () => void }) {
   const [sub, setSub] = useState<string | null>(null);
   const [push, setPush] = useState(true);
-  const [face, setFace] = useState(false);
   const [edit, setEdit] = useState(false);
   const [av, setAv] = useState<File | null>(null);
   const [pf, setPf] = useState({ last: user.last_name ?? "", first: user.first_name ?? "", birth: user.birth_date ?? "", sex: user.sex ?? "", idDoc: user.id_document ?? "", email: user.email ?? "" });
@@ -140,7 +137,6 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
     ["Compte", ["Photo de profil", "Informations personnelles", "Changer mon mot de passe"]],
     ["Sécurité", ["Changer mon code PIN"]],
     ["Préférences", ["Notifications", "Fond d'écran de l'accueil"]],
-    ["Aide", ["Contacter l'assistance"]],
     ["À propos", ["Mise à jour de l'application"]],
   ];
 
@@ -196,7 +192,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       {groups.map(([g, rows]) => (
         <div key={g}><h2 style={{ margin: "4px 0 8px" }}>{g}</h2>
           {rows.map((r) => <button key={r} className="list-row" onClick={() => setSub(r)}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
-          {g === "Sécurité" && <div className="list-row"><span className="grow bold">Face ID / empreinte</span><Switch on={face} set={setFace} /></div>}</div>))}
+</div>))}
       <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
     </div>
   );
@@ -497,7 +493,6 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; back: () => void }) {
   const [v, setV] = useState({ name: s.brand, slogan: s.slogan, p: s.colors.primary, d: s.colors.dark, a: s.colors.accent, sv: s.showServices, hw: s.showHow, ct: s.showContact, shape: s.cardShape });
   const [logo, setLogo] = useState<File | null>(null);
-  const [face, setFace] = useState(false);
   const [push, setPush] = useState(true);
   const [upd, setUpd] = useState(false);
   const save = async () => {
@@ -527,7 +522,6 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <div className="row between"><span className="bold">Afficher le contact</span><Switch on={v.ct} set={(x) => setV({ ...v, ct: x })} /></div></div>
       <div className="card"><h2>Sécurité</h2>
         <button className="btn second" onClick={() => { localStorage.removeItem("cyber_pin_" + user.id); toast("Vous créerez un nouveau PIN au prochain lancement"); }}>Changer le PIN</button>
-        <div className="row between"><span className="bold">Face ID / empreinte</span><Switch on={face} set={setFace} /></div>
         <div className="row between"><span className="bold">Notifications push</span><Switch on={push} set={setPush} /></div></div>
       <div className="card"><h2>Mise à jour</h2><p className="muted">Version 1.0.0</p>
         <button className="btn second" onClick={() => setUpd(true)}>Vérifier les mises à jour</button>{upd && <div className="uptodate">Votre application est à jour</div>}</div>
@@ -699,7 +693,6 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [payRef, setPayRef] = useState("");
   const [proof, setProof] = useState<File | null>(null);
   const [push, setPush] = useState(true);
-  const [faceId, setFaceId] = useState(false);
   const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const mine = s.orders;
@@ -743,16 +736,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="card"><h2>Détails de la demande</h2>
           <div className="row between"><span>{detail.item}</span><span className="price">{fcfa(detail.total)}</span></div>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
-          <p className="small muted">Le prix définitif sera confirmé avant réalisation.</p>
+          <p className="small muted"></p>
         </div>
-        <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick((f) => act.addFile(detail.id, f, "client_upload", user.id), toast)}>Ajouter</button></div>
-          <p className="muted small">Formats : PDF, Excel, Publisher, PowerPoint, Word, images.</p>{detail.files.map((f) => <button key={f.id} className="list-row" onClick={() => openFile(f.path)}><span className="grow">{f.name}</span><span className="muted small">{f.kind === "deliverable" ? "Document terminé" : "Envoyé"}</span></button>)}</div>
-        <div className="card"><h2>Conversation avec l'équipe</h2>
-          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={"bubble " + m.from}>{m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.text}</div>)}</div>
-          <div className="row"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Votre message…" /></div>
-            <button className="icon-btn" onClick={() => pick((f) => act.addFile(detail.id, f, "client_upload", user.id), toast)}>📎</button>
-            <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "client", user.id); await reload(); }} />
-            <button className="icon-btn" onClick={() => { if (!msg) return; act.sendMsg(detail.id, msg, "client", user.id).then((r) => r.error && toast(r.error.message)); setMsg(""); }}>➤</button></div></div>
+        <button className="btn second" onClick={() => setSheet("msgs")}>Consulter mes messages</button>
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
           <Field label="Moyen de paiement"><select value={payMethod} onChange={(e) => setPayMethod(e.target.value)}><option>Orange Money</option><option>Autre</option></select></Field>
@@ -823,7 +809,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <h1>Passer commande</h1><p className="muted">Envoyez vos informations.</p>
           <div className="card"><h2>Mon panier</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name}</b><div className="price">{fcfa(c.price * (cartQty[c.id] ?? 1))}</div><div className="row"><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.max(1, (q[c.id] ?? 1) - 1) }))}>−</button><b>{cartQty[c.id] ?? 1}</b><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.min(99, (q[c.id] ?? 1) + 1) }))}>＋</button></div></div><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); if (cartItems.length === 1) setCheckout(false); }}>Retirer</button></div>)}
             <div className="row between"><b>Total des prestations</b><b className="price">{fcfa(sum(cartItems.map((x) => x.price * (cartQty[x.id] ?? 1))))}</b></div>
-            <div className="small muted">Le prix définitif sera confirmé par l'équipe.</div></div>
+            <div className="small muted"></div></div>
           <h2>Comment voulez-vous l'envoyer ?</h2>
           <div>{["Photo de texte manuscrit", "Texte copié-collé", "Capture ou image de texte tapé", "Fichier PDF, Excel, Word…"].map((l) =>
             <button key={l} className="list-row" onClick={() => pick(async (f) => { setFiles((x) => [...x, f]); }, toast, "Fichier ajouté")}><span className="grow bold">{l}</span><span className="chev">›</span></button>)}</div>
@@ -842,7 +828,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
               <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={() => { if (cart.includes(x.id)) { setCart((items) => items.filter((id) => id !== x.id)); setCartQty((q) => { const next = { ...q }; delete next[x.id]; return next; }); } else { setCart((items) => [...items, x.id]); setCartQty((q) => ({ ...q, [x.id]: 1 })); } toast(cart.includes(x.id) ? "Retiré du panier" : "Ajouté au panier"); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
             {s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).length === 0 && <Empty text="Aucune prestation trouvée" />}</div>
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => c.price * (cartQty[c.id] ?? 1))))}</span></div>
-            <p className="small muted">Le prix définitif sera confirmé avant réalisation.</p>
+            <p className="small muted"></p>
             <button className="btn" onClick={() => setCheckout(true)}>Continuer</button></div>}
         <h2>Comment ça marche ?</h2><Steps />
         </div>);
