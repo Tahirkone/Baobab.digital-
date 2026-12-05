@@ -27,7 +27,7 @@ export type Store = {
   brand: string; slogan: string; colors: { primary: string; dark: string; accent: string };
   logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string;
   autoplay: boolean; interval: number; showServices: boolean; showHow: boolean; showContact: boolean;
-  cardShape: string; unread: number; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
+  cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
 const defaults: Store = {
   services: [], orders: [], clients: [], pays: [], exps: [], expenses: [], news: [], ads: [],
@@ -36,7 +36,7 @@ const defaults: Store = {
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
   welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations",
   autoplay: true, interval: 4, showServices: true, showHow: true, showContact: true,
-  cardShape: "arrondie", unread: 0, recettes: 0, depenses: 0, months: [],
+  cardShape: "arrondie", unread: 0, notifications: [], recettes: 0, depenses: 0, months: [],
 };
 export const brand = { name: "Cyber", slogan: "", logo: null as string | null };
 export function applyBrand(row: any) {
@@ -69,7 +69,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     sb.from("app_settings").select("*").eq("id", 1).maybeSingle(),
     admin ? sb.from("expenses").select("*").order("expense_date", { ascending: false }) : Promise.resolve({ data: [], error: null }),
     sb.from("payments").select("*"),
-    sb.from("notifications").select("id").eq("user_id", userId).is("read_at", null),
+    sb.from("notifications").select("id,title,body,type,order_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
   ]);
   for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
@@ -122,7 +122,8 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     autoplay: st.ads_autoplay ?? true, interval: st.ads_interval_seconds ?? 4,
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
     showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie",
-    unread: notifications.data?.length ?? 0, recettes: ps.reduce((a: number,b: any) => a+b.amount,0),
+    notifications: (notifications.data ?? []).map((n: any) => ({ id: n.id, title: n.title ?? "Notification CYBER", body: n.body ?? "", type: n.type ?? "info", order_id: n.order_id ?? null, read_at: n.read_at ?? null, created_at: n.created_at })),
+    unread: (notifications.data ?? []).filter((n: any) => !n.read_at).length, recettes: ps.reduce((a: number,b: any) => a+b.amount,0),
     depenses: ex.reduce((a: number,b: any) => a+b.amount,0),
     months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), m: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
   };
@@ -136,10 +137,22 @@ export function useCyber(role: string, userId: string) {
       color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent,
     }); } catch (e) { console.error("CYBER data load:", e); setErr(true); }
   }, [role, userId]);
-  useEffect(() => { let active = true; loadStore(role, userId).then((next) => {
-    if (!active) return; setS(next); setErr(false); applyBrand({ brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl, color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent });
-  }).catch((e) => { console.error("CYBER data load:", e); if (active) setErr(true); });
-  return () => { active = false; }; }, [role, userId]);
+  useEffect(() => {
+    let active = true;
+    loadStore(role, userId).then((next) => {
+      if (!active) return;
+      setS(next); setErr(false);
+      applyBrand({ brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl, color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent });
+    }).catch((e) => { console.error("CYBER data load:", e); if (active) setErr(true); });
+    const channel = sb.channel("cyber-live-" + role + "-" + userId);
+    ["messages","notifications","orders","order_files","payments","news","ads","services","app_settings","promotions"].forEach((table) => {
+      channel.on("postgres_changes", { event: "*", schema: "public", table }, () => {
+        if (active) void reload();
+      });
+    });
+    channel.subscribe();
+    return () => { active = false; void sb.removeChannel(channel); };
+  }, [role, userId, reload]);
   return { s, reload, err };
 }
 export async function hashPin(userId: string, pin: string) {
@@ -154,6 +167,10 @@ async function insertFile(orderId: string, file: File, kind: "client_upload" | "
 }
 export const act = {
   logout: () => sb.auth.signOut(),
+  markNotificationRead: async (id: string) => {
+    const { error } = await sb.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
+    if (error) throw error;
+  },
   like: async (newsId: string, userId: string, liked: boolean) => {
     if (liked) return sb.from("news_likes").delete().eq("news_id", newsId).eq("user_id", userId);
     return sb.from("news_likes").upsert({ news_id: newsId, user_id: userId });
