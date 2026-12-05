@@ -9,14 +9,14 @@ export type Profile = {
   id_document?: string | null; avatar_url?: string | null;
 };
 export type OrderFile = { id: string; name: string; path: string; kind: "client_upload" | "deliverable" };
-export type OrderMessage = { text: string; from: "client" | "admin" | "ai"; iso: string; kind?: string; audioPath?: string | null; filePath?: string | null; fileName?: string | null };
-export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; kind: string; audio_path: string | null; attachment_path?: string | null; file_name?: string | null };
+export type OrderMessage = { text: string; from: "client" | "admin" | "ai"; iso: string; kind?: string; audioPath?: string | null };
+export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; kind: string; audio_path: string | null };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
   pay: Pay; payId?: string; total: number; date: string; iso: string; item: string;
   desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string;
 };
-export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; kind?: "prestation" | "produit"; filePath?: string | null };
+export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean };
 export type Store = {
   services: Service[]; orders: Order[]; clients: { id: string; name: string; phone: string }[];
   pays: { id: string; amount: number; iso: string }[]; exps: { id: string; amount: number; iso: string }[];
@@ -26,11 +26,7 @@ export type Store = {
   brand: string; slogan: string; colors: { primary: string; dark: string; accent: string };
   logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string;
   autoplay: boolean; interval: number; showServices: boolean; showHow: boolean; showContact: boolean;
-  cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[];
-  payPhone: string; payInstructions: string; appDownloadUrl: string;
-  promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
-  wallet: { id: string; kind: "credit" | "retrait"; amount: number; note: string; created_at: string }[];
-  recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
+  cardShape: string; unread: number; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
 const defaults: Store = {
   services: [], orders: [], clients: [], pays: [], exps: [], expenses: [], news: [], ads: [],
@@ -39,7 +35,7 @@ const defaults: Store = {
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
   welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations",
   autoplay: true, interval: 4, showServices: true, showHow: true, showContact: true,
-  cardShape: "arrondie", unread: 0, notifications: [], payPhone: "", payInstructions: "Composez le code Orange Money, puis revenez indiquer le numéro utilisé.", appDownloadUrl: "", promotions: [], wallet: [], recettes: 0, depenses: 0, months: [],
+  cardShape: "arrondie", unread: 0, recettes: 0, depenses: 0, months: [],
 };
 export const brand = { name: "Cyber", slogan: "", logo: null as string | null };
 export function applyBrand(row: any) {
@@ -63,7 +59,7 @@ const upload = async (file: File, folder: string, bucket = "order-files") => {
 
 async function loadStore(role: string, userId: string): Promise<Store> {
   const admin = role === "admin";
-  const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet] = await Promise.all([
+  const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications] = await Promise.all([
     sb.from("services").select("*").order("sort_order"),
     admin ? sb.from("orders").select("*").order("created_at", { ascending: false }) : sb.from("orders").select("*").eq("client_id", userId).order("created_at", { ascending: false }),
     admin ? sb.from("profiles").select("*").eq("role", "client") : Promise.resolve({ data: [], error: null }),
@@ -72,11 +68,9 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     sb.from("app_settings").select("*").eq("id", 1).maybeSingle(),
     admin ? sb.from("expenses").select("*").order("expense_date", { ascending: false }) : Promise.resolve({ data: [], error: null }),
     sb.from("payments").select("*"),
-    sb.from("notifications").select("id,title,body,type,order_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
-    sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").order("created_at", { ascending: false }),
-    admin ? sb.from("wallet_entries").select("id,kind,amount_fcfa,note,created_at").order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+    sb.from("notifications").select("id").eq("user_id", userId).is("read_at", null),
   ]);
-  for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet]) if (r.error) throw r.error;
+  for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
   const [items, files, messages, likes] = await Promise.all([
     orderIds.length ? sb.from("order_items").select("*").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
@@ -103,7 +97,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
       item: its.map((x: any) => x.name_snapshot).filter(Boolean).join(", ") || "Prestation",
       desc: o.description ?? "", method: pay?.method ?? "—",
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
-      msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at, kind: x.kind ?? "text", audioPath: x.audio_path ?? null, filePath: x.attachment_path ?? null, fileName: x.file_name ?? null })),
+      msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at, kind: x.kind ?? "text", audioPath: x.audio_path ?? null })),
     };
   });
   const ps = payRows.filter((p: any) => p.status === "confirme").map((p: any) => ({ id: p.id, amount: Number(p.amount_fcfa), iso: p.confirmed_at ?? p.created_at }));
@@ -113,7 +107,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
   const ns = (news.data ?? []).map((n: any) => ({ id: n.id, t: n.title, b: n.body ?? "", img: n.image_url, cat: n.category, status: n.status, iso: n.published_at, likes: Number(n.likes_count ?? 0), liked: liked.has(n.id) }));
   return {
     ...defaults,
-    services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: x.icon ?? "📄", active: x.active !== false, kind: x.kind ?? "prestation", filePath: x.file_path ?? null })),
+    services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: x.icon ?? "📄", active: x.active !== false })),
     orders: mappedOrders,
     clients: (profiles.data ?? []).map((p: any) => ({ id: p.id, name: [p.first_name,p.last_name].filter(Boolean).join(" ") || p.phone || "Client", phone: p.phone ?? "" })),
     pays: ps, exps: ex, expenses: ex,
@@ -124,14 +118,10 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     logoUrl: st.logo_url ?? null, homePhoto: st.home_photo_url ?? null,
     welcomeTitle: st.welcome_title ?? defaults.welcomeTitle, welcomeText: st.welcome_text ?? defaults.welcomeText,
     welcomeButton: st.welcome_button_label ?? defaults.welcomeButton,
-    payPhone: st.pay_phone ?? "", payInstructions: st.pay_instructions ?? defaults.payInstructions, appDownloadUrl: st.app_download_url ?? "",
-    notifications: (notifications.data ?? []).map((n: any) => ({ id: n.id, title: n.title ?? "Notification CYBER", body: n.body ?? "", type: n.type ?? "info", order_id: n.order_id ?? null, read_at: n.read_at ?? null, created_at: n.created_at })),
-    promotions: (promotions.data ?? []).map((p: any) => ({ id: p.id, label: p.label, percent: Number(p.percent), active: p.active !== false, starts_at: p.starts_at ?? null, ends_at: p.ends_at ?? null })),
-    wallet: (wallet.data ?? []).map((w: any) => ({ id: w.id, kind: w.kind, amount: Number(w.amount_fcfa), note: w.note ?? "", created_at: w.created_at })),
     autoplay: st.ads_autoplay ?? true, interval: st.ads_interval_seconds ?? 4,
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
     showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie",
-    unread: (notifications.data ?? []).filter((n: any) => !n.read_at).length, recettes: ps.reduce((a: number,b: any) => a+b.amount,0),
+    unread: notifications.data?.length ?? 0, recettes: ps.reduce((a: number,b: any) => a+b.amount,0),
     depenses: ex.reduce((a: number,b: any) => a+b.amount,0),
     months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), m: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
   };
@@ -145,19 +135,10 @@ export function useCyber(role: string, userId: string) {
       color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent,
     }); } catch (e) { console.error("CYBER data load:", e); setErr(true); }
   }, [role, userId]);
-  useEffect(() => {
-    let active = true;
-    loadStore(role, userId).then((next) => {
-      if (!active) return; setS(next); setErr(false);
-      applyBrand({ brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl, color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent });
-    }).catch((e) => { console.error("CYBER data load:", e); if (active) setErr(true); });
-    const channel = sb.channel("gestion-live-" + role + "-" + userId);
-    ["messages","notifications","orders","order_files","payments","news","ads","services","app_settings","promotions","wallet_entries"].forEach((table) => {
-      channel.on("postgres_changes", { event: "*", schema: "public", table }, () => { if (active) void reload(); });
-    });
-    channel.subscribe();
-    return () => { active = false; void sb.removeChannel(channel); };
-  }, [role, userId, reload]);
+  useEffect(() => { let active = true; loadStore(role, userId).then((next) => {
+    if (!active) return; setS(next); setErr(false); applyBrand({ brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl, color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent });
+  }).catch((e) => { console.error("CYBER data load:", e); if (active) setErr(true); });
+  return () => { active = false; }; }, [role, userId]);
   return { s, reload, err };
 }
 const PIN_ITERATIONS = 210_000;
@@ -219,7 +200,7 @@ export const act = {
   },
   changePassword: async (password: string) => { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; },
   saveService: async (x: Service | Omit<Service, "id">) => {
-    const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, icon: x.icon, active: x.active, kind: x.kind ?? "prestation", file_path: x.filePath ?? null };
+    const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, icon: x.icon, active: x.active };
     const q = ("id" in x && x.id) ? sb.from("services").update(row).eq("id", x.id) : sb.from("services").insert(row);
     const { error } = await q; if (error) throw error;
   },
@@ -252,16 +233,6 @@ export const act = {
     return result;
   },
   addFile: insertFile,
-  sendFile: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
-    const path = await upload(file, orderId, "order-files");
-    const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
-    if (orderError || !order) throw orderError ?? new Error("Commande introuvable");
-    const kind = role === "admin" ? "deliverable" : "client_upload";
-    const { error: fileError } = await sb.from("order_files").insert({ order_id: orderId, uploader_id: userId, kind, file_name: file.name, mime_type: file.type, size_bytes: file.size, storage_path: path });
-    if (fileError) throw fileError;
-    const { error } = await sb.from("messages").insert({ order_id: orderId, client_id: order.client_id, body: file.name, attachment_path: path, file_name: file.name, sender_role: role, sender_id: userId, thread: "order", kind: "file" });
-    if (error) throw error;
-  },
   sendVoice: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
     const path = await upload(file, orderId, "order-files");
     const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
@@ -274,13 +245,13 @@ export const act = {
     if (role === "client") await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_voice_received" } }).catch(() => undefined);
   },
   loadSupportMessages: async (clientId: string) => {
-    const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
+    const { data, error } = await sb.from("messages").select("id,client_id,body,sender_role,created_at,kind,audio_path")
       .eq("client_id", clientId).eq("thread", "support").is("order_id", null).order("created_at", { ascending: true }).limit(150);
     if (error) throw error;
     return (data ?? []) as SupportMessage[];
   },
   loadSupportInbox: async () => {
-    const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
+    const { data, error } = await sb.from("messages").select("id,client_id,body,sender_role,created_at,kind,audio_path")
       .eq("thread", "support").is("order_id", null).order("created_at", { ascending: false }).limit(300);
     if (error) throw error;
     return (data ?? []) as SupportMessage[];
@@ -298,11 +269,6 @@ export const act = {
       if (aiError) throw new Error("Message enregistré, mais l'assistant est indisponible pour le moment.");
     }
   },
-  sendSupportFile: async (clientId: string, file: File, role: "client" | "admin", senderId: string) => {
-    const path = await upload(file, clientId, "order-files");
-    const { error } = await sb.from("messages").insert({ order_id: null, client_id: clientId, sender_id: senderId, sender_role: role, thread: "support", kind: "file", attachment_path: path, file_name: file.name, body: file.name });
-    if (error) throw error;
-  },
   sendSupportVoice: async (clientId: string, file: File, role: "client" | "admin", senderId: string) => {
     const path = await upload(file, clientId, "order-files");
     const { error } = await sb.from("messages").insert({
@@ -317,10 +283,10 @@ export const act = {
     if (orderError || !order) return { error: orderError ?? new Error("Commande introuvable") };
     return sb.from("messages").insert({ order_id: orderId, client_id: order.client_id, body, sender_role: role, sender_id: userId, thread: "order", kind: "text" });
   },
-  pay: async (order: Order, payerPhone: string) => {
-    const phone = payerPhone.trim();
-    if (!/^\\+?[0-9\\s-]{8,18}$/.test(phone)) throw new Error("Saisissez un numéro de téléphone valide.");
-    const { error } = await sb.from("payments").insert({ order_id: order.id, amount_fcfa: order.total, method: "orange_money", payer_phone: phone, reference: null, proof_path: null, status: "non_confirme" });
+  pay: async (order: Order, method: string, reference: string, proof: File | null, userId: string) => {
+    let proof_path: string | null = null;
+    if (proof) proof_path = await upload(proof, order.id, "proofs");
+    const { error } = await sb.from("payments").insert({ order_id: order.id, amount_fcfa: order.total, method: method.toLowerCase().includes("orange") ? "orange_money" : "autre", reference: reference || null, proof_path, status: "non_confirme" });
     if (error) throw error;
   },
   placeOrder: async (services: Service[], description: string, userId: string, files: File[], quantities: Record<number, number> = {}) => {
@@ -339,21 +305,6 @@ export const act = {
     if (error) throw error;
   },
   saveSettings: (values: Record<string, any>) => sb.from("app_settings").update(values).eq("id", 1),
-  saveClientIcon: async (file: File) => {
-    const form = new FormData(); form.append("icon", file);
-    const { data, error } = await sb.functions.invoke("update-client-icon", { body: form });
-    if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || "Icône non enregistrée.");
-  },
-  markNotificationRead: (id: string) => sb.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id),
-  addPromotion: (label: string, percent: number) => sb.from("promotions").insert({ label, percent, active: true }),
-  setPromotion: (id: number, active: boolean) => sb.from("promotions").update({ active }).eq("id", id),
-  addWalletWithdrawal: (amount: number, note: string) => sb.from("wallet_entries").insert({ kind: "retrait", amount_fcfa: amount, note }),
-  saveProduct: async (x: { name: string; desc: string; price: number; file: File }) => {
-    const path = await upload(x.file, "products", "products");
-    const { error } = await sb.from("services").insert({ name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, icon: "📦", active: true, kind: "produit", file_path: path });
-    if (error) throw error;
-  },
   saveBrand: async (values: Record<string, any>, logo: File | null) => {
     const row: Record<string, any> = { brand_name: values.brand_name, slogan: values.slogan, color_primary: values.color_primary, color_dark: values.color_dark, color_accent: values.color_accent, show_services: values.show_services, show_how_it_works: values.show_how_it_works, show_contact: values.show_contact, card_shape: values.card_shape };
     if (logo) { const path = await upload(logo, "brand", "vitrine"); row.logo_url = sb.storage.from("vitrine").getPublicUrl(path).data.publicUrl; }
