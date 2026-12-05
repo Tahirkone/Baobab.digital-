@@ -1,4 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import "./styles.css";
 import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
@@ -497,11 +498,15 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; back: () => void }) {
   const [v, setV] = useState({ name: s.brand, slogan: s.slogan, p: s.colors.primary, d: s.colors.dark, a: s.colors.accent, sv: s.showServices, hw: s.showHow, ct: s.showContact, shape: s.cardShape });
   const [logo, setLogo] = useState<File | null>(null);
+  const [payPhone, setPayPhone] = useState(s.payPhone);
+  const [appDownloadUrl, setAppDownloadUrl] = useState(s.appDownloadUrl);
   const [push, setPush] = useState(true);
   const [upd, setUpd] = useState(false);
   const save = async () => {
     try {
       await act.saveBrand({ brand_name: v.name, slogan: v.slogan, color_primary: v.p, color_dark: v.d, color_accent: v.a, show_services: v.sv, show_how_it_works: v.hw, show_contact: v.ct, card_shape: v.shape }, logo);
+      const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, app_download_url: appDownloadUrl.trim() || null });
+      if (error) throw error;
       toast("Modifications enregistrées"); reload();
     } catch (e: any) { toast(e.message); }
   };
@@ -518,6 +523,11 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
           <Field label="Principal"><input className="color-in" type="color" value={v.p} onChange={(e) => setV({ ...v, p: e.target.value })} /></Field>
           <Field label="Foncé"><input className="color-in" type="color" value={v.d} onChange={(e) => setV({ ...v, d: e.target.value })} /></Field>
           <Field label="Accent"><input className="color-in" type="color" value={v.a} onChange={(e) => setV({ ...v, a: e.target.value })} /></Field></div></div>
+      <div className="card"><h2>Paiement et téléchargement</h2>
+        <Field label="Numéro Orange Money du bénéficiaire"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Numéro de paiement" /></Field>
+        <Field label="Lien de téléchargement de l'application"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
+        <p className="small muted">Le numéro et le lien seront affichés dans CYBER CLIENT après enregistrement.</p>
+      </div>
       <div className="card"><h2>Disposition de l'accueil</h2>
         <Field label="Forme des cartes"><select value={v.shape} onChange={(e) => setV({ ...v, shape: e.target.value })}><option value="arrondie">Arrondies</option><option value="carree">Carrées</option></select></Field></div>
       <div className="card"><h2>Sections visibles côté Client</h2>
@@ -770,7 +780,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           </div>
         </div>
         <div className="adstrip">
-          <div className="qr"><svg viewBox="0 0 10 10"><path d="M0 0h4v4H0zM6 0h4v4H6zM0 6h4v4H0zM6 6h2v2H6zM9 7h1v3H8V9h1z" /></svg></div>
+          <div className="qr">{s.appDownloadUrl ? <QRCodeSVG value={s.appDownloadUrl} size={78} /> : <span className="small muted">QR non configuré</span>}</div>
           <div className="carousel"><button className="ad" onClick={() => setTab(3)}>{adList[ad]}</button>
             <div className="dots">{adList.map((_, i) => <i key={i} className={i === ad ? "on" : ""} />)}</div></div>
         </div>
