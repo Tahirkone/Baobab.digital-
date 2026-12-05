@@ -15,7 +15,7 @@ export type SupportMessage = { id: string; client_id: string; body: string; send
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
   pay: Pay; payId?: string; total: number; date: string; iso: string; item: string;
-  desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string;
+  desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; products: { name: string; path: string }[];
 };
 export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; kind?: "prestation" | "produit"; filePath?: string | null };
 export type Store = {
@@ -103,6 +103,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
       desc: o.description ?? "", method: pay?.method ?? "—",
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
       msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at, kind: x.kind ?? "text", audioPath: x.audio_path ?? null, filePath: x.attachment_path ?? null, fileName: x.file_name ?? null })),
+      products: its.map((x: any) => { const product = (sv.data ?? []).find((service: any) => service.id === x.service_id && service.kind === "produit" && service.file_path); return product ? { name: x.name_snapshot ?? product.name, path: product.file_path } : null; }).filter(Boolean),
     };
   });
   const ps = payRows.filter((p: any) => p.status === "confirme").map((p: any) => ({ id: p.id, amount: Number(p.amount_fcfa), iso: p.confirmed_at ?? p.created_at }));
@@ -198,6 +199,14 @@ export const act = {
     const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, icon: x.icon, active: x.active, kind: x.kind ?? "prestation", file_path: x.filePath ?? null };
     const q = ("id" in x && x.id) ? sb.from("services").update(row).eq("id", x.id) : sb.from("services").insert(row);
     const { error } = await q; if (error) throw error;
+  },
+  saveProduct: async (x: { name: string; desc: string; price: number; file: File }) => {
+    const path = await upload(x.file, "products", "products");
+    const { error } = await sb.from("services").insert({
+      name: x.name, short_description: x.desc, indicative_price_fcfa: x.price,
+      icon: "📦", active: true, kind: "produit", file_path: path,
+    });
+    if (error) throw error;
   },
   decide: (paymentId: string, status: "confirme" | "refuse", adminId: string) => sb.from("payments").update({ status, confirmed_by: adminId, confirmed_at: status === "confirme" ? new Date().toISOString() : null }).eq("id", paymentId),
   createOrder: async (clientId: string, services: Service[], description: string, total: number) => {
