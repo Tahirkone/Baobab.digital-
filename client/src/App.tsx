@@ -879,15 +879,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <button className="tile" onClick={() => setSheet("prest")}><span>📄</span>Prestations</button>
           <button className="tile" onClick={() => setSheet("panier")}><span>🛒</span>Mon panier{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
         </div>
-        <h2 className="section-heading">Mes demandes</h2>
-        <button className="banner" onClick={() => setTab(1)}><div><b>Suivre mes commandes</b><small>Statut, fichiers, paiement</small></div><span className="round">→</span></button>
-        <h2 className="section-heading">Besoin d'aide ?</h2>
-        <div className="tiles">
-          <button className="tile" onClick={() => setSheet("msgs")}><span>💬</span>Messages</button>
-          <button className="tile" onClick={openAi}><span>🤖</span>Assistance IA</button>
-          <button className="tile" onClick={() => setSheet("aide")}><span>❓</span>Aide</button>
-        </div>
-        {s.showHow && <><h2>Comment ça marche ?</h2><Steps /></>}
+        {s.showHow && <p className="small muted" style={{ textAlign: "center" }}>Choisissez une prestation · Envoyez vos informations · Suivez la commande · Récupérez votre document</p>}
       </div>);
 
     if (tab === 1) {
