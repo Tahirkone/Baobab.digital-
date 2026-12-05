@@ -837,7 +837,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     if (tab === 0) return (
       <div className="screen">
         <div className="hero" style={{ background: wall || "#F4F7FC" }}>
-          <div className="row"><div className="avatar">{ini}</div><div className="grow"><b>{me}</b><div className="small">{user.phone}</div></div><span>▦</span></div>
+          <div className="row"><div className="avatar" style={user.avatar_url ? { backgroundImage: `url(${user.avatar_url})`, backgroundSize: "cover", backgroundPosition: "center", color: "transparent" } : undefined}>{ini}</div><div className="grow"><b>{me}</b><div className="small">{user.phone}</div></div><span>▦</span></div>
           <div className="row"><button className="pill-btn" onClick={() => setHidden(!hidden)}>{hidden ? "Afficher" : "Masquer"}</button>
             <button className="pill-btn" onClick={() => { reload(); toast("Données actualisées"); }}>Rafraîchir</button></div>
           <div><div className="small">Commandes en cours</div><div className="secret">{hidden ? "** ** **" : fcfa(pendingTotal)}</div></div>
@@ -972,7 +972,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
         <button className="icon-btn" aria-label="Messages" onClick={() => { setMessageOrderNum(null); setTab(4); setSheet(false); }}>💬</button>
         <button className="icon-btn" onClick={() => setTab(2)}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
-        <button className="icon-btn" onClick={() => setTab(5)}>👤</button></>} />
+        <button className="icon-btn" aria-label="Mon compte" onClick={() => setTab(5)}>{user.avatar_url ? <img src={user.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} /> : "👤"}</button></>} />
       {body()}
       <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["🏠", "Accueil"], ["🧾", "Commandes"], ["🛍️", "Services"], ["📰", "Actualités"], ["💬", "Messages"], ["⚙️", "Paramètres"]]} />
       {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Aide", msgs: "Messages", ai: "Assistance IA CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
