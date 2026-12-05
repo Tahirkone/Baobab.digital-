@@ -579,7 +579,6 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
             } catch (e: any) { toast(e?.message || "Impossible de modifier le PIN."); }
           }}>Enregistrer le nouveau PIN</button>
         </>}
-        <div className="row between"><span className="bold">Face ID / empreinte</span><Switch on={face} set={setFace} /></div>
         <div className="row between"><span className="bold">Notifications push</span><Switch on={push} set={setPush} /></div></div>
       <div className="card"><h2>Mise à jour</h2><p className="muted">Version 1.0.0</p>
         <button className="btn second" onClick={() => setUpd(true)}>Vérifier les mises à jour</button>{upd && <div className="uptodate">Votre application est à jour</div>}</div>
