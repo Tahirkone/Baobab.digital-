@@ -312,10 +312,10 @@ export const act = {
     if (orderError || !order) return { error: orderError ?? new Error("Commande introuvable") };
     return sb.from("messages").insert({ order_id: orderId, client_id: order.client_id, body, sender_role: role, sender_id: userId, thread: "order", kind: "text" });
   },
-  pay: async (order: Order, method: string, reference: string, proof: File | null, userId: string) => {
-    let proof_path: string | null = null;
-    if (proof) proof_path = await upload(proof, order.id, "proofs");
-    const { error } = await sb.from("payments").insert({ order_id: order.id, amount_fcfa: order.total, method: method.toLowerCase().includes("orange") ? "orange_money" : "autre", reference: reference || null, proof_path, status: "non_confirme" });
+  pay: async (order: Order, payerPhone: string) => {
+    const phone = payerPhone.trim();
+    if (!/^\\+?[0-9\\s-]{8,18}$/.test(phone)) throw new Error("Saisissez un numéro de téléphone valide.");
+    const { error } = await sb.from("payments").insert({ order_id: order.id, amount_fcfa: order.total, method: "orange_money", payer_phone: phone, reference: null, proof_path: null, status: "non_confirme" });
     if (error) throw error;
   },
   placeOrder: async (services: Service[], description: string, userId: string, files: File[], quantities: Record<number, number> = {}) => {
