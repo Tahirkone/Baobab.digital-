@@ -260,7 +260,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [cs, setCs] = useState<string | null>(null);
   const [nw, setNw] = useState({ t: "", b: "", cat: "infos", file: null as File | null });
   const [prev, setPrev] = useState(false);
-  const [sv, setSv] = useState({ name: "", desc: "", price: "" });
+  const [sv, setSv] = useState({ name: "", desc: "", price: "", kind: "prestation" as "prestation" | "produit", file: null as File | null });
+  const [promo, setPromo] = useState({ label: "", percent: "100" });
+  const [withdrawal, setWithdrawal] = useState({ amount: "", note: "" });
 
   const svc = (x: Parameters<typeof act.saveService>[0], m: string) => act.saveService(x).then(() => { toast(m); reload(); }).catch((e) => toast(e.message));
   const go = (t: number, m: string | null = null) => { setTab(t); setOpen(null); setMore(m); };
@@ -440,7 +442,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <h1>Plus</h1>
         <div className="hero"><div className="row"><div className="avatar">{name[0].toUpperCase()}</div><div><b>{name}</b><div className="small">Administrateur · {brand.name}</div></div></div></div>
-        {([["Messages", () => setMore("msgs")], ["Clients", () => setMore("clients")], ["Services et prix", () => setMore("services")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
+        {([["Messages", () => setMore("msgs")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
           <button key={r} className="list-row" onClick={fn}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
         <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
       </div>);
@@ -471,7 +473,28 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <button className="btn" onClick={() => { const o = s.orders.filter((x) => x.clientId === cl.id)[0]; if (o) { setCs(null); go(1); setOpen(o.id); } else toast("Aucune commande : créez-en une d'abord"); }}>Écrire</button></>}
       </Sheet>}
 
-      {tab === 4 && more === "services" && <Sheet title="Services et prix" close={() => setMore(null)}>
+      {tab === 4 && more === "promotions" && <Sheet title="Promotions" close={() => setMore(null)}>
+        <p className="muted small">La promotion active la plus élevée est appliquée automatiquement par le serveur au moment de la commande.</p>
+        {s.promotions.map((p) => <div key={p.id} className="list-row"><div className="grow"><b>{p.label}</b><div className="small muted">Réduction : {p.percent}%</div></div><Switch on={p.active} set={(active) => ok(act.setPromotion(p.id, active), "Promotion mise à jour")} /></div>)}
+        <div className="card"><h2>Créer une promotion</h2>
+          <Field label="Nom"><input value={promo.label} onChange={(e) => setPromo({ ...promo, label: e.target.value })} placeholder="Ex. Lancement CYBER" /></Field>
+          <Field label="Réduction (%)"><input type="number" min="1" max="100" value={promo.percent} onChange={(e) => setPromo({ ...promo, percent: e.target.value })} /></Field>
+          <button className="btn" disabled={!promo.label.trim() || Number(promo.percent) < 1 || Number(promo.percent) > 100} onClick={() => ok(act.addPromotion(promo.label.trim(), Number(promo.percent)), "Promotion créée").then(() => setPromo({ label: "", percent: "100" }))}>Créer la promotion</button>
+        </div>
+      </Sheet>}
+
+      {tab === 4 && more === "wallet" && <Sheet title="Portefeuille CYBER" close={() => setMore(null)}>
+        <div className="stat sold"><span className="small">Solde enregistré</span><b>{fcfa(sum(s.wallet.map((w) => w.kind === "credit" ? w.amount : -w.amount)))}</b></div>
+        <div className="card"><h2>Enregistrer un retrait</h2>
+          <Field label="Montant (FCFA)"><input type="number" min="1" value={withdrawal.amount} onChange={(e) => setWithdrawal({ ...withdrawal, amount: e.target.value })} /></Field>
+          <Field label="Motif"><input value={withdrawal.note} onChange={(e) => setWithdrawal({ ...withdrawal, note: e.target.value })} placeholder="Motif du retrait" /></Field>
+          <button className="btn" disabled={!Number(withdrawal.amount) || Number(withdrawal.amount) <= 0 || !withdrawal.note.trim()} onClick={() => ok(act.addWalletWithdrawal(Number(withdrawal.amount), withdrawal.note.trim()), "Retrait enregistré").then(() => setWithdrawal({ amount: "", note: "" }))}>Enregistrer le retrait</button>
+        </div>
+        <h2>Historique</h2>
+        {s.wallet.length === 0 ? <Empty text="Aucune opération enregistrée" /> : s.wallet.map((w) => <div key={w.id} className="list-row"><div className="grow"><b>{w.kind === "credit" ? "Entrée" : "Retrait"}</b><div className="small muted">{w.note} · {new Date(w.created_at).toLocaleDateString("fr-FR")}</div></div><span className={w.kind === "credit" ? "price" : "neg"}>{w.kind === "credit" ? "+" : "−"} {fcfa(w.amount)}</span></div>)}
+      </Sheet>}
+
+      {tab === 4 && more === "services" && <Sheet title="Services, produits et prix" close={() => setMore(null)}>
         {s.services.map((x) => <div key={x.id} className="card">
           <Field label="Nom"><input key={x.name} defaultValue={x.name} onBlur={(e) => svc({ ...x, name: e.target.value }, "Enregistré")} /></Field>
           <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
@@ -480,8 +503,17 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="card"><h2>Ajouter une prestation</h2>
           <Field label="Nom"><input value={sv.name} onChange={(e) => setSv({ ...sv, name: e.target.value })} /></Field>
           <Field label="Description courte"><input value={sv.desc} onChange={(e) => setSv({ ...sv, desc: e.target.value })} /></Field>
-          <Field label="Prix indicatif (FCFA)"><input type="number" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
-          <button className="btn" disabled={!sv.name} onClick={() => svc({ name: sv.name, desc: sv.desc, price: Number(sv.price) || 0, active: true }, "Prestation ajoutée").then(() => setSv({ name: "", desc: "", price: "" }))}>Ajouter</button></div>
+          <Field label="Prix (FCFA)"><input type="number" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
+          <Field label="Type"><select value={sv.kind} onChange={(e) => setSv({ ...sv, kind: e.target.value as "prestation" | "produit" })}><option value="prestation">Prestation</option><option value="produit">Produit numérique</option></select></Field>
+          {sv.kind === "produit" && <button className="btn second" onClick={() => pick(async (file) => setSv({ ...sv, file }), toast, "Fichier prêt")}>{sv.file ? sv.file.name : "Choisir le fichier numérique"}</button>}
+          <button className="btn" disabled={!sv.name.trim() || (sv.kind === "produit" && !sv.file)} onClick={async () => {
+            try {
+              if (sv.kind === "produit") await act.saveProduct({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, file: sv.file! });
+              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, active: true, kind: "prestation" });
+              toast(sv.kind === "produit" ? "Produit numérique ajouté" : "Prestation ajoutée");
+              setSv({ name: "", desc: "", price: "", kind: "prestation", file: null }); await reload();
+            } catch (e: any) { toast(e.message || "Enregistrement impossible"); }
+          }}>Ajouter</button></div>
       </Sheet>}
 
       {prev && <Sheet title="Aperçu de l'accueil Client" close={() => setPrev(false)}>
