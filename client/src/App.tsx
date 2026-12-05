@@ -748,6 +748,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   useEffect(() => { const t = setInterval(() => s.autoplay && setAd((a) => (a + 1) % (adList.length || 1)), (s.interval || 4) * 1000); return () => clearInterval(t); }, [adList.length]);
 
   const cartItems = s.services.filter((x) => cart.includes(x.id));
+  const discountedPrice = (price: number) => Math.floor(price * (100 - s.discountPercent) / 100);
 
   const openAi = async () => {
     setSheet("ai");
@@ -783,6 +784,10 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
           <p className="small muted"></p>
         </div>
+        {detail.products.length > 0 && <div className="card"><h2>Mes produits numériques</h2>
+          {detail.pay === "confirme" ? detail.products.map((product, index) => <button key={index} className="list-row" onClick={() => openFile(product.path, "products")}><span className="grow">{product.name}</span><span className="price small">Télécharger</span></button>)
+            : <p className="muted small">Vos produits seront disponibles après confirmation du paiement.</p>}
+        </div>}
         <button className="btn second" onClick={() => { setMessageOrderNum(detail.num); setTab(4); }}>Consulter mes messages</button>
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
@@ -857,8 +862,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="screen">
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
           <h1>Passer commande</h1><p className="muted">Envoyez vos informations.</p>
-          <div className="card"><h2>Mon panier</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name}</b><div className="price">{fcfa(c.price * (cartQty[c.id] ?? 1))}</div><div className="row"><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.max(1, (q[c.id] ?? 1) - 1) }))}>−</button><b>{cartQty[c.id] ?? 1}</b><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.min(99, (q[c.id] ?? 1) + 1) }))}>＋</button></div></div><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); if (cartItems.length === 1) setCheckout(false); }}>Retirer</button></div>)}
-            <div className="row between"><b>Total des prestations</b><b className="price">{fcfa(sum(cartItems.map((x) => x.price * (cartQty[x.id] ?? 1))))}</b></div>
+          <div className="card"><h2>Mon panier</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name}</b><div className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</div><div className="row"><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.max(1, (q[c.id] ?? 1) - 1) }))}>−</button><b>{cartQty[c.id] ?? 1}</b><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.min(99, (q[c.id] ?? 1) + 1) }))}>＋</button></div></div><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); if (cartItems.length === 1) setCheckout(false); }}>Retirer</button></div>)}
+            <div className="row between"><b>Total des prestations</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
             <div className="small muted"></div></div>
           <h2>Comment voulez-vous l'envoyer ?</h2>
           <div>{["Photo de texte manuscrit", "Texte copié-collé", "Capture ou image de texte tapé", "Fichier PDF, Excel, Word…"].map((l) =>
@@ -869,15 +874,16 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         </div>);
       return (
         <div className="screen">
-          <h1>Services</h1>
+          <h1>Services et produits</h1>
+          {s.discountPercent > 0 && <div className="notice">Offre active : −{s.discountPercent}% sur les articles éligibles</div>}
           <div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une prestation…" /></div></div>
           <div>{s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).map((x) => (
             <div key={x.id} className="list-row"><div className="ico">{x.icon}</div>
               <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div></div>
-              <span className="price">{fcfa(x.price)}</span>
+              <span className="price">{fcfa(discountedPrice(x.price))}</span>
               <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={() => { if (cart.includes(x.id)) { setCart((items) => items.filter((id) => id !== x.id)); setCartQty((q) => { const next = { ...q }; delete next[x.id]; return next; }); } else { setCart((items) => [...items, x.id]); setCartQty((q) => ({ ...q, [x.id]: 1 })); } toast(cart.includes(x.id) ? "Retiré du panier" : "Ajouté au panier"); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
             {s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).length === 0 && <Empty text="Aucune prestation trouvée" />}</div>
-          {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => c.price * (cartQty[c.id] ?? 1))))}</span></div>
+          {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => discountedPrice(c.price) * (cartQty[c.id] ?? 1))))}</span></div>
             <p className="small muted"></p>
             <button className="btn" onClick={() => setCheckout(true)}>Continuer</button></div>}
         <h2>Comment ça marche ?</h2><Steps />
@@ -937,9 +943,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         </div>}
         {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
           {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); setSheet(false); toast("Ajouté au panier"); }}>
-            <div className="ico">{x.icon}</div><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(x.price)}</div></div><span className="chev">›</span></button>)}</>}
-        {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(c.price * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
-          <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => x.price)))}</b></div>
+            <div className="ico">{x.icon}</div><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(discountedPrice(x.price))}</div></div><span className="chev">›</span></button>)}</>}
+        {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
+          <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
           <button className="btn" onClick={() => { setSheet(false); setTab(2); setCheckout(true); }}>Continuer</button></>)}
                 {sheet === "ai" && <>
           <div className="notice">Je suis l’assistant IA de CYBER. Je peux vous guider pour vos prestations et vos commandes. Pour un paiement ou une réclamation, l’administration pourra reprendre la conversation.</div>
