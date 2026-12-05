@@ -522,6 +522,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; back: () => void }) {
   const [v, setV] = useState({ name: s.brand, slogan: s.slogan, p: s.colors.primary, d: s.colors.dark, a: s.colors.accent, sv: s.showServices, hw: s.showHow, ct: s.showContact, shape: s.cardShape });
   const [logo, setLogo] = useState<File | null>(null);
+  const [payPhone, setPayPhone] = useState(s.payPhone);
+  const [clientIcon, setClientIcon] = useState<File | null>(null);
+  const [iconBusy, setIconBusy] = useState(false);
   const [face, setFace] = useState(false);
   const [push, setPush] = useState(true);
   const [upd, setUpd] = useState(false);
@@ -542,6 +545,28 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <Field label="Slogan"><input value={v.slogan} onChange={(e) => setV({ ...v, slogan: e.target.value })} /></Field>
         <div className="row"><Logo url={logo ? URL.createObjectURL(logo) : s.logoUrl} /><button className="btn small second" onClick={() => pick(async (x) => setLogo(x), toast, "Logo prêt", "image/*")}>Changer le logo</button></div>
         <p className="small muted">Le même logo et le même nom s'affichent dans Cyber Client et Cyber Gestion.</p></div>
+      <div className="card"><h2>Paiement Orange Money</h2>
+        <p className="small muted">Ce numéro sera affiché aux clients dans Cyber Client. Il ne confirme jamais un paiement automatiquement.</p>
+        <Field label="Numéro Orange Money du bénéficiaire"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Ex. 70 00 00 00" /></Field>
+        <button className="btn" onClick={async () => { try { const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null }); if (error) throw error; toast("Numéro de paiement enregistré"); reload(); } catch (e: any) { toast(e?.message || "Impossible d'enregistrer le numéro."); } }}>Enregistrer le numéro</button>
+      </div>
+      <div className="card"><h2>Icône de Cyber Client</h2>
+        <p className="small muted">Choisissez le logo PNG qui apparaîtra comme icône de Cyber Client lors de l'installation. Format PNG, 2 Mo maximum.</p>
+        <div className="row"><Logo url={s.logoUrl} /><span className="small muted">{clientIcon ? clientIcon.name : "Icône actuelle ou icône par défaut"}</span></div>
+        <button className="btn second" onClick={() => pick(async (x) => setClientIcon(x), toast, "Image PNG sélectionnée", "image/png")}>Choisir une icône PNG</button>
+        <button className="btn" disabled={!clientIcon || iconBusy} onClick={async () => {
+          if (!clientIcon || clientIcon.type !== "image/png" || clientIcon.size > 2_000_000) { toast("Choisissez un fichier PNG de moins de 2 Mo."); return; }
+          setIconBusy(true);
+          try {
+            const form = new FormData(); form.set("icon", clientIcon);
+            const { data, error } = await sb.functions.invoke("update-client-icon", { body: form });
+            if (error) throw error;
+            if (!data?.success) throw new Error(data?.error || "Enregistrement de l'icône impossible.");
+            setClientIcon(null); toast("Icône de Cyber Client mise à jour. Fermez puis rouvrez l'application pour actualiser l'icône."); reload();
+          } catch (e: any) { toast(e?.message || "Impossible de mettre à jour l'icône."); }
+          finally { setIconBusy(false); }
+        }}>{iconBusy ? "Enregistrement…" : "Enregistrer l'icône Client"}</button>
+      </div>
       <div className="card"><h2>Couleurs (partagées avec le Client)</h2>
         <div className="filters">
           <Field label="Principal"><input className="color-in" type="color" value={v.p} onChange={(e) => setV({ ...v, p: e.target.value })} /></Field>
