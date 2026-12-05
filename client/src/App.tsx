@@ -905,7 +905,23 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="row between"><button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); }}>‹ Toutes les conversations</button><b>{selected.num}</b></div>
         <div className="chat">{selected.msgs.map((m, i) => <div key={i} className={"bubble " + m.from}>
           {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
-            : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>{m.fileName || "Ouvrir la pièce jointe"}</button>
+            : m.kind === "file" && m.filePath ? (() => {
+              const file = selected.files.find((f) => f.path === m.filePath);
+              if (!file) return <span className="small muted">Fichier indisponible</span>;
+              if (file.kind !== "deliverable") return <span className="small muted">{m.fileName || "Fichier envoyé"}</span>;
+              return selected.pay === "confirme"
+                ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>Télécharger le document</button>
+                : <button className="btn small second" onClick={async () => {
+                    const previewWindow = window.open("about:blank", "_blank");
+                    try {
+                      const { data, error } = await sb.functions.invoke("document-preview", { body: { file_id: file.id } });
+                      if (error) throw error;
+                      const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
+                      const url = URL.createObjectURL(blob);
+                      if (previewWindow) previewWindow.location.href = url; else window.location.href = url;
+                    } catch (e: any) { previewWindow?.close(); toast(e.message || "Aperçu indisponible."); }
+                  }}>Aperçu · NON PAYÉ</button>;
+            })()
             : m.text}
         </div>)}</div>
         <div className="row"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Votre message…" /></div>
