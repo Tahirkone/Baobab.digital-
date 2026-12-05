@@ -103,7 +103,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
       desc: o.description ?? "", method: pay?.method ?? "—",
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
       msgs: ms.map((x: any) => ({ text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at, kind: x.kind ?? "text", audioPath: x.audio_path ?? null, filePath: x.attachment_path ?? null, fileName: x.file_name ?? null })),
-      products: its.map((x: any) => { const product = (sv.data ?? []).find((service: any) => service.id === x.service_id && service.kind === "produit" && service.file_path); return product ? { id: product.id, name: x.name_snapshot ?? product.name, path: product.file_path } : null; }).filter(Boolean),
+      products: its.flatMap((x: any) => { const product = (sv.data ?? []).find((service: any) => service.id === x.service_id && service.kind === "produit" && service.file_path); return product ? [{ id: product.id as number, name: (x.name_snapshot ?? product.name) as string, path: product.file_path as string }] : []; }),
     };
   });
   const ps = payRows.filter((p: any) => p.status === "confirme").map((p: any) => ({ id: p.id, amount: Number(p.amount_fcfa), iso: p.confirmed_at ?? p.created_at }));
