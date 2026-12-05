@@ -896,9 +896,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div><div className="small">Commandes en cours</div><div className="secret">{hidden ? "** ** **" : fcfa(pendingTotal)}</div></div>
           <div className="actions">
             <button onClick={() => setTab(2)}><i>＋</i>Nouvelle commande</button>
-            <button onClick={() => setTab(2)}><i>📎</i>Envoyer un document</button>
-            <button onClick={() => setTab(1)}><i>🔎</i>Suivre</button>
-            <button onClick={() => setSheet("pay")}><i>💳</i>Payer</button>
+            <button onClick={() => setTab(4)}><i>💬</i>Messages et fichiers</button>
+            <button onClick={() => setTab(1)}><i>🔎</i>Suivre mes commandes</button>
           </div>
         </div>
         <h2 className="section-heading">Accès rapide</h2>
