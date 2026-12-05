@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState, type ReactNode } from "react";
-import { QRCodeSVG } from "qrcode.react";
+import React, { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
 import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
@@ -56,7 +56,7 @@ const Photo = ({ url, h }: { url: string | null; h?: number }) => (
 
 /* ================= Composants communs (style.css) ================= */
 const Logo = ({ url, size = 52 }: { url?: string | null; size?: number }) => (
-  <div className="logo" style={{ width: size, height: size, fontSize: size * 0.54, ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center", color: "transparent" } : {}) }}>C</div>
+  <div className="logo" style={{ width: size, height: size, fontSize: size * 0.54, ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent", color: "transparent" } : {}) }}>C</div>
 );
 const Header = ({ sub, right }: { sub: string; right?: ReactNode }) => (
   <div className="header">
@@ -760,6 +760,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [sheet, setSheet] = useState<string | false>(false);
   const [hidden, setHidden] = useState(true);
   const [ad, setAd] = useState(0);
+  const [welcomeSlide, setWelcomeSlide] = useState(0);
+  const [sentOrderNum, setSentOrderNum] = useState<string | null>(null);
   const [filter, setFilter] = useState<"tous" | Status>("tous");
   const [desc, setDesc] = useState("");
   const [msg, setMsg] = useState("");
@@ -768,7 +770,6 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [aiMessages, setAiMessages] = useState<AssistantMessage[]>([]);
   const [aiDraft, setAiDraft] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
   const [payerPhone, setPayerPhone] = useState("");
   const [push, setPush] = useState(true);
   const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
@@ -827,8 +828,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
   const send = async () => {
     try {
-      await act.placeOrder(cartItems, desc, user.id, files, cartQty);
-      setCart([]); setCartQty({}); setCheckout(false); setDesc(""); setFiles([]); setTab(1); toast("Demande envoyée"); reload();
+      const orderNum = await act.placeOrder(cartItems, desc, user.id, cartQty);
+      setCart([]); setCartQty({}); setCheckout(false); setDesc(""); setSentOrderNum(orderNum); setTab(1); toast("Demande envoyée"); await reload();
     } catch (e: any) { toast(e.message || "Erreur"); }
   };
 
@@ -846,6 +847,22 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="row between"><span>{detail.item}</span><span className="price">{fcfa(detail.total)}</span></div>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
           <p className="small muted"></p>
+        </div>
+        <div className="card"><h2>Votre document</h2>
+          {detail.files.filter((file) => file.kind === "deliverable").length === 0
+            ? <div className="document-preview"><span>📄</span><b>{detail.pay === "confirme" || detail.total === 0 ? "Document en préparation" : "NON PAYÉ"}</b><p className="small muted">Le document final sera accessible ici après sa livraison et la confirmation du paiement.</p></div>
+            : detail.files.filter((file) => file.kind === "deliverable").map((file) => detail.pay === "confirme" || detail.total === 0
+              ? <button key={file.id} className="btn" onClick={() => openFile(file.path)}>Télécharger mon document</button>
+              : <button key={file.id} className="btn second" onClick={async () => {
+                  const previewWindow = window.open("about:blank", "_blank");
+                  try {
+                    const { data, error } = await sb.functions.invoke("document-preview", { body: { file_id: file.id } });
+                    if (error) throw error;
+                    const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
+                    const url = URL.createObjectURL(blob);
+                    if (previewWindow) previewWindow.location.href = url; else window.location.href = url;
+                  } catch (e: any) { previewWindow?.close(); toast(e.message || "Aperçu indisponible."); }
+                }}>Aperçu · NON PAYÉ</button>)}
         </div>
         {detail.products.length > 0 && <div className="card"><h2>Mes produits numériques</h2>
           {detail.pay === "confirme" || detail.total === 0 ? detail.products.map((product) => <button key={product.id} className="list-row" onClick={async () => { try { await downloadProduct(detail.id, product.id, product.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}><span className="grow">{product.name}</span><span className="price small">Télécharger</span></button>)
@@ -867,54 +884,53 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       </div>);
 
     if (tab === 0) return (
-      <div className="screen">
-        <div className="adstrip">
-          <div className="qr">{s.appDownloadUrl ? <QRCodeSVG value={s.appDownloadUrl} size={78} /> : <span className="small muted">QR non configuré</span>}</div>
-          <div className="carousel">
-            {adList.length === 0 ? <div className="ad">Actualités et offres CYBER</div> : <>
+      <div className="screen home-screen">
+        <div className="welcome-carousel">
+          {welcomeSlide === 0 ? <div className="welcome-blue">
+            <div className="small">BIENVENUE SUR CYBER</div>
+            <h2>Bonjour {me.split(" ")[0]} !</h2>
+            <p>Vos documents et vos démarches, simplement.</p>
+            <button className="btn welcome-cta" onClick={() => setTab(3)}>Découvrir les services</button>
+          </div> : <div className="welcome-photo">
+            {s.homePhoto && <img src={s.homePhoto} alt="" />}
+            <div className="welcome-overlay"><h2>{s.welcomeTitle}</h2><p>{s.welcomeText}</p>
+              <button className="btn welcome-cta" onClick={() => setTab(3)}>{s.welcomeButton}</button>
+            </div>
+          </div>}
+          <div className="welcome-controls">
+            <button aria-label="Carte précédente" onClick={() => setWelcomeSlide((v) => v === 0 ? 1 : 0)}>‹</button>
+            <span className={welcomeSlide === 0 ? "active" : ""}></span><span className={welcomeSlide === 1 ? "active" : ""}></span>
+            <button aria-label="Carte suivante" onClick={() => setWelcomeSlide((v) => v === 0 ? 1 : 0)}>›</button>
+          </div>
+        </div>
+        <div className="home-tools-row">
+          <div className="qr">{s.appDownloadUrl ? <Suspense fallback={<span className="small muted">QR…</span>}><LazyQRCode value={s.appDownloadUrl} size={68} /></Suspense> : <span className="small muted">QR non configuré</span>}</div>
+          <div className="home-adbar">
+            {adList.length === 0 ? <button className="ad" onClick={() => setTab(4)}>Actualités et offres CYBER</button> : <>
               <button className="ad" onClick={() => setTab(4)}>
-                {adList[ad]?.image && <img src={adList[ad].image!} alt="" style={{ width: "100%", height: 104, objectFit: "contain", display: "block" }} />}
+                {adList[ad]?.image && <img src={adList[ad].image!} alt="" />}
                 <span>{adList[ad]?.title}</span>
               </button>
-              <div className="row between">
-                <button className="icon-btn" aria-label="Publicité précédente" onClick={() => setAd((a) => (a - 1 + adList.length) % adList.length)}>‹</button>
-                <div className="dots">{adList.map((_, i) => <i key={i} className={i === ad ? "on" : ""} />)}</div>
-                <button className="icon-btn" aria-label="Publicité suivante" onClick={() => setAd((a) => (a + 1) % adList.length)}>›</button>
+              <div className="home-ad-controls">
+                <button aria-label="Publicité précédente" onClick={() => setAd((v) => (v - 1 + adList.length) % adList.length)}>‹</button>
+                <span>{ad + 1}/{adList.length}</span>
+                <button aria-label="Publicité suivante" onClick={() => setAd((v) => (v + 1) % adList.length)}>›</button>
               </div>
             </>}
           </div>
         </div>
-        <div className="welcome-carousel" style={{ position: "relative", width: "100%", minHeight: 210, overflow: "hidden", borderRadius: 18, background: "#0B2A6F", marginBottom: 16 }}>
-          {s.homePhoto && <img src={s.homePhoto} alt="" style={{ width: "100%", height: 220, objectFit: "contain", display: "block" }} />}
-          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start", padding: 18, background: "linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.12))", color: "#fff" }}>
-            <h2>{s.welcomeTitle}</h2><p>{s.welcomeText}</p>
-            <button className="btn" style={{ background: "#fff", color: "var(--primary)" }} onClick={() => setTab(3)}>{s.welcomeButton}</button>
-          </div>
+        <div className="home-quick">
+          <button onClick={() => setSheet("prest")}><span>📄</span>Prestations</button>
+          <button onClick={() => setSheet("panier")}><span>🛒</span>Mon panier{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
         </div>
-        <div className="hero" style={{ background: wall || "#F4F7FC" }}>
-          <div className="row"><div className="avatar" style={user.avatar_url ? { backgroundImage: `url(${user.avatar_url})`, backgroundSize: "cover", backgroundPosition: "center", color: "transparent" } : undefined}>{ini}</div><div className="grow"><b>{me}</b><div className="small">{user.phone}</div></div><span>▦</span></div>
-          <div className="row"><button className="pill-btn" onClick={() => setHidden(!hidden)}>{hidden ? "Afficher" : "Masquer"}</button>
-            <button className="pill-btn" onClick={() => { reload(); toast("Données actualisées"); }}>Rafraîchir</button></div>
-          <div><div className="small">Commandes en cours</div><div className="secret">{hidden ? "** ** **" : fcfa(pendingTotal)}</div></div>
-          <div className="actions">
-            <button onClick={() => setTab(3)}><i>＋</i>Nouvelle commande</button>
-            <button onClick={() => setTab(2)}><i>💬</i>Messages et fichiers</button>
-            <button onClick={() => setTab(1)}><i>🔎</i>Suivre mes commandes</button>
-          </div>
-        </div>
-        <h2 className="section-heading">Accès rapide</h2>
-        <div className="tiles">
-          <button className="tile" onClick={() => setSheet("prest")}><span>📄</span>Prestations</button>
-          <button className="tile" onClick={() => setSheet("panier")}><span>🛒</span>Mon panier{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
-        </div>
-        {s.showHow && <p className="small muted" style={{ textAlign: "center" }}>Choisissez une prestation · Envoyez vos informations · Suivez la commande · Récupérez votre document</p>}
       </div>);
-
+    
     if (tab === 1) {
       const list = mine.filter((o) => (filter === "tous" || o.status === filter) && (!dates.from || o.iso.slice(0, 10) >= dates.from) && (!dates.to || o.iso.slice(0, 10) <= dates.to));
       return (
         <div className="screen">
           <div className="row between"><h1>Commandes</h1><button className="btn small" onClick={() => setTab(3)}>+ Nouvelle demande</button></div>
+          {sentOrderNum && <div className="card order-sent"><b>Votre commande a bien été envoyée.</b><button className="btn" onClick={() => { setMessageOrderNum(sentOrderNum); setTab(2); setSentOrderNum(null); }}>Aller à la conversation</button></div>}
           <div className="filters">
             <div className="field full"><select value={filter} onChange={(e) => setFilter(e.target.value as "tous" | Status)}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
             <div className="field"><label>Du</label><input type="date" value={dates.from} onChange={(e) => setDates({ ...dates, from: e.target.value })} /></div>
@@ -935,10 +951,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="card"><h2>Mon panier</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name}</b><div className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</div><div className="row"><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.max(1, (q[c.id] ?? 1) - 1) }))}>−</button><b>{cartQty[c.id] ?? 1}</b><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.min(99, (q[c.id] ?? 1) + 1) }))}>＋</button></div></div><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); if (cartItems.length === 1) setCheckout(false); }}>Retirer</button></div>)}
             <div className="row between"><b>Total de la commande</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
             <div className="small muted"></div></div>
-          <h2>Comment voulez-vous l'envoyer ?</h2>
-          <div>{["Photo de texte manuscrit", "Texte copié-collé", "Capture ou image de texte tapé", "Fichier PDF, Excel, Word…"].map((l) =>
-            <button key={l} className="list-row" onClick={() => pick(async (f) => { setFiles((x) => [...x, f]); }, toast, "Fichier ajouté")}><span className="grow bold">{l}</span><span className="chev">›</span></button>)}</div>
-          {files.length > 0 && <p className="muted small">{files.length} fichier(s) : {files.map((f) => f.name).join(", ")}</p>}
+          <p className="small muted">Vous pourrez joindre vos fichiers directement dans la conversation après l’envoi de la commande.</p>
           <Field label="Description"><textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ex. je veux un CV" /></Field>
           <button className="btn" onClick={send}>Envoyer la demande</button>
         </div>);
