@@ -116,7 +116,6 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
 function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: Profile; me: string; ini: string; toast: (t: string) => void; reload: () => void }) {
   const [sub, setSub] = useState<string | null>(null);
   const [push, setPush] = useState(true);
-  const [face, setFace] = useState(false);
   const [edit, setEdit] = useState(false);
   const [av, setAv] = useState<File | null>(null);
   const [pf, setPf] = useState({ last: user.last_name ?? "", first: user.first_name ?? "", birth: user.birth_date ?? "", sex: user.sex ?? "", idDoc: user.id_document ?? "", email: user.email ?? "" });
@@ -187,7 +186,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       {groups.map(([g, rows]) => (
         <div key={g}><h2 style={{ margin: "4px 0 8px" }}>{g}</h2>
           {rows.map((r) => <button key={r} className="list-row" onClick={() => setSub(r)}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
-          {g === "Sécurité" && <div className="list-row"><span className="grow bold">Face ID / empreinte</span><Switch on={face} set={setFace} /></div>}</div>))}
+          {g === "Sécurité" && }</div>))}
       <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
     </div>
   );
