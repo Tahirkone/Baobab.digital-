@@ -169,7 +169,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <div className="hero" style={{ background: wall || "#F4F7FC" }}><b>{me}</b><div className="small">{user.phone}</div></div>
       <p className="muted">Choisissez une couleur pour le fond de votre accueil.</p>
       <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
-        {["#F4F7FC","#E8F1FF","#FFF1E6","#EAF7EF","#F3EAFE","#FFF7D6","#EDEDED"].map((color) => <button key={color} aria-label={"Choisir la couleur "+color} title={color} onClick={() => { localStorage.setItem("cyber_wall", color); setWall(color); }} style={{ width: 42, height: 42, borderRadius: 999, background: color, border: wall === color ? "3px solid var(--primary)" : "1px solid #bbb" }} />)}
+        {["#F4F7FC","#E8F1FF","#FFF1E6","#F3EAFE","#FFF7D6","#EDEDED"].map((color) => <button key={color} aria-label={"Choisir la couleur "+color} title={color} onClick={() => { localStorage.setItem("cyber_wall", color); setWall(color); }} style={{ width: 42, height: 42, borderRadius: 999, background: color, border: wall === color ? "3px solid var(--primary)" : "1px solid #bbb" }} />)}
       </div>
     </>;
     else if (sub === "Mise à jour de l'application") content = <>
