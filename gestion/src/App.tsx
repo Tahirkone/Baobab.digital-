@@ -915,7 +915,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="price">{fcfa(detail.total)}</div>
           {detail.total === 0 ? <div className="notice">Commande gratuite grâce à la promotion active. Aucun paiement nécessaire.</div> : s.payPhone ? <>
             <p className="muted">Numéro Orange Money du bénéficiaire : <b>{s.payPhone}</b></p>
-            <p className="small muted">Composez le code Orange Money. Ne communiquez jamais votre code secret ou OTP à CYBER.</p>
+            <p className="small muted">{s.payInstructions}</p>
             <button className="btn second" onClick={() => { window.location.href = "tel:*144*4*6*" + detail.total + "%23"; }}>Ouvrir Orange Money · {detail.total} FCFA</button>
             <Field label="Numéro ayant effectué le paiement"><input inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="Ex. 07 XX XX XX XX" /></Field>
             <button className="btn" disabled={detail.pay === "confirme" || detail.pay === "non_confirme" || !payerPhone.trim()} onClick={async () => { try { await act.pay(detail, payerPhone); setPayerPhone(""); toast("Déclaration envoyée. En attente de confirmation de l'administration."); await reload(); } catch (e: any) { toast(e.message || "Erreur"); } }}>J'ai payé</button>
