@@ -908,16 +908,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="card"><h2>Détails de la demande</h2>
           <div className="row between"><span>{detail.item}</span><span className="price">{fcfa(detail.total)}</span></div>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
-          <p className="small muted">Le prix définitif sera confirmé avant réalisation.</p>
+          <p className="small muted"></p>
         </div>
-        <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick((f) => act.addFile(detail.id, f, "client_upload", user.id), toast)}>Ajouter</button></div>
-          <p className="muted small">Formats : PDF, Excel, Publisher, PowerPoint, Word, images.</p>{detail.files.map((f) => <button key={f.id} className="list-row" onClick={() => openFile(f.path)}><span className="grow">{f.name}</span><span className="muted small">{f.kind === "deliverable" ? "Document terminé" : "Envoyé"}</span></button>)}</div>
-        <div className="card"><h2>Conversation avec l'équipe</h2>
-          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.text}</div>)}</div>
-          <div className="row"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Votre message…" /></div>
-            <button className="icon-btn" onClick={() => pick((f) => act.addFile(detail.id, f, "client_upload", user.id), toast)}>📎</button>
-            <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
-            <button className="icon-btn" onClick={() => { if (!msg) return; act.sendMsg(detail.id, msg, "client", user.id).then((r) => r.error && toast(r.error.message)); setMsg(""); }}>➤</button></div></div>
+        <button className="btn second" onClick={() => setSheet("msgs")}>Consulter mes messages</button>
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
           <Field label="Moyen de paiement"><select value={payMethod} onChange={(e) => setPayMethod(e.target.value)}><option>Orange Money</option><option>Autre</option></select></Field>
@@ -1001,7 +994,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
               <span className="price">{fcfa(x.price)}</span>
               <button className="icon-btn" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); }}>＋</button></div>))}</div>
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => c.price * (cartQty[c.id] ?? 1))))}</span></div>
-            <p className="small muted">Le prix définitif sera confirmé avant réalisation.</p>
+            <p className="small muted"></p>
             <button className="btn" onClick={() => setCheckout(true)}>Continuer</button></div>}
         <h2>Comment ça marche ?</h2><Steps />
         </div>);
