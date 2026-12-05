@@ -873,9 +873,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [msg, setMsg] = useState("");
   const [cancelReason, setCancelReason] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [payMethod, setPayMethod] = useState("Orange Money");
-  const [payRef, setPayRef] = useState("");
-  const [proof, setProof] = useState<File | null>(null);
+  const [payerPhone, setPayerPhone] = useState("");
   const [push, setPush] = useState(true);
   const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -913,10 +911,14 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <button className="btn second" onClick={() => setSheet("msgs")}>Consulter mes messages</button>
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
-          <Field label="Moyen de paiement"><select value={payMethod} onChange={(e) => setPayMethod(e.target.value)}><option>Orange Money</option><option>Autre</option></select></Field>
-          <Field label="Référence (facultatif)"><input value={payRef} onChange={(e) => setPayRef(e.target.value)} placeholder="Ex. OM123456" /></Field>
-          <button className="btn second" onClick={() => pick(async (f) => setProof(f), toast, "Preuve jointe", "image/*,application/pdf")}>{proof ? "Preuve : " + proof.name : "Joindre la preuve"}</button>
-          <button className="btn" disabled={detail.pay === "confirme" || detail.pay === "non_confirme"} onClick={async () => { try { await act.pay(detail, payMethod, payRef, proof, user.id); setProof(null); toast("Choix envoyé"); reload(); } catch (e: any) { toast(e.message || "Erreur"); } }}>Confirmer mon choix</button></div>
+          {detail.total === 0 ? <div className="notice">Commande gratuite grâce à la promotion active. Aucun paiement nécessaire.</div> : s.payPhone ? <>
+            <p className="muted">Numéro Orange Money du bénéficiaire : <b>{s.payPhone}</b></p>
+            <p className="small muted">Composez le code Orange Money. Ne communiquez jamais votre code secret ou OTP à CYBER.</p>
+            <button className="btn second" onClick={() => { window.location.href = "tel:*144*4*6*" + detail.total + "%23"; }}>Ouvrir Orange Money · {detail.total} FCFA</button>
+            <Field label="Numéro ayant effectué le paiement"><input inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="Ex. 07 XX XX XX XX" /></Field>
+            <button className="btn" disabled={detail.pay === "confirme" || detail.pay === "non_confirme" || !payerPhone.trim()} onClick={async () => { try { await act.pay(detail, payerPhone); setPayerPhone(""); toast("Déclaration envoyée. En attente de confirmation de l'administration."); await reload(); } catch (e: any) { toast(e.message || "Erreur"); } }}>J'ai payé</button>
+          </> : <div className="notice">Le numéro Orange Money doit être configuré dans Gestion.</div>}
+        </div>
       </div>);
 
     if (tab === 0) return (
