@@ -340,7 +340,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div>{fcfa(detail.total)} · {detail.method}</div>
           <button className="btn" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
           <button className="btn danger" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "refuse")}>Refuser</button>
-          {detail.proof && <button className="btn second" onClick={() => openFile(detail.proof!, "proofs")}>Voir la preuve</button>}</div>
+</div>
       </div>);
 
     if (tab === 0) {
