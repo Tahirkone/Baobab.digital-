@@ -186,7 +186,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       {groups.map(([g, rows]) => (
         <div key={g}><h2 style={{ margin: "4px 0 8px" }}>{g}</h2>
           {rows.map((r) => <button key={r} className="list-row" onClick={() => setSub(r)}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
-          {g === "Sécurité" && }</div>))}
+          </div>))}
       <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
     </div>
   );
