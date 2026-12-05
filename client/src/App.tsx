@@ -337,7 +337,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className="icon-btn" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}>📎</button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "client", user.id); await reload(); }} />
             <button className="icon-btn" onClick={() => { if (!gmsg) return; act.sendMsg(detail.id, gmsg, "admin", user.id); setGmsg(""); }}>➤</button></div></div>
-        {detail.pay === "confirme" && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
+        {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div>{fcfa(detail.total)} · {detail.method}</div>
           <button className="btn" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
@@ -823,10 +823,10 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             : <p className="muted small">Vos produits seront disponibles après confirmation du paiement.</p>}
         </div>}
         <button className="btn second" onClick={() => { setMessageOrderNum(detail.num); setTab(4); }}>Consulter mes messages</button>
-        {detail.pay === "confirme" && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
+        {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
-          {s.payPhone ? <>
+          {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : s.payPhone ? <>
             <p className="muted">Numéro Orange Money du bénéficiaire : <b>{s.payPhone}</b></p>
             <p className="small muted">Composez le code Orange Money ci-dessous sur votre téléphone. Ne communiquez jamais votre code secret ou OTP à CYBER.</p>
             <button className="btn second" onClick={() => { window.location.href = "tel:*144*4*6*" + detail.total + "%23"; }}>Ouvrir Orange Money · {detail.total} FCFA</button>
@@ -951,7 +951,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
               const file = selected.files.find((f) => f.path === m.filePath);
               if (!file) return <span className="small muted">Fichier indisponible</span>;
               if (file.kind !== "deliverable") return <span className="small muted">{m.fileName || "Fichier envoyé"}</span>;
-              return selected.pay === "confirme"
+              return selected.pay === "confirme" || selected.total === 0
                 ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>Télécharger le document</button>
                 : <button className="btn small second" onClick={async () => {
                     const previewWindow = window.open("about:blank", "_blank");
