@@ -129,7 +129,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [pw, setPw] = useState({ a: "", b: "" });
   const [eye, setEye] = useState(false);
   const [pin, setPin] = useState("");
-  const [wall, setWall] = useState(localStorage.getItem("cyber_wall"));
+  const [wall, setWall] = useState(localStorage.getItem("cyber_wall") || "#F4F7FC");
   const [upd, setUpd] = useState(false);
   const guard = (fn: () => Promise<unknown>, ok: string) => async () => { try { await fn(); toast(ok); reload(); } catch (e: any) { toast(e.message || "Erreur"); } };
 
@@ -172,8 +172,12 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <p className="muted">Recevez une alerte quand votre commande change de statut, quand l'équipe vous écrit ou qu'un paiement est confirmé.</p>
       <div className="list-row"><span className="grow bold">Activer les notifications push</span><Switch on={push} set={setPush} /></div></>;
     else if (sub === "Fond d'écran de l'accueil") content = <>
-      <div className="hero" style={wall ? { backgroundImage: `linear-gradient(rgba(11,42,111,.6),rgba(11,42,111,.6)), url(${wall})`, backgroundSize: "cover" } : undefined}><b>{me}</b><div className="small">{user.phone}</div></div>
-      <button className="btn" onClick={() => pick(async (x) => new Promise<void>((res, rej) => { const r = new FileReader(); r.onload = () => { try { localStorage.setItem("cyber_wall", String(r.result)); setWall(String(r.result)); res(); } catch { rej(new Error("Image trop lourde, choisissez-en une plus petite")); } }; r.readAsDataURL(x); }), toast, "Fond d'écran changé", "image/*")}>Choisir une image</button></>;
+      <div className="hero" style={{ background: wall }}><b>{me}</b><div className="small">{user.phone}</div></div>
+      <p className="muted">Choisissez une couleur pour le fond de votre accueil.</p>
+      <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+        {["#F4F7FC","#E8F1FF","#FFF1E6","#EAF7EF","#F3EAFE","#FFF7D6","#EDEDED"].map((color) => <button key={color} aria-label={"Choisir la couleur "+color} title={color} onClick={() => { localStorage.setItem("cyber_wall", color); setWall(color); }} style={{ width: 42, height: 42, borderRadius: 999, background: color, border: wall === color ? "3px solid var(--primary)" : "1px solid #bbb" }} />)}
+      </div>
+    </>;
     else if (sub === "Mise à jour de l'application") content = <>
       <div className="card"><div className="row between"><span>Version</span><b>1.0.0</b></div><div className="row between"><span>Version d'exécution</span><b>1.0.0</b></div><div className="row between"><span>Numéro de build</span><b>1</b></div></div>
       <button className="btn" onClick={() => setUpd(true)}>Vérifier les mises à jour</button>{upd && <div className="uptodate">Votre application est à jour</div>}</>;
@@ -842,12 +846,25 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   return (
     <>
       <Header sub={s.slogan || "Vos documents, notre expertise"} right={<>
-        <button className="icon-btn">🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
+        <button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
         <button className="icon-btn" onClick={() => setTab(2)}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
         <button className="icon-btn" onClick={() => setTab(4)}>👤</button></>} />
       {body()}
       <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["🏠", "Accueil"], ["🧾", "Commandes"], ["🛍️", "Services"], ["📰", "Actualités"], ["⚙️", "Paramètres"]]} />
       {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Aide", msgs: "Messages", ai: "Assistance IA CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
+        {sheet === "notifications" && <div className="notifications-list">
+          {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => {
+            const order = n.order_id ? s.orders.find((o) => o.id === n.order_id) : undefined;
+            return <button key={n.id} className="list-row" style={{ width: "100%", textAlign: "left", opacity: n.read_at ? .7 : 1 }} onClick={async () => {
+              try { if (!n.read_at) await act.markNotificationRead(n.id); await reload(); } catch (e: any) { toast(e.message || "Impossible de mettre à jour la notification."); }
+              setSheet(false);
+              if (order) { setTab(1); setOpen(order.num); }
+            }}>
+              <div className="grow"><b>{n.title}</b><div className="small muted">{n.body}</div><div className="small muted">{new Date(n.created_at).toLocaleString("fr-FR")}</div></div>
+              {!n.read_at && <span className="badge">Nouveau</span>}
+            </button>;
+          })}
+        </div>}
         {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
           {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); setSheet(false); toast("Ajouté au panier"); }}>
             <div className="ico">{x.icon}</div><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(x.price)}</div></div><span className="chev">›</span></button>)}</>}
