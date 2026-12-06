@@ -189,13 +189,23 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
     }, 5000);
     return () => window.clearInterval(timer);
   }, [news.length, selectedNews]);
+  const closePoster = () => {
+    if (window.history.state?.cyberNewsPoster) window.history.back();
+    else setSelectedNews(null);
+  };
   useEffect(() => {
     if (!selectedNews) return;
+    window.history.pushState({ ...window.history.state, cyberNewsPoster: true }, "", window.location.href);
+    const onPopState = () => setSelectedNews(null);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedNews(null);
+      if (event.key === "Escape") closePoster();
     };
+    window.addEventListener("popstate", onPopState);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [selectedNews]);
   return <>
     <div className="home-news-carousel" ref={track} aria-label="Actualités et offres à faire défiler">
@@ -204,9 +214,9 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
         <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ · {ago(n.iso)}</div><h3>{n.t}</h3><p>{n.b}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
       </button>)}
     </div>
-    {selectedNews && <div className="news-poster-overlay" role="presentation" onClick={() => setSelectedNews(null)}>
+    {selectedNews && <div className="news-poster-overlay" role="presentation" onClick={closePoster}>
       <section className="news-poster-dialog" role="dialog" aria-modal="true" aria-label={selectedNews.t} onClick={(event) => event.stopPropagation()}>
-        <div className="news-poster-dialog-head"><div><b>{selectedNews.t}</b><span>{ago(selectedNews.iso)}</span></div><button type="button" className="news-poster-close" onClick={() => setSelectedNews(null)} aria-label="Fermer">×</button></div>
+        <div className="news-poster-dialog-head"><div><b>{selectedNews.t}</b><span>{ago(selectedNews.iso)}</span></div><button type="button" className="news-poster-close" onClick={closePoster} aria-label="Retour">← Retour</button></div>
         {selectedNews.img
           ? <img className="news-poster-full" src={selectedNews.img} alt={`Affiche complète : ${selectedNews.t}`} />
           : <div className="news-poster-full news-poster-full-empty"><b>CYBER</b><h2>{selectedNews.t}</h2></div>}
