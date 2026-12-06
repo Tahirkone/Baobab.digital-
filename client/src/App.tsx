@@ -766,7 +766,6 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [sheet, setSheet] = useState<string | false>(false);
   const [hidden, setHidden] = useState(true);
   const [ad, setAd] = useState(0);
-  const [welcomeSlide, setWelcomeSlide] = useState(0);
   const [sentOrderNum, setSentOrderNum] = useState<string | null>(null);
   const [filter, setFilter] = useState<"tous" | Status>("tous");
   const [desc, setDesc] = useState("");
@@ -878,23 +877,23 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
     if (tab === 0) return (
       <div className="screen home-screen">
-        <div className="welcome-carousel">
-          {welcomeSlide === 0 ? <div className="welcome-blue home-dashboard">
-            <div className="row between"><div><div className="small">VOTRE ESPACE CYBER</div><h2>Tableau de bord</h2></div><span className="dashboard-mark">●</span></div>
-            <div className="dashboard-stats"><button onClick={() => setTab(1)}><b>{mine.length}</b><span>Commandes</span></button><button onClick={() => setTab(1)}><b>{pendingOrders.length}</b><span>En cours</span></button><button onClick={() => setTab(1)}><b>{fcfa(pendingTotal)}</b><span>Montant suivi</span></button></div>
-            <div className="dashboard-foot">{recentOrder ? <>Dernière commande : <b>{recentOrder.num}</b> · {LABEL[recentOrder.status]}</> : "Aucune commande pour le moment"} <button onClick={() => setTab(1)}>Voir ›</button></div>
-          </div> : <div className="welcome-photo">
-            {s.homePhoto && <img src={s.homePhoto} alt="" />}
-            <div className="welcome-overlay"><h2>{s.welcomeTitle}</h2><p>{s.welcomeText}</p>
-              <button className="btn welcome-cta" onClick={() => setTab(3)}>{s.welcomeButton}</button>
-            </div>
-          </div>}
-          <div className="welcome-controls">
-            <button aria-label="Carte précédente" onClick={() => setWelcomeSlide((v) => v === 0 ? 1 : 0)}>‹</button>
-            <span className={welcomeSlide === 0 ? "active" : ""}></span><span className={welcomeSlide === 1 ? "active" : ""}></span>
-            <button aria-label="Carte suivante" onClick={() => setWelcomeSlide((v) => v === 0 ? 1 : 0)}>›</button>
+        <section className="home-panel home-welcome">
+          <div className="welcome-kicker">BIENVENUE SUR CYBER</div>
+          <div className="welcome-greeting">Bonjour {me.split(" ")[0]} !</div>
+          <p>Votre espace personnel pour commander, suivre vos demandes et échanger avec notre équipe.</p>
+          <button className="welcome-action" onClick={() => setTab(3)}>Découvrir les services <span>›</span></button>
+          <div className="welcome-decoration">CYBER</div>
+        </section>
+        <section className="home-panel home-stats">
+          <div className="home-stats-head"><div><div className="home-kicker">VOTRE ACTIVITÉ</div><h2>Mon tableau de bord</h2></div><span className="stats-symbol">▦</span></div>
+          <div className="dashboard-stats">
+            <button onClick={() => setTab(1)}><b>{mine.length}</b><span>Commandes</span></button>
+            <button onClick={() => setTab(1)}><b>{pendingOrders.length}</b><span>En cours</span></button>
+            <button onClick={() => setTab(1)}><b>{fcfa(pendingTotal)}</b><span>Montant suivi</span></button>
           </div>
-        </div>
+          <div className="dashboard-foot">{recentOrder ? <><span>Dernière commande</span><b>{recentOrder.num}</b><span className="dashboard-status">{LABEL[recentOrder.status]}</span></> : <span>Vous n'avez pas encore passé de commande.</span>}</div>
+          <button className="stats-link" onClick={() => setTab(1)}>Voir toutes mes commandes <span>›</span></button>
+        </section>
         <div className="home-tools-row">
           <div className="qr">{s.appDownloadUrl ? <Suspense fallback={<span className="small muted">QR…</span>}><LazyQRCode value={s.appDownloadUrl} size={68} /></Suspense> : <span className="small muted">QR non configuré</span>}</div>
           <div className="home-adbar">
