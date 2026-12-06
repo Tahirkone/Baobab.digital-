@@ -10,12 +10,6 @@
   "theme_color": "#1E5FE6",
   "icons": [
     {
-      "src": "https://viqburwdsjdatystlaxf.supabase.co/storage/v1/object/public/vitrine/app-icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
