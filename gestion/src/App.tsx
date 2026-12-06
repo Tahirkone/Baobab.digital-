@@ -468,8 +468,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const cl = s.clients.find((c) => c.id === cs);
   return (
     <>
-      <Header sub="Espace de gestion" right={<><button className="icon-btn">🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
-        <button className="icon-btn" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
+      <Header sub="Espace de gestion" right={<button className="icon-btn" aria-label="Actualiser les données" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button>} />
       {body()}
       <TabBar on={tab} set={(i) => go(i)} tabs={[[<LayoutDashboard size={21} />, "Tableau"], [<ClipboardList size={21} />, "Commandes"], [<ImageIcon size={21} />, "Vitrine"], [<Wallet size={21} />, "Finances"], [<Settings size={21} />, "Menu"]]} />
 
