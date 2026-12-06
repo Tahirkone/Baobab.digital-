@@ -916,6 +916,14 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <button onClick={() => setSheet("prest")}><span>📄</span>Prestations</button>
           <button onClick={() => setSheet("panier")}><span>🛒</span>Mon panier{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
         </div>
+        <section className="home-guide">
+          <div className="home-guide-title">Comment utiliser CYBER ?</div>
+          <div className="home-guide-steps">
+            <div><span>1</span><b>Choisir</b><small>Une prestation</small></div>
+            <div><span>2</span><b>Envoyer</b><small>Vos informations</small></div>
+            <div><span>3</span><b>Suivre</b><small>Votre commande</small></div>
+          </div>
+        </section>
       </div>);
     
     if (tab === 1) {
