@@ -136,8 +136,8 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
       {list.map((n) => (
         <div key={n.id} className="card">
           <div className="row"><Logo url={brand.logo} size={40} /><div><b>{brand.name}</b><div className="muted small">{ago(n.iso)}</div></div></div>
+          {n.img ? <img className="post-img news-poster" src={n.img} alt={"Affiche : " + n.t} /> : <div className="news-poster news-poster-empty"><span>CYBER</span><b>{n.t}</b></div>}
           <h2>{n.t}</h2><p>{n.b}</p>
-          {n.img ? <img className="post-img" src={n.img} alt="" /> : <div className="photo" style={{ height: 120 }}>🖼️</div>}
           <div className="row"><button className="chip" onClick={() => act.like(n.id, user.id, n.liked).then(reload)}>{n.liked ? "♥" : "♡"} {n.likes}</button><span className="muted small">💬 0</span></div>
         </div>))}
     </div>
@@ -898,9 +898,10 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="qr">{s.appDownloadUrl ? <Suspense fallback={<span className="small muted">QR…</span>}><LazyQRCode value={s.appDownloadUrl} size={68} /></Suspense> : <span className="small muted">QR non configuré</span>}</div>
           <div className="home-adbar">
             {adList.length === 0 ? <button className="ad" onClick={() => setSheet("news")}>Actualités et offres CYBER</button> : <>
-              <button className="ad" onClick={() => setSheet("news")}>
-                {adList[ad]?.image && <img src={adList[ad].image!} alt="" />}
-                <span>{adList[ad]?.title}</span>
+              <button className="ad" onClick={() => setSheet("news")} aria-label={"Voir l'actualité : " + adList[ad]?.title}>
+                {adList[ad]?.image ? <img className="home-ad-image" src={adList[ad].image!} alt="" /> : <span className="home-ad-placeholder">CYBER</span>}
+                <span className="home-ad-title">{adList[ad]?.title}</span>
+                <span className="home-ad-open">Découvrir <b>›</b></span>
               </button>
               <div className="home-ad-controls">
                 <button aria-label="Publicité précédente" onClick={() => setAd((v) => (v - 1 + adList.length) % adList.length)}>‹</button>
