@@ -261,9 +261,9 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
     <p className="muted small">Cette conversation est indépendante de vos commandes. L’assistant IA peut vous orienter et l’administration peut reprendre la discussion.</p>
     <div className="chat wa-chat">{messages.map((m) => <div key={m.id} className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> : m.kind === "file" && m.attachment_path ? <button className="btn small second" onClick={() => openFile(m.attachment_path!)}>{m.file_name || "Ouvrir le fichier"}</button> : m.body}</div>)}</div>
     <div className="row wa-composer"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Message" /></div>
-      <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(user.id, file, "client", user.id); await refresh(); }, toast, "Fichier envoyé")}>📎</button>
+      <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(user.id, file, "client", user.id); await refresh(); }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
       <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(user.id, file, "client", user.id); await refresh(); }} />
-      <button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}>➤</button></div></div>;
+      <button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}><ComposerIcon name="send" /></button></div></div>;
 }
 function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
   const [rows, setRows] = useState<SupportMessage[]>([]); const [selected, setSelected] = useState(""); const [draft, setDraft] = useState(""); const [busy, setBusy] = useState(false);
@@ -277,9 +277,9 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
       <div style={{ minWidth: 105, maxWidth: 125 }}>{clients.map((id) => { const c = s.clients.find((x) => x.id === id); const last = rows.find((m) => m.client_id === id); return <button key={id} className={"list-row " + (selected === id ? "active" : "")} style={{ width: "100%", fontSize: 12 }} onClick={() => setSelected(id)}>{c?.name || c?.phone || "Client"}<div className="small muted">{last?.body || "Message vocal"}</div></button>; })}</div>
       <div className="grow"><div className="chat">{thread.map((m) => <div key={m.id} className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> : m.kind === "file" && m.attachment_path ? <button className="btn small second" onClick={() => openFile(m.attachment_path!)}>{m.file_name || "Ouvrir le fichier"}</button> : m.body}</div>)}</div>
         <div className="row"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Répondre au client…" /></div>
-          <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { if (selected) { await act.sendSupportFile(selected, file, "admin", user.id); await refresh(); } }, toast, "Fichier envoyé")}>📎</button>
+          <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { if (selected) { await act.sendSupportFile(selected, file, "admin", user.id); await refresh(); } }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
           <VoiceRecorder toast={toast} onSend={async (file) => { if (selected) { await act.sendSupportVoice(selected, file, "admin", user.id); await refresh(); } }} />
-          <button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}>➤</button></div></div>
+          <button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}><ComposerIcon name="send" /></button></div></div>
     </div>}</div>;
 }
 
@@ -354,9 +354,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="card"><h2>Conversation avec le client</h2>
           <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.text}</div>)}</div>
           <div className="row"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre réponse…" /></div>
-            <button className="icon-btn" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}>📎</button>
+            <button className="icon-btn" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}><ComposerIcon name="paperclip" /></button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "client", user.id); await reload(); }} />
-            <button className="icon-btn" onClick={() => { if (!gmsg) return; act.sendMsg(detail.id, gmsg, "admin", user.id); setGmsg(""); }}>➤</button></div></div>
+            <button className="icon-btn" onClick={() => { if (!gmsg) return; act.sendMsg(detail.id, gmsg, "admin", user.id); setGmsg(""); }}><ComposerIcon name="send" /></button></div></div>
         {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div>{fcfa(detail.total)} · {detail.method}</div>
@@ -735,6 +735,13 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
 }
 
 /* ================= CYBER CLIENT ================= */
+function ComposerIcon({ name }: { name: "mic" | "paperclip" | "send" | "stop" }) {
+  const common = { width: 21, height: 21, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
+  if (name === "mic") return <svg {...common}><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" /></svg>;
+  if (name === "paperclip") return <svg {...common}><path d="m8 12.5 7.1-7.1a3.2 3.2 0 0 1 4.5 4.5l-9.2 9.2a5 5 0 0 1-7.1-7.1l9.2-9.2" /></svg>;
+  if (name === "stop") return <svg {...common}><rect x="6" y="6" width="12" height="12" rx="2" /></svg>;
+  return <svg {...common}><path d="M12 19V5m-6 6 6-6 6 6" /></svg>;
+}
 function VoiceRecorder({ onSend, toast }: { onSend: (file: File) => Promise<void>; toast: (message: string) => void }) {
   const [recording, setRecording] = useState(false); const [busy, setBusy] = useState(false);
   const recorderRef = React.useRef<MediaRecorder | null>(null); const chunksRef = React.useRef<Blob[]>([]);
@@ -760,7 +767,7 @@ function VoiceRecorder({ onSend, toast }: { onSend: (file: File) => Promise<void
   };
   const stop = () => { if (recorderRef.current?.state === "recording") recorderRef.current.stop(); };
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); if (recorderRef.current?.state === "recording") recorderRef.current.stop(); streamRef.current?.getTracks().forEach((track) => track.stop()); }, []);
-  return <button className="icon-btn" disabled={busy} aria-label={recording ? "Arrêter l'enregistrement" : "Enregistrer un message vocal"} title={recording ? "Arrêter et envoyer" : "Enregistrer un message vocal"} onClick={recording ? stop : start}>{busy ? "…" : recording ? "⏹️" : "🎤"}</button>;
+  return <button className="icon-btn" disabled={busy} aria-label={recording ? "Arrêter l'enregistrement" : "Enregistrer un message vocal"} title={recording ? "Arrêter et envoyer" : "Enregistrer un message vocal"} onClick={recording ? stop : start}>{busy ? "…" : recording ? <ComposerIcon name="stop" /> : <ComposerIcon name="mic" />}</button>;
 }
 function VoicePlayer({ path }: { path: string }) {
   const [url, setUrl] = useState(""); const [error, setError] = useState(false);
@@ -1028,9 +1035,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             : m.text}
         </div>)}</div>
         <div className="row wa-composer"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Message" /></div>
-          <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendFile(selected.id, file, "client", user.id); await reload(); }, toast, "Fichier envoyé")}>📎</button>
+          <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendFile(selected.id, file, "client", user.id); await reload(); }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
           <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(selected.id, file, "client", user.id); await reload(); }} />
-          <button className="icon-btn" disabled={!msg.trim()} onClick={async () => { const value = msg; setMsg(""); const result = await act.sendMsg(selected.id, value, "client", user.id); if (result.error) toast(result.error.message); else await reload(); }}>➤</button>
+          <button className="icon-btn" disabled={!msg.trim()} onClick={async () => { const value = msg; setMsg(""); const result = await act.sendMsg(selected.id, value, "client", user.id); if (result.error) toast(result.error.message); else await reload(); }}><ComposerIcon name="send" /></button>
         </div>
       </div>;
     }
@@ -1084,9 +1091,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                 : m.text}
             </div>)}</div>
             <div className="row"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Votre message…" /></div>
-              <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendFile(selected.id, file, "client", user.id); await reload(); }, toast, "Fichier envoyé")}>📎</button>
+              <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendFile(selected.id, file, "client", user.id); await reload(); }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
               <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(selected.id, file, "client", user.id); await reload(); }} />
-              <button className="icon-btn" disabled={!msg.trim()} onClick={async () => { const value = msg; setMsg(""); const result = await act.sendMsg(selected.id, value, "client", user.id); if (result.error) toast(result.error.message); else await reload(); }}>➤</button>
+              <button className="icon-btn" disabled={!msg.trim()} onClick={async () => { const value = msg; setMsg(""); const result = await act.sendMsg(selected.id, value, "client", user.id); if (result.error) toast(result.error.message); else await reload(); }}><ComposerIcon name="send" /></button>
             </div>
           </div>;
         })()}
