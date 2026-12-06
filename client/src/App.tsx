@@ -766,6 +766,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [sheet, setSheet] = useState<string | false>(false);
   const [hidden, setHidden] = useState(true);
   const [ad, setAd] = useState(0);
+  const adTouchStart = useRef<number | null>(null);
   const [sentOrderNum, setSentOrderNum] = useState<string | null>(null);
   const [filter, setFilter] = useState<"tous" | Status>("tous");
   const [desc, setDesc] = useState("");
@@ -896,7 +897,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         </section>
         <div className="home-tools-row">
           <div className="qr">{s.appDownloadUrl ? <Suspense fallback={<span className="small muted">QR…</span>}><LazyQRCode value={s.appDownloadUrl} size={68} /></Suspense> : <span className="small muted">QR non configuré</span>}</div>
-          <div className="home-adbar">
+          <div className="home-adbar" onTouchStart={(e) => { adTouchStart.current = e.touches[0]?.clientX ?? null; }} onTouchEnd={(e) => { const start = adTouchStart.current; const end = e.changedTouches[0]?.clientX; adTouchStart.current = null; if (start !== null && end !== undefined && Math.abs(end - start) > 35 && adList.length > 1) setAd((v) => end < start ? (v + 1) % adList.length : (v - 1 + adList.length) % adList.length); }}>
             {adList.length === 0 ? <button className="ad" onClick={() => setSheet("news")}>Actualités et offres CYBER</button> : <>
               <button className="ad" onClick={() => setSheet("news")} aria-label={"Voir l'actualité : " + adList[ad]?.title}>
                 {adList[ad]?.image ? <img className="home-ad-image" src={adList[ad].image!} alt="" /> : <span className="home-ad-placeholder">CYBER</span>}
