@@ -1665,3 +1665,6 @@ button { -webkit-tap-highlight-color:transparent; }
   .header.header-centered .icons { right:7px !important; gap:3px !important; }
   .header.header-centered .icon-btn { width:30px !important; min-width:30px !important; height:32px !important; }
 }
+
+/* En-tête centré: éviter tout retour à la ligne du slogan sur iPhone */
+.header.header-centered .header-brand .muted { white-space:nowrap !important; }
