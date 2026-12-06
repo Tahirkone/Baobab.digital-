@@ -2018,3 +2018,41 @@ button { -webkit-tap-highlight-color:transparent; }
 .message-line { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; }
 .message-line:has(.bubble.client) { align-items: flex-end; }
 .message-delete { color: var(--muted); font-size: 11px; padding: 3px 8px; text-decoration: underline; }
+
+
+/* Accueil CYBER CLIENT — QR et téléchargement APK réunis sans encombrer le QR */
+.home-screen .home-tools-row { display:block !important; width:100%; min-height:0 !important; }
+.home-screen .home-install-card {
+  width:100%; min-height:124px; height:auto; padding:14px;
+  display:grid; grid-template-columns:96px minmax(0,1fr); grid-template-rows:1fr;
+  align-items:center; gap:14px; text-align:left;
+  border:1px solid #dfe7e2; border-radius:18px; background:#fff;
+  box-shadow:0 5px 18px rgba(25,61,49,.07);
+}
+.home-screen .home-install-card .qr {
+  grid-column:1; grid-row:1; width:96px; height:96px; min-width:96px;
+  display:grid; place-items:center; padding:5px;
+  border:1px solid #e5ece7; border-radius:14px; background:#fff;
+}
+.home-screen .home-install-card .qr svg { display:block; width:84px; height:84px; }
+.home-screen .home-install-actions { grid-column:2; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+.home-screen .home-install-actions .home-qr-heading { display:flex; flex-direction:column; gap:3px; }
+.home-screen .home-install-actions .home-qr-heading b { color:#193d31; font-size:14px; line-height:1.2; }
+.home-screen .home-install-actions .home-qr-heading span { color:#748078; font-size:11px; line-height:1.35; }
+.home-apk-button {
+  min-height:40px; width:100%; max-width:230px; padding:9px 12px;
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  border:0; border-radius:12px; background:#193d31; color:#fff;
+  font-size:12px; font-weight:800; text-decoration:none;
+  box-shadow:0 4px 10px rgba(25,61,49,.14);
+}
+.home-apk-button.is-pending { background:#e9efeb; color:#52665b; box-shadow:none; opacity:1; }
+.home-apk-button:disabled { cursor:not-allowed; }
+.home-apk-note { color:#748078; font-size:10px; line-height:1.2; }
+@media (max-width:360px) {
+  .home-screen .home-install-card { grid-template-columns:82px minmax(0,1fr); gap:10px; padding:11px; }
+  .home-screen .home-install-card .qr { width:82px; height:82px; min-width:82px; }
+  .home-screen .home-install-card .qr svg { width:72px; height:72px; }
+  .home-screen .home-install-actions .home-qr-heading span { font-size:10px; }
+  .home-apk-button { min-height:38px; padding:8px; font-size:11px; }
+}
