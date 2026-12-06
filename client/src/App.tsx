@@ -1018,18 +1018,6 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             </div>
           </section>
         </div>
-        <div className="home-quick">
-          <button onClick={() => setSheet("prest")}><span>📄</span>Prestations</button>
-          <button onClick={() => setSheet("panier")}><span>🛒</span>Mon panier{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
-        </div>
-        <section className="home-guide">
-          <div className="home-guide-title">Comment utiliser CYBER ?</div>
-          <div className="home-guide-steps">
-            <div><span>1</span><b>Choisir</b><small>Une prestation</small></div>
-            <div><span>2</span><b>Envoyer</b><small>Vos informations</small></div>
-            <div><span>3</span><b>Suivre</b><small>Votre commande</small></div>
-          </div>
-        </section>
         <section className="home-news-section">
           <div className="row between">
             <div><div className="home-kicker">RESTEZ INFORMÉ</div><h2>Actualités et offres</h2></div>
@@ -1051,6 +1039,19 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
               </div>}
           {s.news.filter((n) => n.status === "publiee").length > 1 && <div className="home-news-hint">Faites glisser pour voir les autres actualités <span>→</span></div>}
         </section>
+        <div className="home-quick">
+          <button onClick={() => setSheet("prest")}><span>📄</span>Prestations</button>
+          <button onClick={() => setSheet("panier")}><span>🛒</span>Mon panier{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
+        </div>
+        <section className="home-guide">
+          <div className="home-guide-title">Comment utiliser CYBER ?</div>
+          <div className="home-guide-steps">
+            <div><span>1</span><b>Choisir</b><small>Une prestation</small></div>
+            <div><span>2</span><b>Envoyer</b><small>Vos informations</small></div>
+            <div><span>3</span><b>Suivre</b><small>Votre commande</small></div>
+          </div>
+        </section>
+
       </div>);
     
     if (tab === 1) {
