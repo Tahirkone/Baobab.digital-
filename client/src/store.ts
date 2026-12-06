@@ -83,7 +83,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
   const admin = role === "admin";
   const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet] = await Promise.all([
     sb.from("services").select("*").order("sort_order"),
-    admin ? sb.from("orders").select("*").order("created_at", { ascending: false }) : sb.from("orders").select("*").eq("client_id", userId).order("created_at", { ascending: false }),
+    admin ? sb.from("orders").select("*").order("created_at", { ascending: false }) : sb.from("orders").select("*").eq("client_id", userId).is("client_hidden_at", null).order("created_at", { ascending: false }),
     admin ? sb.from("profiles").select("*").eq("role", "client") : Promise.resolve({ data: [], error: null }),
     sb.from("news").select("*").order("published_at", { ascending: false }),
     sb.from("ads").select("*").order("sort_order"),
@@ -99,7 +99,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
   const [items, files, messages, likes] = await Promise.all([
     orderIds.length ? sb.from("order_items").select("*").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
     orderIds.length ? sb.from("order_files").select("*").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
-    orderIds.length ? sb.from("messages").select("*").in("order_id", orderIds).order("created_at") : Promise.resolve({ data: [], error: null }),
+    orderIds.length ? sb.from("messages").select("*").in("order_id", orderIds).is("deleted_at", null).order("created_at") : Promise.resolve({ data: [], error: null }),
     sb.from("news_likes").select("news_id").eq("user_id", userId),
   ]);
   for (const r of [items, files, messages, likes]) if (r.error) throw r.error;
@@ -245,6 +245,14 @@ export const act = {
     const { error: itemError } = await sb.from("order_items").insert(services.map((x) => ({ order_id: data.id, service_id: x.id, name_snapshot: x.name, unit_price_fcfa: x.price, quantity: 1 })));
     if (itemError) throw itemError;
   },
+  deleteOwnMessage: async (messageId: string) => {
+    const { error } = await sb.rpc("client_delete_own_message", { p_message_id: messageId });
+    if (error) throw error;
+  },
+  hideCancelledOrder: async (orderId: string) => {
+    const { error } = await sb.rpc("client_hide_cancelled_order", { p_order_id: orderId });
+    if (error) throw error;
+  },
   cancelOrder: async (orderId: string, reason: string) => {
     const { error } = await sb.rpc("cancel_order", { oid: orderId, p_reason: reason.trim() });
     if (error) throw error;
@@ -264,13 +272,13 @@ export const act = {
   },
   loadSupportMessages: async (clientId: string) => {
     const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
-      .eq("client_id", clientId).eq("thread", "support").is("order_id", null).order("created_at", { ascending: true }).limit(150);
+      .eq("client_id", clientId).eq("thread", "support").is("order_id", null).is("deleted_at", null).order("created_at", { ascending: true }).limit(150);
     if (error) throw error;
     return (data ?? []) as SupportMessage[];
   },
   loadSupportInbox: async () => {
     const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
-      .eq("thread", "support").is("order_id", null).order("created_at", { ascending: false }).limit(300);
+      .eq("thread", "support").is("order_id", null).is("deleted_at", null).order("created_at", { ascending: false }).limit(300);
     if (error) throw error;
     return (data ?? []) as SupportMessage[];
   },
