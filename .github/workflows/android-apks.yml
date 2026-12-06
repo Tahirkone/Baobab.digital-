@@ -95,13 +95,13 @@ jobs:
               marker = "dependencies {"
               if marker not in source:
                   raise SystemExit("Bloc dependencies introuvable dans android/build.gradle.")
-              source = source.replace(marker, marker + "\\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+              source = source.replace(marker, marker + "\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
               root.write_text(source)
           app = Path("android/app/build.gradle")
           app_source = app.read_text()
           plugin = "apply plugin: 'com.google.gms.google-services'"
           if plugin not in app_source:
-              app.write_text(app_source.rstrip() + "\\n\\n" + plugin + "\\n")
+              app.write_text(app_source.rstrip() + "\n\n" + plugin + "\n")
           print("Firebase Cloud Messaging configuré pour CYBER CLIENT.")
           PY
       - name: Set Android release version
