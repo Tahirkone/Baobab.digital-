@@ -173,13 +173,24 @@ export function useCyber(role: string, userId: string) {
       applyBrand({ brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl, color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent });
     }).catch((e) => { console.error("CYBER data load:", e); if (active) setErr(true); });
     const channel = sb.channel("cyber-live-" + role + "-" + userId);
-    ["messages","notifications","orders","order_files","payments","news","ads","services","app_settings","promotions"].forEach((table) => {
-      channel.on("postgres_changes", { event: "*", schema: "public", table }, () => {
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (!active) return;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null;
         if (active) void reload();
-      });
+      }, 350);
+    };
+    ["messages","notifications","orders","order_files","payments","news","ads","services","app_settings","promotions"].forEach((table) => {
+      channel.on("postgres_changes", { event: "*", schema: "public", table }, scheduleRefresh);
     });
     channel.subscribe();
-    return () => { active = false; void sb.removeChannel(channel); };
+    return () => {
+      active = false;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      void sb.removeChannel(channel);
+    };
   }, [role, userId, reload]);
   return { s, reload, err };
 }
