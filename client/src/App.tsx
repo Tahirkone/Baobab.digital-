@@ -968,7 +968,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     if (tab === 2) {
       const selected = mine.find((o) => o.num === messageOrderNum);
       if (!selected) return <div className="screen">
-        <div className="messages-home"><div className="wa-header"><div className="wa-avatar">C</div><div><b>Assistance CYBER</b><div className="small muted">Une seule conversation pour vos questions</div></div><span className="wa-online">En ligne</span></div>
+        <div className="messages-home"><h1>Messages</h1>
         <SupportChat user={user} toast={toast} />
         <h2 className="section-heading">Messages de mes commandes</h2>
         {mine.length === 0 ? <Empty text="Vos conversations de commande apparaîtront ici" /> : mine.map((o) => <button key={o.num} className="list-row" style={{ width: "100%", textAlign: "left" }} onClick={() => setMessageOrderNum(o.num)}>
