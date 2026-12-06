@@ -278,17 +278,95 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
     <div className="row"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Votre message…" /></div><button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(user.id, file, "client", user.id); await refresh(); }, toast, "Fichier envoyé")}>📎</button><VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(user.id, file, "client", user.id); await refresh(); }} /><button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}>➤</button></div></div>;
 }
 function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
-  const [rows, setRows] = useState<SupportMessage[]>([]); const [selected, setSelected] = useState(""); const [draft, setDraft] = useState(""); const [busy, setBusy] = useState(false);
-  const refresh = async () => { try { const data = await act.loadSupportInbox(); setRows(data); if (!selected && data.length) setSelected(data[0].client_id); } catch (error: any) { toast(error?.message || "Impossible de charger les demandes de support."); } };
-  useEffect(() => { let active = true; act.loadSupportInbox().then((data) => { if (active) { setRows(data); if (data.length) setSelected(data[0].client_id); } }).catch((error: any) => { if (active) toast(error?.message || "Impossible de charger les demandes de support."); }); return () => { active = false; }; }, []);
-  const clients = Array.from(new Set(rows.map((m) => m.client_id))); const thread = rows.filter((m) => m.client_id === selected).sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const send = async () => { if (!draft.trim() || !selected || busy) return; const value = draft; setDraft(""); setBusy(true); try { await act.sendSupportMessage(selected, value, "admin", user.id); await refresh(); } catch (error: any) { toast(error?.message || "Réponse non envoyée."); } finally { setBusy(false); } };
-  return <div className="card support-chat-card"><div className="row between"><h2>Support général</h2><button className="btn small second" onClick={refresh}>Actualiser</button></div><p className="muted small">Conversations client-administration indépendantes des commandes.</p>
-    {clients.length === 0 ? <p className="muted small">Aucune demande pour le moment.</p> : <div className="support-inbox-layout">
-      <div className="support-client-list">{clients.map((id) => { const c = s.clients.find((x) => x.id === id); const last = rows.find((m) => m.client_id === id); return <button key={id} className={"support-client-item " + (selected === id ? "active" : "")} onClick={() => setSelected(id)}>{c?.name || c?.phone || "Client"}<div className="small muted">{last?.body || "Message vocal"}</div></button>; })}</div>
-      <div className="grow support-thread"><div className="chat wa-chat">{thread.map((m) => <div key={m.id} className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> : m.kind === "file" && m.attachment_path ? <button className="btn small second" onClick={() => openFile(m.attachment_path!)}>{m.file_name || "Ouvrir le fichier"}</button> : m.body}</div>)}</div>
-        <div className="row"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Répondre au client…" /></div><button className="icon-btn" aria-label="Joindre un fichier" disabled={!selected} onClick={() => pick(async (file) => { if (selected) { await act.sendSupportFile(selected, file, "admin", user.id); await refresh(); } }, toast, "Fichier envoyé")}>📎</button><VoiceRecorder toast={toast} onSend={async (file) => { if (selected) { await act.sendSupportVoice(selected, file, "admin", user.id); await refresh(); } }} /><button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}>➤</button></div></div>
-    </div>}</div>;
+  const [rows, setRows] = useState<SupportMessage[]>([]);
+  const [selected, setSelected] = useState("");
+  const [draft, setDraft] = useState("");
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState(false);
+  const refresh = async () => {
+    try {
+      const data = await act.loadSupportInbox();
+      setRows(data);
+      if (!selected && data.length) setSelected(data[0].client_id);
+      else if (selected && !data.some((m) => m.client_id === selected) && data.length) setSelected(data[0].client_id);
+    } catch (error: any) { toast(error?.message || "Impossible de charger les demandes de support."); }
+  };
+  useEffect(() => {
+    let active = true;
+    act.loadSupportInbox().then((data) => { if (active) { setRows(data); if (data.length) setSelected(data[0].client_id); } })
+      .catch((error: any) => { if (active) toast(error?.message || "Impossible de charger les demandes de support."); });
+    return () => { active = false; };
+  }, []);
+  const clients = Array.from(new Set(rows.map((m) => m.client_id))).filter((id) => {
+    const c = s.clients.find((x) => x.id === id);
+    const q = search.trim().toLocaleLowerCase();
+    return !q || (c?.name || "").toLocaleLowerCase().includes(q) || (c?.phone || "").toLocaleLowerCase().includes(q);
+  });
+  const thread = rows.filter((m) => m.client_id === selected).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const client = s.clients.find((c) => c.id === selected);
+  const lastMessage = (id: string) => rows.find((m) => m.client_id === id);
+  const preview = (m?: SupportMessage) => !m ? "Aucun message" : m.kind === "voice" ? "🎤 Message vocal" : m.kind === "file" ? "📎 " + (m.file_name || "Fichier joint") : m.body;
+  const stamp = (value?: string) => value ? new Date(value).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const send = async () => {
+    if (!draft.trim() || !selected || busy) return;
+    const value = draft; setDraft(""); setBusy(true);
+    try { await act.sendSupportMessage(selected, value, "admin", user.id); await refresh(); }
+    catch (error: any) { setDraft(value); toast(error?.message || "Réponse non envoyée."); }
+    finally { setBusy(false); }
+  };
+  return <section className="support-inbox-page">
+    <div className="support-inbox-heading">
+      <div><span className="support-eyebrow">MESSAGERIE CLIENTS</span><h2>Support général</h2><p>Retrouve chaque client et échange avec lui dans son espace privé.</p></div>
+      <button className="btn small second support-refresh" onClick={refresh}>↻ Actualiser</button>
+    </div>
+    <div className="support-inbox-layout">
+      <aside className="support-client-panel">
+        <div className="support-list-heading"><b>Conversations</b><span>{clients.length}</span></div>
+        <div className="field support-search"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un client…" aria-label="Rechercher un client" /></div>
+        <div className="support-client-list">
+          {clients.length === 0 ? <div className="support-list-empty">{rows.length ? "Aucun client trouvé." : "Aucune conversation pour le moment."}</div> :
+            clients.map((id) => {
+              const c = s.clients.find((x) => x.id === id);
+              const last = lastMessage(id);
+              const name = c?.name || c?.phone || "Client";
+              return <button key={id} className={"support-client-item " + (selected === id ? "active" : "")} onClick={() => { setSelected(id); setDraft(""); }} aria-pressed={selected === id}>
+                <span className="support-avatar">{name.trim().charAt(0).toUpperCase()}</span>
+                <span className="support-client-copy"><b>{name}</b><small>{c?.phone || "Coordonnées non renseignées"}</small><span className="support-client-preview">{preview(last)}</span></span>
+                <time>{stamp(last?.created_at)}</time>
+              </button>;
+            })}
+        </div>
+      </aside>
+      <section className="support-conversation-panel">
+        {!selected || !thread.length ? <div className="support-no-selection"><span>💬</span><b>Sélectionne une conversation</b><p>Choisis un client dans la liste pour afficher ses messages ici.</p></div> : <>
+          <header className="support-conversation-header">
+            <span className="support-avatar large">{(client?.name || client?.phone || "C").trim().charAt(0).toUpperCase()}</span>
+            <div className="grow"><b>{client?.name || client?.phone || "Client"}</b><small>{client?.phone || "Client CYBER"} · Support général</small></div>
+            <span className="support-status"><i /> Conversation</span>
+          </header>
+          <div className="support-thread">
+            <div className="support-date-label">Conversation avec {client?.name || "le client"}</div>
+            {thread.map((m) => <div key={m.id} className={"support-message-row " + (m.sender_role === "client" ? "from-client" : "from-team")}>
+              <div className="support-message">
+                {m.sender_role === "ai" && <b className="support-sender">Assistant CYBER</b>}
+                {m.kind === "voice" && m.audio_path ? <><b className="support-sender">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> :
+                  m.kind === "file" && m.attachment_path ? <button className="btn small second" onClick={() => openFile(m.attachment_path!)}>📎 {m.file_name || "Ouvrir le fichier"}</button> : <span>{m.body}</span>}
+                <time>{stamp(m.created_at)}</time>
+              </div>
+            </div>)}
+          </div>
+          <footer className="support-composer">
+            <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={"Écrire un message à " + (client?.name || "ce client") + "…"} rows={2} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} />
+            <div className="support-composer-actions">
+              <div className="row"><button className="icon-btn" aria-label="Joindre un fichier" title="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(selected, file, "admin", user.id); await refresh(); }, toast, "Fichier envoyé")}>📎</button><VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(selected, file, "admin", user.id); await refresh(); }} /></div>
+              <button className="btn small support-send" disabled={busy || !draft.trim()} onClick={send}>{busy ? "Envoi…" : "Envoyer ➤"}</button>
+            </div>
+            <small>Entrée pour envoyer · Maj + Entrée pour aller à la ligne</small>
+          </footer>
+        </>}
+      </section>
+    </div>
+  </section>;
 }
 
 function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; openClient: () => void }) {
