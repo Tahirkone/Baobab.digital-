@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useRef, useState, type ReactNode } fr
 import { APP_VERSION } from "./version";
 const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
-import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
+import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
 
 /* ============================================================================
@@ -59,12 +59,24 @@ const downloadReceipt = async (orderId: string) => {
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const pdfTab = isAppleMobile ? window.open("about:blank", "_blank") : null;
   try {
-    const { data, error } = await sb.functions.invoke("receipt-pdf", {
-      body: { order_id: orderId },
-      responseType: "blob",
+    const { data: { session }, error: sessionError } = await sb.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!session?.access_token) throw new Error("Connexion requise. Reconnectez-vous puis réessayez.");
+    // fetch() lit réellement le corps binaire PDF, contrairement au parseur texte de Functions.invoke.
+    const response = await fetch(SUPABASE_URL + "/functions/v1/receipt-pdf", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + session.access_token,
+        apikey: SUPABASE_ANON_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ order_id: orderId }),
     });
-    if (error) throw error;
-    const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.error || "Impossible de générer le reçu PDF.");
+    }
+    const blob = await response.blob();
     if (!blob.size) throw new Error("Le fichier PDF reçu est vide. Réessayez.");
     const url = URL.createObjectURL(blob);
     if (isAppleMobile) {
