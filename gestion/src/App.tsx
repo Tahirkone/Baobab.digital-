@@ -1,5 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from "react";
-import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell } from "lucide-react";
 import "./style.css";
 import { sb, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
@@ -398,7 +398,6 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     if (tab === 2) return (
       <div className="screen">
         <h1>Vitrine</h1><p className="muted">Ce que vos clients voient à l'accueil.</p>
-        <div className="card"><h2>Photo d'accueil</h2><Photo url={s.homePhoto} h={100} /><button className="btn second" onClick={() => pick(act.setPhoto, toast, "Photo changée", "image/*")}>Changer</button></div>
         <div className="card"><h2>Message de bienvenue</h2>
           <Field label="Titre"><input defaultValue={s.welcomeTitle} onBlur={(e) => ok(act.saveSettings({ welcome_title: e.target.value }), "Enregistré")} /></Field>
           <Field label="Texte"><input defaultValue={s.welcomeText} onBlur={(e) => ok(act.saveSettings({ welcome_text: e.target.value }), "Enregistré")} /></Field>
@@ -468,9 +467,15 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const cl = s.clients.find((c) => c.id === cs);
   return (
     <>
-      <Header sub="Espace de gestion" right={<button className="icon-btn" aria-label="Actualiser les données" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button>} />
+      <Header sub="Espace de gestion" right={<><button className="icon-btn" aria-label="Notifications" title="Notifications" onClick={() => go(4, "notifications")}><Bell size={20} />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Actualiser les données" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
       {body()}
       <TabBar on={tab} set={(i) => go(i)} tabs={[[<LayoutDashboard size={21} />, "Tableau"], [<ClipboardList size={21} />, "Commandes"], [<ImageIcon size={21} />, "Vitrine"], [<Wallet size={21} />, "Finances"], [<Settings size={21} />, "Menu"]]} />
+
+      {tab === 4 && more === "notifications" && <Sheet title="Notifications" close={() => setMore(null)}>
+        {s.unread > 0 ? <div className="notice">{s.unread} notification(s) non lue(s). Consultez les commandes et les messages pour voir les nouveautés.</div> : <Empty text="Aucune nouvelle notification" />}
+        <button className="list-row" onClick={() => go(1)}><span className="ico">🧾</span><span className="grow bold">Voir les commandes</span><span className="chev">›</span></button>
+        <button className="list-row" onClick={() => go(4, "msgs")}><span className="ico">💬</span><span className="grow bold">Voir les messages</span><span className="chev">›</span></button>
+      </Sheet>}
 
       {tab === 4 && more === "msgs" && <Sheet title="Messages" close={() => setMore(null)}>
         {withMsgs.length === 0 ? <Empty text="Aucune conversation" /> : [...withMsgs].reverse().map((o) => <button key={o.id} className="list-row" onClick={() => { go(1); setOpen(o.id); }}>
