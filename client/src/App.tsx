@@ -434,11 +434,16 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {detail.files.length === 0 && <p className="muted small">Aucun fichier</p>}
           {detail.files.map((x) => <button key={x.id} className="list-row" onClick={() => openFile(x.path)}><span className="grow">{x.name}</span><span className="price small">Télécharger</span></button>)}</div>
         <div className="card"><h2>Conversation avec le client</h2>
-          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.text}</div>)}</div>
+          <div className="chat">{detail.msgs.map((m, i) => <div key={m.id || i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>
+            {m.from === "ai" && <b className="small">Assistant IA · </b>}
+            {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
+              : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture du fichier impossible."))}>{m.fileName || "Ouvrir le fichier"}</button>
+              : m.text}
+          </div>)}</div>
           <div className="row"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre réponse…" /></div>
-            <button className="icon-btn" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}><ComposerIcon name="paperclip" /></button>
-            <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "client", user.id); await reload(); }} />
-            <button className="icon-btn" onClick={() => { if (!gmsg) return; act.sendMsg(detail.id, gmsg, "admin", user.id); setGmsg(""); }}><ComposerIcon name="send" /></button></div></div>
+            <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}><ComposerIcon name="paperclip" /></button>
+            <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
+            <button className="icon-btn" aria-label="Envoyer le message" disabled={!gmsg.trim()} onClick={async () => { const value = gmsg.trim(); if (!value) return; try { const result = await act.sendMsg(detail.id, value, "admin", user.id); if (result.error) throw result.error; setGmsg(""); await reload(); } catch (e: any) { toast(e.message || "Envoi du message impossible."); } }}><ComposerIcon name="send" /></button></div></div>
         {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div>{fcfa(detail.total)} · {detail.method}</div>
