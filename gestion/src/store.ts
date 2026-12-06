@@ -275,9 +275,12 @@ export const act = {
     const { error: itemError } = await sb.from("order_items").insert(services.map((x) => ({ order_id: data.id, service_id: x.id, name_snapshot: x.name, unit_price_fcfa: x.price, quantity: 1 })));
     if (itemError) throw itemError;
   },
-  deleteOwnMessage: async (messageId: string) => {
-    const { error } = await sb.rpc("client_delete_own_message", { p_message_id: messageId });
+  deleteOwnMessage: async (messageId: string, userId: string) => {
+    const { data, error } = await sb.from("messages").update({
+      deleted_at: new Date().toISOString(), body: "", attachment_path: null, audio_path: null, file_name: null,
+    }).eq("id", messageId).eq("sender_id", userId).eq("sender_role", "admin").is("deleted_at", null).select("id").maybeSingle();
     if (error) throw error;
+    if (!data) throw new Error("Message introuvable ou suppression non autorisée.");
   },
   hideCancelledOrder: async (orderId: string) => {
     const { error } = await sb.rpc("client_hide_cancelled_order", { p_order_id: orderId });
