@@ -20,6 +20,7 @@ const PAYLABEL: Record<Pay, string> = {
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
+const androidApkUrl = (import.meta.env.VITE_ANDROID_APK_URL as string | undefined) || "";
 
 /* Choisir un fichier sur le téléphone, le valider (10 Mo, formats listés), puis l'envoyer */
 const pick = (cb: (f: File) => Promise<unknown> | void, toast: (t: string) => void, ok = "Fichier envoyé", accept = "*/*") => {
@@ -937,28 +938,13 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <button className="stats-link" onClick={() => setTab(1)}>Voir toutes mes commandes <span>›</span></button>
         </section>
         <div className="home-tools-row">
-          <section className="home-qr-card" aria-label="Installer CYBER avec un code QR">
-            <div className="home-qr-heading"><b>Installer CYBER</b><span>Scannez le code</span></div>
+          <section className="home-qr-card home-install-card" aria-label="Installer CYBER">
             <div className="qr">{s.appDownloadUrl ? <Suspense fallback={<span className="small muted">QR…</span>}><LazyQRCode value={s.appDownloadUrl} size={88} /></Suspense> : <span className="small muted">QR indisponible</span>}</div>
-            <span className="home-qr-foot">Accès rapide à l’application</span>
-          </section>
-          <section className="home-adbar" aria-label="Actualités et offres" onTouchStart={(e) => { adTouchStart.current = e.touches[0]?.clientX ?? null; }} onTouchEnd={(e) => { const start = adTouchStart.current; const end = e.changedTouches[0]?.clientX; adTouchStart.current = null; if (start !== null && end !== undefined && Math.abs(end - start) > 35 && adList.length > 1) setAd((v) => end < start ? (v + 1) % adList.length : (v - 1 + adList.length) % adList.length); }}>
-            <div className="home-ad-kicker">ACTUALITÉS & OFFRES</div>
-            {adList.length === 0 ? <button className="ad" onClick={() => setSheet("news")}>
-              <span className="home-ad-placeholder">CYBER</span><span className="home-ad-title">Découvrez nos actualités</span><span className="home-ad-open">Voir les actualités ›</span>
-            </button> : <>
-              <button className="ad" onClick={() => setSheet("news")} aria-label={"Voir l'actualité : " + adList[ad]?.title}>
-                {adList[ad]?.image ? <img className="home-ad-image" src={adList[ad].image!} alt="" /> : <span className="home-ad-placeholder">CYBER</span>}
-                <span className="home-ad-shade" />
-                <span className="home-ad-title">{adList[ad]?.title}</span>
-                <span className="home-ad-open">Découvrir <b>›</b></span>
-              </button>
-              <div className="home-ad-controls">
-                <button aria-label="Actualité précédente" onClick={() => setAd((v) => (v - 1 + adList.length) % adList.length)}>‹</button>
-                <span>{ad + 1} / {adList.length}</span>
-                <button aria-label="Actualité suivante" onClick={() => setAd((v) => (v + 1) % adList.length)}>›</button>
-              </div>
-            </>}
+            <div className="home-install-actions">
+              <div className="home-qr-heading"><b>Installer CYBER</b><span>Scannez le QR code ou téléchargez l’application.</span></div>
+              {androidApkUrl ? <a className="home-apk-button" href={androidApkUrl} download="CYBER-CLIENT.apk"><span aria-hidden="true">⬇</span> Télécharger l’APK</a> : <button className="home-apk-button is-pending" type="button" disabled aria-disabled="true"><span aria-hidden="true">⬇</span> APK bientôt disponible</button>}
+              <span className="home-apk-note">Android · Sans Play Store</span>
+            </div>
           </section>
         </div>
         <div className="home-quick">
