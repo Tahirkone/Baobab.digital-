@@ -1716,3 +1716,95 @@ button { -webkit-tap-highlight-color:transparent; }
   .header.header-centered .brand { font-size:26px !important; }
   .header.header-centered .icons { gap:8px !important; right:9px !important; }
 }
+
+/* En-tête CYBER CLIENT : logo à gauche, marque centrée, actions à droite */
+.header.header-centered {
+  position:relative !important;
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  min-height:82px !important;
+  height:auto !important;
+  padding:9px 12px !important;
+  gap:0 !important;
+}
+.header.header-centered > .logo {
+  display:block !important;
+  position:relative !important;
+  flex:0 0 52px !important;
+  width:52px !important;
+  height:52px !important;
+  margin:0 !important;
+  z-index:2 !important;
+}
+.header.header-centered .header-brand {
+  position:absolute !important;
+  left:50% !important;
+  top:50% !important;
+  transform:translate(-50%,-50%) !important;
+  width:max-content !important;
+  max-width:calc(100% - 150px) !important;
+  min-width:0 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  text-align:center !important;
+  z-index:1 !important;
+}
+.header.header-centered .brand {
+  width:auto !important;
+  max-width:100% !important;
+  text-align:center !important;
+  white-space:nowrap !important;
+  overflow:visible !important;
+  font-size:29px !important;
+  font-weight:800 !important;
+  line-height:1.08 !important;
+  letter-spacing:.4px !important;
+}
+.header.header-centered .header-brand .muted {
+  display:block !important;
+  width:max-content !important;
+  max-width:100% !important;
+  white-space:nowrap !important;
+  overflow:visible !important;
+  overflow-wrap:normal !important;
+  word-break:keep-all !important;
+  text-align:center !important;
+  font-size:10px !important;
+  line-height:1.2 !important;
+}
+.header.header-centered .icons {
+  position:relative !important;
+  right:auto !important;
+  top:auto !important;
+  transform:none !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+  gap:9px !important;
+  margin:0 0 0 auto !important;
+  z-index:2 !important;
+}
+.header.header-centered .icon-btn {
+  width:36px !important;
+  min-width:36px !important;
+  height:38px !important;
+  border-radius:10px !important;
+}
+.header.header-centered .icon-btn svg {
+  width:20px !important;
+  height:20px !important;
+}
+@media(max-width:380px) {
+  .header.header-centered { min-height:76px !important; padding:8px 8px !important; }
+  .header.header-centered > .logo { flex-basis:44px !important; width:44px !important; height:44px !important; }
+  .header.header-centered .header-brand { max-width:calc(100% - 128px) !important; }
+  .header.header-centered .brand { font-size:24px !important; }
+  .header.header-centered .header-brand .muted { font-size:9px !important; }
+  .header.header-centered .icons { gap:5px !important; }
+  .header.header-centered .icon-btn { width:31px !important; min-width:31px !important; height:34px !important; }
+  .header.header-centered .icon-btn svg { width:18px !important; height:18px !important; }
+}
