@@ -1152,3 +1152,156 @@ button { -webkit-tap-highlight-color:transparent; }
 }
 @media (min-width:521px) { .app { border-left:1px solid var(--border); border-right:1px solid var(--border); } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; } }
+
+
+/* Accueil Client — cartes QR et actualités revues */
+.home-screen .home-tools-row {
+  display:grid;
+  grid-template-columns:minmax(112px,.82fr) minmax(0,1.38fr);
+  align-items:stretch;
+  gap:12px;
+  min-height:184px;
+  margin:0;
+}
+.home-screen .home-qr-card {
+  min-width:0;
+  min-height:184px;
+  padding:13px 8px 10px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  border:1px solid #DFE7F1;
+  border-radius:17px;
+  background:#fff;
+  text-align:center;
+}
+.home-qr-heading { display:flex; flex-direction:column; gap:3px; }
+.home-qr-heading b { color:#123B70; font-size:13px; line-height:1.2; }
+.home-qr-heading span,.home-qr-foot { color:#66758A; font-size:10px; line-height:1.35; }
+.home-screen .home-qr-card .qr {
+  width:94px;
+  height:94px;
+  min-width:0;
+  padding:5px;
+  display:grid;
+  place-items:center;
+  border:1px solid #E5ECF5;
+  border-radius:13px;
+  background:#fff;
+}
+.home-screen .home-qr-card .qr svg { display:block; width:82px; height:82px; }
+.home-screen .home-adbar {
+  min-width:0;
+  min-height:184px;
+  height:184px;
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  border:1px solid #DFE7F1;
+  border-radius:17px;
+  background:#123B70;
+}
+.home-ad-kicker {
+  position:absolute;
+  z-index:3;
+  top:11px;
+  left:12px;
+  color:#fff;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:1px;
+  text-shadow:0 1px 5px rgba(0,0,0,.45);
+  pointer-events:none;
+}
+.home-screen .home-adbar .ad {
+  position:relative;
+  isolation:isolate;
+  flex:1 1 auto;
+  width:100%;
+  height:100%;
+  min-height:184px;
+  padding:38px 12px 30px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-end;
+  gap:7px;
+  overflow:hidden;
+  border-radius:16px;
+  color:#fff;
+  background:linear-gradient(145deg,#1764C0,#123B70);
+  text-align:left;
+}
+.home-screen .home-adbar .home-ad-image {
+  position:absolute;
+  z-index:-2;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-height:none;
+  object-fit:cover;
+}
+.home-ad-shade {
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:linear-gradient(180deg,rgba(8,28,55,.08) 5%,rgba(8,28,55,.82) 100%);
+}
+.home-ad-placeholder {
+  position:absolute;
+  z-index:-2;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:rgba(255,255,255,.18);
+  font-size:32px;
+  font-weight:900;
+  letter-spacing:4px;
+}
+.home-screen .home-ad-title {
+  display:-webkit-box;
+  max-width:100%;
+  overflow:hidden;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  color:#fff;
+  font-size:14px;
+  line-height:1.25;
+  font-weight:800;
+  overflow-wrap:anywhere;
+  text-shadow:0 1px 5px rgba(0,0,0,.35);
+}
+.home-screen .home-ad-open {
+  color:#fff;
+  font-size:11px;
+  font-weight:750;
+}
+.home-screen .home-ad-controls {
+  z-index:4;
+  right:7px;
+  bottom:7px;
+  gap:5px;
+  padding:3px 5px;
+  border-radius:20px;
+  color:#fff;
+  background:rgba(8,28,55,.42);
+}
+.home-screen .home-ad-controls button {
+  width:24px;
+  height:24px;
+  color:#123B70;
+  background:#fff;
+  border-radius:50%;
+  font-size:16px;
+}
+@media (max-width:360px) {
+  .home-screen .home-tools-row { grid-template-columns:minmax(104px,.78fr) minmax(0,1.22fr); gap:8px; min-height:170px; }
+  .home-screen .home-qr-card,.home-screen .home-adbar { min-height:170px; height:170px; }
+  .home-screen .home-qr-card .qr { width:82px; height:82px; }
+  .home-screen .home-qr-card .qr svg { width:72px; height:72px; }
+  .home-screen .home-adbar .ad { min-height:170px; }
+  .home-screen .home-ad-title { font-size:12px; }
+}
