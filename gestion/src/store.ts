@@ -303,7 +303,7 @@ export const act = {
     return (data ?? []) as SupportMessage[];
   },
   loadSupportInbox: async () => {
-    const { data, error } = await sb.from("messages").select("id,client_id,body,sender_role,created_at,kind,audio_path")
+    const { data, error } = await sb.from("messages").select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
       .eq("thread", "support").is("order_id", null).order("created_at", { ascending: false }).limit(300);
     if (error) throw error;
     return (data ?? []) as SupportMessage[];
