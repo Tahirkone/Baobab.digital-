@@ -353,6 +353,11 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
                   m.kind === "file" && m.attachment_path ? <button className="btn small second" onClick={() => openFile(m.attachment_path!)}>📎 {m.file_name || "Ouvrir le fichier"}</button> : <span>{m.body}</span>}
                 <time>{stamp(m.created_at)}</time>
               </div>
+              {m.sender_role === "admin" && <button className="message-delete" onClick={async () => {
+                if (!window.confirm("Supprimer ce message envoyé ? Il ne sera plus visible dans la conversation.")) return;
+                try { await act.deleteOwnMessage(m.id, user.id); await refresh(); }
+                catch (e: any) { toast(e?.message || "Suppression impossible."); }
+              }}>Supprimer</button>}
             </div>)}
           </div>
           <footer className="support-composer">
@@ -436,7 +441,14 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {detail.files.length === 0 && <p className="muted small">Aucun fichier</p>}
           {detail.files.map((x) => <button key={x.id} className="list-row" onClick={() => openFile(x.path)}><span className="grow">{x.name}</span><span className="price small">Télécharger</span></button>)}</div>
         <div className="card"><h2>Conversation avec le client</h2>
-          <div className="chat">{detail.msgs.map((m, i) => <div key={i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>{m.fileName || "Ouvrir le fichier"}</button> : m.text}</div>)}</div>
+          <div className="chat">{detail.msgs.map((m, i) => <div key={m.id || i} className="message-line">
+            <div className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>{m.fileName || "Ouvrir le fichier"}</button> : m.text}</div>
+            {m.from === "admin" && m.id && <button className="message-delete" onClick={async () => {
+              if (!window.confirm("Supprimer ce message envoyé ? Il ne sera plus visible dans la conversation.")) return;
+              try { await act.deleteOwnMessage(m.id, user.id); await reload(); }
+              catch (e: any) { toast(e?.message || "Suppression impossible."); }
+            }}>Supprimer</button>}
+          </div>)}</div>
           <div className="row"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre réponse…" /></div>
             <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans la conversation")}>📎</button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
