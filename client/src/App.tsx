@@ -803,30 +803,37 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const notificationInit = useRef(false);
   const seenNotificationIds = useRef(new Set<string>());
   useEffect(() => {
+    const badgeApi = navigator as any;
+    if (s.unread > 0 && typeof badgeApi.setAppBadge === "function") {
+      void badgeApi.setAppBadge(s.unread).catch(() => undefined);
+    } else if (s.unread === 0 && typeof badgeApi.clearAppBadge === "function") {
+      void badgeApi.clearAppBadge().catch(() => undefined);
+    }
     if (!notificationInit.current) {
       s.notifications.forEach((n) => seenNotificationIds.current.add(n.id));
       notificationInit.current = true;
       return;
     }
-    const ready = s.notifications.filter((n) => n.type === "document" && !seenNotificationIds.current.has(n.id));
+    const ready = s.notifications.filter((n) => !seenNotificationIds.current.has(n.id));
     ready.forEach((n) => seenNotificationIds.current.add(n.id));
     if (ready.length) {
       try {
         const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-        if (!AudioCtx) return;
-        const audio = new AudioCtx();
-        void audio.resume().then(() => {
-          const oscillator = audio.createOscillator();
-          const gain = audio.createGain();
-          oscillator.type = "sine"; oscillator.frequency.value = 880;
-          gain.gain.value = 0.08;
-          oscillator.connect(gain); gain.connect(audio.destination);
-          oscillator.onended = () => { void audio.close(); };
-          oscillator.start(); oscillator.stop(audio.currentTime + 0.18);
-        }).catch(() => undefined);
+        if (AudioCtx) {
+          const audio = new AudioCtx();
+          void audio.resume().then(() => {
+            const oscillator = audio.createOscillator();
+            const gain = audio.createGain();
+            oscillator.type = "sine"; oscillator.frequency.value = 880;
+            gain.gain.value = 0.08;
+            oscillator.connect(gain); gain.connect(audio.destination);
+            oscillator.onended = () => { void audio.close(); };
+            oscillator.start(); oscillator.stop(audio.currentTime + 0.18);
+          }).catch(() => undefined);
+        }
       } catch { /* Son désactivé ou non pris en charge par le navigateur. */ }
     }
-  }, [s.notifications]);
+  }, [s.notifications, s.unread]);
   const [q, setQ] = useState("");
   const [dates, setDates] = useState({ from: "", to: "" });
   const adList = [
