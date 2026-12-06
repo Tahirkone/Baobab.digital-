@@ -452,7 +452,18 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div className="row"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre réponse…" /></div>
             <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans la conversation")}>📎</button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
-            <button className="icon-btn" onClick={() => { if (!gmsg) return; act.sendMsg(detail.id, gmsg, "admin", user.id); setGmsg(""); }}>➤</button></div></div>
+            <button className="icon-btn" disabled={!gmsg.trim()} onClick={async () => {
+              const value = gmsg.trim(); if (!value) return;
+              setGmsg("");
+              try {
+                const result = await act.sendMsg(detail.id, value, "admin", user.id);
+                if (result.error) throw result.error;
+                await reload();
+              } catch (e: any) {
+                setGmsg(value);
+                toast(e?.message || "Message non envoyé.");
+              }
+            }}>➤</button></div></div>
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div>{fcfa(detail.total)} · {detail.method}</div>
           <button className="btn" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
@@ -1207,6 +1218,8 @@ export default function App() {
   const [mode, setMode] = useState<"client" | "gestion">(lock ?? "client");
   const [user, setUser] = useState<Profile | null | undefined>(undefined);
   const [unlocked, setUnlocked] = useState(false);
+  const [passwordFallback, setPasswordFallback] = useState(false);
+  const [pinResetMode, setPinResetMode] = useState(false);
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
   const [recovery, setRecovery] = useState(false);
@@ -1263,9 +1276,14 @@ export default function App() {
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? <Login toast={toast} allowSignup={false} allowEmail={true} emailOnly={true} />
+        : user === null ? (mode === "gestion" && !passwordFallback
+          ? <AdminPinLogin toast={toast} onSuccess={() => { setUnlocked(true); setPasswordFallback(false); setPinResetMode(false); }} onSetup={() => setPasswordFallback(true)} />
+          : <Login toast={toast} allowSignup={false} allowEmail={true} emailOnly={true} onPasswordLogin={() => { setPasswordFallback(false); setPinResetMode(true); setUnlocked(false); }} />)
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
-        : mode === "gestion" ? <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} /> : !unlocked ? <PinGate user={user} title="Cyber" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
+        : mode === "gestion" ? (!unlocked
+          ? <PinGate user={user} title="CYBER Gestion" ok={() => setUnlocked(true)} allowReset={pinResetMode} onResetDone={() => setPinResetMode(false)} logout={async () => { setPasswordFallback(true); setPinResetMode(true); setUnlocked(false); await sb.auth.signOut(); }} />
+          : <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} />)
+        : !unlocked ? <PinGate user={user} title="Cyber" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
       {offline && <div className="toast" role="status">Connexion réseau signalée indisponible par le navigateur. L’application reste accessible ; vérifiez Internet si une opération échoue.</div>}
