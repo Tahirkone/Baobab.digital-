@@ -31,7 +31,19 @@ const pick = (cb: (f: File) => Promise<unknown> | void, toast: (t: string) => vo
   };
   i.click();
 };
-const openFile = async (path: string, bucket = "order-files") => { const u = await downloadUrl(path, bucket); if (u) window.open(u, "_blank"); };
+const openFile = async (path: string, bucket = "order-files") => {
+  // Ouvrir la fenêtre pendant le clic utilisateur pour éviter le blocage des pop-ups sur Safari/iPhone.
+  const tab = window.open("about:blank", "_blank");
+  try {
+    const url = await downloadUrl(path, bucket);
+    if (!url) throw new Error("Lien du fichier indisponible.");
+    if (tab) tab.location.assign(url);
+    else window.location.assign(url);
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+};
 const downloadOrderDocument = async (path: string, name: string) => {
   const url = await downloadUrl(path);
   const link = document.createElement("a");
