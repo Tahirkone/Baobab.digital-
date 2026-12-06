@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useRef, useState, type ReactNode } fr
 import { APP_VERSION } from "./version";
 const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
-import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
+import { sb, signIn, signUp, me as loadMe, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
 
 /* ============================================================================
@@ -1183,18 +1183,6 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     if (!manifestLink.parentNode) document.head.appendChild(manifestLink);
     return () => URL.revokeObjectURL(manifestUrl);
   }, [s.logoUrl, mode]);
-  useEffect(() => {
-    (async () => {
-      try {
-        const { Capacitor } = await import("@capacitor/core");
-        if (!Capacitor.isNativePlatform()) return;
-        const { PushNotifications } = await import("@capacitor/push-notifications");
-        if ((await PushNotifications.requestPermissions()).receive !== "granted") return;
-        await PushNotifications.addListener("registration", (t) => savePushToken(t.value, user.id));
-        await PushNotifications.register();
-      } catch { /* notifications facultatives */ }
-    })();
-  }, [user.id]);
   if (err) return <Offline retry={reload} />;
   return mode === "client" ? <Client s={s} user={user} toast={toast} reload={reload} /> : <Gestion s={s} user={user} toast={toast} reload={reload} openClient={openClient} />;
 }
