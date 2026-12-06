@@ -73,9 +73,13 @@ jobs:
         working-directory: ${{ matrix.app }}
         run: npx cap sync android
       - name: Configure Firebase Cloud Messaging for CYBER CLIENT
-        if: matrix.app == 'client' && env.GOOGLE_SERVICES_JSON != ''
+        if: matrix.app == 'client'
         working-directory: client
         run: |
+          if [[ -z "$GOOGLE_SERVICES_JSON" ]]; then
+            echo "::warning::FCM non configuré : ajoutez le secret GitHub GOOGLE_SERVICES_JSON pour activer les notifications Android."
+            exit 0
+          fi
           mkdir -p android/app
           printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
           python3 - <<'PY'
@@ -91,18 +95,15 @@ jobs:
               marker = "dependencies {"
               if marker not in source:
                   raise SystemExit("Bloc dependencies introuvable dans android/build.gradle.")
-              source = source.replace(marker, marker + "\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+              source = source.replace(marker, marker + "\\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
               root.write_text(source)
           app = Path("android/app/build.gradle")
           app_source = app.read_text()
           plugin = "apply plugin: 'com.google.gms.google-services'"
           if plugin not in app_source:
-              app.write_text(app_source.rstrip() + "\n\n" + plugin + "\n")
+              app.write_text(app_source.rstrip() + "\\n\\n" + plugin + "\\n")
           print("Firebase Cloud Messaging configuré pour CYBER CLIENT.")
           PY
-      - name: Firebase configuration status
-        if: matrix.app == 'client' && env.GOOGLE_SERVICES_JSON == ''
-        run: echo "::warning::FCM non configuré : ajoutez le secret GitHub GOOGLE_SERVICES_JSON pour activer les notifications Android."
       - name: Set Android release version
         working-directory: ${{ matrix.app }}/android
         run: |
