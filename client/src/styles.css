@@ -1305,3 +1305,144 @@ button { -webkit-tap-highlight-color:transparent; }
   .home-screen .home-adbar .ad { min-height:170px; }
   .home-screen .home-ad-title { font-size:12px; }
 }
+
+
+/* Ajustement robuste des cartes QR et Actualités — priorité mobile */
+.home-screen .home-tools-row {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  grid-auto-rows:auto;
+  align-items:stretch;
+  gap:12px;
+  width:100%;
+  min-height:0;
+  margin:0;
+}
+.home-screen .home-qr-card {
+  width:100%;
+  min-width:0;
+  min-height:112px;
+  height:auto;
+  padding:12px 14px;
+  display:grid;
+  grid-template-columns:88px minmax(0,1fr);
+  grid-template-rows:auto auto;
+  column-gap:14px;
+  row-gap:4px;
+  align-items:center;
+  justify-items:start;
+  text-align:left;
+}
+.home-screen .home-qr-heading {
+  grid-column:2;
+  grid-row:1;
+  align-self:end;
+  min-width:0;
+  gap:4px;
+}
+.home-screen .home-qr-heading b { font-size:14px; }
+.home-screen .home-qr-heading span { font-size:11px; }
+.home-screen .home-qr-card .qr {
+  grid-column:1;
+  grid-row:1 / span 2;
+  width:88px;
+  height:88px;
+  min-width:88px;
+  padding:4px;
+}
+.home-screen .home-qr-card .qr svg { width:78px; height:78px; }
+.home-screen .home-qr-foot {
+  grid-column:2;
+  grid-row:2;
+  align-self:start;
+  font-size:11px;
+}
+.home-screen .home-adbar {
+  width:100%;
+  min-width:0;
+  min-height:0;
+  height:190px;
+  display:block;
+  border-radius:17px;
+  isolation:isolate;
+}
+.home-screen .home-ad-kicker {
+  z-index:4;
+  top:12px;
+  left:13px;
+  padding:5px 8px;
+  border-radius:7px;
+  background:rgba(12,39,73,.58);
+  font-size:10px;
+}
+.home-screen .home-adbar .ad {
+  position:relative;
+  isolation:isolate;
+  width:100%;
+  height:190px;
+  min-height:190px;
+  padding:0 14px 38px;
+  display:flex;
+  align-items:flex-start;
+  justify-content:flex-end;
+  gap:8px;
+  border-radius:16px;
+  overflow:hidden;
+}
+.home-screen .home-adbar .home-ad-image {
+  z-index:0;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.home-screen .home-adbar .home-ad-shade {
+  z-index:1;
+  inset:0;
+  background:linear-gradient(180deg,rgba(8,28,55,.04) 15%,rgba(8,28,55,.88) 100%);
+}
+.home-screen .home-adbar .home-ad-placeholder { z-index:0; }
+.home-screen .home-adbar .home-ad-title {
+  position:relative;
+  z-index:2;
+  width:100%;
+  padding:0;
+  margin:0;
+  color:#fff;
+  font-size:16px;
+  line-height:1.3;
+  text-align:left;
+  background:none;
+  text-shadow:0 1px 5px rgba(0,0,0,.45);
+}
+.home-screen .home-adbar .home-ad-open {
+  position:relative;
+  z-index:2;
+  margin-top:1px;
+  font-size:12px;
+}
+.home-screen .home-ad-controls {
+  z-index:5;
+  right:10px;
+  bottom:9px;
+  padding:4px 6px;
+  border:1px solid rgba(255,255,255,.25);
+  border-radius:24px;
+  background:rgba(10,31,56,.62);
+  color:#fff;
+}
+.home-screen .home-ad-controls button {
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  background:#fff;
+  color:#123B70;
+}
+@media (max-width:380px) {
+  .home-screen .home-tools-row { grid-template-columns:minmax(0,1fr) !important; gap:10px; }
+  .home-screen .home-qr-card { min-height:104px; grid-template-columns:80px minmax(0,1fr); padding:10px 12px; column-gap:12px; }
+  .home-screen .home-qr-card .qr { width:80px; height:80px; min-width:80px; }
+  .home-screen .home-qr-card .qr svg { width:70px; height:70px; }
+  .home-screen .home-adbar,.home-screen .home-adbar .ad { height:176px; min-height:176px; }
+  .home-screen .home-adbar .home-ad-title { font-size:14px; }
+}
