@@ -1,0 +1,50 @@
+name: Deploy CYBER CLIENT test preview
+
+on:
+  push:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - ".github/workflows/client-preview-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cyber-client-test-preview
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    name: Build and deploy isolated CYBER CLIENT preview
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+      VITE_APP: client
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build CYBER CLIENT
+        run: npm run build
+      - name: Verify Cloudflare credentials
+        run: |
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Configure CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in GitHub Actions secrets."
+            exit 1
+          fi
+      - name: Deploy to separate test Worker
+        run: npx --yes wrangler@4 deploy --config wrangler.jsonc --name cyber-client-preview
