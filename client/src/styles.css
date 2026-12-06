@@ -2293,3 +2293,66 @@ button { -webkit-tap-highlight-color:transparent; }
   .news-poster-dialog-head { padding:10px 12px; }
   .news-poster-full { background:#f7f8f7; }
 }
+
+
+/* Affiche d'actualité — fenêtre modérée, retour toujours visible sur mobile */
+.news-poster-overlay {
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+}
+.news-poster-dialog {
+  width: min(90vw, 520px);
+  height: auto;
+  max-height: 84dvh;
+  border-radius: 16px;
+}
+.news-poster-dialog-head {
+  flex: 0 0 auto;
+  min-height: 56px;
+  padding: 9px 12px;
+}
+.news-poster-close {
+  flex: 0 0 auto;
+  min-width: 88px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+.news-poster-full {
+  flex: 0 1 auto;
+  width: 100%;
+  height: auto;
+  max-height: 58dvh;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center;
+  background: #f5f6f5;
+}
+.news-poster-description {
+  flex: 0 1 auto;
+  max-height: 12dvh;
+  padding: 9px 13px;
+  font-size: 12px;
+}
+@media(max-width:480px) {
+  .news-poster-overlay {
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  }
+  .news-poster-dialog {
+    width: min(92vw, 420px);
+    height: auto;
+    max-height: 84dvh;
+    border-radius: 14px;
+  }
+  .news-poster-dialog-head {
+    min-height: 54px;
+    padding: 8px 10px;
+  }
+  .news-poster-dialog-head b { font-size: 13px; }
+  .news-poster-close { min-width: 82px; height: 36px; }
+  .news-poster-full { max-height: 56dvh; }
+  .news-poster-description { max-height: 12dvh; }
+}
