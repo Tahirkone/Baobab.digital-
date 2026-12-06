@@ -51,11 +51,19 @@ export async function me() {
 }
 
 export async function savePushToken(token: string, userId: string) {
-  const { error } = await sb.from("push_tokens").upsert(
-    { user_id: userId, token, platform: "android" },
-    { onConflict: "user_id,token" },
-  );
-  if (error) throw error;
+  // La base existante ne garantit pas encore une contrainte unique sur (user_id, token).
+  const { data: existing, error: lookupError } = await sb.from("push_tokens")
+    .select("token").eq("user_id", userId).eq("token", token).maybeSingle();
+  if (lookupError) throw lookupError;
+  if (existing) {
+    const { error } = await sb.from("push_tokens")
+      .update({ platform: "android" }).eq("user_id", userId).eq("token", token);
+    if (error) throw error;
+  } else {
+    const { error } = await sb.from("push_tokens")
+      .insert({ user_id: userId, token, platform: "android" });
+    if (error) throw error;
+  }
 }
 
 export async function getSettings() {
