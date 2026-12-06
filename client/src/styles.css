@@ -1991,3 +1991,10 @@ button { -webkit-tap-highlight-color:transparent; }
   .header.header-centered .icons { gap:12px !important; }
   .header.header-centered .icon-btn { width:40px !important; height:42px !important; }
 }
+
+
+/* Identité couleur de l'en-tête : reprendre exactement le bleu principal de l'application */
+.header.header-centered .brand,
+.header.header-centered .header-brand .muted {
+  color: var(--primary) !important;
+}
