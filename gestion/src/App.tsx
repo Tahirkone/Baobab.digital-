@@ -1043,6 +1043,31 @@ const Offline = ({ retry }: { retry: () => void }) => (
 /* ================= Application (connexion Supabase, PIN, un seul backend) ================= */
 function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void }) {
   const { s, reload, err } = useCyber(user.role, user.id);
+  // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
+  useEffect(() => {
+    if (!s.logoUrl) return;
+    const iconUrl = s.logoUrl + (s.logoUrl.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(s.logoUrl);
+    const extension = (s.logoUrl.split("?")[0].split(".").pop() || "").toLowerCase();
+    const mime = extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "svg" ? "image/svg+xml" : "image/webp";
+    const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]') ?? document.createElement("link");
+    iconLink.rel = "icon"; iconLink.type = mime; iconLink.href = iconUrl;
+    if (!iconLink.parentNode) document.head.appendChild(iconLink);
+    const appleLink = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]') ?? document.createElement("link");
+    appleLink.rel = "apple-touch-icon"; appleLink.href = iconUrl;
+    if (!appleLink.parentNode) document.head.appendChild(appleLink);
+    const appName = mode === "client" ? "CYBER CLIENT" : "CYBER GESTION";
+    const manifest = {
+      name: appName, short_name: mode === "client" ? "CYBER" : "CYBER GESTION",
+      description: appName, lang: "fr", start_url: "/", scope: "/", display: "standalone",
+      background_color: "#ffffff", theme_color: "#1E5FE6",
+      icons: [{ src: iconUrl, sizes: "192x192", type: mime, purpose: "any" }, { src: iconUrl, sizes: "512x512", type: mime, purpose: "any" }]
+    };
+    const manifestUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+    const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]') ?? document.createElement("link");
+    manifestLink.rel = "manifest"; manifestLink.href = manifestUrl;
+    if (!manifestLink.parentNode) document.head.appendChild(manifestLink);
+    return () => URL.revokeObjectURL(manifestUrl);
+  }, [s.logoUrl, mode]);
   useEffect(() => {
     (async () => {
       try {
