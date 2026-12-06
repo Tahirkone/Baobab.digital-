@@ -31,6 +31,20 @@ const pick = (cb: (f: File) => Promise<unknown> | void, toast: (t: string) => vo
   };
   i.click();
 };
+const downloadReceipt = async (orderId: string) => {
+  const { data, error } = await sb.functions.invoke("receipt-pdf", { body: { order_id: orderId } });
+  if (error) throw error;
+  const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
+  if (blob.type && !blob.type.includes("pdf")) throw new Error("Le serveur n'a pas renvoyé un reçu PDF valide.");
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "recu-cyber.pdf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
 const openFile = async (path: string, bucket = "order-files") => {
   // Ouvrir la fenêtre pendant le clic utilisateur pour éviter le blocage des pop-ups sur Safari/iPhone.
   const tab = window.open("about:blank", "_blank");
@@ -353,6 +367,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div>{fcfa(detail.total)} · {detail.method}</div>
           <button className="btn" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
           <button className="btn danger" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "refuse")}>Refuser</button>
+          {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e?.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
 </div>
       </div>);
 
