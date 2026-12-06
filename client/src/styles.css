@@ -734,3 +734,18 @@ body { background:#F4F7FB; color:#1D2939; }
   .tab { min-height:50px; }
   .home-adbar,.home-adbar .ad { min-height:118px; height:118px; }
 }
+
+
+.home-guide {
+  flex:0 0 auto;
+  padding:13px 14px;
+  border:1px solid #DFE7F1;
+  border-radius:17px;
+  background:#fff;
+}
+.home-guide-title { margin-bottom:10px; color:#123B70; font-size:13px; font-weight:800; }
+.home-guide-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.home-guide-steps > div { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
+.home-guide-steps span { width:25px; height:25px; display:grid; place-items:center; border-radius:50%; color:#1764C0; background:#EAF2FC; font-size:12px; font-weight:800; }
+.home-guide-steps b { color:#1D2939; font-size:11px; }
+.home-guide-steps small { color:#66758A; font-size:10px; line-height:1.25; }
