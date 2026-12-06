@@ -53,13 +53,37 @@ const downloadOrderDocument = async (path: string, name: string) => {
   document.body.appendChild(link); link.click(); link.remove();
 };
 const downloadReceipt = async (orderId: string) => {
-  const { data, error } = await sb.functions.invoke("receipt-pdf", { body: { order_id: orderId } });
-  if (error) throw error;
-  const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url; link.download = "recu-cyber.pdf"; link.click();
-  URL.revokeObjectURL(url);
+  // Sur iPhone/iPad, ouvrir le PDF dans Safari : l'attribut download des liens Blob
+  // n'est pas fiable. La fenêtre est créée avant l'appel réseau pour éviter le bloqueur.
+  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const pdfTab = isAppleMobile ? window.open("about:blank", "_blank") : null;
+  try {
+    const { data, error } = await sb.functions.invoke("receipt-pdf", {
+      body: { order_id: orderId },
+      responseType: "blob",
+    });
+    if (error) throw error;
+    const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
+    if (!blob.size) throw new Error("Le fichier PDF reçu est vide. Réessayez.");
+    const url = URL.createObjectURL(blob);
+    if (isAppleMobile) {
+      if (pdfTab) pdfTab.location.href = url;
+      else window.location.assign(url);
+      // Ne pas révoquer immédiatement : Safari doit avoir le temps d'afficher le PDF.
+    } else {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "recu-cyber.pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 120000);
+    }
+  } catch (error) {
+    pdfTab?.close();
+    throw error;
+  }
 };
 const downloadProduct = async (orderId: string, serviceId: number, name: string) => {
   const { data, error } = await sb.functions.invoke("product-download", { body: { order_id: orderId, service_id: serviceId } });
