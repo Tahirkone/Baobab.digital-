@@ -3,7 +3,7 @@ name: Deploy CYBER CLIENT to existing Cloudflare Worker
 on:
   push:
     branches:
-      - cyber-adaptation
+      - main
     paths:
       - "client/**"
       - ".github/workflows/client-worker-deploy.yml"
