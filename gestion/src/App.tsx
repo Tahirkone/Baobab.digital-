@@ -800,7 +800,7 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
       const { error } = await sb.auth.resetPasswordForEmail(email, {
         // Toujours revenir sur CYBER Gestion hébergé sur Cloudflare,
         // même si la demande est lancée depuis une ancienne URL Netlify.
-        redirectTo: "https://cyber-adaptation.baobab-digital-gestion.pages.dev/",
+        redirectTo: "https://baobab-digital-gestion.pages.dev/",
       });
       if (error) throw error;
       setFormError("Si cette adresse est enregistrée, un lien de réinitialisation vient d'être envoyé. Vérifiez votre boîte de réception et les courriers indésirables.");
@@ -817,7 +817,7 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
       <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{allowEmail ? "Espace privé d'administration" : "Espace client"}</div></div></div>
       <h1>{up ? "Créer mon compte" : "Connexion"}</h1>
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
-      {!allowSignup && <div className="notice">Accès privé : seuls les comptes autorisés peuvent entrer dans Gestion.</div>}{up && allowEmail && <div className="notice">Après création, votre compte devra être autorisé comme administrateur avant de pouvoir accéder à Gestion.</div>}
+      {!allowSignup && <div className="notice">Accès privé : seuls les comptes autorisés peuvent entrer dans Gestion.</div>}{up && allowEmail && <div className="notice">Phase provisoire : tout compte créé peut accéder à Gestion avec son e-mail et son mot de passe.</div>}
       {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
       {up && allowEmail ? <><Field label="Adresse e-mail"><input type="email" autoComplete="email" value={f.signupEmail} onChange={on("signupEmail")} placeholder="exemple@gmail.com" /></Field><Field label="Numéro de téléphone"><input type="tel" autoComplete="tel" value={f.signupPhone} onChange={on("signupPhone")} placeholder="Ex. 70 00 00 00" /></Field></> : <Field label={emailOnly ? "Adresse e-mail" : allowEmail ? "Adresse e-mail ou numéro de téléphone" : "Numéro de téléphone"}><input inputMode={emailOnly || allowEmail ? "email" : "tel"} autoComplete="username" value={f.phone} onChange={on("phone")} placeholder={emailOnly ? "Votre adresse e-mail" : allowEmail ? "E-mail ou numéro de téléphone" : "Ex. 70 00 00 00"} /></Field>}
       <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder={up && allowEmail ? "8 caractères minimum" : "6 caractères minimum"} />
@@ -1105,8 +1105,6 @@ export default function App() {
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
   const [recovery, setRecovery] = useState(false);
-  const [setupLogin, setSetupLogin] = useState(false);
-  const [pinReset, setPinReset] = useState(false);
   const [, setTick] = useState(0);
   useEffect(() => { if (configured) getSettings().then((st) => { applyBrand(st); setTick((t) => t + 1); }); }, []);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
@@ -1137,7 +1135,6 @@ export default function App() {
     refresh();
     const { data } = sb.auth.onAuthStateChange((event, sess) => {
       if (event === "PASSWORD_RECOVERY") { setRecovery(true); return; }
-      if (event === "SIGNED_IN") setSetupLogin(false);
       if (!sess) { setUser(null); setUnlocked(false); } else refresh();
     });
     // Supabase peut traiter le lien avant que React n'installe son écouteur.
@@ -1155,15 +1152,15 @@ export default function App() {
     return () => { window.removeEventListener("offline", off); window.removeEventListener("online", on); };
   }, []);
 
-  const denied = user && mode === "gestion" && user.role !== "admin";
+  const denied = user !== null && user !== undefined && mode === "gestion" && user.role !== "admin";
   return (
     <div className="app">
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? (mode === "gestion" ? <Login toast={toast} allowSignup={false} allowEmail={true} emailOnly={true} onPasswordLogin={setupLogin ? () => setPinReset(true) : undefined} /> : <Login toast={toast} allowSignup={true} allowEmail={false} />)
+        : user === null ? <Login toast={toast} allowSignup={false} allowEmail={true} emailOnly={true} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
-        : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => { if (mode === "gestion") setSetupLogin(true); return sb.auth.signOut(); }} allowReset={mode === "gestion" && pinReset} onResetDone={() => setPinReset(false)} />
+        : mode === "gestion" ? <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} /> : !unlocked ? <PinGate user={user} title="Cyber" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
       {offline && <div className="toast" role="status">Connexion réseau signalée indisponible par le navigateur. L’application reste accessible ; vérifiez Internet si une opération échoue.</div>}
