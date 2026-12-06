@@ -154,10 +154,22 @@ export function useCyber(role: string, userId: string) {
       color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent,
     }); } catch (e) { console.error("CYBER data load:", e); setErr(true); }
   }, [role, userId]);
-  useEffect(() => { let active = true; loadStore(role, userId).then((next) => {
-    if (!active) return; setS(next); setErr(false); applyBrand({ brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl, color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent });
-  }).catch((e) => { console.error("CYBER data load:", e); if (active) setErr(true); });
-  return () => { active = false; }; }, [role, userId]);
+  useEffect(() => {
+    let active = true;
+    loadStore(role, userId).then((next) => {
+      if (!active) return;
+      setS(next); setErr(false);
+      applyBrand({ brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl, color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent });
+    }).catch((e) => { console.error("CYBER data load:", e); if (active) setErr(true); });
+    const channel = sb.channel("cyber-live-" + role + "-" + userId);
+    ["messages","notifications","orders","order_files","payments","news","ads","services","app_settings","promotions"].forEach((table) => {
+      channel.on("postgres_changes", { event: "*", schema: "public", table }, () => {
+        if (active) void reload();
+      });
+    });
+    channel.subscribe();
+    return () => { active = false; void sb.removeChannel(channel); };
+  }, [role, userId, reload]);
   return { s, reload, err };
 }
 const PIN_ITERATIONS = 210_000;
