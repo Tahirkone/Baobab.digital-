@@ -908,21 +908,29 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <button className="stats-link" onClick={() => setTab(1)}>Voir toutes mes commandes <span>›</span></button>
         </section>
         <div className="home-tools-row">
-          <div className="qr">{s.appDownloadUrl ? <Suspense fallback={<span className="small muted">QR…</span>}><LazyQRCode value={s.appDownloadUrl} size={68} /></Suspense> : <span className="small muted">QR non configuré</span>}</div>
-          <div className="home-adbar" onTouchStart={(e) => { adTouchStart.current = e.touches[0]?.clientX ?? null; }} onTouchEnd={(e) => { const start = adTouchStart.current; const end = e.changedTouches[0]?.clientX; adTouchStart.current = null; if (start !== null && end !== undefined && Math.abs(end - start) > 35 && adList.length > 1) setAd((v) => end < start ? (v + 1) % adList.length : (v - 1 + adList.length) % adList.length); }}>
-            {adList.length === 0 ? <button className="ad" onClick={() => setSheet("news")}>Actualités et offres CYBER</button> : <>
+          <section className="home-qr-card" aria-label="Installer CYBER avec un code QR">
+            <div className="home-qr-heading"><b>Installer CYBER</b><span>Scannez le code</span></div>
+            <div className="qr">{s.appDownloadUrl ? <Suspense fallback={<span className="small muted">QR…</span>}><LazyQRCode value={s.appDownloadUrl} size={88} /></Suspense> : <span className="small muted">QR indisponible</span>}</div>
+            <span className="home-qr-foot">Accès rapide à l’application</span>
+          </section>
+          <section className="home-adbar" aria-label="Actualités et offres" onTouchStart={(e) => { adTouchStart.current = e.touches[0]?.clientX ?? null; }} onTouchEnd={(e) => { const start = adTouchStart.current; const end = e.changedTouches[0]?.clientX; adTouchStart.current = null; if (start !== null && end !== undefined && Math.abs(end - start) > 35 && adList.length > 1) setAd((v) => end < start ? (v + 1) % adList.length : (v - 1 + adList.length) % adList.length); }}>
+            <div className="home-ad-kicker">ACTUALITÉS & OFFRES</div>
+            {adList.length === 0 ? <button className="ad" onClick={() => setSheet("news")}>
+              <span className="home-ad-placeholder">CYBER</span><span className="home-ad-title">Découvrez nos actualités</span><span className="home-ad-open">Voir les actualités ›</span>
+            </button> : <>
               <button className="ad" onClick={() => setSheet("news")} aria-label={"Voir l'actualité : " + adList[ad]?.title}>
                 {adList[ad]?.image ? <img className="home-ad-image" src={adList[ad].image!} alt="" /> : <span className="home-ad-placeholder">CYBER</span>}
+                <span className="home-ad-shade" />
                 <span className="home-ad-title">{adList[ad]?.title}</span>
                 <span className="home-ad-open">Découvrir <b>›</b></span>
               </button>
               <div className="home-ad-controls">
-                <button aria-label="Publicité précédente" onClick={() => setAd((v) => (v - 1 + adList.length) % adList.length)}>‹</button>
-                <span>{ad + 1}/{adList.length}</span>
-                <button aria-label="Publicité suivante" onClick={() => setAd((v) => (v + 1) % adList.length)}>›</button>
+                <button aria-label="Actualité précédente" onClick={() => setAd((v) => (v - 1 + adList.length) % adList.length)}>‹</button>
+                <span>{ad + 1} / {adList.length}</span>
+                <button aria-label="Actualité suivante" onClick={() => setAd((v) => (v + 1) % adList.length)}>›</button>
               </div>
             </>}
-          </div>
+          </section>
         </div>
         <div className="home-quick">
           <button onClick={() => setSheet("prest")}><span>📄</span>Prestations</button>
