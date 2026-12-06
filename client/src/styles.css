@@ -1668,3 +1668,51 @@ button { -webkit-tap-highlight-color:transparent; }
 
 /* En-tête centré: éviter tout retour à la ligne du slogan sur iPhone */
 .header.header-centered .header-brand .muted { white-space:nowrap !important; }
+
+/* Ajustement final de l'en-tête CYBER CLIENT */
+.header.header-centered {
+  min-height:148px !important;
+  padding:10px 126px 12px 12px !important;
+  gap:5px !important;
+}
+.header.header-centered > .logo {
+  display:block !important;
+  flex:0 0 46px !important;
+  width:46px !important;
+  height:46px !important;
+  margin:0 auto 1px !important;
+}
+.header.header-centered .header-brand {
+  width:100% !important;
+}
+.header.header-centered .brand {
+  font-size:29px !important;
+  font-weight:800 !important;
+  line-height:1.12 !important;
+  letter-spacing:.3px !important;
+}
+.header.header-centered .header-brand .muted {
+  font-size:11px !important;
+  line-height:1.2 !important;
+}
+.header.header-centered .icons {
+  gap:10px !important;
+  right:12px !important;
+}
+.header.header-centered .icon-btn {
+  width:36px !important;
+  min-width:36px !important;
+  height:38px !important;
+}
+.header.header-centered .icon-btn svg {
+  width:20px !important;
+  height:20px !important;
+}
+@media(max-width:380px) {
+  .header.header-centered {
+    min-height:140px !important;
+    padding-right:120px !important;
+  }
+  .header.header-centered .brand { font-size:26px !important; }
+  .header.header-centered .icons { gap:8px !important; right:9px !important; }
+}
