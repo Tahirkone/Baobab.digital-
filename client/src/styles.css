@@ -2146,3 +2146,94 @@ button { -webkit-tap-highlight-color:transparent; }
 }
 .home-news-hint { margin-top:2px; color:#54708F; font-size:10px; text-align:center; }
 .home-news-hint span { padding-left:4px; font-size:14px; }
+
+
+/* Affiche d'actualité ouvrable en grand depuis le bandeau d'accueil */
+.home-news-slide {
+  appearance:none;
+  font:inherit;
+  color:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+.home-news-slide:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
+.home-news-open-hint { margin-top:5px; color:var(--primary); font-size:10px; font-weight:800; }
+.news-poster-overlay {
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:14px;
+  background:rgba(8,18,14,.82);
+  backdrop-filter:blur(4px);
+}
+.news-poster-dialog {
+  box-sizing:border-box;
+  width:min(100%,680px);
+  max-height:94dvh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  border-radius:18px;
+  background:#fff;
+  box-shadow:0 18px 60px rgba(0,0,0,.35);
+}
+.news-poster-dialog-head {
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 14px;
+  border-bottom:1px solid #e8eee9;
+}
+.news-poster-dialog-head > div { min-width:0; display:flex; flex-direction:column; gap:3px; }
+.news-poster-dialog-head b { color:#193d31; font-size:15px; overflow-wrap:anywhere; }
+.news-poster-dialog-head span { color:#718078; font-size:11px; }
+.news-poster-close {
+  flex:0 0 38px;
+  width:38px;
+  height:38px;
+  border:0;
+  border-radius:50%;
+  background:#edf2ee;
+  color:#193d31;
+  font-size:28px;
+  line-height:1;
+}
+.news-poster-full {
+  display:block;
+  width:100%;
+  height:auto;
+  max-height:calc(94dvh - 112px);
+  min-height:0;
+  object-fit:contain;
+  background:#111;
+}
+.news-poster-full-empty {
+  box-sizing:border-box;
+  min-height:260px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:28px;
+  color:#fff;
+  text-align:center;
+  background:linear-gradient(135deg,#123B2A,#1D6747);
+}
+.news-poster-full-empty b { font-size:32px; letter-spacing:4px; }
+.news-poster-full-empty h2 { color:#fff; }
+.news-poster-description {
+  flex:0 0 auto;
+  max-height:18dvh;
+  overflow:auto;
+  margin:0;
+  padding:12px 15px;
+  color:#35443b;
+  font-size:13px;
+  line-height:1.45;
+  white-space:pre-wrap;
+}
