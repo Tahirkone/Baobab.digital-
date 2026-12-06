@@ -1594,3 +1594,74 @@ button { -webkit-tap-highlight-color:transparent; }
   .home-guide-steps { gap:5px !important; }
   .home-guide-steps > div { padding:8px 5px !important; }
 }
+
+
+/* En-tête CYBER CLIENT centré, slogan sur une seule ligne */
+.header.header-centered {
+  position:relative !important;
+  min-height:104px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:center !important;
+  align-items:center !important;
+  gap:4px !important;
+  padding:10px 112px 10px 12px !important;
+}
+.header.header-centered > .logo {
+  display:none !important;
+}
+.header.header-centered .header-brand {
+  width:100% !important;
+  min-width:0 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  text-align:center !important;
+}
+.header.header-centered .brand {
+  width:100% !important;
+  text-align:center !important;
+  white-space:nowrap !important;
+  overflow:visible !important;
+  font-size:22px !important;
+  line-height:1.15 !important;
+}
+.header.header-centered .muted {
+  display:block !important;
+  width:max-content !important;
+  max-width:100% !important;
+  white-space:nowrap !important;
+  overflow:visible !important;
+  overflow-wrap:normal !important;
+  word-break:keep-all !important;
+  text-align:center !important;
+  font-size:11px !important;
+  line-height:1.25 !important;
+}
+.header.header-centered .icons {
+  position:absolute !important;
+  right:10px !important;
+  top:50% !important;
+  transform:translateY(-50%) !important;
+  display:flex !important;
+  gap:4px !important;
+  margin:0 !important;
+}
+.header.header-centered .icon-btn {
+  width:32px !important;
+  min-width:32px !important;
+  height:34px !important;
+  border-radius:10px !important;
+}
+.header.header-centered .icon-btn svg {
+  width:19px !important;
+  height:19px !important;
+}
+@media(max-width:380px) {
+  .header.header-centered { padding-right:108px !important; min-height:96px !important; }
+  .header.header-centered .brand { font-size:20px !important; }
+  .header.header-centered .muted { font-size:10px !important; }
+  .header.header-centered .icons { right:7px !important; gap:3px !important; }
+  .header.header-centered .icon-btn { width:30px !important; min-width:30px !important; height:32px !important; }
+}
