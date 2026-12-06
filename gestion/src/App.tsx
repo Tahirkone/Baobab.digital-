@@ -764,7 +764,7 @@ function AdminPinLogin({ toast, onSuccess, onSetup }: { toast: (t: string) => vo
 
 function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLogin }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean; emailOnly?: boolean; onPasswordLogin?: () => void }) {
   const [up, setUp] = useState(false);
-  const [f, setF] = useState({ phone: emailOnly ? "konetahir10@gmail.com" : allowEmail ? "contact.konetahir@gmail.com" : "", signupEmail: "", signupPhone: "", password: "", first: "", last: "" });
+  const [f, setF] = useState({ phone: emailOnly ? "contact.konet@gmail.com" : allowEmail ? "contact.konetahir@gmail.com" : "", signupEmail: "", signupPhone: "", password: "", first: "", last: "" });
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
