@@ -22,7 +22,7 @@ jobs:
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -73,11 +73,11 @@ jobs:
         working-directory: ${{ matrix.app }}
         run: npx cap sync android
       - name: Configure Firebase Cloud Messaging for CYBER CLIENT
-        if: matrix.app == 'client' && env.GOOGLE_SERVICES_JSON_BASE64 != ''
+        if: matrix.app == 'client' && env.GOOGLE_SERVICES_JSON != ''
         working-directory: client
         run: |
           mkdir -p android/app
-          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -101,8 +101,8 @@ jobs:
           print("Firebase Cloud Messaging configuré pour CYBER CLIENT.")
           PY
       - name: Firebase configuration status
-        if: matrix.app == 'client' && env.GOOGLE_SERVICES_JSON_BASE64 == ''
-        run: echo "::warning::FCM non configuré : ajoutez le secret GitHub GOOGLE_SERVICES_JSON_BASE64 pour activer les notifications Android."
+        if: matrix.app == 'client' && env.GOOGLE_SERVICES_JSON == ''
+        run: echo "::warning::FCM non configuré : ajoutez le secret GitHub GOOGLE_SERVICES_JSON pour activer les notifications Android."
       - name: Set Android release version
         working-directory: ${{ matrix.app }}/android
         run: |
