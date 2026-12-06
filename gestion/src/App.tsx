@@ -367,13 +367,6 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <div className="bars">{s.months.map((x, i) => <div key={x.m} onClick={() => setBar(bar === i ? null : i)}>
               {bar === i && <span className="bold" style={{ color: "var(--text)" }}>{fcfa(x.r)}<br />{fcfa(x.d)}</span>}
               <div className="pair"><i style={{ height: `${(x.r / max) * 100}%` }} /><i style={{ height: `${(x.d / max) * 100}%` }} /></div>{x.m}</div>)}</div></div>
-          <h2>Mon activité</h2>
-          <div className="mini">
-            <button className="card" onClick={() => go(1)}><b>{s.orders.length}</b>Commandes</button>
-            <button className="card" onClick={() => go(4, "clients")}><b>{s.clients.length}</b>Clients</button>
-            <button className="card" onClick={() => go(4, "services")}><b>{s.services.filter((x) => x.active).length}</b>Services actifs</button>
-            <button className="card" onClick={() => { setFin("p"); go(3); }}><b>{s.orders.filter((o) => o.pay === "confirme").length}</b>Paiements confirmés</button>
-          </div>
           <h2>À surveiller</h2>
           {unpaid + waiting + running === 0 ? <div className="notice">Tout est à jour</div> : <>
             <button className={`watch ${unpaid ? "alert" : ""}`} onClick={() => { setF({ ...f, st: "tous" }); go(1); }}>Commandes non payées<span className="n">{unpaid}</span></button>
@@ -526,8 +519,6 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [payPhone, setPayPhone] = useState(s.payPhone);
   const [clientIcon, setClientIcon] = useState<File | null>(null);
   const [iconBusy, setIconBusy] = useState(false);
-  const [push, setPush] = useState(true);
-  const [upd, setUpd] = useState(false);
   const [pinChangeOpen, setPinChangeOpen] = useState(false);
   const [pinCurrent, setPinCurrent] = useState("");
   const [pinNew, setPinNew] = useState("");
@@ -592,9 +583,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
             } catch (e: any) { toast(e?.message || "Impossible de modifier le PIN."); }
           }}>Enregistrer le nouveau PIN</button>
         </>}
-        <div className="row between"><span className="bold">Notifications push</span><Switch on={push} set={setPush} /></div></div>
-      <div className="card"><h2>Mise à jour</h2><p className="muted">Version 1.0.0</p>
-        <button className="btn second" onClick={() => setUpd(true)}>Vérifier les mises à jour</button>{upd && <div className="uptodate">Votre application est à jour</div>}</div>
+        </div>
       <button className="btn" onClick={save}>Enregistrer les modifications</button>
     </div>
   );
