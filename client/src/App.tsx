@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { APP_VERSION } from "./version";
 const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
 import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
@@ -174,7 +175,6 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
 /* C08 : paramètres et sous-écrans */
 function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: Profile; me: string; ini: string; toast: (t: string) => void; reload: () => void }) {
   const [sub, setSub] = useState<string | null>(null);
-  const [push, setPush] = useState(true);
   const [edit, setEdit] = useState(false);
   const [av, setAv] = useState<File | null>(null);
   const [pf, setPf] = useState({ last: user.last_name ?? "", first: user.first_name ?? "", birth: user.birth_date ?? "", sex: user.sex ?? "", idDoc: user.id_document ?? "", email: user.email ?? "" });
@@ -182,7 +182,31 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [eye, setEye] = useState(false);
   const [pin, setPin] = useState("");
   const [wall, setWall] = useState(localStorage.getItem("cyber_wall") || "#F4F7FC");
-  const [upd, setUpd] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
+  const [latestVersion, setLatestVersion] = useState(APP_VERSION);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const checkForUpdate = async () => {
+    setUpdateStatus("checking");
+    try {
+      const response = await fetch("/version.json?check=" + Date.now(), { cache: "no-store" });
+      if (!response.ok) throw new Error("Impossible de vérifier la version.");
+      const info = await response.json() as { version?: string };
+      if (!info.version) throw new Error("Version distante invalide.");
+      setLatestVersion(info.version);
+      const available = info.version !== APP_VERSION;
+      setUpdateAvailable(available);
+      setUpdateStatus(available ? "available" : "current");
+      const registration = await navigator.serviceWorker?.getRegistration();
+      await registration?.update();
+    } catch {
+      setUpdateStatus("error");
+    }
+  };
+  useEffect(() => {
+    void checkForUpdate();
+    const timer = window.setInterval(() => void checkForUpdate(), 30 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const guard = (fn: () => Promise<unknown>, ok: string) => async () => { try { await fn(); toast(ok); reload(); } catch (e: any) { toast(e.message || "Erreur"); } };
 
   const groups: [string, string[]][] = [
@@ -221,8 +245,8 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <div className="field"><input inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="0000" /></div>
       <button className="btn" disabled={pin.length !== 4} onClick={guard(async () => { localStorage.setItem("cyber_pin_" + user.id, await hashPin(user.id, pin)); setPin(""); }, "Code PIN modifié")}>Enregistrer</button></>;
     else if (sub === "Notifications") content = <>
-      <p className="muted">Recevez une alerte quand votre commande change de statut, quand l'équipe vous écrit ou qu'un paiement est confirmé.</p>
-      <div className="list-row"><span className="grow bold">Activer les notifications push</span><Switch on={push} set={setPush} /></div></>;
+      <div className="notice">Les notifications même lorsque CYBER est fermé nécessitent encore la configuration du service d'envoi sécurisé. Elles ne sont pas activées pour le moment. Nous ne voulons pas afficher un bouton qui ferait croire qu'elles fonctionnent déjà.</div>
+      <p className="muted">Une fois le service configuré, vous pourrez autoriser les alertes de nouvelles commandes, de messages et de mises à jour.</p></>;
     else if (sub === "Fond d'écran de l'accueil") content = <>
       <div className="hero" style={{ background: wall || "#F4F7FC" }}><b>{me}</b><div className="small">{user.phone}</div></div>
       <p className="muted">Choisissez une couleur pour le fond de votre accueil.</p>
@@ -231,8 +255,15 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       </div>
     </>;
     else if (sub === "Mise à jour de l'application") content = <>
-      <div className="card"><div className="row between"><span>Version</span><b>1.0.0</b></div><div className="row between"><span>Version d'exécution</span><b>1.0.0</b></div><div className="row between"><span>Numéro de build</span><b>1</b></div></div>
-      <button className="btn" onClick={() => setUpd(true)}>Vérifier les mises à jour</button>{upd && <div className="uptodate">Votre application est à jour</div>}</>;
+      <div className="card">
+        <div className="row between"><span>Version installée</span><b>{APP_VERSION}</b></div>
+        <div className="row between"><span>Dernière version publiée</span><b>{latestVersion}</b></div>
+      </div>
+      <button className="btn" disabled={updateStatus === "checking"} onClick={() => void checkForUpdate()}>{updateStatus === "checking" ? "Vérification…" : updateAvailable ? "Vérifier à nouveau" : "Vérifier les mises à jour"}</button>
+      {updateStatus === "available" && <div className="notice">Une nouvelle version ({latestVersion}) est disponible. Le téléphone va actualiser CYBER dès que les nouveaux fichiers seront prêts. Si l'application ne s'actualise pas, fermez-la puis rouvrez-la.</div>}
+      {updateStatus === "current" && <div className="uptodate">Votre application est à jour.</div>}
+      {updateStatus === "error" && <div className="notice">Vérification impossible. Vérifiez votre connexion puis réessayez.</div>}
+    </>;
     else content = <p className="muted">Écrivez-nous depuis la conversation d'une commande : l'équipe {brand.name} vous répond directement.</p>;
     return (
       <div className="screen">
