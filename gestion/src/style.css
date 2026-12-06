@@ -407,3 +407,77 @@ body { background: var(--bg); color: var(--text); }
 .support-thread { min-width: 0; }
 .support-thread .wa-chat { min-height: 42vh; max-height: 62vh; overflow-y: auto; }
 @media (max-width: 360px) { .support-inbox-layout { grid-template-columns: 102px minmax(0,1fr); gap: 6px; } .support-client-item { padding: 7px; } }
+
+
+/* CYBER GESTION — refonte de la messagerie Support général */
+.app:has(.support-inbox-page) { max-width: 1440px; width: 100%; }
+.support-inbox-page { display:flex; flex-direction:column; gap:16px; min-height:min(78vh,900px); }
+.support-inbox-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.support-inbox-heading h2 { margin:3px 0 4px; font-size:22px; }
+.support-inbox-heading p { color:var(--muted); font-size:13px; }
+.support-eyebrow { color:var(--primary); font-size:10px; font-weight:800; letter-spacing:1.3px; }
+.support-refresh { flex-shrink:0; }
+.support-inbox-layout { display:grid; grid-template-columns:minmax(260px,330px) minmax(0,1fr); gap:14px; flex:1; min-height:650px; }
+.support-client-panel, .support-conversation-panel { min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow); overflow:hidden; }
+.support-client-panel { display:flex; flex-direction:column; }
+.support-list-heading { display:flex; align-items:center; justify-content:space-between; padding:17px 16px 12px; color:var(--dark); }
+.support-list-heading span { min-width:26px; height:26px; display:grid; place-items:center; padding:0 7px; border-radius:20px; background:var(--soft); color:var(--primary); font-size:12px; font-weight:800; }
+.support-search { padding:0 12px 12px; }
+.support-search input { min-height:42px !important; background:var(--bg) !important; }
+.support-client-list { display:flex; flex-direction:column; flex:1; min-height:0; max-height:650px; overflow:auto; border-top:1px solid var(--border); }
+.support-client-item { display:flex; align-items:center; gap:10px; width:100%; padding:13px 12px; text-align:left; border-bottom:1px solid var(--border); background:var(--surface); }
+.support-client-item.active { background:var(--soft); box-shadow:inset 3px 0 var(--primary); }
+.support-avatar { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border-radius:50%; background:var(--soft); color:var(--primary); font-size:17px; font-weight:800; }
+.support-avatar.large { width:48px; height:48px; flex-basis:48px; }
+.support-client-copy { display:flex; flex:1; flex-direction:column; min-width:0; gap:3px; }
+.support-client-copy b { color:var(--dark); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.support-client-copy small, .support-conversation-header small { color:var(--muted); font-size:11px; }
+.support-client-preview { overflow:hidden; max-width:100%; color:var(--muted); font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.support-client-item time { align-self:flex-start; flex-shrink:0; color:var(--muted); font-size:10px; }
+.support-list-empty { padding:26px 16px; color:var(--muted); font-size:13px; text-align:center; }
+.support-conversation-panel { display:flex; flex-direction:column; min-height:650px; }
+.support-conversation-header { display:flex; align-items:center; gap:12px; padding:15px 18px; border-bottom:1px solid var(--border); background:var(--surface); }
+.support-conversation-header .grow { display:flex; flex-direction:column; gap:4px; }
+.support-conversation-header b { color:var(--dark); font-size:15px; }
+.support-status { display:flex; align-items:center; gap:6px; color:var(--ok-tx); font-size:11px; white-space:nowrap; }
+.support-status i { width:7px; height:7px; border-radius:50%; background:#16a36a; }
+.support-thread { display:flex; flex:1; flex-direction:column; gap:12px; min-height:440px; max-height:62vh; overflow:auto; padding:20px clamp(14px,3vw,34px); background:linear-gradient(180deg,var(--bg),#fff); }
+.support-date-label { align-self:center; margin-bottom:6px; padding:6px 12px; border:1px solid var(--border); border-radius:20px; background:var(--surface); color:var(--muted); font-size:10px; }
+.support-message-row { display:flex; width:100%; }
+.support-message-row.from-client { justify-content:flex-start; }
+.support-message-row.from-team { justify-content:flex-end; }
+.support-message { display:flex; flex-direction:column; gap:7px; max-width:min(78%,650px); padding:13px 16px 8px; border:1px solid var(--border); border-radius:17px 17px 17px 5px; background:var(--surface); box-shadow:0 2px 8px rgba(20,40,30,.04); color:var(--text); font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
+.from-team .support-message { border-color:#d2e0ff; border-radius:17px 17px 5px 17px; background:var(--soft); }
+.support-sender { color:var(--primary); font-size:11px; }
+.support-message time { align-self:flex-end; color:var(--muted); font-size:10px; }
+.support-composer { display:flex; flex-direction:column; gap:9px; padding:14px 16px 12px; border-top:1px solid var(--border); background:var(--surface); }
+.support-composer textarea { width:100%; min-height:72px; max-height:150px; resize:vertical; padding:13px 15px; border:1px solid var(--border); border-radius:14px; background:var(--bg); font:inherit; font-size:14px; }
+.support-composer-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.support-composer-actions .row { gap:8px; }
+.support-composer .icon-btn { width:40px; height:40px; }
+.support-send { min-width:120px; }
+.support-composer > small { color:var(--muted); font-size:10px; }
+.support-no-selection { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:30px; text-align:center; color:var(--muted); }
+.support-no-selection > span { font-size:42px; }
+.support-no-selection b { color:var(--dark); font-size:16px; }
+.support-no-selection p { max-width:300px; font-size:12px; }
+@media (max-width:700px) {
+  .app:has(.support-inbox-page) { max-width:100%; }
+  .support-inbox-page { min-height:0; }
+  .support-inbox-layout { grid-template-columns:minmax(0,1fr); gap:10px; min-height:0; }
+  .support-client-panel { max-height:190px; }
+  .support-client-list { flex-direction:row; max-height:130px; overflow-x:auto; overflow-y:hidden; }
+  .support-client-item { flex:0 0 210px; min-width:0; border-right:1px solid var(--border); border-bottom:0; }
+  .support-conversation-panel { min-height:58vh; }
+  .support-thread { min-height:38vh; max-height:52vh; padding:14px 12px; }
+  .support-message { max-width:90%; font-size:13px; }
+  .support-conversation-header { padding:12px; }
+  .support-status { display:none; }
+  .support-inbox-heading h2 { font-size:19px; }
+}
+@media (max-width:380px) {
+  .support-inbox-heading { align-items:flex-start; }
+  .support-inbox-heading p { max-width:220px; }
+  .support-refresh { padding:7px 10px !important; font-size:12px !important; }
+  .support-client-item { flex-basis:180px; }
+}
