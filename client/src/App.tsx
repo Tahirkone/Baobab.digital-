@@ -1059,7 +1059,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           </div>
           {m.from === "client" && m.id && <button className="message-delete" onClick={async () => {
             if (!window.confirm("Supprimer ce message ?")) return;
-            try { await act.deleteOwnMessage(m.id); await reload(); }
+            try { await act.deleteOwnMessage(m.id!); await reload(); }
             catch (e: any) { toast(e.message || "Suppression impossible."); }
           }}>Supprimer</button>}
         </div>)}</div>
@@ -1121,7 +1121,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
               </div>
               {m.from === "client" && m.id && <button className="message-delete" onClick={async () => {
                 if (!window.confirm("Supprimer ce message ?")) return;
-                try { await act.deleteOwnMessage(m.id); await reload(); }
+                try { await act.deleteOwnMessage(m.id!); await reload(); }
                 catch (e: any) { toast(e.message || "Suppression impossible."); }
               }}>Supprimer</button>}
             </div>)}</div>
