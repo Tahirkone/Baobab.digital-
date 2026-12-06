@@ -1027,6 +1027,7 @@ body { margin:0; overflow:hidden; }
 
 
 /* CYBER — système visuel harmonisé pour tous les écrans Client et Gestion */
+/* Version consolidée : styles mobile et desktop harmonisés. */
 :root {
   --primary:#1764C0;
   --dark:#123B70;
