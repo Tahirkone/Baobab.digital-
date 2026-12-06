@@ -250,7 +250,6 @@ export const act = {
       sender_role: role, sender_id: userId, thread: "order", kind: "voice",
     });
     if (error) throw error;
-    if (role === "client") await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_voice_received" } }).catch(() => undefined);
   },
   loadSupportMessages: async (clientId: string) => {
     const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
@@ -272,10 +271,6 @@ export const act = {
       thread: "support", kind: "text", body: text,
     });
     if (error) throw error;
-    if (role === "client") {
-      // Le message client est déjà enregistré : une panne IA ne doit pas le présenter comme perdu.
-      await sb.functions.invoke("assistant", { body: { thread: "support" } }).catch(() => undefined);
-    }
   },
   sendSupportFile: async (clientId: string, file: File, role: "client" | "admin", senderId: string) => {
     const path = await upload(file, clientId, "order-files");
@@ -292,7 +287,6 @@ export const act = {
       thread: "support", kind: "voice", audio_path: path, body: "Message vocal",
     });
     if (error) throw error;
-    if (role === "client") await sb.functions.invoke("assistant", { body: { thread: "support", event: "support_voice_received" } }).catch(() => undefined);
   },
   sendFile: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
     const path = await upload(file, orderId, "order-files");
@@ -318,28 +312,7 @@ export const act = {
       sender_id: userId, thread: "order", kind: "text",
     });
     if (error) return { error };
-    if (role === "client") {
-      // L'IA répond dans le même fil de commande ; une panne IA ne bloque jamais le message client.
-      await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_message" } }).catch(() => undefined);
-    }
     return { error: null };
-  },
-  loadAssistantMessages: async (userId: string) => {
-    const { data, error } = await sb.from("messages").select("id,body,sender_role,created_at")
-      .eq("client_id", userId).eq("thread", "ai").order("created_at", { ascending: true }).limit(100);
-    if (error) throw error;
-    return (data ?? []) as AssistantMessage[];
-  },
-  askAssistant: async (userId: string, body: string) => {
-    const text = body.trim();
-    if (!text) throw new Error("Écrivez votre message.");
-    const { error } = await sb.from("messages").insert({
-      client_id: userId, sender_id: userId, sender_role: "client", thread: "ai", kind: "text", body: text,
-    });
-    if (error) throw error;
-    const { error: aiError } = await sb.functions.invoke("assistant", { body: { thread: "ai" } });
-    if (aiError) throw new Error("Votre message est enregistré, mais l'assistant ne répond pas pour le moment.");
-    return act.loadAssistantMessages(userId);
   },
   pay: async (order: Order, payerPhone: string) => {
     const phone = payerPhone.trim();
@@ -358,7 +331,6 @@ export const act = {
     if (!orderId) throw new Error("La commande n'a pas été créée.");
     const { data: created, error: readError } = await sb.from("orders").select("number").eq("id", orderId).single();
     if (readError) throw readError;
-    await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_created" } }).catch(() => undefined);
     return created.number as string;
   },
   setPhoto: async (file: File) => {
