@@ -1037,14 +1037,19 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           </div>
           {s.news.filter((n) => n.status === "publiee").length === 0
             ? <Empty text="Les actualités et offres publiées apparaîtront ici." />
-            : s.news.filter((n) => n.status === "publiee").slice(0, 3).map((n) => (
-              <article className="card news-ad" key={n.id}>
-                <div className="small muted">{ago(n.iso)}</div>
-                <h3>{n.t}</h3>
-                {n.img && <img className="post-img" src={n.img} alt={n.t} />}
-                <p>{n.b}</p>
-              </article>
-            ))}
+            : <div className="home-news-carousel" aria-label="Actualités et offres à faire défiler">
+                {s.news.filter((n) => n.status === "publiee").map((n) => (
+                  <article className="home-news-slide" key={n.id}>
+                    <div className="small muted">{ago(n.iso)}</div>
+                    <h3>{n.t}</h3>
+                    {n.img
+                      ? <img className="post-img news-poster" src={n.img} alt={n.t} />
+                      : <div className="news-poster-empty"><span>CYBER</span><b>{n.t}</b></div>}
+                    <p>{n.b}</p>
+                  </article>
+                ))}
+              </div>}
+          {s.news.filter((n) => n.status === "publiee").length > 1 && <div className="home-news-hint">Faites glisser pour voir les autres actualités <span>→</span></div>}
         </section>
       </div>);
     
