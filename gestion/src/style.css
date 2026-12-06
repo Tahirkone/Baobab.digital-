@@ -378,3 +378,8 @@ body { background: var(--bg); color: var(--text); }
 @media (min-width: 521px) {
   .app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
 }
+
+.tab-icon { display:flex; align-items:center; justify-content:center; line-height:1; }
+.tab-icon svg { width:21px; height:21px; stroke-width:1.9; }
+.actions i { display:grid; place-items:center; }
+.actions i svg { width:22px; height:22px; stroke-width:1.9; }
