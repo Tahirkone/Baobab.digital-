@@ -1110,7 +1110,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
     if (!s.logoUrl) return;
-    const iconUrl = s.logoUrl + (s.logoUrl.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(s.logoUrl);
+    const iconUrl = s.logoUrl;
     const extension = (s.logoUrl.split("?")[0].split(".").pop() || "").toLowerCase();
     const mime = extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "svg" ? "image/svg+xml" : "image/webp";
     const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]') ?? document.createElement("link");
