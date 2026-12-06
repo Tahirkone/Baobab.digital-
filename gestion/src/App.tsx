@@ -1,4 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from "react";
+import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench } from "lucide-react";
 import "./style.css";
 import { sb, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
@@ -55,11 +56,11 @@ const Steps = () => (
 const Badge = ({ k }: { k: Status | Pay }) => (
   <span className={`badge ${k}`}>{k in LABEL ? LABEL[k as Status] : PAYLABEL[k as Pay]}</span>
 );
-const TabBar = ({ tabs, on, set }: { tabs: [string, string][]; on: number; set: (i: number) => void }) => (
+const TabBar = ({ tabs, on, set }: { tabs: [ReactNode, string][]; on: number; set: (i: number) => void }) => (
   <nav className="tabbar">
     {tabs.map(([ic, lb], i) => (
       <button key={lb} className={`tab ${on === i ? "on" : ""}`} onClick={() => set(i)}>
-        <span>{ic}</span><span>{lb}</span>
+        <span className="tab-icon">{ic}</span><span>{lb}</span>
       </button>
     ))}
   </nav>
@@ -351,7 +352,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className="pill-btn" onClick={() => go(2)}>Voir ma vitrine ›</button></div>
           <h2>Actions rapides</h2>
           <div className="actions">
-            {([["📋", "Commandes", () => go(1)], ["💳", "Paiement", () => { setFin("p"); go(3); }], ["💸", "Dépense", () => { setFin("d"); go(3); }], ["🛠️", "Services", () => go(4, "services")]] as [string, string, () => void][]).map(([ic, lb, fn]) =>
+            {([[<ClipboardList size={22} />, "Commandes", () => go(1)], [<CreditCard size={22} />, "Paiement", () => { setFin("p"); go(3); }], [<Receipt size={22} />, "Dépense", () => { setFin("d"); go(3); }], [<Wrench size={22} />, "Services", () => go(4, "services")]] as [ReactNode, string, () => void][]).map(([ic, lb, fn]) =>
               <button key={lb} style={{ color: "var(--text)" }} onClick={fn}><i style={{ background: "var(--soft)" }}>{ic}</i>{lb}</button>)}
           </div>
           <SupportInbox s={s} user={user} toast={toast} />
@@ -477,7 +478,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <Header sub="Espace de gestion" right={<><button className="icon-btn">🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
         <button className="icon-btn" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
       {body()}
-      <TabBar on={tab} set={(i) => go(i)} tabs={[["📊", "Tableau"], ["📋", "Commandes"], ["🖼️", "Vitrine"], ["💰", "Finances"], ["⚙️", "Menu"]]} />
+      <TabBar on={tab} set={(i) => go(i)} tabs={[[<LayoutDashboard size={21} />, "Tableau"], [<ClipboardList size={21} />, "Commandes"], [<ImageIcon size={21} />, "Vitrine"], [<Wallet size={21} />, "Finances"], [<Settings size={21} />, "Menu"]]} />
 
       {tab === 4 && more === "msgs" && <Sheet title="Messages" close={() => setMore(null)}>
         {withMsgs.length === 0 ? <Empty text="Aucune conversation" /> : [...withMsgs].reverse().map((o) => <button key={o.id} className="list-row" onClick={() => { go(1); setOpen(o.id); }}>
