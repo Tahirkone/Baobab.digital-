@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "cyber-client-";
-const CACHE = CACHE_PREFIX + "shell-v6";
+const CACHE = CACHE_PREFIX + "shell-v7";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/brand-logo.svg"];
 
 self.addEventListener("install", (event) => {
