@@ -2056,3 +2056,50 @@ button { -webkit-tap-highlight-color:transparent; }
   .home-screen .home-install-actions .home-qr-heading span { font-size:10px; }
   .home-apk-button { min-height:38px; padding:8px; font-size:11px; }
 }
+
+
+/* Carrousel horizontal des actualités côté Client */
+.home-news-carousel {
+  display:flex;
+  gap:12px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  padding:2px 2px 12px;
+  margin:0 -2px;
+  scroll-snap-type:x mandatory;
+  scroll-behavior:smooth;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+.home-news-carousel::-webkit-scrollbar { height:4px; }
+.home-news-carousel::-webkit-scrollbar-thumb { background:#B8CBE2; border-radius:8px; }
+.home-news-slide {
+  flex:0 0 min(84%, 340px);
+  min-width:0;
+  scroll-snap-align:start;
+  padding:12px;
+  background:#fff;
+  border:1px solid #DFE7F1;
+  border-radius:16px;
+  box-shadow:0 3px 12px rgba(18,59,112,.06);
+}
+.home-news-slide h3 { margin:6px 0 8px; color:var(--dark); font-size:15px; }
+.home-news-slide p { margin:8px 0 0; font-size:13px; line-height:1.5; }
+.home-news-slide .post-img.news-poster {
+  width:100%;
+  height:auto;
+  aspect-ratio:16 / 9;
+  max-height:190px;
+  object-fit:cover;
+  object-position:center;
+  border-radius:12px;
+  margin:8px 0;
+}
+.home-news-slide .news-poster-empty { min-height:150px; }
+.home-news-hint {
+  margin-top:2px;
+  color:#54708F;
+  font-size:11px;
+  text-align:center;
+}
+.home-news-hint span { padding-left:4px; font-size:15px; }
