@@ -175,8 +175,9 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
 /* Bandeau horizontal des actualités : défilement tactile et automatique */
 function HomeNewsCarousel({ news }: { news: Store["news"] }) {
   const track = useRef<HTMLDivElement>(null);
+  const [selectedNews, setSelectedNews] = useState<Store["news"][number] | null>(null);
   useEffect(() => {
-    if (news.length < 2) return;
+    if (news.length < 2 || selectedNews) return;
     const timer = window.setInterval(() => {
       const el = track.current;
       if (!el) return;
@@ -187,13 +188,32 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
       el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: "smooth" });
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [news.length]);
-  return <div className="home-news-carousel" ref={track} aria-label="Actualités et offres à faire défiler">
-    {news.map((n) => <article className="home-news-slide" key={n.id}>
-      {n.img ? <img className="home-news-banner-image" src={n.img} alt="" /> : <div className="home-news-banner-mark">CYBER</div>}
-      <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ · {ago(n.iso)}</div><h3>{n.t}</h3><p>{n.b}</p></div>
-    </article>)}
-  </div>;
+  }, [news.length, selectedNews]);
+  useEffect(() => {
+    if (!selectedNews) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedNews(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedNews]);
+  return <>
+    <div className="home-news-carousel" ref={track} aria-label="Actualités et offres à faire défiler">
+      {news.map((n) => <button type="button" className="home-news-slide" key={n.id} onClick={() => setSelectedNews(n)} aria-label={`Ouvrir l’affiche : ${n.t}`}>
+        {n.img ? <img className="home-news-banner-image" src={n.img} alt="" /> : <div className="home-news-banner-mark">CYBER</div>}
+        <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ · {ago(n.iso)}</div><h3>{n.t}</h3><p>{n.b}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
+      </button>)}
+    </div>
+    {selectedNews && <div className="news-poster-overlay" role="presentation" onClick={() => setSelectedNews(null)}>
+      <section className="news-poster-dialog" role="dialog" aria-modal="true" aria-label={selectedNews.t} onClick={(event) => event.stopPropagation()}>
+        <div className="news-poster-dialog-head"><div><b>{selectedNews.t}</b><span>{ago(selectedNews.iso)}</span></div><button type="button" className="news-poster-close" onClick={() => setSelectedNews(null)} aria-label="Fermer">×</button></div>
+        {selectedNews.img
+          ? <img className="news-poster-full" src={selectedNews.img} alt={`Affiche complète : ${selectedNews.t}`} />
+          : <div className="news-poster-full news-poster-full-empty"><b>CYBER</b><h2>{selectedNews.t}</h2></div>}
+        {selectedNews.b && <p className="news-poster-description">{selectedNews.b}</p>}
+      </section>
+    </div>}
+  </>;
 }
 
 /* C08 : paramètres et sous-écrans */
