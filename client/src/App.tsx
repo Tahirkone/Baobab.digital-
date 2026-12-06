@@ -172,6 +172,30 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
   );
 }
 
+/* Bandeau horizontal des actualités : défilement tactile et automatique */
+function HomeNewsCarousel({ news }: { news: Store["news"] }) {
+  const track = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (news.length < 2) return;
+    const timer = window.setInterval(() => {
+      const el = track.current;
+      if (!el) return;
+      const first = el.querySelector<HTMLElement>(".home-news-slide");
+      if (!first) return;
+      const step = first.getBoundingClientRect().width + 12;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
+      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: "smooth" });
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [news.length]);
+  return <div className="home-news-carousel" ref={track} aria-label="Actualités et offres à faire défiler">
+    {news.map((n) => <article className="home-news-slide" key={n.id}>
+      {n.img ? <img className="home-news-banner-image" src={n.img} alt="" /> : <div className="home-news-banner-mark">CYBER</div>}
+      <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ · {ago(n.iso)}</div><h3>{n.t}</h3><p>{n.b}</p></div>
+    </article>)}
+  </div>;
+}
+
 /* C08 : paramètres et sous-écrans */
 function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: Profile; me: string; ini: string; toast: (t: string) => void; reload: () => void }) {
   const [sub, setSub] = useState<string | null>(null);
@@ -1025,19 +1049,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           </div>
           {s.news.filter((n) => n.status === "publiee").length === 0
             ? <Empty text="Les actualités et offres publiées apparaîtront ici." />
-            : <div className="home-news-carousel" aria-label="Actualités et offres à faire défiler">
-                {s.news.filter((n) => n.status === "publiee").map((n) => (
-                  <article className="home-news-slide" key={n.id}>
-                    <div className="small muted">{ago(n.iso)}</div>
-                    <h3>{n.t}</h3>
-                    {n.img
-                      ? <img className="post-img news-poster" src={n.img} alt={n.t} />
-                      : <div className="news-poster-empty"><span>CYBER</span><b>{n.t}</b></div>}
-                    <p>{n.b}</p>
-                  </article>
-                ))}
-              </div>}
-          {s.news.filter((n) => n.status === "publiee").length > 1 && <div className="home-news-hint">Faites glisser pour voir les autres actualités <span>→</span></div>}
+            : <HomeNewsCarousel news={s.news.filter((n) => n.status === "publiee")} />}
+          {s.news.filter((n) => n.status === "publiee").length > 1 && <div className="home-news-hint">Défilement automatique · Glissez vers la gauche ou la droite <span>↔</span></div>}
         </section>
         <div className="home-quick">
           <button onClick={() => setSheet("prest")}><span>📄</span>Prestations</button>
