@@ -64,10 +64,10 @@ const Photo = ({ url, h }: { url: string | null; h?: number }) => (
 const Logo = ({ url, size = 52 }: { url?: string | null; size?: number }) => (
   <div className="logo" style={{ width: size, height: size, fontSize: size * 0.54, ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent", color: "transparent" } : {}) }}>C</div>
 );
-const Header = ({ sub, right }: { sub: string; right?: ReactNode }) => (
-  <div className="header">
+const Header = ({ sub, right, centered = false }: { sub: string; right?: ReactNode; centered?: boolean }) => (
+  <div className={`header ${centered ? "header-centered" : ""}`}>
     <Logo url={brand.logo} />
-    <div><div className="brand">{brand.name}</div><div className="muted small">{sub}</div></div>
+    <div className="header-brand"><div className="brand">{brand.name}</div><div className="muted small">{sub}</div></div>
     <div className="icons">{right}</div>
   </div>
 );
@@ -83,6 +83,8 @@ const Badge = ({ k }: { k: Status | Pay }) => (
 const TabIcon = ({ label }: { label: string }) => {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const key = label.toLowerCase();
+  if (key.includes("notification")) return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>;
+  if (key.includes("panier")) return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.5L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>;
   if (key.includes("accueil") || key.includes("tableau")) return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg>;
   if (key.includes("commande")) return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>;
   if (key.includes("message")) return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>;
@@ -1046,11 +1048,10 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
   return (
     <>
-      <Header sub={s.slogan || "Vos documents, notre expertise"} right={<>
-        <button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
-        <button className="icon-btn" aria-label="Messages" onClick={() => { setMessageOrderNum(null); setTab(2); setSheet(false); }}>💬</button>
-        <button className="icon-btn" onClick={() => setTab(3)}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
-        <button className="icon-btn" aria-label="Mon compte" onClick={() => setTab(4)}>{user.avatar_url ? <img src={user.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} /> : "👤"}</button></>} />
+      <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<>
+        <button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
+        <button className="icon-btn" aria-label="Mon panier" onClick={() => setTab(3)}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
+        <button className="icon-btn" aria-label="Mon compte" onClick={() => setTab(4)}>{user.avatar_url ? <img src={user.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} /> : <TabIcon label="Compte" />}</button></>} />
       {body()}
       <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["⌂", "Accueil"], ["▤", "Commandes"], ["▣", "Messages"], ["＋", "Services"], ["○", "Compte"]]} />
       {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
