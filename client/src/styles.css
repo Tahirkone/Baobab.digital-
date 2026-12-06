@@ -1808,3 +1808,46 @@ button { -webkit-tap-highlight-color:transparent; }
   .header.header-centered .icon-btn { width:31px !important; min-width:31px !important; height:34px !important; }
   .header.header-centered .icon-btn svg { width:18px !important; height:18px !important; }
 }
+
+
+/* CYBER CLIENT — espacement du slogan et logo plus présent dans l'en-tête */
+.header.header-centered {
+  position:relative !important; display:flex !important; flex-direction:row !important;
+  align-items:center !important; justify-content:space-between !important;
+  min-height:94px !important; padding:10px 12px !important; gap:0 !important;
+}
+.header.header-centered > .logo {
+  display:block !important; position:relative !important; flex:0 0 64px !important;
+  width:64px !important; height:64px !important; min-width:64px !important;
+  margin:0 !important; object-fit:contain !important; border-radius:14px !important; z-index:3 !important;
+}
+.header.header-centered .header-brand {
+  position:absolute !important; left:50% !important; top:50% !important;
+  transform:translate(-50%,-50%) !important; width:min(158px, calc(100% - 205px)) !important;
+  min-width:0 !important; max-width:158px !important; display:flex !important;
+  flex-direction:column !important; align-items:center !important; justify-content:center !important;
+  text-align:center !important; z-index:1 !important;
+}
+.header.header-centered .brand {
+  width:100% !important; max-width:100% !important; font-size:28px !important;
+  font-weight:800 !important; line-height:1.08 !important; text-align:center !important; white-space:nowrap !important;
+}
+.header.header-centered .header-brand .muted {
+  display:block !important; width:100% !important; max-width:100% !important;
+  margin-top:5px !important; padding:0 2px !important; white-space:nowrap !important;
+  overflow:visible !important; text-align:center !important; font-size:9px !important; line-height:1.25 !important;
+}
+.header.header-centered .icons {
+  position:relative !important; display:flex !important; align-items:center !important;
+  justify-content:flex-end !important; gap:7px !important; margin:0 0 0 auto !important; z-index:3 !important;
+}
+.header.header-centered .icon-btn { width:35px !important; min-width:35px !important; height:37px !important; }
+@media(max-width:380px) {
+  .header.header-centered { min-height:88px !important; padding:8px !important; }
+  .header.header-centered > .logo { flex-basis:58px !important; width:58px !important; height:58px !important; min-width:58px !important; }
+  .header.header-centered .header-brand { width:min(145px, calc(100% - 185px)) !important; max-width:145px !important; }
+  .header.header-centered .brand { font-size:24px !important; }
+  .header.header-centered .header-brand .muted { margin-top:5px !important; font-size:8px !important; }
+  .header.header-centered .icons { gap:5px !important; }
+  .header.header-centered .icon-btn { width:31px !important; min-width:31px !important; height:34px !important; }
+}
