@@ -1093,7 +1093,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
               : m.kind === "file" && m.filePath ? (() => {
                 const file = selected.files.find((f) => f.path === m.filePath);
                 if (!file) return <span className="small muted">Fichier indisponible</span>;
-                if (file.kind !== "deliverable") return <span className="small muted">{m.fileName || "Fichier envoyé"}</span>;
+                if (file.kind !== "deliverable") return <button className="btn small second" onClick={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture du fichier impossible."))}>{m.fileName || "Ouvrir la pièce jointe"}</button>;
                 return selected.pay === "confirme" || selected.total === 0
                   ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>Télécharger le document</button>
                   : <button className="btn small second" onClick={async () => {
@@ -1118,7 +1118,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="row wa-composer"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Message" /></div>
           <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendFile(selected.id, file, "client", user.id); await reload(); }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
           <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(selected.id, file, "client", user.id); await reload(); }} />
-          <button className="icon-btn" disabled={!msg.trim()} onClick={async () => { const value = msg; setMsg(""); const result = await act.sendMsg(selected.id, value, "client", user.id); if (result.error) toast(result.error.message); else await reload(); }}><ComposerIcon name="send" /></button>
+          <button className="icon-btn" disabled={!msg.trim()} onClick={async () => { const value = msg.trim(); if (!value) return; try { const result = await act.sendMsg(selected.id, value, "client", user.id); if (result.error) throw result.error; setMsg(""); await reload(); } catch (e: any) { toast(e.message || "Envoi du message impossible. Réessayez."); } }}><ComposerIcon name="send" /></button>
         </div>
       </div>;
     }
@@ -1168,7 +1168,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div className="chat">{selected.msgs.map((m, i) => <div key={m.id || i} className="message-line">
               <div className={"bubble " + m.from}>
                 {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
-                  : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>{m.fileName || "Ouvrir la pièce jointe"}</button>
+                  : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture du fichier impossible."))}>{m.fileName || "Ouvrir la pièce jointe"}</button>
                   : m.text}
               </div>
               {m.from === "client" && m.id && <button className="message-delete" onClick={async () => {
@@ -1180,7 +1180,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div className="row"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Votre message…" /></div>
               <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendFile(selected.id, file, "client", user.id); await reload(); }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
               <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(selected.id, file, "client", user.id); await reload(); }} />
-              <button className="icon-btn" disabled={!msg.trim()} onClick={async () => { const value = msg; setMsg(""); const result = await act.sendMsg(selected.id, value, "client", user.id); if (result.error) toast(result.error.message); else await reload(); }}><ComposerIcon name="send" /></button>
+              <button className="icon-btn" disabled={!msg.trim()} onClick={async () => { const value = msg.trim(); if (!value) return; try { const result = await act.sendMsg(selected.id, value, "client", user.id); if (result.error) throw result.error; setMsg(""); await reload(); } catch (e: any) { toast(e.message || "Envoi du message impossible. Réessayez."); } }}><ComposerIcon name="send" /></button>
             </div>
           </div>;
         })()}
