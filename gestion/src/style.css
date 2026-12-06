@@ -326,3 +326,55 @@ body { background: var(--bg); color: var(--text); }
 .money, .mini { margin-top: 14px; }
 .data-table { width:100%; border-collapse:collapse; }
 .data-table th, .data-table td { padding:10px 8px; border-bottom:1px solid var(--border); text-align:left; }
+
+
+/* CYBER GESTION — harmonisation avec CYBER CLIENT (bleu, blanc, or) */
+:root {
+  --primary: #1e5fe6;
+  --dark: #0b2a6f;
+  --accent: #f5a623;
+  --bg: #f3f7ff;
+  --surface: #ffffff;
+  --soft: #e3ecff;
+  --text: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --danger: #e05252;
+  --radius: 18px;
+  --shadow: 0 3px 14px rgba(11,42,111,.07);
+}
+body { background: var(--bg); color: var(--text); }
+.app { background: var(--bg); }
+.header { background: var(--surface); border-bottom: 1px solid var(--border); }
+.header .brand, .screen h1, .screen h2 { color: var(--dark); }
+.logo { background-color: var(--primary); border-radius: 15px; }
+.tabbar { box-shadow: 0 -4px 18px rgba(11,42,111,.06); }
+.tab.on { color: var(--primary); }
+.card, .list-row, .tile, .watch { border: 1px solid var(--border); box-shadow: var(--shadow); }
+.card { border-radius: 18px; }
+.hero { background-color: var(--dark); }
+.hero.blue, .stat.in { background-color: var(--primary); }
+.btn { min-height: 46px; border-radius: 14px; background: var(--primary); box-shadow: 0 4px 12px rgba(30,95,230,.13); }
+.btn.second { background: #fff; color: var(--primary); border: 1px solid #cbd8f4; box-shadow: none; }
+.btn.danger { background: #fff; color: var(--danger); border: 1px solid #f0caca; }
+.field input, .field select, .field textarea { border-radius: 12px; border-color: var(--border); }
+.icon-btn { color: var(--dark); border: 1px solid var(--border); box-shadow: none; }
+.ico, .actions i { background: var(--soft); color: var(--primary); }
+.actions button { color: var(--text); }
+.actions i { border: 1px solid #d5e2ff; }
+.section-heading::before { background: var(--accent); }
+.price, .mini .card b { color: var(--primary); }
+.chip.on { background: var(--primary); border-color: var(--primary); }
+.watch { border-left-color: var(--primary); }
+.watch.alert { border-left-color: var(--accent); }
+.stat.sold { background: var(--dark); }
+.stat.out { background: #c84d4d; }
+.notice { border: 1px solid #f1dcae; }
+.empty { border: 1px dashed #cbd8f4; border-radius: 16px; background: rgba(255,255,255,.72); }
+.post-img { border-radius: 14px; }
+.screen .card h2 { display:flex; align-items:center; gap:8px; }
+.screen .list-row { transition: transform .15s ease, box-shadow .15s ease; }
+.screen .list-row:active, .screen .tile:active { transform: scale(.99); }
+@media (min-width: 521px) {
+  .app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+}
