@@ -2408,3 +2408,39 @@ button { -webkit-tap-highlight-color:transparent; }
   }
   .news-poster-full { max-height:40dvh !important; }
 }
+
+
+/* Affiche actualité encore plus compacte sur téléphone */
+.news-poster-overlay {
+  padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) !important;
+}
+.news-poster-dialog {
+  width: min(70vw, 280px) !important;
+  max-height: 62dvh !important;
+  border-radius: 12px !important;
+}
+.news-poster-dialog-head {
+  min-height: 43px !important;
+  padding: 6px 8px !important;
+}
+.news-poster-dialog-head b { font-size: 11px !important; }
+.news-poster-dialog-head span { font-size: 9px !important; }
+.news-poster-close {
+  min-width: 70px !important;
+  height: 31px !important;
+  padding: 0 7px !important;
+  font-size: 11px !important;
+}
+.news-poster-full { max-height: 34dvh !important; }
+.news-poster-description {
+  max-height: 8dvh !important;
+  padding: 6px 8px !important;
+  font-size: 9px !important;
+}
+@media(max-width:480px) {
+  .news-poster-dialog {
+    width: min(70vw, 270px) !important;
+    max-height: 60dvh !important;
+  }
+  .news-poster-full { max-height: 32dvh !important; }
+}
