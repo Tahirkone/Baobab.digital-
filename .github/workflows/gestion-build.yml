@@ -1,27 +1,60 @@
-name: Build BAOBAB DIGITAL GESTION
+name: Build and deploy CYBER GESTION to existing Cloudflare Pages project
 
 on:
   push:
     branches:
-      - main
-      - feat/payment-security
+      - cyber-adaptation
+    paths:
+      - "gestion/**"
+      - ".github/workflows/gestion-build.yml"
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cyber-gestion-pages-preview
+  cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-deploy:
+    name: Build and deploy existing CYBER GESTION Pages preview
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gestion
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+      VITE_APP: gestion
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
+
       - name: Installer Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: gestion/package-lock.json
+
       - name: Installer les dépendances
-        run: npm install
-        working-directory: gestion
-      - name: Vérifier TypeScript et construire l'application
+        run: npm ci
+
+      - name: Vérifier TypeScript et construire CYBER GESTION
         run: npm run build
-        working-directory: gestion
+
+      - name: Vérifier les identifiants Cloudflare
+        run: |
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Configure CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN dans les secrets GitHub Actions."
+            exit 1
+          fi
+
+      - name: Déployer sur le projet Cloudflare Pages existant
+        run: npx --yes wrangler@4 pages deploy dist --project-name baobab-digital-gestion --branch cyber-adaptation
