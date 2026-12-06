@@ -1035,26 +1035,33 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       </div>;
       return <div className="screen messages-screen">
         <div className="wa-header"><button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); }}>‹</button><div className="wa-avatar">C</div><div className="grow"><b>{selected.num}</b><div className="small muted">Conversation de commande</div></div></div>
-        <div className="chat wa-chat">{selected.msgs.map((m, i) => <div key={i} className={"bubble " + (m.from === "client" ? "client" : "admin")}>
-          {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
-            : m.kind === "file" && m.filePath ? (() => {
-              const file = selected.files.find((f) => f.path === m.filePath);
-              if (!file) return <span className="small muted">Fichier indisponible</span>;
-              if (file.kind !== "deliverable") return <span className="small muted">{m.fileName || "Fichier envoyé"}</span>;
-              return selected.pay === "confirme" || selected.total === 0
-                ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>Télécharger le document</button>
-                : <button className="btn small second" onClick={async () => {
-                    const previewWindow = window.open("about:blank", "_blank");
-                    try {
-                      const { data, error } = await sb.functions.invoke("document-preview", { body: { file_id: file.id } });
-                      if (error) throw error;
-                      const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
-                      const url = URL.createObjectURL(blob);
-                      if (previewWindow) previewWindow.location.href = url; else window.location.href = url;
-                    } catch (e: any) { previewWindow?.close(); toast(e.message || "Aperçu indisponible."); }
-                  }}>Aperçu · NON PAYÉ</button>;
-            })()
-            : m.text}
+        <div className="chat wa-chat">{selected.msgs.map((m, i) => <div key={m.id || i} className="message-line">
+          <div className={"bubble " + (m.from === "client" ? "client" : "admin")}>
+            {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
+              : m.kind === "file" && m.filePath ? (() => {
+                const file = selected.files.find((f) => f.path === m.filePath);
+                if (!file) return <span className="small muted">Fichier indisponible</span>;
+                if (file.kind !== "deliverable") return <span className="small muted">{m.fileName || "Fichier envoyé"}</span>;
+                return selected.pay === "confirme" || selected.total === 0
+                  ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>Télécharger le document</button>
+                  : <button className="btn small second" onClick={async () => {
+                      const previewWindow = window.open("about:blank", "_blank");
+                      try {
+                        const { data, error } = await sb.functions.invoke("document-preview", { body: { file_id: file.id } });
+                        if (error) throw error;
+                        const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
+                        const url = URL.createObjectURL(blob);
+                        if (previewWindow) previewWindow.location.href = url; else window.location.href = url;
+                      } catch (e: any) { previewWindow?.close(); toast(e.message || "Aperçu indisponible."); }
+                    }}>Aperçu · NON PAYÉ</button>;
+              })()
+              : m.text}
+          </div>
+          {m.from === "client" && m.id && <button className="message-delete" onClick={async () => {
+            if (!window.confirm("Supprimer ce message ?")) return;
+            try { await act.deleteOwnMessage(m.id); await reload(); }
+            catch (e: any) { toast(e.message || "Suppression impossible."); }
+          }}>Supprimer</button>}
         </div>)}</div>
         <div className="row wa-composer"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Message" /></div>
           <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendFile(selected.id, file, "client", user.id); await reload(); }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
@@ -1106,10 +1113,17 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           return <div>
             <button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); }}>‹ Toutes les conversations</button>
             <h3>{selected.num}</h3>
-            <div className="chat">{selected.msgs.map((m, i) => <div key={i} className={"bubble " + m.from}>
-              {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
-                : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>{m.fileName || "Ouvrir la pièce jointe"}</button>
-                : m.text}
+            <div className="chat">{selected.msgs.map((m, i) => <div key={m.id || i} className="message-line">
+              <div className={"bubble " + m.from}>
+                {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
+                  : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>{m.fileName || "Ouvrir la pièce jointe"}</button>
+                  : m.text}
+              </div>
+              {m.from === "client" && m.id && <button className="message-delete" onClick={async () => {
+                if (!window.confirm("Supprimer ce message ?")) return;
+                try { await act.deleteOwnMessage(m.id); await reload(); }
+                catch (e: any) { toast(e.message || "Suppression impossible."); }
+              }}>Supprimer</button>}
             </div>)}</div>
             <div className="row"><div className="field grow"><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Votre message…" /></div>
               <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendFile(selected.id, file, "client", user.id); await reload(); }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
