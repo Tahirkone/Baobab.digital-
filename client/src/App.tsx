@@ -1030,6 +1030,22 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div><span>3</span><b>Suivre</b><small>Votre commande</small></div>
           </div>
         </section>
+        <section className="home-news-section">
+          <div className="row between">
+            <div><div className="home-kicker">RESTEZ INFORMÉ</div><h2>Actualités et offres</h2></div>
+            <button className="chip" onClick={() => setSheet("news")}>Voir tout ›</button>
+          </div>
+          {s.news.filter((n) => n.status === "publiee").length === 0
+            ? <Empty text="Les actualités et offres publiées apparaîtront ici." />
+            : s.news.filter((n) => n.status === "publiee").slice(0, 3).map((n) => (
+              <article className="card news-ad" key={n.id}>
+                <div className="small muted">{ago(n.iso)}</div>
+                <h3>{n.t}</h3>
+                {n.img && <img className="post-img" src={n.img} alt={n.t} />}
+                <p>{n.b}</p>
+              </article>
+            ))}
+        </section>
       </div>);
     
     if (tab === 1) {
