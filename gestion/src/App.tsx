@@ -445,7 +445,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <div className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>{m.fileName || "Ouvrir le fichier"}</button> : m.text}</div>
             {m.from === "admin" && m.id && <button className="message-delete" onClick={async () => {
               if (!window.confirm("Supprimer ce message envoyé ? Il ne sera plus visible dans la conversation.")) return;
-              try { await act.deleteOwnMessage(m.id, user.id); await reload(); }
+              try { await act.deleteOwnMessage(m.id!, user.id); await reload(); }
               catch (e: any) { toast(e?.message || "Suppression impossible."); }
             }}>Supprimer</button>}
           </div>)}</div>
