@@ -891,9 +891,9 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
     setBusy(true); setFormError("");
     try {
       const { error } = await sb.auth.resetPasswordForEmail(email, {
-        // Toujours revenir sur CYBER Gestion hébergé sur Cloudflare,
-        // même si la demande est lancée depuis une ancienne URL Netlify.
-        redirectTo: "https://baobab-digital-gestion.pages.dev/",
+        // Revenir sur le domaine exact depuis lequel la demande est faite
+        // (prévisualisation ou production), afin d'ouvrir le formulaire de nouveau mot de passe au bon endroit.
+        redirectTo: `${window.location.origin}/`,
       });
       if (error) throw error;
       setFormError("Si cette adresse est enregistrée, un lien de réinitialisation vient d'être envoyé. Vérifiez votre boîte de réception et les courriers indésirables.");
@@ -917,7 +917,7 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
         <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
       {formError && <div className="form-error" role="alert">{formError}</div>}
       <button className="btn" disabled={busy || !valid} onClick={go}>{busy ? "Veuillez patienter…" : up ? "Créer mon compte" : "Se connecter"}</button>
-      {allowEmail && !up && <button type="button" className="back" disabled={busy} onClick={forgotPassword}>Mot de passe oublié ? Envoyer un lien par e-mail</button>}
+      {allowEmail && !up && <button type="button" className="back" disabled={busy} onClick={forgotPassword}>Mot de passe oublié ?</button>}
       {allowSignup && <button type="button" className="back" onClick={() => { setUp(!up); setFormError(""); }}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
     </div>
   );
