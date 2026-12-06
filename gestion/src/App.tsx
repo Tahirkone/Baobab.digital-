@@ -788,7 +788,7 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
       const { error } = await sb.auth.resetPasswordForEmail(email, {
         // Toujours revenir sur CYBER Gestion hébergé sur Cloudflare,
         // même si la demande est lancée depuis une ancienne URL Netlify.
-        redirectTo: "https://reliable-lolly-1ffd56.netlify.app/",
+        redirectTo: "https://cyber-adaptation.baobab-digital-gestion.pages.dev/",
       });
       if (error) throw error;
       setFormError("Si cette adresse est enregistrée, un lien de réinitialisation vient d'être envoyé. Vérifiez votre boîte de réception et les courriers indésirables.");
