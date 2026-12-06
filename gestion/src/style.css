@@ -395,3 +395,15 @@ body { background: var(--bg); color: var(--text); }
   .support-chat-card .wa-chat { min-height: 52vh; max-height: 62vh; }
   .messages-screen .wa-chat { max-height: calc(100dvh - 250px); }
 }
+
+
+/* Boîte de réception support : séparation claire des clients */
+.support-inbox-layout { display: grid; grid-template-columns: minmax(118px, 0.85fr) minmax(0, 2fr); gap: 10px; align-items: start; }
+.support-client-list { min-width: 0; max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; }
+.support-client-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); text-align: left; overflow: hidden; }
+.support-client-item.active { border: 2px solid var(--primary); background: var(--soft); }
+.support-client-item b, .support-client-item span { width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.support-client-preview { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.support-thread { min-width: 0; }
+.support-thread .wa-chat { min-height: 42vh; max-height: 62vh; overflow-y: auto; }
+@media (max-width: 360px) { .support-inbox-layout { grid-template-columns: 102px minmax(0,1fr); gap: 6px; } .support-client-item { padding: 7px; } }
