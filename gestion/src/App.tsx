@@ -17,6 +17,7 @@ const LABEL: Record<Status, string> = {
 const PAYLABEL: Record<Pay, string> = {
   aucun: "Aucun paiement", non_confirme: "Paiement non confirmé", confirme: "Payée", refuse: "Paiement refusé",
 };
+const displayOrderStatus = (status: Status, pay: Pay): Status | Pay => pay === "confirme" ? "confirme" : status;
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
@@ -430,7 +431,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>{detail.num}</h2><p className="muted">Client : {detail.client} · {detail.phone}</p>
-        <div className="row between"><span className="muted">{detail.date}</span><div className="row" style={{ gap: 6, flexWrap: "wrap" }}><Badge k={detail.status} /><Badge k={detail.pay} /></div></div>
+        <div className="row between"><span className="muted">{detail.date}</span><Badge k={displayOrderStatus(detail.status, detail.pay)} /></div>
 
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
           <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></div>
@@ -519,7 +520,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.id} className="list-row" onClick={() => setOpen(o.id)}>
               <div className="grow"><div className="bold">{short(o.num)}</div><div className="muted small">{o.client} · {o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><div className="row" style={{ gap: 5, justifyContent: "flex-end", flexWrap: "wrap" }}><Badge k={o.status} /><Badge k={o.pay} /></div></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{fcfa(o.total)}</div><Badge k={displayOrderStatus(o.status, o.pay)} /></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
@@ -617,7 +618,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <p className="muted">Téléphone : {cl.phone}</p>
           <h2>Commandes</h2>
           {s.orders.filter((o) => o.clientId === cl.id).map((o) => <button key={o.id} className="list-row" onClick={() => { setCs(null); go(1); setOpen(o.id); }}>
-            <div className="grow bold">{short(o.num)}</div><div className="row" style={{ gap: 5, flexWrap: "wrap" }}><Badge k={o.status} /><Badge k={o.pay} /></div></button>)}
+            <div className="grow bold">{short(o.num)}</div><Badge k={displayOrderStatus(o.status, o.pay)} /></button>)}
           <button className="btn" onClick={() => { const o = s.orders.filter((x) => x.clientId === cl.id)[0]; if (o) { setCs(null); go(1); setOpen(o.id); } else toast("Aucune commande : créez-en une d'abord"); }}>Écrire</button></>}
       </Sheet>}
 
