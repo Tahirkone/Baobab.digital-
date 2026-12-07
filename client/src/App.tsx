@@ -1094,9 +1094,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : <>
             <p className="muted">Payez en toute sécurité avec Orange Money ou Moov Money. Vous choisirez votre réseau sur la page de paiement YiriwaPay.</p>
             <Field label="Votre numéro Mobile Money (facultatif)"><input inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="Ex. 70 XX XX XX XX" /></Field>
-            <button className="btn" disabled={detail.pay === "confirme" || detail.pay === "non_confirme"} onClick={async () => { try { const checkoutUrl = await act.pay(detail, payerPhone); window.location.assign(checkoutUrl); } catch (e: any) { toast(e.message || "Impossible de créer le paiement."); } }}>Payer maintenant · {detail.total} FCFA</button>
+            <button className="btn" disabled={detail.pay === "confirme"} onClick={async () => { try { const checkoutUrl = await act.pay(detail, payerPhone); window.location.assign(checkoutUrl); } catch (e: any) { toast(e.message || "Impossible de reprendre le paiement."); } }}>{detail.pay === "non_confirme" ? "Reprendre le paiement" : `Payer maintenant · ${detail.total} FCFA`}</button>
           </>}
-          {detail.pay === "non_confirme" && <p className="small muted">Paiement en attente de confirmation automatique. Ne recommencez pas le paiement ; actualisez cette commande après votre retour.</p>}
+          {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà préparé. Appuyez sur « Reprendre le paiement » pour retrouver la page YiriwaPay. Ne faites pas un deuxième paiement.</p>}
         </div>
       </div>);
 
