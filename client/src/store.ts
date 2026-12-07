@@ -356,6 +356,7 @@ export const act = {
       body: { order_id: order.id, payer_phone: phone || null },
     });
     if (error) throw error;
+    if (data?.paid === true) return null;
     const checkoutUrl = data?.checkout_url;
     if (typeof checkoutUrl !== "string") throw new Error("YiriwaPay n'a pas retourné de lien de paiement.");
     const parsed = new URL(checkoutUrl);
