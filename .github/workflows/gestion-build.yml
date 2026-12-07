@@ -1,4 +1,4 @@
-name: Build and deploy CYBER GESTION to existing Cloudflare Pages project
+name: Build and deploy CYBER GESTION to its dedicated Cloudflare Pages project
 
 on:
   push:
@@ -7,21 +7,18 @@ on:
     paths:
       - "gestion/**"
       - ".github/workflows/gestion-build.yml"
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: cyber-gestion-pages-preview
+  group: cyber-gestion-pages
   cancel-in-progress: true
 
 jobs:
   build-and-deploy:
-    name: Build and deploy existing CYBER GESTION Pages preview
+    name: Build and deploy CYBER GESTION
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -54,5 +51,25 @@ jobs:
             exit 1
           fi
 
-      - name: Déployer sur le projet Cloudflare Pages existant
-        run: npx --yes wrangler@4 pages deploy dist --project-name baobab-digital-gestion --branch cyber-adaptation
+      - name: Créer le projet Cloudflare Pages dédié s'il n'existe pas
+        run: |
+          status=$(curl -sS -o /tmp/pages-project.json -w "%{http_code}" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/cyber-gestion")
+          if [ "$status" = "200" ]; then
+            echo "Le projet cyber-gestion existe déjà."
+          elif [ "$status" = "404" ]; then
+            curl -fsS -X POST \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data '{"name":"cyber-gestion","production_branch":"cyber-adaptation"}' \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
+              | jq -e '.success == true'
+          else
+            cat /tmp/pages-project.json
+            echo "::error::Impossible de vérifier le projet Cloudflare (HTTP $status)."
+            exit 1
+          fi
+
+      - name: Déployer CYBER GESTION sur son projet dédié
+        run: npx --yes wrangler@4 pages deploy dist --project-name cyber-gestion --branch cyber-adaptation
