@@ -16,7 +16,7 @@ const LABEL: Record<Status, string> = {
   nouvelle_demande: "Nouvelle demande", en_cours: "En cours", terminee: "Terminée", annulee: "Annulée",
 };
 const PAYLABEL: Record<Pay, string> = {
-  aucun: "Aucun paiement", non_confirme: "Paiement non confirmé", confirme: "Paiement confirmé", refuse: "Paiement refusé",
+  aucun: "Aucun paiement", non_confirme: "Paiement non confirmé", confirme: "Payée", refuse: "Paiement refusé",
 };
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -512,7 +512,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>{detail.num}</h2><p className="muted">Client : {detail.client} · {detail.phone}</p>
-        <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
+        <div className="row between"><span className="muted">{detail.date}</span><div className="row" style={{ gap: 6, flexWrap: "wrap" }}><Badge k={detail.status} /><Badge k={detail.pay} /></div></div>
         {detail.status === "annulee" && <button className="btn danger" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par CYBER.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Retirer cette commande de ma liste</button>}
 
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
@@ -596,7 +596,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.id} className="list-row" onClick={() => setOpen(o.id)}>
               <div className="grow"><div className="bold">{short(o.num)}</div><div className="muted small">{o.client} · {o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{fcfa(o.total)}</div><div className="row" style={{ gap: 5, justifyContent: "flex-end", flexWrap: "wrap" }}><Badge k={o.status} /><Badge k={o.pay} /></div></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
@@ -1121,7 +1121,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <button onClick={() => setTab(1)}><b>{pendingOrders.length}</b><span>En cours</span></button>
             <button onClick={() => setTab(1)}><b>{fcfa(pendingTotal)}</b><span>Montant suivi</span></button>
           </div>
-          <div className="dashboard-foot">{recentOrder ? <><span>Dernière commande</span><b>{recentOrder.num}</b><span className="dashboard-status">{LABEL[recentOrder.status]}</span></> : <span>Vous n'avez pas encore passé de commande.</span>}</div>
+          <div className="dashboard-foot">{recentOrder ? <><span>Dernière commande</span><b>{recentOrder.num}</b><span className="dashboard-status">{LABEL[recentOrder.status]} · {PAYLABEL[recentOrder.pay]}</span></> : <span>Vous n'avez pas encore passé de commande.</span>}</div>
           <button className="stats-link" onClick={() => setTab(1)}>Voir toutes mes commandes <span>›</span></button>
         </section>
         <div className="home-tools-row">
