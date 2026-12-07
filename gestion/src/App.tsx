@@ -1,7 +1,7 @@
 import React, { useEffect, useState, type ReactNode } from "react";
 import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell } from "lucide-react";
 import "./style.css";
-import { sb, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile } from "./supabase";
+import { sb, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, registerWebPush, hasWebPushSubscription, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
 
 /* ============================================================================
@@ -391,6 +391,25 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [nw, setNw] = useState({ t: "", b: "", cat: "infos", file: null as File | null });
   const [prev, setPrev] = useState(false);
   const [sv, setSv] = useState({ name: "", desc: "", price: "" });
+  const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "error">("idle");
+  useEffect(() => {
+    let active = true;
+    hasWebPushSubscription().then((enabled) => {
+      if (active && enabled) setPushStatus("registered");
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+  const enableGestionPush = async () => {
+    setPushStatus("loading");
+    try {
+      await registerWebPush(user.id, "gestion");
+      setPushStatus("registered");
+      toast("Notifications activées sur CYBER GESTION.");
+    } catch (error: any) {
+      setPushStatus("error");
+      toast(error?.message || "Impossible d’activer les notifications.");
+    }
+  };
 
   const svc = (x: Parameters<typeof act.saveService>[0], m: string) => act.saveService(x).then(() => { toast(m); reload(); }).catch((e) => toast(e.message));
   const go = (t: number, m: string | null = null) => { setTab(t); setOpen(null); setMore(m); };
@@ -601,6 +620,14 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <TabBar on={tab} set={(i) => go(i)} tabs={[[<LayoutDashboard size={21} />, "Tableau"], [<ClipboardList size={21} />, "Commandes"], [<ImageIcon size={21} />, "Vitrine"], [<Wallet size={21} />, "Finances"], [<Settings size={21} />, "Menu"]]} />
 
       {tab === 4 && more === "notifications" && <Sheet title="Notifications" close={() => setMore(null)}>
+        <div className="card">
+          <p className="muted">Recevez sur cet appareil les alertes de nouvelles commandes, de paiements et de messages, même lorsque CYBER GESTION est fermé.</p>
+          <button className="btn" disabled={pushStatus === "loading" || pushStatus === "registered"} onClick={() => void enableGestionPush()}>
+            {pushStatus === "loading" ? "Activation…" : pushStatus === "registered" ? "Notifications activées" : "Activer les notifications"}
+          </button>
+          {pushStatus === "registered" && <p className="small muted">Cet appareil est enregistré pour recevoir les alertes CYBER GESTION.</p>}
+          {pushStatus === "error" && <p className="small muted">L’activation a échoué. Vérifiez votre connexion et réessayez.</p>}
+        </div>
         {s.unread > 0 ? <div className="notice">{s.unread} notification(s) non lue(s). Consultez les commandes et les messages pour voir les nouveautés.</div> : <Empty text="Aucune nouvelle notification" />}
         <button className="list-row" onClick={() => go(1)}><span className="ico">🧾</span><span className="grow bold">Voir les commandes</span><span className="chev">›</span></button>
         <button className="list-row" onClick={() => go(4, "msgs")}><span className="ico">💬</span><span className="grow bold">Voir les messages</span><span className="chev">›</span></button>
@@ -1172,6 +1199,11 @@ const Offline = ({ retry }: { retry: () => void }) => (
 /* ================= Application (connexion Supabase, PIN, un seul backend) ================= */
 function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void }) {
   const { s, reload, err } = useCyber(user.role, user.id);
+  useEffect(() => {
+    const badgeApi = navigator as Navigator & { setAppBadge?: (count: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (s.unread > 0 && badgeApi.setAppBadge) void badgeApi.setAppBadge(s.unread).catch(() => undefined);
+    else if (s.unread === 0 && badgeApi.clearAppBadge) void badgeApi.clearAppBadge().catch(() => undefined);
+  }, [s.unread]);
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
     if (!s.logoUrl) return;
