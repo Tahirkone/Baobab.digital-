@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
   }
 
   const { data: existing, error: existingError } = await admin.from("payments")
-    .select("id,status").eq("order_id", order.id).in("status", ["non_confirme", "confirme"])
+    .select("id,status,provider_ref").eq("order_id", order.id).in("status", ["non_confirme", "confirme"])
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (existingError) return json({ error: "Impossible de vérifier les paiements existants." }, 500);
   if (existing?.status === "confirme") return json({ error: "Cette commande est déjà payée." }, 409);
@@ -78,6 +78,33 @@ Deno.serve(async (req) => {
   }
 
   const reference = "CYB-" + String(order.number).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 45) + "-" + payment.id.slice(0, 8);
+
+  // If the previous request already created a YiriwaPay payment, retrieve it
+  // directly. Do not POST again just to recover its checkout URL.
+  if (existing?.status === "non_confirme" && existing.provider_ref) {
+    let retrieveResponse: Response;
+    try {
+      retrieveResponse = await fetch("https://yiriwapay.com/api/v1/payments/" + encodeURIComponent(existing.provider_ref), {
+        method: "GET",
+        headers: { Authorization: "Bearer " + apiKey },
+      });
+    } catch {
+      return json({ error: "Impossible de retrouver le paiement déjà préparé. Réessayez dans quelques instants." }, 502);
+    }
+    const retrieved = await retrieveResponse.json().catch(() => ({}));
+    if (!retrieveResponse.ok) {
+      return json({ error: retrieved?.error?.message || "YiriwaPay ne permet pas encore de retrouver ce paiement." }, 502);
+    }
+    if (retrieved.status === "succeeded") {
+      return json({ error: "Ce paiement est déjà réussi. Actualisez la commande pour vérifier sa confirmation." }, 409);
+    }
+    if (retrieved.id !== existing.provider_ref || retrieved.reference !== reference ||
+        Number(retrieved.amount) !== Number(payment.amount_fcfa) || retrieved.currency !== "XOF" ||
+        retrieved.livemode !== false || typeof retrieved.checkout_url !== "string") {
+      return json({ error: "Les informations du paiement existant ne correspondent pas. Contactez CYBER avant toute nouvelle tentative." }, 502);
+    }
+    return json({ checkout_url: retrieved.checkout_url, payment_id: payment.id, resumed: true });
+  }
   const successUrl = new URL("/?payment=return", clientUrl).toString();
   const cancelUrl = new URL("/?payment=cancel", clientUrl).toString();
   let response: Response;
