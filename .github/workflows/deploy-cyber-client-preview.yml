@@ -29,10 +29,10 @@ jobs:
           cache-dependency-path: client/package.json
       - run: npm install
       - run: npm run build
-      - name: Deploy preview Worker (never production)
+      - name: Deploy isolated preview Worker only
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: client
-          command: deploy
+          command: deploy --config wrangler.toml
