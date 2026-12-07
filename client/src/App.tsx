@@ -1068,14 +1068,12 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
-          {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : s.payPhone ? <>
-            <p className="muted">Numéro Orange Money du bénéficiaire : <b>{s.payPhone}</b></p>
-            <p className="small muted">{s.payInstructions}</p>
-            <button className="btn second" onClick={() => { window.location.href = "tel:*144*4*6*" + detail.total + "%23"; }}>Ouvrir Orange Money · {detail.total} FCFA</button>
-            <Field label="Numéro ayant effectué le paiement"><input inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="Ex. 07 XX XX XX XX" /></Field>
-            <button className="btn" disabled={detail.pay === "confirme" || detail.pay === "non_confirme" || !payerPhone.trim()} onClick={async () => { try { await act.pay(detail, payerPhone); setPayerPhone(""); toast("Déclaration envoyée. Le paiement attend la confirmation de l'administration."); await reload(); } catch (e: any) { toast(e.message || "Erreur"); } }}>J'ai payé</button>
-          </> : <div className="notice">Le numéro de paiement n'est pas encore configuré dans CYBER GESTION. Le paiement reste indisponible.</div>}
-          {detail.pay === "non_confirme" && <p className="small muted">Votre déclaration est en attente de vérification par l'administration. Votre commande n'est pas encore considérée comme payée.</p>}
+          {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : <>
+            <p className="muted">Payez en toute sécurité avec Orange Money ou Moov Money. Vous choisirez votre réseau sur la page de paiement YiriwaPay.</p>
+            <Field label="Votre numéro Mobile Money (facultatif)"><input inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="Ex. 70 XX XX XX XX" /></Field>
+            <button className="btn" disabled={detail.pay === "confirme" || detail.pay === "non_confirme"} onClick={async () => { try { const checkoutUrl = await act.pay(detail, payerPhone); window.location.assign(checkoutUrl); } catch (e: any) { toast(e.message || "Impossible de créer le paiement."); } }}>Payer maintenant · {detail.total} FCFA</button>
+          </>}
+          {detail.pay === "non_confirme" && <p className="small muted">Paiement en attente de confirmation automatique. Ne recommencez pas le paiement ; actualisez cette commande après votre retour.</p>}
         </div>
       </div>);
 
