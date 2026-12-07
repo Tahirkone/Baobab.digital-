@@ -142,6 +142,23 @@ Deno.serve(async (req) => {
     return respond({ error: "YiriwaPay est momentanément inaccessible. Réessayez." }, 502);
   }
   const result = await response.json().catch(() => ({}));
+  const responseChecks = {
+    http_status: response.status,
+    ok: response.ok,
+    response_keys: result && typeof result === "object" ? Object.keys(result) : [],
+    provider_error_code: result?.error?.code ?? null,
+    provider_error_message: result?.error?.message ?? result?.message ?? null,
+    has_id: typeof result?.id === "string",
+    has_checkout_url: typeof result?.checkout_url === "string",
+    reference_matches: result?.reference === reference,
+    amount_matches: Number(result?.amount) === Number(payment.amount_fcfa),
+    charged_amount_matches: Number(result?.charged_amount) === Number(payment.amount_fcfa),
+    fee_payer: result?.fee_payer ?? null,
+    currency: result?.currency ?? null,
+    charged_currency: result?.charged_currency ?? null,
+    livemode: typeof result?.livemode === "boolean" ? result.livemode : null,
+  };
+  console.warn("[CYBER YiriwaPay create diagnostic]", JSON.stringify(responseChecks));
   if (!response.ok || typeof result.checkout_url !== "string" || typeof result.id !== "string" ||
       result.reference !== reference || Number(result.amount) !== Number(payment.amount_fcfa) ||
       Number(result.charged_amount) !== Number(payment.amount_fcfa) || result.fee_payer !== "merchant" ||
