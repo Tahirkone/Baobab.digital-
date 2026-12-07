@@ -970,6 +970,29 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [payerPhone, setPayerPhone] = useState("");
+  // Après le retour de YiriwaPay, actualiser le statut depuis Supabase.
+  // Le navigateur ne considère jamais le simple retour comme une preuve de paiement.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paymentResult = params.get("payment");
+    if (paymentResult !== "return" && paymentResult !== "cancel") return;
+
+    params.delete("payment");
+    const remainingQuery = params.toString();
+    const cleanUrl = window.location.pathname + (remainingQuery ? `?${remainingQuery}` : "") + window.location.hash;
+    window.history.replaceState(window.history.state, "", cleanUrl);
+
+    if (paymentResult === "cancel") {
+      toast("Paiement non terminé. Vous pouvez réessayer depuis votre commande.");
+      return;
+    }
+
+    toast("Retour du paiement reçu. Vérification du statut en cours…");
+    void reload();
+    const refreshTimer = window.setTimeout(() => { void reload(); }, 2500);
+    return () => window.clearTimeout(refreshTimer);
+  }, []);
+
   const [push, setPush] = useState(true);
   const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
