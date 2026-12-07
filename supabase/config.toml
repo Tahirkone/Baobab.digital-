@@ -1,0 +1,6 @@
+[functions.create-yiriwapay-payment]
+verify_jwt = true
+
+[functions.yiriwapay-webhook]
+# YiriwaPay authenticates webhook requests with its HMAC signature, not a Supabase JWT.
+verify_jwt = false
