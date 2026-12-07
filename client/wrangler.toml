@@ -1,0 +1,7 @@
+name = "cyber-client-preview"
+compatibility_date = "2026-12-07"
+workers_dev = true
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
