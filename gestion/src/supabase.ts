@@ -1,4 +1,4 @@
-import { supabase as sb } from "./lib/supabase";
+import { supabase as sb, SUPABASE_URL, SUPABASE_ANON_KEY } from "./lib/supabase";
 
 export { sb };
 const phoneEmail = (phone: string) => {
