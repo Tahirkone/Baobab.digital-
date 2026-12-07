@@ -1309,13 +1309,9 @@ export default function App() {
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? (mode === "gestion" && !passwordFallback
-          ? <AdminPinLogin toast={toast} onSuccess={() => { setUnlocked(true); setPasswordFallback(false); setPinResetMode(false); }} onSetup={() => setPasswordFallback(true)} />
-          : <Login toast={toast} allowSignup={false} allowEmail={true} emailOnly={true} onPasswordLogin={() => { setPasswordFallback(false); setPinResetMode(true); setUnlocked(false); }} />)
+        : user === null ? <Login toast={toast} allowSignup={false} allowEmail={true} emailOnly={true} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
-        : mode === "gestion" ? (!unlocked
-          ? <PinGate user={user} title="CYBER Gestion" ok={() => setUnlocked(true)} allowReset={pinResetMode} onResetDone={() => setPinResetMode(false)} logout={async () => { setPasswordFallback(true); setPinResetMode(true); setUnlocked(false); await sb.auth.signOut(); }} />
-          : <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} />)
+        : mode === "gestion" ? <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} />
         : !unlocked ? <PinGate user={user} title="Cyber" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
