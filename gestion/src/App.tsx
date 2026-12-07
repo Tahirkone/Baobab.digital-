@@ -1208,7 +1208,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
       } catch { /* notifications facultatives */ }
     })();
   }, [user.id]);
-  if (err) return <Offline retry={reload} />;
+  if (err && s.services.length === 0) return <Offline retry={reload} />;
   return mode === "client" ? <Client s={s} user={user} toast={toast} reload={reload} /> : <Gestion s={s} user={user} toast={toast} reload={reload} openClient={openClient} />;
 }
 
