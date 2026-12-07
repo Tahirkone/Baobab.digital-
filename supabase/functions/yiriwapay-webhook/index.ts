@@ -41,7 +41,8 @@ Deno.serve(async (req) => {
   if (!event?.id || typeof event.id !== "string" || !event?.type || !event?.data?.object?.id) {
     return json({ error: "Événement incomplet." }, 400);
   }
-  if (event.type !== "payment.succeeded") return json({ received: true, ignored: true });
+  const handledEvents = new Set(["payment.succeeded", "payment.failed", "payment.cancelled"]);
+  if (!handledEvents.has(event.type)) return json({ received: true, ignored: true });
 
   const providerPaymentId = String(event.data.object.id);
   let providerResponse: Response;
@@ -51,8 +52,10 @@ Deno.serve(async (req) => {
     });
   } catch { return json({ error: "Vérification YiriwaPay indisponible." }, 502); }
   const verified = await providerResponse.json().catch(() => ({}));
-  if (!providerResponse.ok || verified.status !== "succeeded" || verified.id !== providerPaymentId ||
-      verified.currency !== "XOF" || !Number.isSafeInteger(verified.amount) || verified.amount <= 0) {
+  const expectedLiveMode = apiKey.startsWith("sk_live_");
+  if (!providerResponse.ok || verified.id !== providerPaymentId ||
+      verified.currency !== "XOF" || !Number.isSafeInteger(verified.amount) || verified.amount <= 0 ||
+      (typeof verified.livemode === "boolean" && verified.livemode !== expectedLiveMode)) {
     return json({ error: "Le paiement n'a pas pu être vérifié." }, 422);
   }
 
@@ -68,9 +71,23 @@ Deno.serve(async (req) => {
   if (payment.status === "confirme") return json({ received: true, already_processed: true });
   if (payment.status !== "non_confirme") return json({ received: true, ignored: true });
 
-  const { data: updated, error: updateError } = await admin.from("payments")
-    .update({ status: "confirme", confirmed_by: null, confirmed_at: new Date().toISOString() })
-    .eq("id", payment.id).eq("status", "non_confirme").select("id");
-  if (updateError) return json({ error: "Confirmation du paiement impossible." }, 500);
-  return json({ received: true, updated: Boolean(updated?.length) });
+  if (event.type === "payment.succeeded") {
+    if (verified.status !== "succeeded") return json({ error: "Le paiement n'est pas confirmé chez YiriwaPay." }, 422);
+    const { data: updated, error: updateError } = await admin.from("payments")
+      .update({ status: "confirme", confirmed_by: null, confirmed_at: new Date().toISOString() })
+      .eq("id", payment.id).eq("status", "non_confirme").select("id");
+    if (updateError) return json({ error: "Confirmation du paiement impossible." }, 500);
+    return json({ received: true, updated: Boolean(updated?.length) });
+  }
+
+  if (event.type === "payment.failed" || event.type === "payment.cancelled") {
+    const expectedStatus = event.type === "payment.failed" ? "failed" : "cancelled";
+    if (verified.status !== expectedStatus) return json({ error: "Le statut ne correspond pas à la notification." }, 422);
+    const { error: updateError } = await admin.from("payments")
+      .update({ status: "refuse" }).eq("id", payment.id).eq("status", "non_confirme");
+    if (updateError) return json({ error: "Mise à jour du paiement impossible." }, 500);
+    return json({ received: true, refused: true });
+  }
+
+  return json({ received: true, ignored: true });
 });
