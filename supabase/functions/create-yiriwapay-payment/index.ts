@@ -1,0 +1,87 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+});
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const apiKey = Deno.env.get("YIRIWAPAY_API_KEY");
+  const clientUrl = Deno.env.get("CYBER_CLIENT_URL");
+  if (!url || !anonKey || !serviceKey || !apiKey || !clientUrl) {
+    return json({ error: "Le paiement en ligne n'est pas encore configuré côté serveur." }, 503);
+  }
+  const authHeader = req.headers.get("Authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ")) return json({ error: "Connexion requise." }, 401);
+  const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
+  const { data: auth, error: authError } = await userClient.auth.getUser();
+  if (authError || !auth.user) return json({ error: "Session invalide. Reconnectez-vous." }, 401);
+
+  let input: { order_id?: string; payer_phone?: string };
+  try { input = await req.json(); } catch { return json({ error: "Requête invalide." }, 400); }
+  if (!input.order_id || typeof input.order_id !== "string") return json({ error: "Commande invalide." }, 400);
+  const payerPhone = typeof input.payer_phone === "string" ? input.payer_phone.trim() : "";
+  if (payerPhone && !/^\+?[0-9\s-]{8,18}$/.test(payerPhone)) return json({ error: "Numéro de téléphone invalide." }, 400);
+
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: order, error: orderError } = await admin.from("orders")
+    .select("id,number,client_id,total_fcfa,status").eq("id", input.order_id).maybeSingle();
+  if (orderError) return json({ error: "Impossible de lire la commande." }, 500);
+  if (!order || order.client_id !== auth.user.id) return json({ error: "Commande introuvable." }, 404);
+  if (order.status === "annulee") return json({ error: "Cette commande est annulée." }, 409);
+  const amount = Number(order.total_fcfa);
+  if (!Number.isSafeInteger(amount) || amount < 200 || amount > 1_000_000) {
+    return json({ error: "Le montant doit être compris entre 200 et 1 000 000 FCFA." }, 422);
+  }
+
+  const { data: existing, error: existingError } = await admin.from("payments")
+    .select("id,status").eq("order_id", order.id).in("status", ["non_confirme", "confirme"])
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (existingError) return json({ error: "Impossible de vérifier les paiements existants." }, 500);
+  if (existing?.status === "confirme") return json({ error: "Cette commande est déjà payée." }, 409);
+  if (existing?.status === "non_confirme") return json({ error: "Un paiement est déjà en attente pour cette commande. Réessayez après son expiration ou contactez CYBER." }, 409);
+
+  const { data: payment, error: insertError } = await admin.from("payments").insert({
+    order_id: order.id, method: "mobile_money", payer_phone: payerPhone || null,
+    status: "non_confirme", proof_path: null,
+  }).select("id,amount_fcfa").single();
+  if (insertError || !payment) return json({ error: "Impossible de préparer le paiement." }, 500);
+
+  const reference = "CYB-" + String(order.number).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 45) + "-" + payment.id.slice(0, 8);
+  const successUrl = new URL("/?payment=return", clientUrl).toString();
+  const cancelUrl = new URL("/?payment=cancel", clientUrl).toString();
+  let response: Response;
+  try {
+    response = await fetch("https://yiriwapay.com/api/v1/payments", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + apiKey,
+        "Content-Type": "application/json",
+        "Idempotency-Key": "cyber-" + payment.id,
+      },
+      body: JSON.stringify({
+        amount: Number(payment.amount_fcfa), reference,
+        description: "Commande CYBER " + order.number,
+        customer: payerPhone ? { phone: payerPhone } : undefined,
+        success_url: successUrl, cancel_url: cancelUrl,
+        metadata: { order_id: order.id, payment_id: payment.id },
+      }),
+    });
+  } catch {
+    await admin.from("payments").update({ status: "refuse" }).eq("id", payment.id).eq("status", "non_confirme");
+    return json({ error: "YiriwaPay est momentanément inaccessible. Réessayez." }, 502);
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || typeof result.checkout_url !== "string" || typeof result.id !== "string") {
+    await admin.from("payments").update({ status: "refuse" }).eq("id", payment.id).eq("status", "non_confirme");
+    return json({ error: result?.error?.message || "YiriwaPay n'a pas pu créer le paiement." }, 502);
+  }
+  const { error: updateError } = await admin.from("payments").update({
+    provider: "yiriwapay", provider_ref: result.id, reference,
+  }).eq("id", payment.id).eq("status", "non_confirme");
+  if (updateError) return json({ error: "Le paiement a été créé mais sa référence n'a pas pu être enregistrée. Contactez CYBER avant de réessayer." }, 500);
+  return json({ checkout_url: result.checkout_url, payment_id: payment.id });
+});
