@@ -351,12 +351,18 @@ export const act = {
   },
   pay: async (order: Order, payerPhone: string) => {
     const phone = payerPhone.trim();
-    if (!/^\+?[0-9\s-]{8,18}$/.test(phone)) throw new Error("Saisissez un numéro de téléphone valide.");
-    const { error } = await sb.from("payments").insert({
-      order_id: order.id, amount_fcfa: order.total, method: "orange_money",
-      provider: "orange_money", payer_phone: phone, reference: null, proof_path: null, status: "non_confirme",
+    if (phone && !/^\+?[0-9\s-]{8,18}$/.test(phone)) throw new Error("Saisissez un numéro de téléphone valide.");
+    const { data, error } = await sb.functions.invoke("create-yiriwapay-payment", {
+      body: { order_id: order.id, payer_phone: phone || null },
     });
     if (error) throw error;
+    const checkoutUrl = data?.checkout_url;
+    if (typeof checkoutUrl !== "string") throw new Error("YiriwaPay n'a pas retourné de lien de paiement.");
+    const parsed = new URL(checkoutUrl);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "yiriwapay.com" || !parsed.pathname.startsWith("/pay/")) {
+      throw new Error("Adresse de paiement non reconnue.");
+    }
+    return checkoutUrl;
   },
   placeOrder: async (services: Service[], description: string, userId: string, quantities: Record<number, number> = {}) => {
     if (!services.length) throw new Error("Choisissez au moins une prestation.");
