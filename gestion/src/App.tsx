@@ -1309,9 +1309,9 @@ export default function App() {
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
-        : user === null ? <Login toast={toast} allowSignup={false} allowEmail={true} emailOnly={true} />
+        : user === null ? <Login toast={toast} allowSignup={false} allowEmail={false} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
-        : mode === "gestion" ? <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} />
+        : mode === "gestion" ? (!unlocked ? <PinGate user={user} title="CYBER Gestion" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} /> : <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} />)
         : !unlocked ? <PinGate user={user} title="Cyber" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
