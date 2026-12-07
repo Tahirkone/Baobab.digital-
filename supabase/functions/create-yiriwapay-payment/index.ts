@@ -14,6 +14,11 @@ Deno.serve(async (req) => {
   if (!url || !anonKey || !serviceKey || !apiKey || !clientUrl) {
     return json({ error: "Le paiement en ligne n'est pas encore configuré côté serveur." }, 503);
   }
+
+  // CYBER test-only safeguard: never call YiriwaPay with a live key.
+  if (!apiKey.startsWith("sk_test_")) {
+    return json({ error: "Le paiement de test exige une clé YiriwaPay sk_test_. Aucun paiement réel ne sera lancé." }, 503);
+  }
   const authHeader = req.headers.get("Authorization") ?? "";
   if (!authHeader.startsWith("Bearer ")) return json({ error: "Connexion requise." }, 401);
   const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
