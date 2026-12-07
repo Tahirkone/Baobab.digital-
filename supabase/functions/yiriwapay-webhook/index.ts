@@ -38,13 +38,19 @@ Deno.serve(async (req) => {
 
   let event: any;
   try { event = JSON.parse(raw); } catch { return json({ error: "JSON invalide." }, 400); }
-  if (!event?.id || typeof event.id !== "string" || !event?.type || !event?.data?.object?.id) {
+  if (!event?.id || typeof event.id !== "string" || !event?.type || typeof event.type !== "string") {
     return json({ error: "Événement incomplet." }, 400);
   }
+
+  // A signed test or an event outside the payment events handled here is acknowledged
+  // without reading or changing any CYBER order/payment.
   const handledEvents = new Set(["payment.succeeded", "payment.failed", "payment.cancelled"]);
   if (!handledEvents.has(event.type)) return json({ received: true, ignored: true });
+  if (!event?.data?.object?.id || typeof event.data.object.id !== "string") {
+    return json({ error: "Identifiant de paiement manquant." }, 400);
+  }
 
-  const providerPaymentId = String(event.data.object.id);
+  const providerPaymentId = event.data.object.id;
   let providerResponse: Response;
   try {
     providerResponse = await fetch("https://yiriwapay.com/api/v1/payments/" + encodeURIComponent(providerPaymentId), {
