@@ -83,7 +83,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
   const admin = role === "admin";
   const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet] = await Promise.all([
     sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order").order("sort_order"),
-    admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").order("created_at", { ascending: false }) : sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").eq("client_id", userId).is("client_hidden_at", null).order("created_at", { ascending: false }),
+    admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").neq("status", "annulee").order("created_at", { ascending: false }) : sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
     admin ? sb.from("profiles").select("id,first_name,last_name,phone").eq("role", "client") : Promise.resolve({ data: [], error: null }),
     sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").order("published_at", { ascending: false }),
     sb.from("ads").select("id,title,image_url,active,sort_order").order("sort_order"),
@@ -351,12 +351,19 @@ export const act = {
   },
   pay: async (order: Order, payerPhone: string) => {
     const phone = payerPhone.trim();
-    if (!/^\+?[0-9\s-]{8,18}$/.test(phone)) throw new Error("Saisissez un numéro de téléphone valide.");
-    const { error } = await sb.from("payments").insert({
-      order_id: order.id, amount_fcfa: order.total, method: "orange_money",
-      provider: "orange_money", payer_phone: phone, reference: null, proof_path: null, status: "non_confirme",
+    if (phone && !/^\+?[0-9\s-]{8,18}$/.test(phone)) throw new Error("Saisissez un numéro de téléphone valide.");
+    const { data, error } = await sb.functions.invoke("create-yiriwapay-payment", {
+      body: { order_id: order.id, payer_phone: phone || null },
     });
     if (error) throw error;
+    if (data?.paid === true) return null;
+    const checkoutUrl = data?.checkout_url;
+    if (typeof checkoutUrl !== "string") throw new Error("YiriwaPay n'a pas retourné de lien de paiement.");
+    const parsed = new URL(checkoutUrl);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "yiriwapay.com" || !parsed.pathname.startsWith("/pay/")) {
+      throw new Error("Adresse de paiement non reconnue.");
+    }
+    return checkoutUrl;
   },
   placeOrder: async (services: Service[], description: string, userId: string, quantities: Record<number, number> = {}) => {
     if (!services.length) throw new Error("Choisissez au moins une prestation.");

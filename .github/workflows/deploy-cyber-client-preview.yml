@@ -1,0 +1,38 @@
+name: Deploy CYBER Client preview
+
+on:
+  push:
+    branches:
+      - feature/yiriwapay-orange-money
+    paths:
+      - "client/**"
+      - ".github/workflows/deploy-cyber-client-preview.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy-client-preview:
+    name: Build and deploy CYBER Client preview only
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      VITE_APP: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package.json
+      - run: npm install
+      - run: npm run build
+      - name: Deploy isolated preview Worker only
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: client
+          command: deploy --config wrangler.toml

@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
   const receiptNo = payment?.receipt_no || (Number(order.total_fcfa) === 0 ? "GRATUIT-" + order.number : "CYB-" + payment!.id.slice(0, 8).toUpperCase());
   const paidAmount = Number(payment?.amount_fcfa ?? order.total_fcfa);
   let y = 785;
-  const line = (text: string, size = 11, font = regular, color = ink, x = 48) => { page.drawText(text.slice(0, 100), { x, y, size, font, color }); y -= size + 10; };
+  const line = (text: string, size = 11, font = regular, color = ink, x = 48) => { const safeText = text.replace(/[\u202F\u00A0]/g, " "); page.drawText(safeText.slice(0, 100), { x, y, size, font, color }); y -= size + 10; };
   line(brand, 24, bold); line(settings?.slogan ?? "Reçu de paiement", 10, regular, muted); y -= 12;
   line("REÇU DE PAIEMENT", 18, bold); line("Numéro du reçu : " + receiptNo, 11, bold); line("Commande : " + order.number, 11);
   line("Date : " + new Date(payment?.confirmed_at ?? order.created_at).toLocaleString("fr-FR"), 10, regular, muted); y -= 10;

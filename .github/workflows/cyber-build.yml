@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - cyber-adaptation
+      - feature/yiriwapay-orange-money
     paths:
       - "client/**"
       - "gestion/**"
@@ -13,9 +14,11 @@ on:
     branches:
       - main
       - cyber-adaptation
+      - feature/yiriwapay-orange-money
     paths:
       - "client/**"
       - "gestion/**"
+      - "supabase/**"
       - ".github/workflows/cyber-build.yml"
   workflow_dispatch:
 
@@ -59,6 +62,19 @@ jobs:
           cache-dependency-path: gestion/package.json
       - run: npm install
       - run: npm run build
+
+  check-payment-functions:
+    name: Check YiriwaPay Edge Functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check payment functions
+        run: |
+          deno check supabase/functions/create-yiriwapay-payment/index.ts
+          deno check supabase/functions/yiriwapay-webhook/index.ts
 
   verify-cloudflare-preview:
     name: Verify Cloudflare Pages preview

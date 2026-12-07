@@ -16,7 +16,7 @@ const LABEL: Record<Status, string> = {
   nouvelle_demande: "Nouvelle demande", en_cours: "En cours", terminee: "Terminée", annulee: "Annulée",
 };
 const PAYLABEL: Record<Pay, string> = {
-  aucun: "Aucun paiement", non_confirme: "Paiement non confirmé", confirme: "Paiement confirmé", refuse: "Paiement refusé",
+  aucun: "Aucun paiement", non_confirme: "Paiement non confirmé", confirme: "Payée", refuse: "Paiement refusé",
 };
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -512,7 +512,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>{detail.num}</h2><p className="muted">Client : {detail.client} · {detail.phone}</p>
-        <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
+        <div className="row between"><span className="muted">{detail.date}</span><div className="row" style={{ gap: 6, flexWrap: "wrap" }}><Badge k={detail.status} /><Badge k={detail.pay} /></div></div>
         {detail.status === "annulee" && <button className="btn danger" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par CYBER.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Retirer cette commande de ma liste</button>}
 
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
@@ -588,7 +588,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <h1>Mes commandes</h1><p className="muted">Retrouvez ici vos demandes et leur avancement.</p>
           <button className="btn" onClick={() => setMore("create")}>+ Créer une commande</button>
           <div className="filters">
-            <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
+            <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
             <div className="field"><label>Du</label><input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></div>
             <div className="field"><label>Au</label><input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></div>
           </div>
@@ -596,7 +596,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.id} className="list-row" onClick={() => setOpen(o.id)}>
               <div className="grow"><div className="bold">{short(o.num)}</div><div className="muted small">{o.client} · {o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{fcfa(o.total)}</div><div className="row" style={{ gap: 5, justifyContent: "flex-end", flexWrap: "wrap" }}><Badge k={o.status} /><Badge k={o.pay} /></div></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
@@ -856,11 +856,15 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
 function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup: boolean }) {
   const [up, setUp] = useState(false);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
+  const [countryCode, setCountryCode] = useState("+226");
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
   const digits = f.phone.replace(/\D/g, "");
-  const valid = digits.length >= 6 && digits.length <= 15 && f.password.length >= 6
+  const prefixDigits = countryCode.replace(/\D/g, "");
+  const localDigits = digits.startsWith(prefixDigits) ? digits.slice(prefixDigits.length) : digits;
+  const internationalPhone = countryCode + localDigits;
+  const valid = localDigits.length >= 6 && localDigits.length <= 15 && f.password.length >= 6
     && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
   const go = async () => {
     setFormError("");
@@ -870,7 +874,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
     }
     setBusy(true);
     try {
-      const r = up ? await signUp(f.phone, f.password, f.first, f.last) : await signIn(f.phone, f.password);
+      const r = up ? await signUp(internationalPhone, f.password, f.first, f.last) : await signIn(internationalPhone, f.password);
       if (r.error) throw r.error;
       if (up && r.data.user?.identities?.length === 0) {
         throw new Error("Un compte existe déjà avec ce numéro. Revenez à Connexion.");
@@ -901,7 +905,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : les comptes administrateurs sont créés par le responsable. Il n'y a pas d'inscription publique dans Gestion.</div>}
       {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
-      <Field label="Numéro de téléphone"><input inputMode="tel" autoComplete="tel" value={f.phone} onChange={on("phone")} placeholder="Ex. 70 00 00 00" /></Field>
+      <Field label="Numéro de téléphone"><div className="row" style={{ gap: 8 }}><select aria-label="Indicatif du pays" value={countryCode} onChange={(e) => setCountryCode(e.target.value)} style={{ maxWidth: 150, flex: "0 0 145px" }}><option value="+226">Burkina Faso (+226)</option><option value="+225">Côte d’Ivoire (+225)</option><option value="+223">Mali (+223)</option><option value="+227">Niger (+227)</option><option value="+228">Togo (+228)</option><option value="+229">Bénin (+229)</option><option value="+221">Sénégal (+221)</option><option value="+224">Guinée (+224)</option><option value="+233">Ghana (+233)</option><option value="+234">Nigeria (+234)</option><option value="+33">France (+33)</option><option value="+1">États-Unis / Canada (+1)</option></select><input style={{ flex: 1, minWidth: 0 }} inputMode="tel" autoComplete="tel-national" value={f.phone} onChange={on("phone")} placeholder="Ex. 70 00 00 00" /></div><p className="small muted">Choisissez votre pays, puis saisissez votre numéro sans l’indicatif.</p></Field>
       <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder="6 caractères minimum" />
         <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
       {formError && <div className="form-error" role="alert">{formError}</div>}
@@ -970,6 +974,30 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [payerPhone, setPayerPhone] = useState("");
+  const [payerCountryCode, setPayerCountryCode] = useState("+226");
+  // Après le retour de YiriwaPay, actualiser le statut depuis Supabase.
+  // Le navigateur ne considère jamais le simple retour comme une preuve de paiement.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paymentResult = params.get("payment");
+    if (paymentResult !== "return" && paymentResult !== "cancel") return;
+
+    params.delete("payment");
+    const remainingQuery = params.toString();
+    const cleanUrl = window.location.pathname + (remainingQuery ? `?${remainingQuery}` : "") + window.location.hash;
+    window.history.replaceState(window.history.state, "", cleanUrl);
+
+    if (paymentResult === "cancel") {
+      toast("Paiement non terminé. Vous pouvez réessayer depuis votre commande.");
+      return;
+    }
+
+    toast("Retour du paiement reçu. Vérification du statut en cours…");
+    void reload();
+    const refreshTimer = window.setTimeout(() => { void reload(); }, 2500);
+    return () => window.clearTimeout(refreshTimer);
+  }, []);
+
   const [push, setPush] = useState(true);
   const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -1037,7 +1065,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       <div className="screen">
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>{detail.num}</h2>
-        <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
+        <div className="row between"><span className="muted">{detail.date}</span><div className="row" style={{ gap: 6, flexWrap: "wrap" }}><Badge k={detail.status} /><Badge k={detail.pay} /></div></div>
         {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && <div className="card"><h2>Annuler ma demande</h2><p className="muted small">Indiquez pourquoi vous souhaitez annuler. Ce motif sera enregistré.</p><Field label="Motif obligatoire"><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Expliquez la raison de l'annulation…" /></Field><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer l'annulation</button></div>}
         <div className="card"><h2>Détails de la demande</h2>
           <div className="row between"><span>{detail.item}</span><span className="price">{fcfa(detail.total)}</span></div>
@@ -1068,14 +1096,12 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
-          {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : s.payPhone ? <>
-            <p className="muted">Numéro Orange Money du bénéficiaire : <b>{s.payPhone}</b></p>
-            <p className="small muted">{s.payInstructions}</p>
-            <button className="btn second" onClick={() => { window.location.href = "tel:*144*4*6*" + detail.total + "%23"; }}>Ouvrir Orange Money · {detail.total} FCFA</button>
-            <Field label="Numéro ayant effectué le paiement"><input inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="Ex. 07 XX XX XX XX" /></Field>
-            <button className="btn" disabled={detail.pay === "confirme" || detail.pay === "non_confirme" || !payerPhone.trim()} onClick={async () => { try { await act.pay(detail, payerPhone); setPayerPhone(""); toast("Déclaration envoyée. Le paiement attend la confirmation de l'administration."); await reload(); } catch (e: any) { toast(e.message || "Erreur"); } }}>J'ai payé</button>
-          </> : <div className="notice">Le numéro de paiement n'est pas encore configuré dans CYBER GESTION. Le paiement reste indisponible.</div>}
-          {detail.pay === "non_confirme" && <p className="small muted">Votre déclaration est en attente de vérification par l'administration. Votre commande n'est pas encore considérée comme payée.</p>}
+          {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : <>
+            <p className="muted">Payez en toute sécurité avec Orange Money ou Moov Money. Vous choisirez votre réseau sur la page de paiement YiriwaPay.</p>
+            <Field label="Votre numéro Mobile Money (facultatif)"><div className="row" style={{ gap: 8 }}><select aria-label="Indicatif du pays Mobile Money" value={payerCountryCode} onChange={(e) => setPayerCountryCode(e.target.value)} style={{ maxWidth: 150, flex: "0 0 145px" }}><option value="+226">Burkina Faso (+226)</option><option value="+225">Côte d’Ivoire (+225)</option><option value="+223">Mali (+223)</option><option value="+227">Niger (+227)</option><option value="+228">Togo (+228)</option><option value="+229">Bénin (+229)</option><option value="+221">Sénégal (+221)</option><option value="+224">Guinée (+224)</option><option value="+233">Ghana (+233)</option><option value="+234">Nigeria (+234)</option><option value="+33">France (+33)</option><option value="+1">États-Unis / Canada (+1)</option></select><input style={{ flex: 1, minWidth: 0 }} inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="70 XX XX XX XX" /></div><p className="small muted">Choisissez le pays du numéro Mobile Money.</p></Field>
+            <button className="btn" disabled={detail.status === "annulee" || detail.pay === "confirme"} onClick={async () => { try { const digits = payerPhone.replace(/\\D/g, ""); const prefix = payerCountryCode.replace(/\\D/g, ""); const local = digits.startsWith(prefix) ? digits.slice(prefix.length) : digits; const checkoutUrl = await act.pay(detail, local ? payerCountryCode + local : ""); if (checkoutUrl) window.location.assign(checkoutUrl); else { await reload(); toast("Paiement confirmé. Votre commande est maintenant marquée Payée."); } } catch (e: any) { toast(e.message || "Impossible de reprendre le paiement."); } }}>{detail.pay === "non_confirme" ? "Reprendre le paiement" : `Payer maintenant · ${detail.total} FCFA`}</button>
+          </>}
+          {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà préparé. Appuyez sur « Reprendre le paiement » pour retrouver la page YiriwaPay. Ne faites pas un deuxième paiement.</p>}
         </div>
       </div>);
 
@@ -1095,7 +1121,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <button onClick={() => setTab(1)}><b>{pendingOrders.length}</b><span>En cours</span></button>
             <button onClick={() => setTab(1)}><b>{fcfa(pendingTotal)}</b><span>Montant suivi</span></button>
           </div>
-          <div className="dashboard-foot">{recentOrder ? <><span>Dernière commande</span><b>{recentOrder.num}</b><span className="dashboard-status">{LABEL[recentOrder.status]}</span></> : <span>Vous n'avez pas encore passé de commande.</span>}</div>
+          <div className="dashboard-foot">{recentOrder ? <><span>Dernière commande</span><b>{recentOrder.num}</b><span className="dashboard-status">{LABEL[recentOrder.status]} · {PAYLABEL[recentOrder.pay]}</span></> : <span>Vous n'avez pas encore passé de commande.</span>}</div>
           <button className="stats-link" onClick={() => setTab(1)}>Voir toutes mes commandes <span>›</span></button>
         </section>
         <div className="home-tools-row">
@@ -1140,14 +1166,14 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="row between"><h1>Commandes</h1><button className="btn small" onClick={() => setTab(3)}>+ Nouvelle demande</button></div>
           {sentOrderNum && <div className="card order-sent"><b>Votre commande a bien été envoyée.</b><button className="btn" onClick={() => { setMessageOrderNum(sentOrderNum); setTab(2); setSentOrderNum(null); }}>Aller à la conversation</button></div>}
           <div className="filters">
-            <div className="field full"><select value={filter} onChange={(e) => setFilter(e.target.value as "tous" | Status)}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
+            <div className="field full"><select value={filter} onChange={(e) => setFilter(e.target.value as "tous" | Status)}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
             <div className="field"><label>Du</label><input type="date" value={dates.from} onChange={(e) => setDates({ ...dates, from: e.target.value })} /></div>
             <div className="field"><label>Au</label><input type="date" value={dates.to} onChange={(e) => setDates({ ...dates, to: e.target.value })} /></div>
           </div>
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.num} className="list-row" onClick={() => setOpen(o.num)}>
               <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{fcfa(o.total)}</div><div className="row" style={{ gap: 5, flexWrap: "wrap" }}><Badge k={o.status} /><Badge k={o.pay} /></div></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
@@ -1324,7 +1350,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     if (!manifestLink.parentNode) document.head.appendChild(manifestLink);
     return () => URL.revokeObjectURL(manifestUrl);
   }, [s.logoUrl, mode]);
-  if (err) return <Offline retry={reload} />;
+  if (err && s.services.length === 0) return <Offline retry={reload} />;
   return mode === "client" ? <Client s={s} user={user} toast={toast} reload={reload} /> : <Gestion s={s} user={user} toast={toast} reload={reload} openClient={openClient} />;
 }
 
@@ -1363,7 +1389,7 @@ export default function App() {
         : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
-      {offline && <Offline retry={() => setOffline(!navigator.onLine)} />}
+      {offline && <div role="status" style={{ position: "fixed", left: 12, right: 12, bottom: "calc(76px + env(safe-area-inset-bottom))", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 12, background: "#fff4dc", color: "#654600", boxShadow: "0 4px 18px rgba(0,0,0,.14)", fontSize: 13 }}><span>Connexion momentanément interrompue. La page reste disponible.</span><button className="btn small" onClick={() => setOffline(!navigator.onLine)}>Réessayer</button></div>}
     </div>
   );
 }
