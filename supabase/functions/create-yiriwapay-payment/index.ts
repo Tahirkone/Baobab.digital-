@@ -110,7 +110,8 @@ Deno.serve(async (req) => {
       return respond({ error: "Ce paiement est déjà réussi. Actualisez la commande pour vérifier sa confirmation." }, 409);
     }
     if (retrieved.id !== existing.provider_ref || retrieved.reference !== reference ||
-        Number(retrieved.amount) !== Number(payment.amount_fcfa) || retrieved.currency !== "XOF" ||
+        Number(retrieved.amount) !== Number(payment.amount_fcfa) || Number(retrieved.charged_amount) !== Number(payment.amount_fcfa) ||
+        retrieved.fee_payer !== "merchant" || retrieved.currency !== "XOF" || retrieved.charged_currency !== "XOF" ||
         retrieved.livemode !== false || typeof retrieved.checkout_url !== "string") {
       return respond({ error: "Les informations du paiement existant ne correspondent pas. Contactez CYBER avant toute nouvelle tentative." }, 502);
     }
@@ -129,6 +130,7 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         amount: Number(payment.amount_fcfa), reference,
+        fee_payer: "merchant",
         description: "Commande CYBER " + order.number,
         customer: payerPhone ? { phone: payerPhone } : undefined,
         success_url: successUrl, cancel_url: cancelUrl,
@@ -142,7 +144,9 @@ Deno.serve(async (req) => {
   const result = await response.json().catch(() => ({}));
   if (!response.ok || typeof result.checkout_url !== "string" || typeof result.id !== "string" ||
       result.reference !== reference || Number(result.amount) !== Number(payment.amount_fcfa) ||
-      result.currency !== "XOF" || (typeof result.livemode === "boolean" && result.livemode !== apiKey.startsWith("sk_live_"))) {
+      Number(result.charged_amount) !== Number(payment.amount_fcfa) || result.fee_payer !== "merchant" ||
+      result.currency !== "XOF" || result.charged_currency !== "XOF" ||
+      (typeof result.livemode === "boolean" && result.livemode !== apiKey.startsWith("sk_live_"))) {
     await admin.from("payments").update({ status: "refuse" }).eq("id", payment.id).eq("status", "non_confirme");
     return respond({ error: result?.error?.message || "YiriwaPay n'a pas pu créer le paiement." }, 502);
   }
