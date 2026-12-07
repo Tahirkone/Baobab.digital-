@@ -519,7 +519,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.id} className="list-row" onClick={() => setOpen(o.id)}>
               <div className="grow"><div className="bold">{short(o.num)}</div><div className="muted small">{o.client} · {o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{fcfa(o.total)}</div><div className="row" style={{ gap: 5, flexWrap: "wrap" }}><Badge k={o.status} /><Badge k={o.pay} /></div></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
@@ -617,7 +617,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <p className="muted">Téléphone : {cl.phone}</p>
           <h2>Commandes</h2>
           {s.orders.filter((o) => o.clientId === cl.id).map((o) => <button key={o.id} className="list-row" onClick={() => { setCs(null); go(1); setOpen(o.id); }}>
-            <div className="grow bold">{short(o.num)}</div><Badge k={o.status} /></button>)}
+            <div className="grow bold">{short(o.num)}</div><div className="row" style={{ gap: 5, flexWrap: "wrap" }}><Badge k={o.status} /><Badge k={o.pay} /></div></button>)}
           <button className="btn" onClick={() => { const o = s.orders.filter((x) => x.clientId === cl.id)[0]; if (o) { setCs(null); go(1); setOpen(o.id); } else toast("Aucune commande : créez-en une d'abord"); }}>Écrire</button></>}
       </Sheet>}
 
@@ -1061,7 +1061,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.num} className="list-row" onClick={() => setOpen(o.num)}>
               <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{fcfa(o.total)}</div><div className="row" style={{ gap: 5, flexWrap: "wrap" }}><Badge k={o.status} /><Badge k={o.pay} /></div></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
