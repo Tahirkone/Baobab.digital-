@@ -856,11 +856,15 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
 function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup: boolean }) {
   const [up, setUp] = useState(false);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
+  const [countryCode, setCountryCode] = useState("+226");
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
   const digits = f.phone.replace(/\D/g, "");
-  const valid = digits.length >= 6 && digits.length <= 15 && f.password.length >= 6
+  const prefixDigits = countryCode.replace(/\D/g, "");
+  const localDigits = digits.startsWith(prefixDigits) ? digits.slice(prefixDigits.length) : digits;
+  const internationalPhone = countryCode + localDigits;
+  const valid = localDigits.length >= 6 && localDigits.length <= 15 && f.password.length >= 6
     && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
   const go = async () => {
     setFormError("");
@@ -870,7 +874,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
     }
     setBusy(true);
     try {
-      const r = up ? await signUp(f.phone, f.password, f.first, f.last) : await signIn(f.phone, f.password);
+      const r = up ? await signUp(internationalPhone, f.password, f.first, f.last) : await signIn(internationalPhone, f.password);
       if (r.error) throw r.error;
       if (up && r.data.user?.identities?.length === 0) {
         throw new Error("Un compte existe déjà avec ce numéro. Revenez à Connexion.");
@@ -901,7 +905,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : les comptes administrateurs sont créés par le responsable. Il n'y a pas d'inscription publique dans Gestion.</div>}
       {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
-      <Field label="Numéro de téléphone"><input inputMode="tel" autoComplete="tel" value={f.phone} onChange={on("phone")} placeholder="Ex. 70 00 00 00" /></Field>
+      <Field label="Numéro de téléphone"><div className="row" style={{ gap: 8 }}><select aria-label="Indicatif du pays" value={countryCode} onChange={(e) => setCountryCode(e.target.value)} style={{ maxWidth: 150, flex: "0 0 145px" }}><option value="+226">Burkina Faso (+226)</option><option value="+225">Côte d’Ivoire (+225)</option><option value="+223">Mali (+223)</option><option value="+227">Niger (+227)</option><option value="+228">Togo (+228)</option><option value="+229">Bénin (+229)</option><option value="+221">Sénégal (+221)</option><option value="+224">Guinée (+224)</option><option value="+233">Ghana (+233)</option><option value="+234">Nigeria (+234)</option><option value="+33">France (+33)</option><option value="+1">États-Unis / Canada (+1)</option></select><input style={{ flex: 1, minWidth: 0 }} inputMode="tel" autoComplete="tel-national" value={f.phone} onChange={on("phone")} placeholder="Ex. 70 00 00 00" /></div><p className="small muted">Choisissez votre pays, puis saisissez votre numéro sans l’indicatif.</p></Field>
       <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder="6 caractères minimum" />
         <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
       {formError && <div className="form-error" role="alert">{formError}</div>}
@@ -970,6 +974,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [payerPhone, setPayerPhone] = useState("");
+  const [payerCountryCode, setPayerCountryCode] = useState("+226");
   // Après le retour de YiriwaPay, actualiser le statut depuis Supabase.
   // Le navigateur ne considère jamais le simple retour comme une preuve de paiement.
   useEffect(() => {
@@ -1093,8 +1098,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="price">{fcfa(detail.total)}</div>
           {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : <>
             <p className="muted">Payez en toute sécurité avec Orange Money ou Moov Money. Vous choisirez votre réseau sur la page de paiement YiriwaPay.</p>
-            <Field label="Votre numéro Mobile Money (facultatif)"><input inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="Ex. 70 XX XX XX XX" /></Field>
-            <button className="btn" disabled={detail.pay === "confirme"} onClick={async () => { try { const checkoutUrl = await act.pay(detail, payerPhone); window.location.assign(checkoutUrl); } catch (e: any) { toast(e.message || "Impossible de reprendre le paiement."); } }}>{detail.pay === "non_confirme" ? "Reprendre le paiement" : `Payer maintenant · ${detail.total} FCFA`}</button>
+            <Field label="Votre numéro Mobile Money (facultatif)"><div className="row" style={{ gap: 8 }}><select aria-label="Indicatif du pays Mobile Money" value={payerCountryCode} onChange={(e) => setPayerCountryCode(e.target.value)} style={{ maxWidth: 150, flex: "0 0 145px" }}><option value="+226">Burkina Faso (+226)</option><option value="+225">Côte d’Ivoire (+225)</option><option value="+223">Mali (+223)</option><option value="+227">Niger (+227)</option><option value="+228">Togo (+228)</option><option value="+229">Bénin (+229)</option><option value="+221">Sénégal (+221)</option><option value="+224">Guinée (+224)</option><option value="+233">Ghana (+233)</option><option value="+234">Nigeria (+234)</option><option value="+33">France (+33)</option><option value="+1">États-Unis / Canada (+1)</option></select><input style={{ flex: 1, minWidth: 0 }} inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="70 XX XX XX XX" /></div><p className="small muted">Choisissez le pays du numéro Mobile Money.</p></Field>
+            <button className="btn" disabled={detail.pay === "confirme"} onClick={async () => { try { const digits = payerPhone.replace(/\\D/g, ""); const prefix = payerCountryCode.replace(/\\D/g, ""); const local = digits.startsWith(prefix) ? digits.slice(prefix.length) : digits; const checkoutUrl = await act.pay(detail, local ? payerCountryCode + local : ""); window.location.assign(checkoutUrl); } catch (e: any) { toast(e.message || "Impossible de reprendre le paiement."); } }}>{detail.pay === "non_confirme" ? "Reprendre le paiement" : `Payer maintenant · ${detail.total} FCFA`}</button>
           </>}
           {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà préparé. Appuyez sur « Reprendre le paiement » pour retrouver la page YiriwaPay. Ne faites pas un deuxième paiement.</p>}
         </div>
