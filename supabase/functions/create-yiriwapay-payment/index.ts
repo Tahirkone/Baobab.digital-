@@ -56,8 +56,20 @@ Deno.serve(async (req) => {
       order_id: order.id, method: "mobile_money", payer_phone: payerPhone || null,
       status: "non_confirme", proof_path: null,
     }).select("id,amount_fcfa").single();
-    if (error || !data) return json({ error: "Impossible de préparer le paiement." }, 500);
-    payment = data;
+    if (error?.code === "23505") {
+      // A concurrent request may have created the pending row first.
+      // Reuse it so both requests share the same YiriwaPay idempotency key.
+      const { data: concurrent, error: concurrentError } = await admin.from("payments")
+        .select("id,amount_fcfa").eq("order_id", order.id).eq("status", "non_confirme")
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (concurrentError || !concurrent) {
+        return json({ error: "Un paiement est déjà en préparation. Actualisez la commande puis réessayez." }, 409);
+      }
+      payment = concurrent;
+    } else {
+      if (error || !data) return json({ error: "Impossible de préparer le paiement." }, 500);
+      payment = data;
+    }
   }
 
   const reference = "CYB-" + String(order.number).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 45) + "-" + payment.id.slice(0, 8);
