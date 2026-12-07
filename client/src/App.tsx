@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useRef, useState, type ReactNode } fr
 import { APP_VERSION } from "./version";
 const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
-import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
+import { sb, signIn, signUp, me as loadMe, savePushToken, registerWebPush, hasWebPushSubscription, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
 
 /* ============================================================================
@@ -273,30 +273,38 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [pin, setPin] = useState("");
   const [wall, setWall] = useState(localStorage.getItem("cyber_wall") || "#F4F7FC");
   const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "denied" | "error" | "unsupported">("idle");
+  useEffect(() => {
+    let active = true;
+    hasWebPushSubscription().then((enabled) => {
+      if (active && enabled) setPushStatus("registered");
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   const enablePush = async () => {
     setPushStatus("loading");
     try {
       const { Capacitor } = await import("@capacitor/core");
-      if (!Capacitor.isNativePlatform()) {
-        setPushStatus("unsupported");
-        return;
-      }
-      const { PushNotifications } = await import("@capacitor/push-notifications");
-      const permission = await PushNotifications.requestPermissions();
-      if (permission.receive !== "granted") {
-        setPushStatus("denied");
-        return;
-      }
-      await PushNotifications.addListener("registration", async (token) => {
-        try {
-          await savePushToken(token.value, user.id);
-          setPushStatus("registered");
-        } catch {
-          setPushStatus("error");
+      if (Capacitor.isNativePlatform()) {
+        const { PushNotifications } = await import("@capacitor/push-notifications");
+        const permission = await PushNotifications.requestPermissions();
+        if (permission.receive !== "granted") {
+          setPushStatus("denied");
+          return;
         }
-      });
-      await PushNotifications.addListener("registrationError", () => setPushStatus("error"));
-      await PushNotifications.register();
+        await PushNotifications.addListener("registration", async (token) => {
+          try {
+            await savePushToken(token.value, user.id);
+            setPushStatus("registered");
+          } catch {
+            setPushStatus("error");
+          }
+        });
+        await PushNotifications.addListener("registrationError", () => setPushStatus("error"));
+        await PushNotifications.register();
+      } else {
+        await registerWebPush(user.id, "client");
+        setPushStatus("registered");
+      }
     } catch {
       setPushStatus("error");
     }
@@ -364,13 +372,12 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <div className="field"><input inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="0000" /></div>
       <button className="btn" disabled={pin.length !== 4} onClick={guard(async () => { localStorage.setItem("cyber_pin_" + user.id, await hashPin(user.id, pin)); setPin(""); }, "Code PIN modifié")}>Enregistrer</button></>;
     else if (sub === "Notifications") content = <>
-      <p className="muted">Autorisez CYBER à enregistrer cet appareil Android pour préparer les alertes de commandes, de messages et de mises à jour.</p>
-      <button className="btn" disabled={pushStatus === "loading" || pushStatus === "registered"} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushStatus === "registered" ? "Appareil enregistré" : "Autoriser les notifications"}</button>
-      {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré. Le service d'envoi des notifications doit encore être configuré avant que les alertes arrivent réellement.</div>}
-      {pushStatus === "denied" && <div className="notice">Autorisation refusée. Vous pourrez la modifier dans les réglages Android.</div>}
-      {pushStatus === "unsupported" && <div className="notice">L'activation des notifications PWA sur navigateur n'est pas encore configurée. Cette étape concerne actuellement l'application Android.</div>}
-      {pushStatus === "error" && <div className="notice">L'enregistrement a échoué. Vérifiez la configuration Firebase de l'application et réessayez.</div>}
-      <p className="small muted">Les notifications ne seront annoncées comme actives qu'après le branchement du serveur d'envoi sécurisé.</p>
+      <p className="muted">Recevez les alertes de commandes, de paiements et de messages, même lorsque CYBER est fermé. Sur iPhone, activez-les depuis l’application installée sur l’écran d’accueil.</p>
+      <button className="btn" disabled={pushStatus === "loading" || pushStatus === "registered"} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushStatus === "registered" ? "Notifications activées" : "Activer les notifications"}</button>
+      {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré pour recevoir les alertes CYBER.</div>}
+      {pushStatus === "denied" && <div className="notice">Autorisation refusée. Activez les notifications CYBER dans les réglages de l’appareil.</div>}
+      {pushStatus === "unsupported" && <div className="notice">Ce navigateur ne prend pas en charge les notifications push. Utilisez une application compatible installée sur l’écran d’accueil.</div>}
+      {pushStatus === "error" && <div className="notice">L’activation a échoué. Vérifiez votre connexion et réessayez.</div>}
     </>;
     else if (sub === "Fond d'écran de l'accueil") content = <>
       <div className="hero" style={{ background: wall || "#F4F7FC" }}><b>{me}</b><div className="small">{user.phone}</div></div>
@@ -1325,6 +1332,11 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 /* ================= Application (connexion Supabase, PIN, un seul backend) ================= */
 function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void }) {
   const { s, reload, err } = useCyber(user.role, user.id);
+  useEffect(() => {
+    const badgeApi = navigator as Navigator & { setAppBadge?: (count: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (s.unread > 0) void badgeApi.setAppBadge?.(s.unread).catch(() => undefined);
+    else void badgeApi.clearAppBadge?.().catch(() => undefined);
+  }, [s.unread]);
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
     if (!s.logoUrl) return;
