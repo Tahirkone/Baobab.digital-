@@ -1334,8 +1334,8 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
   const { s, reload, err } = useCyber(user.role, user.id);
   useEffect(() => {
     const badgeApi = navigator as Navigator & { setAppBadge?: (count: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
-    if (s.unread > 0) void badgeApi.setAppBadge?.(s.unread).catch(() => undefined);
-    else void badgeApi.clearAppBadge?.().catch(() => undefined);
+    if (s.unread > 0 && badgeApi.setAppBadge) void badgeApi.setAppBadge(s.unread).catch(() => undefined);
+    else if (s.unread === 0 && badgeApi.clearAppBadge) void badgeApi.clearAppBadge().catch(() => undefined);
   }, [s.unread]);
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
