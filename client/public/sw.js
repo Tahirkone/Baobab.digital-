@@ -49,3 +49,44 @@ self.addEventListener("fetch", (event) => {
     }
   })());
 });
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { body: event.data ? event.data.text() : "" };
+  }
+  const title = payload.title || "CYBER";
+  const options = {
+    body: payload.body || "Vous avez une nouvelle notification.",
+    icon: "/icon.svg",
+    badge: "/icon.svg",
+    tag: payload.tag || payload.notificationId || "cyber-notification",
+    renotify: true,
+    data: { url: payload.url || "/" },
+  };
+  const tasks = [self.registration.showNotification(title, options)];
+  const count = Number(payload.badgeCount || 0);
+  if (count > 0 && self.registration.setAppBadge) {
+    tasks.push(self.registration.setAppBadge(count));
+  } else if (count === 0 && self.registration.clearAppBadge) {
+    tasks.push(self.registration.clearAppBadge());
+  }
+  event.waitUntil(Promise.all(tasks));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin !== self.location.origin) continue;
+      if ("navigate" in client) await client.navigate(target);
+      await client.focus();
+      return;
+    }
+    await self.clients.openWindow(target);
+  })());
+});
