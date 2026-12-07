@@ -10,7 +10,8 @@ const corsHeaders = (origin: string | null, allowedOrigin: string | undefined) =
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   const clientUrlForCors = Deno.env.get("CYBER_CLIENT_URL");
-  const headers = corsHeaders(origin, clientUrlForCors);
+  const allowedOrigin = clientUrlForCors ? new URL(clientUrlForCors).origin : undefined;
+  const headers = corsHeaders(origin, allowedOrigin);
   const respond = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
