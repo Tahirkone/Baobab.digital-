@@ -42,13 +42,23 @@ Deno.serve(async (req) => {
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (existingError) return json({ error: "Impossible de vérifier les paiements existants." }, 500);
   if (existing?.status === "confirme") return json({ error: "Cette commande est déjà payée." }, 409);
-  if (existing?.status === "non_confirme") return json({ error: "Un paiement est déjà en attente pour cette commande. Réessayez après son expiration ou contactez CYBER." }, 409);
 
-  const { data: payment, error: insertError } = await admin.from("payments").insert({
-    order_id: order.id, method: "mobile_money", payer_phone: payerPhone || null,
-    status: "non_confirme", proof_path: null,
-  }).select("id,amount_fcfa").single();
-  if (insertError || !payment) return json({ error: "Impossible de préparer le paiement." }, 500);
+  // Reuse a pending row after a network timeout: the same Idempotency-Key
+  // makes YiriwaPay return the original checkout instead of charging twice.
+  let payment: { id: string; amount_fcfa: number } | null = null;
+  if (existing?.status === "non_confirme") {
+    const { data, error } = await admin.from("payments")
+      .select("id,amount_fcfa").eq("id", existing.id).single();
+    if (error || !data) return json({ error: "Impossible de reprendre le paiement en attente." }, 500);
+    payment = data;
+  } else {
+    const { data, error } = await admin.from("payments").insert({
+      order_id: order.id, method: "mobile_money", payer_phone: payerPhone || null,
+      status: "non_confirme", proof_path: null,
+    }).select("id,amount_fcfa").single();
+    if (error || !data) return json({ error: "Impossible de préparer le paiement." }, 500);
+    payment = data;
+  }
 
   const reference = "CYB-" + String(order.number).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 45) + "-" + payment.id.slice(0, 8);
   const successUrl = new URL("/?payment=return", clientUrl).toString();
@@ -75,7 +85,9 @@ Deno.serve(async (req) => {
     return json({ error: "YiriwaPay est momentanément inaccessible. Réessayez." }, 502);
   }
   const result = await response.json().catch(() => ({}));
-  if (!response.ok || typeof result.checkout_url !== "string" || typeof result.id !== "string") {
+  if (!response.ok || typeof result.checkout_url !== "string" || typeof result.id !== "string" ||
+      result.reference !== reference || Number(result.amount) !== Number(payment.amount_fcfa) ||
+      result.currency !== "XOF" || (typeof result.livemode === "boolean" && result.livemode !== apiKey.startsWith("sk_live_"))) {
     await admin.from("payments").update({ status: "refuse" }).eq("id", payment.id).eq("status", "non_confirme");
     return json({ error: result?.error?.message || "YiriwaPay n'a pas pu créer le paiement." }, 502);
   }
