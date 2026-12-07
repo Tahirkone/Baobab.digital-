@@ -588,7 +588,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <h1>Mes commandes</h1><p className="muted">Retrouvez ici vos demandes et leur avancement.</p>
           <button className="btn" onClick={() => setMore("create")}>+ Créer une commande</button>
           <div className="filters">
-            <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
+            <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
             <div className="field"><label>Du</label><input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></div>
             <div className="field"><label>Au</label><input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></div>
           </div>
@@ -1099,7 +1099,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : <>
             <p className="muted">Payez en toute sécurité avec Orange Money ou Moov Money. Vous choisirez votre réseau sur la page de paiement YiriwaPay.</p>
             <Field label="Votre numéro Mobile Money (facultatif)"><div className="row" style={{ gap: 8 }}><select aria-label="Indicatif du pays Mobile Money" value={payerCountryCode} onChange={(e) => setPayerCountryCode(e.target.value)} style={{ maxWidth: 150, flex: "0 0 145px" }}><option value="+226">Burkina Faso (+226)</option><option value="+225">Côte d’Ivoire (+225)</option><option value="+223">Mali (+223)</option><option value="+227">Niger (+227)</option><option value="+228">Togo (+228)</option><option value="+229">Bénin (+229)</option><option value="+221">Sénégal (+221)</option><option value="+224">Guinée (+224)</option><option value="+233">Ghana (+233)</option><option value="+234">Nigeria (+234)</option><option value="+33">France (+33)</option><option value="+1">États-Unis / Canada (+1)</option></select><input style={{ flex: 1, minWidth: 0 }} inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="70 XX XX XX XX" /></div><p className="small muted">Choisissez le pays du numéro Mobile Money.</p></Field>
-            <button className="btn" disabled={detail.pay === "confirme"} onClick={async () => { try { const digits = payerPhone.replace(/\\D/g, ""); const prefix = payerCountryCode.replace(/\\D/g, ""); const local = digits.startsWith(prefix) ? digits.slice(prefix.length) : digits; const checkoutUrl = await act.pay(detail, local ? payerCountryCode + local : ""); if (checkoutUrl) window.location.assign(checkoutUrl); else { await reload(); toast("Paiement confirmé. Votre commande est maintenant marquée Payée."); } } catch (e: any) { toast(e.message || "Impossible de reprendre le paiement."); } }}>{detail.pay === "non_confirme" ? "Reprendre le paiement" : `Payer maintenant · ${detail.total} FCFA`}</button>
+            <button className="btn" disabled={detail.status === "annulee" || detail.pay === "confirme"} onClick={async () => { try { const digits = payerPhone.replace(/\\D/g, ""); const prefix = payerCountryCode.replace(/\\D/g, ""); const local = digits.startsWith(prefix) ? digits.slice(prefix.length) : digits; const checkoutUrl = await act.pay(detail, local ? payerCountryCode + local : ""); if (checkoutUrl) window.location.assign(checkoutUrl); else { await reload(); toast("Paiement confirmé. Votre commande est maintenant marquée Payée."); } } catch (e: any) { toast(e.message || "Impossible de reprendre le paiement."); } }}>{detail.pay === "non_confirme" ? "Reprendre le paiement" : `Payer maintenant · ${detail.total} FCFA`}</button>
           </>}
           {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà préparé. Appuyez sur « Reprendre le paiement » pour retrouver la page YiriwaPay. Ne faites pas un deuxième paiement.</p>}
         </div>
@@ -1166,7 +1166,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="row between"><h1>Commandes</h1><button className="btn small" onClick={() => setTab(3)}>+ Nouvelle demande</button></div>
           {sentOrderNum && <div className="card order-sent"><b>Votre commande a bien été envoyée.</b><button className="btn" onClick={() => { setMessageOrderNum(sentOrderNum); setTab(2); setSentOrderNum(null); }}>Aller à la conversation</button></div>}
           <div className="filters">
-            <div className="field full"><select value={filter} onChange={(e) => setFilter(e.target.value as "tous" | Status)}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
+            <div className="field full"><select value={filter} onChange={(e) => setFilter(e.target.value as "tous" | Status)}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
             <div className="field"><label>Du</label><input type="date" value={dates.from} onChange={(e) => setDates({ ...dates, from: e.target.value })} /></div>
             <div className="field"><label>Au</label><input type="date" value={dates.to} onChange={(e) => setDates({ ...dates, to: e.target.value })} /></div>
           </div>
@@ -1350,7 +1350,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     if (!manifestLink.parentNode) document.head.appendChild(manifestLink);
     return () => URL.revokeObjectURL(manifestUrl);
   }, [s.logoUrl, mode]);
-  if (err) return <Offline retry={reload} />;
+  if (err && s.services.length === 0) return <Offline retry={reload} />;
   return mode === "client" ? <Client s={s} user={user} toast={toast} reload={reload} /> : <Gestion s={s} user={user} toast={toast} reload={reload} openClient={openClient} />;
 }
 
@@ -1389,7 +1389,7 @@ export default function App() {
         : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
-      {offline && <Offline retry={() => setOffline(!navigator.onLine)} />}
+      {offline && <div role="status" style={{ position: "fixed", left: 12, right: 12, bottom: "calc(76px + env(safe-area-inset-bottom))", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 12, background: "#fff4dc", color: "#654600", boxShadow: "0 4px 18px rgba(0,0,0,.14)", fontSize: 13 }}><span>Connexion momentanément interrompue. La page reste disponible.</span><button className="btn small" onClick={() => setOffline(!navigator.onLine)}>Réessayer</button></div>}
     </div>
   );
 }
