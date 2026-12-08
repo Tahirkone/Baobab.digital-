@@ -963,7 +963,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [msg, setMsg] = useState("");
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
-  const [payerPhone, setPayerPhone] = useState("");
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [push, setPush] = useState(true);
   const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -1071,16 +1071,25 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         </div>}
         <button className="btn second" onClick={() => { setMessageOrderNum(detail.num); setTab(2); }}>Discuter avec l'équipe</button>
         {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
-        <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
+        <div className="card"><div className="row between"><h2>Paiement sécurisé</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
-          {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : s.payPhone ? <>
-            <p className="muted">Numéro Orange Money du bénéficiaire : <b>{s.payPhone}</b></p>
-            <p className="small muted">{s.payInstructions}</p>
-            <button className="btn second" onClick={() => { window.location.href = "tel:*144*4*6*" + detail.total + "%23"; }}>Ouvrir Orange Money · {detail.total} FCFA</button>
-            <Field label="Numéro ayant effectué le paiement"><input inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="Ex. 07 XX XX XX XX" /></Field>
-            <button className="btn" disabled={detail.pay === "confirme" || detail.pay === "non_confirme" || !payerPhone.trim()} onClick={async () => { try { await act.pay(detail, payerPhone); setPayerPhone(""); toast("Déclaration envoyée. Le paiement attend la confirmation de l'administration."); await reload(); } catch (e: any) { toast(e.message || "Erreur"); } }}>J'ai payé</button>
-          </> : <div className="notice">Le numéro de paiement n'est pas encore configuré dans CYBER GESTION. Le paiement reste indisponible.</div>}
-          {detail.pay === "non_confirme" && <p className="small muted">Votre déclaration est en attente de vérification par l'administration. Votre commande n'est pas encore considérée comme payée.</p>}
+          {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : <>
+            {detail.pay === "confirme" ? <div className="notice">Paiement confirmé automatiquement. Merci pour votre confiance.</div> : <>
+              <p className="muted">Payez en toute sécurité avec YiriwaPay. Les moyens disponibles, notamment Orange Money et Moov Money, seront proposés sur la page sécurisée.</p>
+              {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà en attente. Utilisez le bouton ci-dessous pour reprendre le même paiement. Ne recommencez pas depuis une autre commande.</p>}
+              <button className="btn" disabled={payingOrderId === detail.id} onClick={async () => {
+                setPayingOrderId(detail.id);
+                try {
+                  const result = await act.createYiriwaPayment(detail.id);
+                  if (result.paid) { toast("Ce paiement est déjà confirmé."); await reload(); return; }
+                  window.location.assign(result.checkout_url);
+                } catch (e: any) {
+                  toast(e.message || "Impossible d'ouvrir le paiement sécurisé. Réessayez.");
+                } finally { setPayingOrderId(null); }
+              }}>{payingOrderId === detail.id ? "Préparation du paiement…" : detail.pay === "non_confirme" ? "Reprendre le paiement sécurisé" : "Payer avec YiriwaPay"}</button>
+              <p className="small muted">CYBER confirme automatiquement la commande après réception et vérification de la confirmation de YiriwaPay. Aucun document final ne sera livré avant cette confirmation.</p>
+            </>}
+          </>}
         </div>
       </div>);
 
