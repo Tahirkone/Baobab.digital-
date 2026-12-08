@@ -14,7 +14,7 @@ export type AssistantMessage = { id: string; body: string; sender_role: string; 
 export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; kind: string; audio_path: string | null; attachment_path?: string | null; file_name?: string | null };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
-  pay: Pay; payId?: string; total: number; date: string; iso: string; item: string;
+  pay: Pay; payId?: string; hasDeliverable: boolean; total: number; date: string; iso: string; item: string;
   desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; products: { id: number; name: string; path: string }[];
 };
 export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; kind?: "prestation" | "produit"; filePath?: string | null };
@@ -128,11 +128,12 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     const fs = filesByOrder.get(o.id) ?? [];
     const ms = messagesByOrder.get(o.id) ?? [];
     const pay = latestPaymentByOrder.get(o.id);
-    const status: Status = o.status === "annulee" ? "annulee" : (["nouvelle_demande","en_cours","terminee"].includes(o.status) ? o.status : "nouvelle_demande");
+    const hasDeliverable = fs.some((file: any) => file.kind === "deliverable");
+    const status: Status = o.status === "annulee" ? "annulee" : pay?.status === "confirme" ? (hasDeliverable ? "terminee" : "en_cours") : (["nouvelle_demande","en_cours","terminee"].includes(o.status) ? o.status : "nouvelle_demande");
     return {
       id: o.id, num: o.number, clientId: o.client_id,
       client: [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.phone || "Client",
-      phone: p?.phone ?? "", status, pay: pay?.status ?? "aucun", payId: pay?.id,
+      phone: p?.phone ?? "", status, pay: pay?.status ?? "aucun", payId: pay?.id, hasDeliverable,
       total: Number(o.total_fcfa ?? 0), date: isoDate(o.created_at), iso: o.created_at, proof: pay?.proof_path ?? null,
       item: its.map((x: any) => x.name_snapshot).filter(Boolean).join(", ") || "Prestation",
       desc: o.description ?? "", method: pay?.method ?? "—",
