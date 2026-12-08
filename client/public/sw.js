@@ -1,3 +1,4 @@
+// The app icon is the exact uploaded CYBER logo image: /icon.jpg
 const CACHE_PREFIX = "cyber-client-";
 const CACHE = CACHE_PREFIX + "shell-v11";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.jpg", "/brand-logo.svg"];
