@@ -19,18 +19,16 @@ self.addEventListener("fetch", (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match(request);
-      const network = fetch(request).then((response) => {
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
         if (response && response.ok && response.type === "basic") {
           cache.put(request, response.clone()).catch(() => undefined);
         }
         return response;
-      });
-      if (cached) {
-        event.waitUntil(network.then(() => undefined).catch(() => undefined));
-        return cached;
+      } catch {
+        return Response.error();
       }
-      try { return await network; }
-      catch { return Response.error(); }
     })());
     return;
   }
