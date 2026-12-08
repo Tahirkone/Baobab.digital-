@@ -1,4 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from "react";
+import { APP_VERSION } from "./version";
 import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell } from "lucide-react";
 import "./style.css";
 import { sb, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, registerWebPush, hasWebPushSubscription, getSettings, downloadUrl, checkFile } from "./supabase";
@@ -700,6 +701,22 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [pinChangeOpen, setPinChangeOpen] = useState(false);
   const [pinCurrent, setPinCurrent] = useState("");
   const [pinNew, setPinNew] = useState("");
+  const [updateStatus, setUpdateStatus] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
+  const [latestVersion, setLatestVersion] = useState(APP_VERSION);
+  const checkForUpdate = async () => {
+    setUpdateStatus("checking");
+    try {
+      const response = await fetch("/version.json?check=" + Date.now(), { cache: "no-store" });
+      if (!response.ok) throw new Error("Impossible de vérifier la version.");
+      const info = await response.json() as { version?: string };
+      if (!info.version) throw new Error("Version distante invalide.");
+      setLatestVersion(info.version);
+      const available = info.version !== APP_VERSION;
+      setUpdateStatus(available ? "available" : "current");
+      const registration = await navigator.serviceWorker?.getRegistration();
+      await registration?.update();
+    } catch { setUpdateStatus("error"); }
+  };
   const save = async () => {
     try {
       await act.saveBrand({ brand_name: v.name, slogan: v.slogan, color_primary: v.p, color_dark: v.d, color_accent: v.a, show_services: v.sv, show_how_it_works: v.hw, show_contact: v.ct, card_shape: v.shape }, logo);
@@ -762,6 +779,16 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
           }}>Enregistrer le nouveau PIN</button>
         </>}
         </div>
+      <div className="card"><h2>Mise à jour de l’application</h2>
+        <div className="row between"><span>Version installée</span><b>{APP_VERSION}</b></div>
+        <div className="row between"><span>Dernière version publiée</span><b>{latestVersion}</b></div>
+        <button className="btn second" disabled={updateStatus === "checking"} onClick={() => void checkForUpdate()}>{updateStatus === "checking" ? "Vérification…" : "Vérifier les mises à jour"}</button>
+        {updateStatus === "available" && <div className="notice">Une mise à jour WEB est disponible. Actualisez l’application pour charger la nouvelle version. Pour les applications Android et iOS installées nativement, la mise à jour doit passer par Google Play ou l’App Store, ou par une installation autorisée.</div>}
+        {updateStatus === "current" && <div className="uptodate">Votre application WEB est à jour.</div>}
+        {updateStatus === "error" && <div className="notice">Vérification impossible. Vérifiez votre connexion puis réessayez.</div>}
+        <button className="btn" disabled={updateStatus !== "available"} onClick={async () => { try { const registration = await navigator.serviceWorker?.getRegistration(); await registration?.update(); window.location.reload(); } catch { window.location.reload(); } }}>Actualiser CYBER WEB</button>
+        <p className="small muted">Les mises à jour Android/iPhone automatiques seront activées après publication officielle dans les boutiques correspondantes.</p>
+      </div>
       <button className="btn" onClick={save}>Enregistrer les modifications</button>
     </div>
   );
