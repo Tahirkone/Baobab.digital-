@@ -1,3 +1,4 @@
+// App icon uses the exact uploaded logo image at /icon.jpg.
 const CACHE = "cyber-gestion-shell-v10";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.jpg", "/brand-logo.svg"];
 self.addEventListener("install", (event) => {
