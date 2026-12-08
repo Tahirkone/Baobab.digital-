@@ -130,6 +130,9 @@ const Steps = () => (
 const Badge = ({ k }: { k: Status | Pay }) => (
   <span className={`badge ${k}`}>{k in LABEL ? LABEL[k as Status] : PAYLABEL[k as Pay]}</span>
 );
+const ClientOrderBadge = ({ order }: { order: Order }) => order.pay === "confirme"
+  ? <span className="badge confirme">Payée</span>
+  : <Badge k={order.status} />;
 const TabIcon = ({ label }: { label: string }) => {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const key = label.toLowerCase();
@@ -176,15 +179,6 @@ const Offline = ({ retry }: { retry: () => void }) => (
 );
 
 /* ================= 2. ACTUALITÉS ET PARAMÈTRES (CLIENT) ================= */
-const ago = (iso: string) => {
-  const m = Math.floor((Date.now() - +new Date(iso)) / 60000);
-  if (m < 60) return `il y a ${Math.max(m, 1)} min`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `il y a ${h} h`;
-  const d = Math.floor(h / 24);
-  return `il y a ${d} jour${d > 1 ? "s" : ""}`;
-};
-
 /* C07 : fil d'actualités (recherche, filtres Tout / Offres / Services / Infos, j'aime) */
 function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void }) {
   const [cat, setCat] = useState("tout");
@@ -199,7 +193,7 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
       {list.length === 0 && <Empty text="Aucune actualité" />}
       {list.map((n) => (
         <div key={n.id} className="card">
-          <div className="row"><Logo url={brand.logo} size={40} /><div><b>{brand.name}</b><div className="muted small">{ago(n.iso)}</div></div></div>
+          <div className="row"><Logo url={brand.logo} size={40} /><div><b>{brand.name}</b></div></div>
           {n.img ? <img className="post-img news-poster" src={n.img} alt={"Affiche : " + n.t} /> : <div className="news-poster news-poster-empty"><span>CYBER</span><b>{n.t}</b></div>}
           <h2>{n.t}</h2><p>{n.b}</p>
           <div className="row"><button className="chip" onClick={() => act.like(n.id, user.id, n.liked).then(reload)}>{n.liked ? "♥" : "♡"} {n.likes}</button><span className="muted small">💬 0</span></div>
@@ -247,12 +241,12 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
     <div className="home-news-carousel" ref={track} aria-label="Actualités et offres à faire défiler">
       {news.map((n) => <button type="button" className="home-news-slide" key={n.id} onClick={() => setSelectedNews(n)} aria-label={`Ouvrir l’affiche : ${n.t}`}>
         {n.img ? <img className="home-news-banner-image" src={n.img} alt="" /> : <div className="home-news-banner-mark">CYBER</div>}
-        <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ · {ago(n.iso)}</div><h3>{n.t}</h3><p>{n.b}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
+        <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ</div><h3>{n.t}</h3><p>{n.b}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
       </button>)}
     </div>
     {selectedNews && <div className="news-poster-overlay" role="presentation" onClick={closePoster}>
       <section className="news-poster-dialog" role="dialog" aria-modal="true" aria-label={selectedNews.t} onClick={(event) => event.stopPropagation()}>
-        <div className="news-poster-dialog-head"><div><b>{selectedNews.t}</b><span>{ago(selectedNews.iso)}</span></div><button type="button" className="news-poster-close" onClick={closePoster} aria-label="Retour">← Retour</button></div>
+        <div className="news-poster-dialog-head"><div><b>{selectedNews.t}</b></div><button type="button" className="news-poster-close" onClick={closePoster} aria-label="Retour">← Retour</button></div>
         {selectedNews.img
           ? <img className="news-poster-full" src={selectedNews.img} alt={`Affiche complète : ${selectedNews.t}`} />
           : <div className="news-poster-full news-poster-full-empty"><b>CYBER</b><h2>{selectedNews.t}</h2></div>}
@@ -1019,6 +1013,17 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
   const cartItems = s.services.filter((x) => cart.includes(x.id));
   const discountedPrice = (price: number) => Math.floor(price * (100 - s.discountPercent) / 100);
+  const toggleCart = (id: number) => {
+    const alreadySelected = cart.includes(id);
+    if (alreadySelected) {
+      setCart((items) => items.filter((itemId) => itemId !== id));
+      setCartQty((current) => { const next = { ...current }; delete next[id]; return next; });
+    } else {
+      setCart((items) => [...items, id]);
+      setCartQty((current) => ({ ...current, [id]: 1 }));
+    }
+    toast(alreadySelected ? "Retiré du panier" : "Ajouté au panier");
+  };
 
   const send = async () => {
     try {
@@ -1037,7 +1042,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       <div className="screen">
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>{detail.num}</h2>
-        <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
+        <div className="row between"><span className="muted">{detail.date}</span><ClientOrderBadge order={detail} /></div>
         {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && <div className="card"><h2>Annuler ma demande</h2><p className="muted small">Indiquez pourquoi vous souhaitez annuler. Ce motif sera enregistré.</p><Field label="Motif obligatoire"><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Expliquez la raison de l'annulation…" /></Field><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer l'annulation</button></div>}
         <div className="card"><h2>Détails de la demande</h2>
           <div className="row between"><span>{detail.item}</span><span className="price">{fcfa(detail.total)}</span></div>
@@ -1147,7 +1152,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.num} className="list-row" onClick={() => setOpen(o.num)}>
               <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{fcfa(o.total)}</div><ClientOrderBadge order={o} /></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
@@ -1169,10 +1174,11 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           {s.discountPercent > 0 && <div className="notice">Offre active : −{s.discountPercent}% sur les articles éligibles</div>}
           <div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une prestation…" /></div></div>
           <div>{s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).map((x) => (
-            <div key={x.id} className="list-row"><div className="ico">{x.icon}</div>
+            <div key={x.id} className="list-row service-select-row" role="button" tabIndex={0} aria-pressed={cart.includes(x.id)} onClick={() => toggleCart(x.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleCart(x.id); } }}>
+              <div className="ico">{x.icon}</div>
               <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div><div className="small muted">{x.kind === "produit" ? "Produit numérique" : "Prestation"}</div></div>
               <span className="price">{fcfa(discountedPrice(x.price))}</span>
-              <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={() => { if (cart.includes(x.id)) { setCart((items) => items.filter((id) => id !== x.id)); setCartQty((q) => { const next = { ...q }; delete next[x.id]; return next; }); } else { setCart((items) => [...items, x.id]); setCartQty((q) => ({ ...q, [x.id]: 1 })); } toast(cart.includes(x.id) ? "Retiré du panier" : "Ajouté au panier"); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
+              <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={(event) => { event.stopPropagation(); toggleCart(x.id); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
             {s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).length === 0 && <Empty text="Aucune prestation trouvée" />}</div>
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => discountedPrice(c.price) * (cartQty[c.id] ?? 1))))}</span></div>
             <p className="small muted"></p>
@@ -1259,7 +1265,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
           <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
           <button className="btn" onClick={() => { setSheet(false); setTab(3); setCheckout(true); }}>Continuer</button></>)}
-        {sheet === "news" && <div className="news-panel">{s.news.filter((n) => n.status === "publiee").length === 0 ? <Empty text="Aucune actualité pour le moment" /> : s.news.filter((n) => n.status === "publiee").map((n) => <article className="news-ad" key={n.id}><div className="small muted">{ago(n.iso)}</div><h2>{n.t}</h2>{n.img && <img src={n.img} alt="" /> }<p>{n.b}</p></article>)}</div>}
+        {sheet === "news" && <div className="news-panel">{s.news.filter((n) => n.status === "publiee").length === 0 ? <Empty text="Aucune actualité pour le moment" /> : s.news.filter((n) => n.status === "publiee").map((n) => <article className="news-ad" key={n.id}><h2>{n.t}</h2>{n.img && <img src={n.img} alt="" /> }<p>{n.b}</p></article>)}</div>}
         {sheet === "msgs" && (() => {
           const selected = mine.find((o) => o.num === messageOrderNum);
           if (!selected) return <div>
