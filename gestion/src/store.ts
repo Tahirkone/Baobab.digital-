@@ -13,7 +13,7 @@ export type OrderMessage = { id?: string; text: string; from: "client" | "admin"
 export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; kind: string; audio_path: string | null; attachment_path?: string | null; file_name?: string | null };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
-  pay: Pay; payId?: string; total: number; date: string; iso: string; item: string;
+  pay: Pay; payId?: string; hasDeliverable: boolean; total: number; date: string; iso: string; item: string;
   desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string;
 };
 export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean };
@@ -26,7 +26,7 @@ export type Store = {
   brand: string; slogan: string; colors: { primary: string; dark: string; accent: string };
   logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string;
   autoplay: boolean; interval: number; showServices: boolean; showHow: boolean; showContact: boolean;
-  cardShape: string; payPhone: string; unread: number; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
+  cardShape: string; payPhone: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
 const defaults: Store = {
   services: [], orders: [], clients: [], pays: [], exps: [], expenses: [], news: [], ads: [],
@@ -35,7 +35,7 @@ const defaults: Store = {
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
   welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations",
   autoplay: true, interval: 4, showServices: true, showHow: true, showContact: true,
-  cardShape: "arrondie", payPhone: "", unread: 0, recettes: 0, depenses: 0, months: [],
+  cardShape: "arrondie", payPhone: "", unread: 0, notifications: [], recettes: 0, depenses: 0, months: [],
 };
 export const brand = { name: "Cyber", slogan: "", logo: null as string | null };
 export function applyBrand(row: any) {
@@ -87,7 +87,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     sb.from("app_settings").select("*").eq("id", 1).maybeSingle(),
     admin ? sb.from("expenses").select("id,description,amount_fcfa,expense_date").order("expense_date", { ascending: false }) : Promise.resolve({ data: [], error: null }),
     sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method"),
-    sb.from("notifications").select("id").eq("user_id", userId).is("read_at", null),
+    sb.from("notifications").select("id,title,body,type,order_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
   ]);
   for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
@@ -122,11 +122,12 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     const fs = filesByOrder.get(o.id) ?? [];
     const ms = messagesByOrder.get(o.id) ?? [];
     const pay = latestPaymentByOrder.get(o.id);
-    const status: Status = o.status === "annulee" ? "annulee" : (["nouvelle_demande","en_cours","terminee"].includes(o.status) ? o.status : "nouvelle_demande");
+    const hasDeliverable = fs.some((file: any) => file.kind === "deliverable");
+    const status: Status = o.status === "annulee" ? "annulee" : pay?.status === "confirme" ? (hasDeliverable ? "terminee" : "en_cours") : (["nouvelle_demande","en_cours","terminee"].includes(o.status) ? o.status : "nouvelle_demande");
     return {
       id: o.id, num: o.number, clientId: o.client_id,
       client: [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.phone || "Client",
-      phone: p?.phone ?? "", status, pay: pay?.status ?? "aucun", payId: pay?.id,
+      phone: p?.phone ?? "", status, pay: pay?.status ?? "aucun", payId: pay?.id, hasDeliverable,
       total: Number(o.total_fcfa ?? 0), date: isoDate(o.created_at), iso: o.created_at, proof: pay?.proof_path ?? null,
       item: its.map((x: any) => x.name_snapshot).filter(Boolean).join(", ") || "Prestation",
       desc: o.description ?? "", method: pay?.method ?? "—",
@@ -155,7 +156,8 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     autoplay: st.ads_autoplay ?? true, interval: st.ads_interval_seconds ?? 4,
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
     showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie", payPhone: st.pay_phone ?? "",
-    unread: notifications.data?.length ?? 0, recettes: ps.reduce((a: number,b: any) => a+b.amount,0),
+    notifications: (notifications.data ?? []).map((n: any) => ({ id: n.id, title: n.title ?? "Notification CYBER", body: n.body ?? "", type: n.type ?? "info", order_id: n.order_id ?? null, read_at: n.read_at ?? null, created_at: n.created_at })),
+    unread: (notifications.data ?? []).filter((n: any) => !n.read_at).length, recettes: ps.reduce((a: number,b: any) => a+b.amount,0),
     depenses: ex.reduce((a: number,b: any) => a+b.amount,0),
     months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), m: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
   };
@@ -256,6 +258,8 @@ export const act = {
     if (error) throw error;
   },
   changePassword: async (password: string) => { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; },
+  uploadServiceIcon: async (file: File) => { const path = await upload(file, "services", "vitrine"); return sb.storage.from("vitrine").getPublicUrl(path).data.publicUrl; },
+  markNotificationRead: async (id: string) => { const { error } = await sb.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id); if (error) throw error; },
   saveService: async (x: Service | Omit<Service, "id">) => {
     const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, icon: x.icon, active: x.active };
     const q = ("id" in x && x.id) ? sb.from("services").update(row).eq("id", x.id) : sb.from("services").insert(row);
@@ -265,6 +269,7 @@ export const act = {
     const { data: payment } = await sb.from("payments").select("order_id").eq("id", paymentId).single();
     const result = await sb.from("payments").update({ status, confirmed_by: adminId, confirmed_at: status === "confirme" ? new Date().toISOString() : null }).eq("id", paymentId);
     if (!result.error && payment?.order_id) {
+      if (status === "confirme") await sb.from("orders").update({ status: "en_cours", updated_at: new Date().toISOString() }).eq("id", payment.order_id);
       await sb.functions.invoke("assistant", { body: { order_id: payment.order_id, event: "payment_status_changed" } }).catch(() => undefined);
     }
     return result;
@@ -300,7 +305,14 @@ export const act = {
     if (!result.error) await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_price_changed" } }).catch(() => undefined);
     return result;
   },
-  addFile: insertFile,
+  addFile: async (orderId: string, file: File, kind: "client_upload" | "deliverable", userId: string) => {
+    await insertFile(orderId, file, kind, userId);
+    if (kind === "deliverable") {
+      const { error } = await sb.from("orders").update({ status: "terminee", updated_at: new Date().toISOString() }).eq("id", orderId);
+      if (error) throw error;
+      await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_status_changed" } }).catch(() => undefined);
+    }
+  },
   sendFile: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
     const path = await upload(file, orderId, "order-files");
     const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
