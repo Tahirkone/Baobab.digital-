@@ -1075,7 +1075,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="price">{fcfa(detail.total)}</div>
           {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : <>
             {detail.pay === "confirme" ? <div className="notice">Paiement confirmé automatiquement. Merci pour votre confiance.</div> : <>
-              <p className="muted">Payez en toute sécurité avec YiriwaPay. Les moyens disponibles, notamment Orange Money et Moov Money, seront proposés sur la page sécurisée.</p>
+              <p className="muted">Pour lancer le traitement de votre commande, veuillez effectuer le règlement sécurisé. Les moyens de paiement disponibles vous seront proposés sur la page de paiement.</p>
               {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà en attente. Utilisez le bouton ci-dessous pour reprendre le même paiement. Ne recommencez pas depuis une autre commande.</p>}
               <button className="btn" disabled={payingOrderId === detail.id} onClick={async () => {
                 setPayingOrderId(detail.id);
@@ -1086,8 +1086,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                 } catch (e: any) {
                   toast(e.message || "Impossible d'ouvrir le paiement sécurisé. Réessayez.");
                 } finally { setPayingOrderId(null); }
-              }}>{payingOrderId === detail.id ? "Préparation du paiement…" : detail.pay === "non_confirme" ? "Reprendre le paiement sécurisé" : "Payer avec YiriwaPay"}</button>
-              <p className="small muted">CYBER confirme automatiquement la commande après réception et vérification de la confirmation de YiriwaPay. Aucun document final ne sera livré avant cette confirmation.</p>
+              }}>{payingOrderId === detail.id ? "Préparation du paiement…" : detail.pay === "non_confirme" ? "Reprendre mon règlement" : "Procéder au règlement"}</button>
+              <p className="small muted">Votre règlement sera vérifié automatiquement. Le traitement et la livraison de votre commande commenceront après confirmation du paiement. Aucun document final ne sera livré avant cette confirmation.</p>
             </>}
           </>}
         </div>
