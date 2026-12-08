@@ -391,6 +391,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [nw, setNw] = useState({ t: "", b: "", cat: "infos", file: null as File | null });
   const [prev, setPrev] = useState(false);
   const [sv, setSv] = useState({ name: "", desc: "", price: "" });
+  const [serviceIconFile, setServiceIconFile] = useState<File | null>(null);
   const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "error">("idle");
   useEffect(() => {
     let active = true;
@@ -586,7 +587,12 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {waiting === 0 && <Empty text="Aucun paiement en attente" />}
           {s.orders.filter((o) => o.pay === "non_confirme").map((o) => (
             <div key={o.id} className="list-row"><div className="grow"><div className="bold">{o.client} · {short(o.num)}</div><div className="muted small">{fcfa(o.total)} · {o.method}</div></div>
-              <button className="btn small" onClick={() => decide(o, "confirme")}>Confirmer</button></div>))}</> : <>
+              <button className="btn small" onClick={() => decide(o, "confirme")}>Confirmer</button></div>))}
+          <h2>Paiements confirmés ({s.pays.length})</h2>
+          {s.pays.length === 0 ? <Empty text="Aucun paiement confirmé" /> : [...s.pays].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).map((p) => {
+            const order = s.orders.find((o) => o.payId === p.id);
+            return <div key={p.id} className="list-row"><div className="grow"><div className="bold">{order ? order.client + " · " + short(order.num) : "Paiement confirmé"}</div><div className="muted small">{new Date(p.iso).toLocaleString("fr-FR")}</div></div><span className="price">{fcfa(p.amount)}</span></div>;
+          })}</> : <>
           <div className="card"><h2>Ajouter une dépense</h2>
             <Field label="Description"><input value={exp.label} onChange={(e) => setExp({ ...exp, label: e.target.value })} /></Field>
             <Field label="Montant (FCFA)"><input type="number" value={exp.amount} onChange={(e) => setExp({ ...exp, amount: e.target.value })} /></Field>
@@ -628,7 +634,16 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {pushStatus === "registered" && <p className="small muted">Cet appareil est enregistré pour recevoir les alertes CYBER GESTION.</p>}
           {pushStatus === "error" && <p className="small muted">L’activation a échoué. Vérifiez votre connexion et réessayez.</p>}
         </div>
-        {s.unread > 0 ? <div className="notice">{s.unread} notification(s) non lue(s). Consultez les commandes et les messages pour voir les nouveautés.</div> : <Empty text="Aucune nouvelle notification" />}
+        {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : <>
+          <div className="row between"><b>Historique des notifications</b><span className="small muted">{s.unread} non lue(s)</span></div>
+          {s.notifications.map((n) => <button key={n.id} className="list-row" style={{ width: "100%", textAlign: "left", opacity: n.read_at ? .65 : 1 }} onClick={async () => {
+            try { if (!n.read_at) await act.markNotificationRead(n.id); await reload(); if (n.order_id) { setMore(null); go(1); setOpen(n.order_id); } } catch (e: any) { toast(e?.message || "Impossible de lire cette notification."); }
+          }}>
+            <span className="ico">{n.type === "paiement" ? "💳" : n.type === "commande" ? "🧾" : n.type === "message" ? "💬" : "🔔"}</span>
+            <span className="grow"><span className="bold">{n.title}</span><span className="muted small" style={{ display: "block" }}>{n.body}</span><span className="muted small">{new Date(n.created_at).toLocaleString("fr-FR")}</span></span>
+            {!n.read_at && <span className="count">Nouveau</span>}
+          </button>)}
+        </>}
         <button className="list-row" onClick={() => go(1)}><span className="ico">🧾</span><span className="grow bold">Voir les commandes</span><span className="chev">›</span></button>
         <button className="list-row" onClick={() => go(4, "msgs")}><span className="ico">💬</span><span className="grow bold">Voir les messages</span><span className="chev">›</span></button>
       </Sheet>}
@@ -659,7 +674,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <Field label="Nom"><input value={sv.name} onChange={(e) => setSv({ ...sv, name: e.target.value })} /></Field>
           <Field label="Description courte"><input value={sv.desc} onChange={(e) => setSv({ ...sv, desc: e.target.value })} /></Field>
           <Field label="Prix indicatif (FCFA)"><input type="number" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
-          <button className="btn" disabled={!sv.name} onClick={() => svc({ name: sv.name, desc: sv.desc, price: Number(sv.price) || 0, active: true }, "Prestation ajoutée").then(() => setSv({ name: "", desc: "", price: "" }))}>Ajouter</button></div>
+          <button className="btn second" onClick={() => pick(async (file) => setServiceIconFile(file), toast, "Icône sélectionnée", "image/*")}>{serviceIconFile ? "Image : " + serviceIconFile.name : "Ajouter une icône en image (facultatif)"}</button>
+          <button className="btn" disabled={!sv.name.trim()} onClick={async () => { try { const icon = serviceIconFile ? await act.uploadServiceIcon(serviceIconFile) : "📄"; await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, icon, active: true }); setSv({ name: "", desc: "", price: "" }); setServiceIconFile(null); toast("Prestation ajoutée"); reload(); } catch (e: any) { toast(e?.message || "Impossible d'ajouter la prestation."); } }}>Ajouter</button></div>
       </Sheet>}
 
       {prev && <Sheet title="Aperçu de l'accueil Client" close={() => setPrev(false)}>
