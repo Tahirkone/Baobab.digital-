@@ -1,4 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from "react";
+import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
 import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell } from "lucide-react";
 import "./style.css";
@@ -18,7 +19,6 @@ const LABEL: Record<Status, string> = {
 const PAYLABEL: Record<Pay, string> = {
   aucun: "Aucun paiement", non_confirme: "Paiement non confirmé", confirme: "Payée", refuse: "Paiement refusé",
 };
-const displayOrderStatus = (status: Status, pay: Pay): Status | Pay => pay === "confirme" ? "confirme" : status;
 const OrderBadge = ({ order }: { order: Order }) => order.pay === "confirme"
   ? <span className="badge confirme">Payée · {order.hasDeliverable ? "Terminée" : "En cours"}</span>
   : <Badge k={order.status} />;
@@ -739,7 +739,8 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         {updateStatus === "current" && <div className="uptodate">Votre application WEB est à jour.</div>}
         {updateStatus === "error" && <div className="notice">Vérification impossible. Vérifiez votre connexion puis réessayez.</div>}
         <button className="btn" disabled={updateStatus !== "available"} onClick={async () => { try { const registration = await navigator.serviceWorker?.getRegistration(); await registration?.update(); window.location.reload(); } catch { window.location.reload(); } }}>Actualiser CYBER WEB</button>
-        <p className="small muted">Les mises à jour Android/iPhone automatiques seront activées après publication officielle dans les boutiques correspondantes.</p>
+        <p className="small muted">WEB/PWA : vérification et actualisation en direct. Android/iOS : cette version utilise les fichiers intégrés à l’application native ; pour les mises à jour automatiques natives, il faut publier via Google Play/App Store ou configurer un service Live Updates dédié.</p>
+        {Capacitor.isNativePlatform() && <div className="notice">Application native détectée ({Capacitor.getPlatform().toUpperCase()}). Le bouton ci-dessus actualise le contenu WEB si disponible ; il ne remplace pas une mise à jour native signée.</div>}
       </div>
  
       <div className="card"><h2>Identité de la marque</h2>
