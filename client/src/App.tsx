@@ -131,7 +131,7 @@ const Badge = ({ k }: { k: Status | Pay }) => (
   <span className={`badge ${k}`}>{k in LABEL ? LABEL[k as Status] : PAYLABEL[k as Pay]}</span>
 );
 const ClientOrderBadge = ({ order }: { order: Order }) => order.pay === "confirme"
-  ? <span className="badge confirme">Payée</span>
+  ? <span className="badge confirme">Payée · {order.hasDeliverable ? "Terminée" : "En cours"}</span>
   : <Badge k={order.status} />;
 const TabIcon = ({ label }: { label: string }) => {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -1033,7 +1033,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   };
 
   const detail = mine.find((o) => o.num === open);
-  const pendingOrders = mine.filter((o) => o.status === "nouvelle_demande" || o.status === "en_cours");
+  const pendingOrders = mine.filter((o) => o.status !== "terminee" && o.status !== "annulee");
   const pendingTotal = sum(pendingOrders.map((o) => o.total));
   const recentOrder = [...mine].sort((x, y) => +new Date(y.iso) - +new Date(x.iso))[0];
 
@@ -1100,7 +1100,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <button onClick={() => setTab(1)}><b>{pendingOrders.length}</b><span>En cours</span></button>
             <button onClick={() => setTab(1)}><b>{fcfa(pendingTotal)}</b><span>Montant suivi</span></button>
           </div>
-          <div className="dashboard-foot">{recentOrder ? <><span>Dernière commande</span><b>{recentOrder.num}</b><span className="dashboard-status">{LABEL[recentOrder.status]}</span></> : <span>Vous n'avez pas encore passé de commande.</span>}</div>
+          <div className="dashboard-foot">{recentOrder ? <><span>Dernière commande</span><b>{recentOrder.num}</b><span className="dashboard-status">{recentOrder.pay === "confirme" ? (recentOrder.hasDeliverable ? "Payée · Terminée" : "Payée · En cours") : LABEL[recentOrder.status]}</span></> : <span>Vous n'avez pas encore passé de commande.</span>}</div>
           <button className="stats-link" onClick={() => setTab(1)}>Voir toutes mes commandes <span>›</span></button>
         </section>
         <div className="home-tools-row">
@@ -1175,7 +1175,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une prestation…" /></div></div>
           <div>{s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).map((x) => (
             <div key={x.id} className="list-row service-select-row" role="button" tabIndex={0} aria-pressed={cart.includes(x.id)} onClick={() => toggleCart(x.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleCart(x.id); } }}>
-              <div className="ico">{x.icon}</div>
+              <div className="ico">{x.icon?.startsWith("http") ? <img src={x.icon} alt="" style={{ width: 42, height: 42, objectFit: "contain", borderRadius: 8 }} /> : x.icon}</div>
               <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div><div className="small muted">{x.kind === "produit" ? "Produit numérique" : "Prestation"}</div></div>
               <span className="price">{fcfa(discountedPrice(x.price))}</span>
               <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={(event) => { event.stopPropagation(); toggleCart(x.id); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
