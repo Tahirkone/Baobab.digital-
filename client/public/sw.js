@@ -1,37 +1,19 @@
 const CACHE_PREFIX = "cyber-client-";
-const CACHE = CACHE_PREFIX + "shell-v10";
-const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/brand-logo.svg"];
-
+const CACHE = CACHE_PREFIX + "shell-v11";
+const SHELL = ["/", "/manifest.webmanifest", "/icon.jpg", "/brand-logo.svg"];
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
-      .catch((error) => console.warn("CYBER offline shell cache skipped:", error))
-  );
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).catch((error) => console.warn("CYBER offline shell cache skipped:", error)));
   self.skipWaiting();
 });
-
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys
-        .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE)
-        .map((key) => caches.delete(key))
-      )
-    )
-  );
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key)))));
   self.clients.claim();
 });
-
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (url.pathname === "/version.json") return;
-  if (url.pathname.startsWith("/rest/") || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/storage/")) return;
-
-  // Les fichiers Vite portent un nom haché : on peut les réutiliser immédiatement
-  // au prochain lancement, tout en actualisant le cache en arrière-plan.
+  if (url.pathname === "/version.json" || url.pathname.startsWith("/rest/") || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/storage/")) return;
   if (url.pathname.startsWith("/assets/")) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
@@ -39,32 +21,21 @@ self.addEventListener("fetch", (event) => {
       if (cached) return cached;
       try {
         const response = await fetch(request);
-        if (response && response.ok && response.type === "basic") {
-          cache.put(request, response.clone()).catch(() => undefined);
-        }
+        if (response && response.ok && response.type === "basic") cache.put(request, response.clone()).catch(() => undefined);
         return response;
-      } catch {
-        return Response.error();
-      }
+      } catch { return Response.error(); }
     })());
     return;
   }
-
   event.respondWith((async () => {
     try {
       const response = await fetch(request);
-      if (response && response.ok && response.type === "basic") {
-        const cache = await caches.open(CACHE);
-        cache.put(request, response.clone()).catch(() => undefined);
-      }
+      if (response && response.ok && response.type === "basic") caches.open(CACHE).then((cache) => cache.put(request, response.clone())).catch(() => undefined);
       return response;
     } catch {
       const cached = await caches.match(request);
       if (cached) return cached;
-      if (request.mode === "navigate") {
-        const shell = await caches.match("/");
-        if (shell) return shell;
-      }
+      if (request.mode === "navigate") return (await caches.match("/")) || Response.error();
       return Response.error();
     }
   })());
