@@ -667,7 +667,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <p className="muted">Téléphone : {cl.phone}</p>
           <h2>Commandes</h2>
           {s.orders.filter((o) => o.clientId === cl.id).map((o) => <button key={o.id} className="list-row" onClick={() => { setCs(null); go(1); setOpen(o.id); }}>
-            <div className="grow bold">{short(o.num)}</div><Badge k={displayOrderStatus(o.status, o.pay)} /></button>)}
+            <div className="grow bold">{short(o.num)}</div><OrderBadge order={o} /></button>)}
           <button className="btn" onClick={() => { const o = s.orders.filter((x) => x.clientId === cl.id)[0]; if (o) { setCs(null); go(1); setOpen(o.id); } else toast("Aucune commande : créez-en une d'abord"); }}>Écrire</button></>}
       </Sheet>}
 
