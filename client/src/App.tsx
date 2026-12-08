@@ -1086,7 +1086,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                 } catch (e: any) {
                   toast(e.message || "Impossible d'ouvrir le paiement sécurisé. Réessayez.");
                 } finally { setPayingOrderId(null); }
-              }}>{payingOrderId === detail.id ? "Préparation du paiement…" : detail.pay === "non_confirme" ? "Reprendre mon règlement" : "Procéder au règlement"}</button>
+              }}>{payingOrderId === detail.id ? "Préparation du paiement…" : detail.pay === "non_confirme" ? "Recevoir ma commande" : "Recevoir ma commande"}</button>
               <p className="small muted">Votre règlement sera vérifié automatiquement. Le traitement et la livraison de votre commande commenceront après confirmation du paiement. Aucun document final ne sera livré avant cette confirmation.</p>
             </>}
           </>}
