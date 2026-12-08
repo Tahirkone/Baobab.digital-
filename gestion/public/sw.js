@@ -1,4 +1,4 @@
-const CACHE = "cyber-gestion-shell-v8";
+const CACHE = "cyber-gestion-shell-v9";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/brand-logo.svg"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
