@@ -1080,24 +1080,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
               <button className="btn" disabled={payingOrderId === detail.id} onClick={async () => {
                 setPayingOrderId(detail.id);
                 try {
-                  let result: any = null;
-                  let lastError: any = null;
-                  // Retry transient provider 500 errors with the same order/payment.
-                  // The server reuses the same pending payment and Idempotency-Key.
-                  for (let attempt = 0; attempt < 3; attempt++) {
-                    try {
-                      result = await act.createYiriwaPayment(detail.id);
-                      lastError = null;
-                      break;
-                    } catch (error: any) {
-                      lastError = error;
-                      const message = String(error?.message || "");
-                      const transient = /internal_error|erreur interne|momentanément|difficulté|interrompue|502|500/i.test(message);
-                      if (!transient || attempt === 2) throw error;
-                      await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
-                    }
-                  }
-                  if (lastError || !result) throw lastError || new Error("Le paiement n'a pas pu être préparé. Réessayez.");
+                  // One request per user tap. The server keeps the same payment
+                  // row and idempotency key if the provider is temporarily unavailable.
+                  const result: any = await act.createYiriwaPayment(detail.id);
                   if (result.paid) { toast("Ce paiement est déjà confirmé."); await reload(); return; }
                   window.location.assign(result.checkout_url);
                 } catch (e: any) {
