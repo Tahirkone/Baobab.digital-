@@ -19,6 +19,9 @@ const PAYLABEL: Record<Pay, string> = {
   aucun: "Aucun paiement", non_confirme: "Paiement non confirmé", confirme: "Payée", refuse: "Paiement refusé",
 };
 const displayOrderStatus = (status: Status, pay: Pay): Status | Pay => pay === "confirme" ? "confirme" : status;
+const OrderBadge = ({ order }: { order: Order }) => order.pay === "confirme"
+  ? <span className="badge confirme">Payée · {order.hasDeliverable ? "Terminée" : "En cours"}</span>
+  : <Badge k={order.status} />;
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
@@ -452,10 +455,11 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>{detail.num}</h2><p className="muted">Client : {detail.client} · {detail.phone}</p>
-        <div className="row between"><span className="muted">{detail.date}</span><Badge k={displayOrderStatus(detail.status, detail.pay)} /></div>
+        <div className="row between"><span className="muted">{detail.date}</span><OrderBadge order={detail} /></div>
 
-        <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
-          <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></div>
+        <div className="card"><h2>Suivi de la commande</h2>
+          {detail.pay === "confirme" ? <div className="notice">{detail.hasDeliverable ? "Paiement confirmé. Le document a été envoyé : commande terminée." : "Paiement confirmé. Le document est en préparation. La commande passera à « Payée · Terminée » dès que vous aurez envoyé le document au client."}</div> : <><p className="small muted">Choisissez le statut de traitement. Une commande ne peut être terminée qu’après l’ajout du document livré.</p><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
+          <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></>}</div>
         <div className="card"><h2>Détails de la demande</h2><div>{detail.item}</div>
           <Field label="Prix définitif (FCFA)"><input type="number" key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix enregistré")} /></Field>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}</div>
@@ -541,7 +545,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.id} className="list-row" onClick={() => setOpen(o.id)}>
               <div className="grow"><div className="bold">{short(o.num)}</div><div className="muted small">{o.client} · {o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><Badge k={displayOrderStatus(o.status, o.pay)} /></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{fcfa(o.total)}</div><OrderBadge order={o} /></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
@@ -615,6 +619,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <button className="list-row" onClick={() => setMore("services")}><span className="ico">🛠️</span><span className="grow bold">Services et tarifs</span><span className="chev">›</span></button>
         <h2 className="section-heading">Application</h2>
         <button className="list-row" onClick={() => setMore("settings")}><span className="ico">⚙️</span><span className="grow bold">Paramètres et personnalisation</span><span className="chev">›</span></button>
+        <button className="list-row" onClick={() => setMore("settings")}><span className="ico">⬆️</span><span className="grow bold">Mise à jour de l’application</span><span className="chev">›</span></button>
         <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
       </div>);
   };
@@ -726,6 +731,17 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   return (
     <div className="screen">
       <button className="back" onClick={back}>‹ Retour</button>
+      <div className="card"><h2>Mise à jour de l’application</h2>
+        <div className="row between"><span>Version installée</span><b>{APP_VERSION}</b></div>
+        <div className="row between"><span>Dernière version publiée</span><b>{latestVersion}</b></div>
+        <button className="btn second" disabled={updateStatus === "checking"} onClick={() => void checkForUpdate()}>{updateStatus === "checking" ? "Vérification…" : "Vérifier les mises à jour"}</button>
+        {updateStatus === "available" && <div className="notice">Une mise à jour WEB est disponible. Actualisez l’application pour charger la nouvelle version. Pour les applications Android et iOS installées nativement, la mise à jour doit passer par Google Play ou l’App Store, ou par une installation autorisée.</div>}
+        {updateStatus === "current" && <div className="uptodate">Votre application WEB est à jour.</div>}
+        {updateStatus === "error" && <div className="notice">Vérification impossible. Vérifiez votre connexion puis réessayez.</div>}
+        <button className="btn" disabled={updateStatus !== "available"} onClick={async () => { try { const registration = await navigator.serviceWorker?.getRegistration(); await registration?.update(); window.location.reload(); } catch { window.location.reload(); } }}>Actualiser CYBER WEB</button>
+        <p className="small muted">Les mises à jour Android/iPhone automatiques seront activées après publication officielle dans les boutiques correspondantes.</p>
+      </div>
+ 
       <div className="card"><h2>Identité de la marque</h2>
         <Field label="Nom de la marque"><input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
         <Field label="Slogan"><input value={v.slogan} onChange={(e) => setV({ ...v, slogan: e.target.value })} /></Field>
@@ -779,17 +795,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
           }}>Enregistrer le nouveau PIN</button>
         </>}
         </div>
-      <div className="card"><h2>Mise à jour de l’application</h2>
-        <div className="row between"><span>Version installée</span><b>{APP_VERSION}</b></div>
-        <div className="row between"><span>Dernière version publiée</span><b>{latestVersion}</b></div>
-        <button className="btn second" disabled={updateStatus === "checking"} onClick={() => void checkForUpdate()}>{updateStatus === "checking" ? "Vérification…" : "Vérifier les mises à jour"}</button>
-        {updateStatus === "available" && <div className="notice">Une mise à jour WEB est disponible. Actualisez l’application pour charger la nouvelle version. Pour les applications Android et iOS installées nativement, la mise à jour doit passer par Google Play ou l’App Store, ou par une installation autorisée.</div>}
-        {updateStatus === "current" && <div className="uptodate">Votre application WEB est à jour.</div>}
-        {updateStatus === "error" && <div className="notice">Vérification impossible. Vérifiez votre connexion puis réessayez.</div>}
-        <button className="btn" disabled={updateStatus !== "available"} onClick={async () => { try { const registration = await navigator.serviceWorker?.getRegistration(); await registration?.update(); window.location.reload(); } catch { window.location.reload(); } }}>Actualiser CYBER WEB</button>
-        <p className="small muted">Les mises à jour Android/iPhone automatiques seront activées après publication officielle dans les boutiques correspondantes.</p>
-      </div>
-      <button className="btn" onClick={save}>Enregistrer les modifications</button>
+     <button className="btn" onClick={save}>Enregistrer les modifications</button>
     </div>
   );
 }
