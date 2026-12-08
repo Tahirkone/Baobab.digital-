@@ -125,13 +125,11 @@ jobs:
       - name: Render CYBER launcher icon
         working-directory: ${{ matrix.app }}
         run: |
-          python3 -m pip install --quiet cairosvg pillow
+          python3 -m pip install --quiet pillow
           python3 - <<'PY'
-          import cairosvg
           from pathlib import Path
           from PIL import Image
-          cairosvg.svg2png(url="public/icon.svg", write_to="/tmp/cyber-icon.png", output_width=512, output_height=512)
-          source = Image.open("/tmp/cyber-icon.png").convert("RGBA")
+          source = Image.open("public/icon.jpg").convert("RGB").resize((512,512), Image.Resampling.LANCZOS).convert("RGBA")
           res = Path("android/app/src/main/res")
           sizes = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
           for density, size in sizes.items():
