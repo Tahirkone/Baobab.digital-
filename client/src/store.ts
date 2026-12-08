@@ -350,14 +350,17 @@ export const act = {
     if (error) return { error };
     return { error: null };
   },
-  pay: async (order: Order, payerPhone: string) => {
-    const phone = payerPhone.trim();
-    if (!/^\+?[0-9\s-]{8,18}$/.test(phone)) throw new Error("Saisissez un numéro de téléphone valide.");
-    const { error } = await sb.from("payments").insert({
-      order_id: order.id, amount_fcfa: order.total, method: "orange_money",
-      provider: "orange_money", payer_phone: phone, reference: null, proof_path: null, status: "non_confirme",
+  createYiriwaPayment: async (orderId: string): Promise<{ checkout_url: string; payment_id?: string; paid?: boolean }> => {
+    const { data, error } = await sb.functions.invoke("create-yiriwapay-payment", {
+      body: { order_id: orderId },
     });
     if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    if (data?.paid === true) return { checkout_url: "", payment_id: data.payment_id, paid: true };
+    if (typeof data?.checkout_url !== "string") throw new Error("YiriwaPay n'a pas fourni de lien de paiement sécurisé.");
+    const checkout = new URL(data.checkout_url);
+    if (checkout.protocol !== "https:") throw new Error("Le lien de paiement sécurisé n'est pas valide.");
+    return { checkout_url: checkout.toString(), payment_id: data.payment_id, paid: false };
   },
   placeOrder: async (services: Service[], description: string, userId: string, quantities: Record<number, number> = {}) => {
     if (!services.length) throw new Error("Choisissez au moins une prestation.");
