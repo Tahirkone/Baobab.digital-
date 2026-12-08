@@ -296,6 +296,11 @@ export const act = {
     if (error) throw error;
   },
   setStatus: async (orderId: string, status: Status) => {
+    if (status === "terminee") {
+      const { data: files, error: filesError } = await sb.from("order_files").select("id").eq("order_id", orderId).eq("kind", "deliverable").limit(1);
+      if (filesError) throw filesError;
+      if (!files?.length) throw new Error("Ajoutez d’abord le document à livrer avant de terminer cette commande.");
+    }
     const result = await sb.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", orderId);
     if (!result.error) await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_status_changed" } }).catch(() => undefined);
     return result;
@@ -322,6 +327,11 @@ export const act = {
     if (fileError) throw fileError;
     const { error } = await sb.from("messages").insert({ order_id: orderId, client_id: order.client_id, body: file.name, attachment_path: path, file_name: file.name, sender_role: role, sender_id: userId, thread: "order", kind: "file" });
     if (error) throw error;
+    if (role === "admin") {
+      const { error: statusError } = await sb.from("orders").update({ status: "terminee", updated_at: new Date().toISOString() }).eq("id", orderId);
+      if (statusError) throw statusError;
+      await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_status_changed" } }).catch(() => undefined);
+    }
   },
   sendVoice: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
     const path = await upload(file, orderId, "order-files");
