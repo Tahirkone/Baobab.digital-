@@ -354,7 +354,17 @@ export const act = {
     const { data, error } = await sb.functions.invoke("create-yiriwapay-payment", {
       body: { order_id: orderId },
     });
-    if (error) throw error;
+    if (error) {
+      let message = "";
+      try {
+        const response = (error as any).context;
+        if (response && typeof response.json === "function") {
+          const payload = await response.json();
+          message = typeof payload?.error === "string" ? payload.error : "";
+        }
+      } catch { /* La réponse d'erreur peut ne pas contenir de JSON. */ }
+      throw new Error(message || "Le service de règlement rencontre actuellement une difficulté. Aucun paiement n'a été confirmé. Réessayez plus tard.");
+    }
     if (data?.error) throw new Error(data.error);
     if (data?.paid === true) return { checkout_url: "", payment_id: data.payment_id, paid: true };
     if (typeof data?.checkout_url !== "string") throw new Error("YiriwaPay n'a pas fourni de lien de paiement sécurisé.");
