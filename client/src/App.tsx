@@ -1160,7 +1160,24 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                   const result: any = await act.createSebpayCheckout(detail.id);
                   if (result.paid) { toast("Paiement déjà confirmé."); await reload(); return; }
                   if (!result.checkout_url || !/^https:\/\//i.test(result.checkout_url)) throw new Error("Lien de paiement indisponible. Réessayez.");
-                  window.location.assign(result.checkout_url);
+                  const { Capacitor } = await import("@capacitor/core");
+                  if (Capacitor.isNativePlatform()) {
+                    const { InAppBrowser } = await import("@capacitor/inappbrowser");
+                    await InAppBrowser.openInWebView({
+                      url: result.checkout_url,
+                      options: {
+                        showURL: true,
+                        showToolbar: true,
+                        closeButtonText: "Fermer",
+                        android: { hardwareBack: true },
+                      },
+                    });
+                    // La confirmation reste vérifiée par le serveur lorsque le client revient.
+                    await reload();
+                    setPayingOrderId(null);
+                  } else {
+                    window.location.assign(result.checkout_url);
+                  }
                 } catch (e: any) {
                   toast(e.message || "Paiement indisponible. Réessayez dans un instant.");
                   setPayingOrderId(null);
