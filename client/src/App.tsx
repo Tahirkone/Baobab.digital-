@@ -265,6 +265,8 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [pw, setPw] = useState({ a: "", b: "" });
   const [eye, setEye] = useState(false);
   const [pin, setPin] = useState("");
+  const [pinConfirm, setPinConfirm] = useState("");
+  const [pinEnabled, setPinEnabled] = useState(() => !!localStorage.getItem("cyber_pin_" + user.id));
   const [wall, setWall] = useState(localStorage.getItem("cyber_wall") || "#F4F7FC");
   const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "denied" | "error" | "unsupported">("idle");
   const enablePush = async () => {
@@ -324,7 +326,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
 
   const groups: [string, string[]][] = [
     ["Compte", ["Photo de profil", "Informations personnelles", "Changer mon mot de passe"]],
-    ["Sécurité", ["Changer mon code PIN"]],
+    ["Sécurité", ["Code PIN"]],
     ["Préférences", ["Notifications", "Fond d'écran de l'accueil"]],
     ["À propos", ["Mise à jour de l'application"]],
   ];
@@ -352,11 +354,24 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <Field label="Nouveau mot de passe"><div className="row"><input type={eye ? "text" : "password"} value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} /><button className="icon-btn" onClick={() => setEye(!eye)}>👁</button></div></Field>
       <Field label="Confirmation"><input type={eye ? "text" : "password"} value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} /></Field>
       <button className="btn" disabled={pw.a.length < 6 || pw.a !== pw.b} onClick={guard(async () => { await act.changePassword(pw.a); setPw({ a: "", b: "" }); }, "Mot de passe modifié")}>Enregistrer</button></>;
-    else if (sub === "Changer mon code PIN") content = <>
-      <p className="muted">Choisissez 4 chiffres.</p>
-      <div className="row" style={{ justifyContent: "center" }}>{[0, 1, 2, 3].map((i) => <div key={i} className="pad-cell">{pin[i] ? "●" : ""}</div>)}</div>
-      <div className="field"><input inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="0000" /></div>
-      <button className="btn" disabled={pin.length !== 4} onClick={guard(async () => { localStorage.setItem("cyber_pin_" + user.id, await hashPin(user.id, pin)); setPin(""); }, "Code PIN modifié")}>Enregistrer</button></>;
+    else if (sub === "Code PIN") content = <>
+      <div className="notice">{pinEnabled ? "Le code PIN est activé sur cet appareil." : "Le code PIN est désactivé. Vous pouvez l'activer quand vous le souhaitez."}</div>
+      <p className="muted">Le code PIN est facultatif. Choisissez 4 chiffres et confirmez-les. Il sera demandé uniquement sur cet appareil.</p>
+      <Field label="Nouveau code PIN"><input inputMode="numeric" type="password" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="4 chiffres" /></Field>
+      <Field label="Confirmer le code PIN"><input inputMode="numeric" type="password" maxLength={4} value={pinConfirm} onChange={(e) => setPinConfirm(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Répétez le code" /></Field>
+      <button className="btn" disabled={pin.length !== 4 || pinConfirm.length !== 4 || pin !== pinConfirm} onClick={async () => {
+        try {
+          localStorage.setItem("cyber_pin_" + user.id, await hashPin(user.id, pin));
+          setPinEnabled(true); setPin(""); setPinConfirm(""); toast("Code PIN activé");
+        } catch (e: any) { toast(e.message || "Impossible d'enregistrer le PIN"); }
+      }}> {pinEnabled ? "Modifier le code PIN" : "Activer le code PIN"} </button>
+      {pinEnabled && <button className="btn second" onClick={() => {
+        if (!window.confirm("Désactiver le code PIN sur cet appareil ?")) return;
+        localStorage.removeItem("cyber_pin_" + user.id);
+        setPinEnabled(false); setPin(""); setPinConfirm(""); toast("Code PIN désactivé");
+      }}>Désactiver le code PIN</button>}
+      <p className="small muted">Important : ce PIN est enregistré localement dans ce navigateur ou cette application. Il ne suit pas votre compte sur un autre téléphone.</p>
+    </>;
     else if (sub === "Notifications") content = <>
       <p className="muted">Autorisez CYBER à enregistrer cet appareil Android pour préparer les alertes de commandes, de messages et de mises à jour.</p>
       <button className="btn" disabled={pushStatus === "loading" || pushStatus === "registered"} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushStatus === "registered" ? "Appareil enregistré" : "Autoriser les notifications"}</button>
@@ -828,21 +843,18 @@ function Pin({ title, heading, sub, err, ini, onCode, forgot }: {
 
 function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok: () => void; logout: () => void }) {
   const key = "cyber_pin_" + user.id;
-  const [stored, setStored] = useState(localStorage.getItem(key));
-  const [first, setFirst] = useState<string | null>(null);
+  const [stored] = useState(localStorage.getItem(key));
   const [err, setErr] = useState("");
   const name = user.first_name || "";
   const onCode = async (code: string) => {
     const h = await hashPin(user.id, code);
-    if (stored) { if (h === stored) ok(); else setErr("Code incorrect"); return; }
-    if (!first) { setFirst(code); setErr(""); return; }
-    if (first === code) { localStorage.setItem(key, h); setStored(h); ok(); }
-    else { setFirst(null); setErr("Les deux codes sont différents. Recommencez."); }
+    if (h === stored) ok();
+    else setErr("Code incorrect");
   };
   return (
     <Pin title={title} err={err} onCode={onCode} ini={(user.first_name || user.phone || "C")[0].toUpperCase()}
-      heading={stored ? `Bon retour, ${name} 👋` : first ? "Confirmez votre PIN" : "Créez votre code PIN"}
-      sub={stored ? "Saisissez votre code PIN pour continuer" : "4 chiffres pour protéger l'application"}
+      heading={`Bon retour, ${name} 👋`}
+      sub="Saisissez votre code PIN pour continuer"
       forgot={() => { localStorage.removeItem(key); logout(); }} />
   );
 }
@@ -1414,7 +1426,7 @@ export default function App() {
       {user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
         : user === null ? <Login toast={toast} allowSignup={mode === "client"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
-        : !unlocked ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
+        : (!unlocked && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
       {offline && <Offline retry={() => setOffline(!navigator.onLine)} />}
