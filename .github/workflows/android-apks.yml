@@ -179,7 +179,7 @@ jobs:
                   continue
               source = path.read_text()
               if "maven-central.storage-download.googleapis.com" not in source:
-                  source, count = re.subn(r"(?m)^(\\s*)mavenCentral\\(\\)", lambda m: m.group(1) + mirror + "\\n" + m.group(1) + "mavenCentral()", source)
+                  source, count = re.subn(r"(?m)^(\s*)mavenCentral\(\)", lambda m: m.group(1) + mirror + "\n" + m.group(1) + "mavenCentral()", source)
                   if count:
                       path.write_text(source)
                       print(f"Miroir Maven ajouté dans {path}")
