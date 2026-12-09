@@ -1423,7 +1423,7 @@ export default function App() {
   return (
     <div className="app">
 
-      {user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
+      {user === undefined ? null
         : user === null ? <Login toast={toast} allowSignup={mode === "client"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : (!unlocked && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
