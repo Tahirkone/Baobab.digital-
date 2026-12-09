@@ -16,7 +16,7 @@ const LABEL: Record<Status, string> = {
   nouvelle_demande: "Nouvelle demande", en_cours: "En cours", terminee: "Terminée", annulee: "Annulée",
 };
 const PAYLABEL: Record<Pay, string> = {
-  aucun: "Aucun paiement", non_confirme: "Paiement non confirmé", confirme: "Paiement confirmé", refuse: "Paiement refusé",
+  aucun: "Aucun paiement", non_confirme: "En attente", confirme: "Paiement confirmé", refuse: "Paiement refusé",
 };
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -978,36 +978,43 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const paymentReturnHandled = useRef(false);
   useEffect(() => {
-    if (paymentReturnHandled.current) return;
-    const url = new URL(window.location.href);
-    const paymentResult = url.searchParams.get("payment");
-    if (paymentResult !== "return" && paymentResult !== "cancel") return;
-    paymentReturnHandled.current = true;
-    const orderId = url.searchParams.get("order_id") || "";
-    const sessionId = url.searchParams.get("checkout_session_id") || "";
-    url.searchParams.delete("payment");
-    url.searchParams.delete("order_id");
-    url.searchParams.delete("checkout_session_id");
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    if (paymentResult === "cancel") {
-      toast("Paiement non confirmé. Vous pouvez réessayer depuis votre commande.");
-      return;
-    }
-    if (!orderId) {
-      toast("Retour de paiement incomplet. Ouvrez votre commande pour vérifier son statut.");
-      return;
-    }
-    void (async () => {
-      try {
-        // SebPay ne renvoie pas toujours l'identifiant de session dans l'URL.
-        // Le serveur retrouve la session sécurisée à partir de la commande du client.
-        const result = await act.verifySebpayPayment(orderId, sessionId || undefined);
-        await reload();
-        toast(result.paid ? "Paiement confirmé. Votre commande est prise en charge." : "Paiement en cours de vérification. Ne recommencez pas le règlement.");
-      } catch (error: any) {
-        toast(error?.message || "Vérification du paiement impossible. Réessayez depuis votre commande.");
+    const handlePaymentReturn = () => {
+      if (paymentReturnHandled.current) return;
+      const url = new URL(window.location.href);
+      const paymentResult = url.searchParams.get("payment");
+      if (paymentResult !== "return" && paymentResult !== "cancel") return;
+      paymentReturnHandled.current = true;
+      const orderId = url.searchParams.get("order_id") || "";
+      const sessionId = url.searchParams.get("checkout_session_id") || "";
+      url.searchParams.delete("payment");
+      url.searchParams.delete("order_id");
+      url.searchParams.delete("checkout_session_id");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      if (paymentResult === "cancel") {
+        void reload();
+        toast("Paiement en attente. Vous pouvez reprendre le règlement.");
+        return;
       }
-    })();
+      if (!orderId) {
+        void reload();
+        toast("Retour du paiement incomplet. Vérifiez votre commande.");
+        return;
+      }
+      void (async () => {
+        try {
+          const result = await act.verifySebpayPayment(orderId, sessionId || undefined);
+          await reload();
+          toast(result.paid ? "Paiement confirmé. Merci !" : "Paiement en vérification. Ne payez pas une deuxième fois.");
+        } catch (error: any) {
+          await reload();
+          toast(error?.message || "Vérification impossible. Réessayez depuis votre commande.");
+        }
+      })();
+    };
+    handlePaymentReturn();
+    // Reprendre aussi le retour lorsque le navigateur restaure l'application depuis son cache.
+    window.addEventListener("pageshow", handlePaymentReturn);
+    return () => window.removeEventListener("pageshow", handlePaymentReturn);
   }, []);
 
   const [push, setPush] = useState(true);
@@ -1119,28 +1126,25 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement sécurisé</h2><Badge k={detail.pay} /></div>
           <div className="price">{fcfa(detail.total)}</div>
-          {detail.total === 0 ? <div className="notice">Cette commande est gratuite grâce à la promotion active. Aucun paiement n'est nécessaire.</div> : <>
-            {detail.pay === "confirme" ? <div className="notice">Paiement confirmé automatiquement. Merci pour votre confiance.</div> : <>
-              <p className="muted">Pour lancer le traitement de votre commande, veuillez effectuer le règlement sécurisé. Les moyens de paiement disponibles vous seront proposés sur la page de paiement.</p>
-              {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà en attente. Utilisez le bouton ci-dessous pour reprendre le même paiement. Ne recommencez pas depuis une autre commande.</p>}
+          {detail.total === 0 ? <div className="notice">Commande gratuite. Aucun paiement nécessaire.</div> : <>
+            {detail.pay === "confirme" ? <div className="notice">Paiement confirmé. Votre commande est prise en charge.</div> : <>
+              <p className="muted">Payez en toute sécurité pour démarrer votre commande.</p>
+              {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà en attente. Reprenez-le ici.</p>}
               <button className="btn" disabled={payingOrderId === detail.id} onClick={async () => {
-                // Reserve a browser tab synchronously during the tap. Safari/iOS
-                // may block a new external checkout tab if opened after the API await.
-                const paymentTab = window.open("about:blank", "_blank");
                 setPayingOrderId(detail.id);
                 try {
-                  // One request per user tap. The server keeps the same payment
-                  // row and idempotency key if the provider is temporarily unavailable.
+                  // Rester dans la même fenêtre évite les onglets bloqués ou perdus
+                  // au retour du prestataire dans la PWA et l'APK.
                   const result: any = await act.createSebpayCheckout(detail.id);
-                  if (result.paid) { paymentTab?.close(); toast("Ce paiement est déjà confirmé."); await reload(); return; }
-                  if (paymentTab) paymentTab.location.replace(result.checkout_url);
-                  else window.location.assign(result.checkout_url);
+                  if (result.paid) { toast("Paiement déjà confirmé."); await reload(); return; }
+                  if (!result.checkout_url || !/^https:\/\//i.test(result.checkout_url)) throw new Error("Lien de paiement indisponible. Réessayez.");
+                  window.location.assign(result.checkout_url);
                 } catch (e: any) {
-                  paymentTab?.close();
-                  toast(e.message || "Impossible d'ouvrir le paiement sécurisé. Réessayez.");
-                } finally { setPayingOrderId(null); }
-              }}>{payingOrderId === detail.id ? "Préparation du paiement…" : detail.pay === "non_confirme" ? "Recevoir ma commande" : "Recevoir ma commande"}</button>
-              <p className="small muted">Votre règlement sera vérifié automatiquement. Le traitement et la livraison de votre commande commenceront après confirmation du paiement. Aucun document final ne sera livré avant cette confirmation.</p>
+                  toast(e.message || "Paiement indisponible. Réessayez dans un instant.");
+                  setPayingOrderId(null);
+                }
+              }}>{payingOrderId === detail.id ? "Ouverture du paiement…" : detail.pay === "non_confirme" ? "Reprendre le paiement" : "Payer maintenant"}</button>
+              <p className="small muted">Votre commande démarre après confirmation. Vos documents sont livrés ensuite.</p>
             </>}
           </>}
         </div>
