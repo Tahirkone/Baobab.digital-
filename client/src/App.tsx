@@ -271,6 +271,12 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "denied" | "error" | "unsupported">("idle");
   const enablePush = async () => {
     setPushStatus("loading");
+    // Do not call the native Firebase plugin when this APK was built without its
+    // google-services.json configuration: some Android devices terminate the WebView.
+    if (import.meta.env.VITE_FCM_ENABLED !== "true") {
+      setPushStatus("unsupported");
+      return;
+    }
     try {
       const { Capacitor } = await import("@capacitor/core");
       if (!Capacitor.isNativePlatform()) {
@@ -377,7 +383,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <button className="btn" disabled={pushStatus === "loading" || pushStatus === "registered"} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushStatus === "registered" ? "Appareil enregistré" : "Autoriser les notifications"}</button>
       {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré. Le service d'envoi des notifications doit encore être configuré avant que les alertes arrivent réellement.</div>}
       {pushStatus === "denied" && <div className="notice">Autorisation refusée. Vous pourrez la modifier dans les réglages Android.</div>}
-      {pushStatus === "unsupported" && <div className="notice">L'activation des notifications PWA sur navigateur n'est pas encore configurée. Cette étape concerne actuellement l'application Android.</div>}
+      {pushStatus === "unsupported" && <div className="notice">Les notifications Android ne sont pas encore configurées sur le serveur Firebase. L'application reste utilisable ; l'activation sera disponible après cette configuration.</div>}
       {pushStatus === "error" && <div className="notice">L'enregistrement a échoué. Vérifiez la configuration Firebase de l'application et réessayez.</div>}
       <p className="small muted">Les notifications ne seront annoncées comme actives qu'après le branchement du serveur d'envoi sécurisé.</p>
     </>;
@@ -1374,7 +1380,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
     if (!s.logoUrl) return;
-    const iconUrl = mode === "client" ? "/app-icon.svg?v=1" : s.logoUrl;
+    const iconUrl = mode === "client" ? "/icon.jpg?v=5" : s.logoUrl;
     if (!iconUrl) return;
     const extension = (iconUrl.split("?")[0].split(".").pop() || "").toLowerCase();
     const mime = extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "svg" ? "image/svg+xml" : "image/webp";
