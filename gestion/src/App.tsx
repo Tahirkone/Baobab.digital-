@@ -77,6 +77,16 @@ const openFile = async (path: string, bucket = "order-files") => {
     throw error;
   }
 };
+const AttachmentCard = ({ name, onOpen, label = "Document joint" }: { name: string; onOpen: () => void; label?: string }) => {
+  const ext = (name.split(".").pop() || "FILE").toUpperCase().slice(0, 5);
+  const type = /pdf/i.test(ext) ? "PDF" : /doc|docx|odt/i.test(ext) ? "WORD" : /xls|xlsx|csv/i.test(ext) ? "TABLEUR" : /png|jpe?g|webp|gif/i.test(ext) ? "IMAGE" : "FICHIER";
+  return <button type="button" onClick={onOpen} aria-label={"Ouvrir " + name}
+    style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", maxWidth: 320, padding: 12, marginTop: 6, border: "1px solid var(--line, #e5e7eb)", borderRadius: 14, background: "var(--card, #fff)", color: "var(--text, #18212f)", textAlign: "left" }}>
+    <span style={{ display: "grid", placeItems: "center", flex: "0 0 44px", height: 48, borderRadius: 10, background: "var(--soft, #f1f5f9)", fontSize: 10, fontWeight: 900 }}>{type}</span>
+    <span style={{ minWidth: 0, flex: 1 }}><b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{name || "Fichier joint"}</b><small style={{ opacity: .7 }}>{label} · Toucher pour ouvrir</small></span>
+    <span aria-hidden="true">↗</span>
+  </button>;
+};
 const Photo = ({ url, h }: { url: string | null; h?: number }) => (
   <div className="photo" style={{ ...(h ? { height: h } : {}), ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center", fontSize: 0 } : {}) }}>👩🏾‍💼</div>
 );
@@ -293,7 +303,7 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
   const send = async () => { if (!draft.trim() || busy) return; const value = draft; setDraft(""); setBusy(true); try { await act.sendSupportMessage(user.id, value, "client", user.id); } catch (error: any) { toast(error?.message || "Le message n'a pas pu être envoyé."); } finally { await refresh(); setBusy(false); } };
   return <div className="card support-chat-card"><div className="row between"><h2>Écrire à CYBER</h2><button className="btn small second" onClick={refresh}>Actualiser</button></div>
     <p className="muted small">Cette conversation est indépendante de vos commandes. L’assistant IA peut vous orienter et l’administration peut reprendre la discussion.</p>
-    <div className="chat wa-chat">{messages.map((m) => <div key={m.id} className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> : m.kind === "file" && m.attachment_path ? <button className="btn small second" onClick={() => openFile(m.attachment_path!)}>{m.file_name || "Ouvrir le fichier"}</button> : m.body}</div>)}</div>
+    <div className="chat wa-chat">{messages.map((m) => <div key={m.id} className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> : m.kind === "file" && m.attachment_path ? <AttachmentCard name={m.file_name || "Fichier joint"} onOpen={() => openFile(m.attachment_path!).catch((e: any) => toast(e.message || "Ouverture impossible."))} /> : m.body}</div>)}</div>
     <div className="row"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Votre message…" /></div><button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(user.id, file, "client", user.id); await refresh(); }, toast, "Fichier envoyé")}>📎</button><VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(user.id, file, "client", user.id); await refresh(); }} /><button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}>➤</button></div></div>;
 }
 function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
@@ -482,7 +492,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {detail.files.map((x) => <button key={x.id} className="list-row" onClick={() => openFile(x.path)}><span className="grow">{x.name}</span><span className="price small">Télécharger</span></button>)}</div>
         <div className="card"><h2>Conversation avec le client</h2>
           <div className="chat">{detail.msgs.map((m, i) => <div key={m.id || i} className="message-line">
-            <div className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!)}>{m.fileName || "Ouvrir le fichier"}</button> : m.text}</div>
+            <div className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture impossible."))} /> : m.text}</div>
             {m.from === "admin" && m.id && <button className="message-delete" onClick={async () => {
               if (!window.confirm("Supprimer ce message envoyé ? Il ne sera plus visible dans la conversation.")) return;
               try { await act.deleteOwnMessage(m.id!, user.id); await reload(); }
