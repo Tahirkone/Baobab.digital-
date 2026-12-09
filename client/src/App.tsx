@@ -535,7 +535,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div className="chat">{detail.msgs.map((m, i) => <div key={m.id || i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>
             {m.from === "ai" && <b className="small">Assistant IA · </b>}
             {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
-              : m.kind === "file" && m.filePath ? <button className="btn small second" onClick={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture du fichier impossible."))}>{m.fileName || "Ouvrir le fichier"}</button>
+              : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture impossible."))} />
               : m.text}
           </div>)}</div>
           <div className="row"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre réponse…" /></div>
