@@ -824,10 +824,26 @@ function Pin({ title, heading, sub, err, ini, onCode, forgot }: {
   title: string; ini: string; heading: string; sub: string; err: string; onCode: (c: string) => Promise<void>; forgot: () => void;
 }) {
   const [code, setCode] = useState("");
+  const [checking, setChecking] = useState(false);
   const press = (d: string) => {
+    if (checking) return;
     const next = d === "<" ? code.slice(0, -1) : (code + d).slice(0, 4);
     setCode(next);
-    if (next.length === 4) setTimeout(async () => { await onCode(next); setCode(""); }, 150);
+    if (next.length === 4) {
+      setChecking(true);
+      window.setTimeout(() => {
+        void (async () => {
+          try {
+            await onCode(next);
+          } catch (error) {
+            console.error("CYBER: erreur inattendue pendant la vérification du PIN", error);
+          } finally {
+            setCode("");
+            setChecking(false);
+          }
+        })();
+      }, 150);
+    }
   };
   return (
     <div className="pin">
