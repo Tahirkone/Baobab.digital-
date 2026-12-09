@@ -103,9 +103,10 @@ const AttachmentCard = ({ name, onOpen, label = "Document joint" }: { name: stri
 const ServiceIcon = ({ value }: { value?: string }) => {
   const raw = (value || "📄").trim();
   const isImage = /^(https?:\\/\\/|data:image\\/)/i.test(raw);
+  const isShortSymbol = raw.length <= 4 && !/^[a-z0-9\\s]+$/i.test(raw);
   return <div className="ico service-icon">{isImage
     ? <img src={raw} alt="" loading="lazy" decoding="async" />
-    : raw}</div>;
+    : isShortSymbol ? raw : "📄"}</div>;
 };
 
 const Photo = ({ url, h }: { url: string | null; h?: number }) => (
@@ -382,12 +383,12 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
     </>;
     else if (sub === "Notifications") content = <>
       <p className="muted">Autorisez CYBER à enregistrer cet appareil Android pour préparer les alertes de commandes, de messages et de mises à jour.</p>
-      <button className="btn" disabled={pushStatus === "loading" || pushStatus === "registered"} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushStatus === "registered" ? "Appareil enregistré" : "Autoriser les notifications"}</button>
+      <button className="btn" disabled={pushStatus === "loading" || pushStatus === "registered" || import.meta.env.VITE_FCM_ENABLED !== "true"} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushStatus === "registered" ? "Appareil enregistré" : import.meta.env.VITE_FCM_ENABLED === "true" ? "Autoriser les notifications" : "Notifications bientôt disponibles"}</button>
       {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré. Le service d'envoi des notifications doit encore être configuré avant que les alertes arrivent réellement.</div>}
       {pushStatus === "denied" && <div className="notice">Autorisation refusée. Vous pourrez la modifier dans les réglages Android.</div>}
-      {pushStatus === "unsupported" && <div className="notice">Les notifications push ne sont pas disponibles pour le moment. Elles seront activées après la configuration du service Firebase.</div>}
+      {pushStatus === "unsupported" && <div className="notice">Les notifications Android ne sont pas encore configurées sur cette version. Vos commandes et vos messages restent accessibles normalement.</div>}
       {pushStatus === "error" && <div className="notice">L'enregistrement a échoué. Vérifiez la configuration Firebase de l'application et réessayez.</div>}
-      <p className="small muted">Les notifications ne seront annoncées comme actives qu'après le branchement du serveur d'envoi sécurisé.</p>
+      <p className="small muted">Les alertes Android seront activées après la configuration du service de notifications.</p>
     </>;
     else if (sub === "Fond d'écran de l'accueil") content = <>
       <div className="hero" style={{ background: wall || "#F4F7FC" }}><b>{me}</b><div className="small">{user.phone}</div></div>
@@ -1298,7 +1299,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une prestation…" /></div></div>
           <div>{s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).map((x) => (
             <div key={x.id} className="list-row service-select-row" role="button" tabIndex={0} aria-pressed={cart.includes(x.id)} onClick={() => toggleCart(x.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleCart(x.id); } }}>
-              <div className="ico">{x.icon?.startsWith("http") ? <img src={x.icon} alt="" loading="lazy" decoding="async" style={{ width: 42, height: 42, objectFit: "contain", borderRadius: 8 }} /> : x.icon}</div>
+              <ServiceIcon value={x.icon} />
               <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div><div className="small muted">{x.kind === "produit" ? "Produit numérique" : "Prestation"}</div></div>
               <span className="price">{fcfa(discountedPrice(x.price))}</span>
               <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={(event) => { event.stopPropagation(); toggleCart(x.id); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
@@ -1383,8 +1384,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           })}
         </div>}
         {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
-          {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); setSheet(false); toast("Ajouté au panier"); }}>
-            <ServiceIcon value={x.icon} /><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(discountedPrice(x.price))}</div></div><span className="chev">›</span></button>)}</>}
+          {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row service-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); setSheet(false); toast("Ajouté au panier"); }}>
+            <ServiceIcon value={x.icon} /><div className="grow"><div className="bold service-name">{x.name}</div><div className="muted small">{fcfa(discountedPrice(x.price))}</div></div><span className="service-price">›</span></button>)}</>}
         {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
           <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
           <button className="btn" onClick={() => { setSheet(false); setTab(3); setCheckout(true); }}>Continuer</button></>)}
