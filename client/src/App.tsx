@@ -1110,14 +1110,19 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
               <p className="muted">Pour lancer le traitement de votre commande, veuillez effectuer le règlement sécurisé. Les moyens de paiement disponibles vous seront proposés sur la page de paiement.</p>
               {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà en attente. Utilisez le bouton ci-dessous pour reprendre le même paiement. Ne recommencez pas depuis une autre commande.</p>}
               <button className="btn" disabled={payingOrderId === detail.id} onClick={async () => {
+                // Reserve a browser tab synchronously during the tap. Safari/iOS
+                // may block a new external checkout tab if opened after the API await.
+                const paymentTab = window.open("about:blank", "_blank");
                 setPayingOrderId(detail.id);
                 try {
                   // One request per user tap. The server keeps the same payment
                   // row and idempotency key if the provider is temporarily unavailable.
                   const result: any = await act.createSebpayCheckout(detail.id);
-                  if (result.paid) { toast("Ce paiement est déjà confirmé."); await reload(); return; }
-                  window.location.assign(result.checkout_url);
+                  if (result.paid) { paymentTab?.close(); toast("Ce paiement est déjà confirmé."); await reload(); return; }
+                  if (paymentTab) paymentTab.location.replace(result.checkout_url);
+                  else window.location.assign(result.checkout_url);
                 } catch (e: any) {
+                  paymentTab?.close();
                   toast(e.message || "Impossible d'ouvrir le paiement sécurisé. Réessayez.");
                 } finally { setPayingOrderId(null); }
               }}>{payingOrderId === detail.id ? "Préparation du paiement…" : detail.pay === "non_confirme" ? "Recevoir ma commande" : "Recevoir ma commande"}</button>
