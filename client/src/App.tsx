@@ -1165,7 +1165,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                         clearSessionCache: false,
                         mediaPlaybackRequiresUserAction: true,
                         closeButtonText: "Fermer",
-                        toolbarPosition: "top",
+                        toolbarPosition: "top" as const,
                         showNavigationButtons: false,
                         leftToRight: true,
                         customWebViewUserAgent: null,
