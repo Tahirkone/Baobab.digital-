@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
 import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell } from "lucide-react";
 import "./style.css";
-import { sb, signIn, signUp, signUpWithEmail, me as loadMe, registerWebPush, hasWebPushSubscription, getSettings, downloadUrl, checkFile } from "./supabase";
+import { sb, SUPABASE_URL, SUPABASE_ANON_KEY, signIn, signUp, signUpWithEmail, me as loadMe, registerWebPush, hasWebPushSubscription, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
 
 /* ============================================================================
