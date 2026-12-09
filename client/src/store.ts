@@ -350,8 +350,8 @@ export const act = {
     if (error) return { error };
     return { error: null };
   },
-  createYiriwaPayment: async (orderId: string): Promise<{ checkout_url: string; payment_id?: string; paid?: boolean }> => {
-    const { data, error } = await sb.functions.invoke("create-yiriwapay-payment", {
+  createSebpayCheckout: async (orderId: string): Promise<{ checkout_url: string; payment_id?: string; paid?: boolean }> => {
+    const { data, error } = await sb.functions.invoke("create-sebpay-checkout", {
       body: { order_id: orderId },
     });
     if (error) {
@@ -367,10 +367,28 @@ export const act = {
     }
     if (data?.error) throw new Error(data.error);
     if (data?.paid === true) return { checkout_url: "", payment_id: data.payment_id, paid: true };
-    if (typeof data?.checkout_url !== "string") throw new Error("YiriwaPay n'a pas fourni de lien de paiement sécurisé.");
+    if (typeof data?.checkout_url !== "string") throw new Error("SebPay n'a pas fourni de lien de paiement sécurisé.");
     const checkout = new URL(data.checkout_url);
     if (checkout.protocol !== "https:") throw new Error("Le lien de paiement sécurisé n'est pas valide.");
     return { checkout_url: checkout.toString(), payment_id: data.payment_id, paid: false };
+  },
+  verifySebpayPayment: async (orderId: string, checkoutSessionId: string): Promise<{ paid: boolean; status?: string }> => {
+    const { data, error } = await sb.functions.invoke("verify-sebpay-payment", {
+      body: { order_id: orderId, checkout_session_id: checkoutSessionId },
+    });
+    if (error) {
+      let message = "";
+      try {
+        const response = (error as any).context;
+        if (response && typeof response.json === "function") {
+          const payload = await response.json();
+          message = typeof payload?.error === "string" ? payload.error : "";
+        }
+      } catch { /* La réponse d'erreur peut ne pas contenir de JSON. */ }
+      throw new Error(message || "Impossible de vérifier le paiement auprès de SebPay.");
+    }
+    if (data?.error) throw new Error(data.error);
+    return { paid: data?.paid === true, status: data?.status };
   },
   placeOrder: async (services: Service[], description: string, userId: string, quantities: Record<number, number> = {}) => {
     if (!services.length) throw new Error("Choisissez au moins une prestation.");
