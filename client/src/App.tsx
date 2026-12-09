@@ -1170,6 +1170,15 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                         customWebViewUserAgent: null,
                         toolbarPosition: "TOP" as any,
                         android: { hardwareBack: true, allowZoom: false, pauseMedia: false },
+                        iOS: {
+                          allowOverScroll: false,
+                          enableViewportScale: true,
+                          allowInLineMediaPlayback: false,
+                          surpressIncrementalRendering: false,
+                          viewStyle: 2 as any,
+                          animationEffect: 2 as any,
+                          allowsBackForwardNavigationGestures: true,
+                        },
                       },
                     });
                     // La confirmation reste vérifiée par le serveur lorsque le client revient.
