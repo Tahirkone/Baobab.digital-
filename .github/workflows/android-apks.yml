@@ -166,6 +166,24 @@ jobs:
                   icon.save(folder / "ic_launcher.png")
                   icon.save(folder / "ic_launcher_round.png")
           PY
+      - name: Use Google-hosted Maven Central mirror
+        working-directory: ${{ matrix.app }}/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          mirror = "maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }"
+          files = [Path("settings.gradle"), Path("build.gradle")]
+          for path in files:
+              if not path.exists():
+                  continue
+              source = path.read_text()
+              if "maven-central.storage-download.googleapis.com" not in source:
+                  source, count = re.subn(r"(?m)^(\\s*)mavenCentral\\(\\)", lambda m: m.group(1) + mirror + "\\n" + m.group(1) + "mavenCentral()", source)
+                  if count:
+                      path.write_text(source)
+                      print(f"Miroir Maven ajouté dans {path}")
+          PY
       - name: Build debug APK
         working-directory: ${{ matrix.app }}/android
         run: ./gradlew assembleDebug
