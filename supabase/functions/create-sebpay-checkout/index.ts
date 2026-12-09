@@ -99,12 +99,16 @@ Deno.serve(async (req) => {
     }
 
     if (recovered) {
-      const metadata = recovered.metadata ?? {};
+      const metadata = recovered.metadata && typeof recovered.metadata === "object" ? recovered.metadata : {};
+      // The unique merchant reference already binds this session to this exact
+      // order/payment. Some SebPay responses omit metadata on session lookup;
+      // validate metadata when returned, but do not reject a valid session
+      // solely because the provider did not echo optional metadata.
       if (recovered.external_reference !== externalReference ||
           Number(recovered.amount) !== Number(payment.amount_fcfa) ||
           recovered.currency !== "XOF" ||
-          metadata.order_id !== order.id ||
-          metadata.payment_id !== payment.id ||
+          (metadata.order_id != null && metadata.order_id !== order.id) ||
+          (metadata.payment_id != null && metadata.payment_id !== payment.id) ||
           typeof recovered.id !== "string") {
         return json({ error: "Une session SebPay existe, mais ses informations ne correspondent pas exactement à cette commande. Contactez CYBER." }, 409, headers);
       }
