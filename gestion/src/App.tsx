@@ -489,7 +489,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {detail.desc && <p className="muted">« {detail.desc} »</p>}</div>
         <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.addFile(detail.id, x, "deliverable", user.id); await reload(); }, toast, "Document livré et commande mise à jour")}>Ajouter</button></div>
           {detail.files.length === 0 && <p className="muted small">Aucun fichier</p>}
-          {detail.files.map((x) => <button key={x.id} className="list-row" onClick={() => openFile(x.path)}><span className="grow">{x.name}</span><span className="price small">Télécharger</span></button>)}</div>
+          {detail.files.map((x) => <AttachmentCard key={x.id} name={x.name} label="Fichier de la commande" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}</div>
         <div className="card"><h2>Conversation avec le client</h2>
           <div className="chat">{detail.msgs.map((m, i) => <div key={m.id || i} className="message-line">
             <div className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture impossible."))} /> : m.text}</div>
