@@ -18,7 +18,8 @@
     "react-dom": "19.0.0",
     "react-router-dom": "7.1.1",
     "qrcode.react": "^4.2.0",
-    "@capacitor/push-notifications": "7.0.2"
+    "@capacitor/push-notifications": "7.0.2",
+    "@capacitor/inappbrowser": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/android": "7.4.3",
