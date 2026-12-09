@@ -37,18 +37,32 @@ const pick = (cb: (f: File) => Promise<unknown> | void, toast: (t: string) => vo
   i.click();
 };
 const downloadReceipt = async (orderId: string) => {
-  const { data, error } = await sb.functions.invoke("receipt-pdf", { body: { order_id: orderId } });
-  if (error) throw error;
-  const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
-  if (blob.type && !blob.type.includes("pdf")) throw new Error("Le serveur n'a pas renvoyé un reçu PDF valide.");
+  const { data: { session }, error: sessionError } = await sb.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!session?.access_token) throw new Error("Connexion requise. Reconnectez-vous puis réessayez.");
+  const response = await fetch(SUPABASE_URL + "/functions/v1/receipt-pdf", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + session.access_token, apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ order_id: orderId }),
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.error || "Impossible de générer le reçu PDF.");
+  }
+  const blob = await response.blob();
+  if (!blob.size || (blob.type && !blob.type.includes("pdf"))) throw new Error("Le serveur n'a pas renvoyé un reçu PDF valide.");
   const url = URL.createObjectURL(blob);
+  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isAppleMobile) {
+    const tab = window.open(url, "_blank");
+    if (!tab) window.location.assign(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+    return;
+  }
   const link = document.createElement("a");
-  link.href = url;
-  link.download = "recu-cyber.pdf";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  link.href = url; link.download = "recu-cyber-" + orderId.slice(0, 8) + ".pdf"; link.rel = "noopener";
+  document.body.appendChild(link); link.click(); link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 2 * 60 * 1000);
 };
 const openFile = async (path: string, bucket = "order-files") => {
   // Ouvrir la fenêtre pendant le clic utilisateur pour éviter le blocage des pop-ups sur Safari/iPhone.
