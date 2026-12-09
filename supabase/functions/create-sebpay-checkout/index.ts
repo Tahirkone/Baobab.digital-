@@ -13,7 +13,10 @@ async function getSession(id: string, publicKey: string, secretKey: string) {
   const response = await fetch("https://newapi.sebpay.bj/api/v1/checkout/sessions/" + encodeURIComponent(id), {
     headers: { "X-Public-Key": publicKey, "X-Secret-Key": secretKey, "Accept": "application/json" },
   });
-  const data = await response.json().catch(() => ({}));
+  const payload = await response.json().catch(() => ({}));
+  const data = payload?.data && typeof payload.data === "object"
+    ? (payload.data.session && typeof payload.data.session === "object" ? payload.data.session : payload.data)
+    : payload?.session && typeof payload.session === "object" ? payload.session : payload;
   if (!response.ok) {
     const error = new Error(typeof data?.message === "string" ? data.message : "SebPay n'a pas pu vérifier la session.") as Error & { status?: number };
     error.status = response.status;
@@ -223,7 +226,11 @@ Deno.serve(async (req) => {
     return json({ error: "SebPay est temporairement inaccessible. Aucun paiement n'a été confirmé. Réessayez dans quelques instants." }, 502, headers);
   }
 
-  const result = await response.json().catch(() => ({}));
+  const payload = await response.json().catch(() => ({}));
+  // SebPay renvoie { success, data, message }; les champs de session sont dans data.
+  const result = payload?.data && typeof payload.data === "object"
+    ? (payload.data.session && typeof payload.data.session === "object" ? payload.data.session : payload.data)
+    : payload?.session && typeof payload.session === "object" ? payload.session : payload;
   let checkoutUrl: URL | null = null;
   try { if (typeof result.checkout_url === "string") checkoutUrl = new URL(result.checkout_url); } catch { /* invalid URL */ }
   if (!response.ok || typeof result.id !== "string" || !checkoutUrl || checkoutUrl.protocol !== "https:" ||
@@ -231,11 +238,11 @@ Deno.serve(async (req) => {
       result.external_reference !== externalReference) {
     console.warn("[CYBER SebPay create]", JSON.stringify({
       http_status: response.status, ok: response.ok, code: result?.code ?? null,
-      message: result?.message ?? null, has_id: typeof result?.id === "string",
+      message: payload?.message ?? result?.message ?? null, response_keys: Object.keys(payload ?? {}).slice(0, 20), data_keys: Object.keys(result ?? {}).slice(0, 30), has_id: typeof result?.id === "string",
       has_checkout_url: Boolean(checkoutUrl), amount_matches: Number(result?.amount) === Number(payment.amount_fcfa),
       currency: result?.currency ?? null, reference_matches: result?.external_reference === externalReference,
     }));
-    return json({ error: result?.message || result?.error?.message || "SebPay n'a pas fourni une session de paiement valide." }, 502, headers);
+    return json({ error: payload?.message || result?.message || result?.error?.message || "SebPay n'a pas fourni une session de paiement valide." }, 502, headers);
   }
 
   const { error: updateError } = await admin.from("payments").update({
