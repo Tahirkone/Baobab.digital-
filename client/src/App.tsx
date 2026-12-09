@@ -95,7 +95,7 @@ const AttachmentCard = ({ name, onOpen, label = "Document joint" }: { name: stri
   return <button type="button" onClick={onOpen} aria-label={"Ouvrir " + name}
     style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", maxWidth: 320, padding: 12, marginTop: 6, border: "1px solid var(--line, #e5e7eb)", borderRadius: 14, background: "var(--card, #fff)", color: "var(--text, #18212f)", textAlign: "left" }}>
     <span style={{ display: "grid", placeItems: "center", flex: "0 0 44px", height: 48, borderRadius: 10, background: "var(--soft, #f1f5f9)", fontSize: 10, fontWeight: 900 }}>{type}</span>
-    <span style={{ minWidth: 0, flex: 1 }}><b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{name || "Fichier joint"}</b><small style={{ opacity: .7 }}>{label} · Toucher pour ouvrir</small></span>
+    <span style={{ minWidth: 0, flex: 1 }}><b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{name || "Fichier joint"}</b><small style={{ opacity: .7 }}>{label}</small></span>
     <span aria-hidden="true">↗</span>
   </button>;
 };
@@ -1309,9 +1309,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
               : m.kind === "file" && m.filePath ? (() => {
                 const file = selected.files.find((f) => f.path === m.filePath);
                 if (!file) return <span className="small muted">Fichier indisponible</span>;
-                if (file.kind !== "deliverable") return <AttachmentCard name={m.fileName || file.name || "Fichier joint"} label="Pièce jointe · toucher pour ouvrir" onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture du fichier impossible."))} />;
+                if (file.kind !== "deliverable") return <AttachmentCard name={m.fileName || file.name || "Fichier joint"} label="Pièce jointe" onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture du fichier impossible."))} />;
                 return selected.pay === "confirme" || selected.total === 0
-                  ? <AttachmentCard name={m.fileName || file.name || "Document livré"} label="Document livré · toucher pour ouvrir" onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture du document impossible."))} />
+                  ? <AttachmentCard name={m.fileName || file.name || "Document livré"} label="Document livré" onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture du document impossible."))} />
                   : <AttachmentCard name={m.fileName || file.name || "Document livré"} label="Document prêt · paiement requis pour l'ouvrir" onOpen={async () => {
                       const previewWindow = window.open("about:blank", "_blank");
                       try {
@@ -1384,7 +1384,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div className="chat">{selected.msgs.map((m, i) => <div key={m.id || i} className="message-line">
               <div className={"bubble " + m.from}>
                 {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
-                  : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} label="Pièce jointe · toucher pour ouvrir" onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture du fichier impossible."))} />
+                  : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} label="Pièce jointe" onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture du fichier impossible."))} />
                   : m.text}
               </div>
               {m.from === "client" && m.id && <button className="message-delete" onClick={async () => {
