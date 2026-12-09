@@ -194,7 +194,7 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
       {list.map((n) => (
         <div key={n.id} className="card">
           <div className="row"><Logo url={brand.logo} size={40} /><div><b>{brand.name}</b></div></div>
-          {n.img ? <img className="post-img news-poster" src={n.img} alt={"Affiche : " + n.t} /> : <div className="news-poster news-poster-empty"><span>CYBER</span><b>{n.t}</b></div>}
+          {n.img ? <img className="post-img news-poster" src={n.img} alt={"Affiche : " + n.t} loading="lazy" decoding="async" /> : <div className="news-poster news-poster-empty"><span>CYBER</span><b>{n.t}</b></div>}
           <h2>{n.t}</h2><p>{n.b}</p>
           <div className="row"><button className="chip" onClick={() => act.like(n.id, user.id, n.liked).then(reload)}>{n.liked ? "♥" : "♡"} {n.likes}</button><span className="muted small">💬 0</span></div>
         </div>))}
@@ -240,7 +240,7 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
   return <>
     <div className="home-news-carousel" ref={track} aria-label="Actualités et offres à faire défiler">
       {news.map((n) => <button type="button" className="home-news-slide" key={n.id} onClick={() => setSelectedNews(n)} aria-label={`Ouvrir l’affiche : ${n.t}`}>
-        {n.img ? <img className="home-news-banner-image" src={n.img} alt="" /> : <div className="home-news-banner-mark">CYBER</div>}
+        {n.img ? <img className="home-news-banner-image" src={n.img} alt="" loading="lazy" decoding="async" /> : <div className="home-news-banner-mark">CYBER</div>}
         <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ</div><h3>{n.t}</h3><p>{n.b}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
       </button>)}
     </div>
@@ -248,7 +248,7 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
       <section className="news-poster-dialog" role="dialog" aria-modal="true" aria-label={selectedNews.t} onClick={(event) => event.stopPropagation()}>
         <div className="news-poster-dialog-head"><div><b>{selectedNews.t}</b></div><button type="button" className="news-poster-close" onClick={closePoster} aria-label="Retour">← Retour</button></div>
         {selectedNews.img
-          ? <img className="news-poster-full" src={selectedNews.img} alt={`Affiche complète : ${selectedNews.t}`} />
+          ? <img className="news-poster-full" src={selectedNews.img} alt={`Affiche complète : ${selectedNews.t}`} decoding="async" />
           : <div className="news-poster-full news-poster-full-empty"><b>CYBER</b><h2>{selectedNews.t}</h2></div>}
         {selectedNews.b && <p className="news-poster-description">{selectedNews.b}</p>}
       </section>
@@ -1235,7 +1235,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une prestation…" /></div></div>
           <div>{s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).map((x) => (
             <div key={x.id} className="list-row service-select-row" role="button" tabIndex={0} aria-pressed={cart.includes(x.id)} onClick={() => toggleCart(x.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleCart(x.id); } }}>
-              <div className="ico">{x.icon?.startsWith("http") ? <img src={x.icon} alt="" style={{ width: 42, height: 42, objectFit: "contain", borderRadius: 8 }} /> : x.icon}</div>
+              <div className="ico">{x.icon?.startsWith("http") ? <img src={x.icon} alt="" loading="lazy" decoding="async" style={{ width: 42, height: 42, objectFit: "contain", borderRadius: 8 }} /> : x.icon}</div>
               <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div><div className="small muted">{x.kind === "produit" ? "Produit numérique" : "Prestation"}</div></div>
               <span className="price">{fcfa(discountedPrice(x.price))}</span>
               <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={(event) => { event.stopPropagation(); toggleCart(x.id); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
@@ -1302,7 +1302,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<>
         <button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
         <button className="icon-btn" aria-label="Mon panier" onClick={() => setTab(3)}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
-        <button className="icon-btn" aria-label="Mon compte" onClick={() => setTab(4)}>{user.avatar_url ? <img src={user.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} /> : <TabIcon label="Compte" />}</button></>} />
+        <button className="icon-btn" aria-label="Mon compte" onClick={() => setTab(4)}>{user.avatar_url ? <img src={user.avatar_url} alt="" loading="lazy" decoding="async" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} /> : <TabIcon label="Compte" />}</button></>} />
       {body()}
       <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["⌂", "Accueil"], ["▤", "Commandes"], ["▣", "Messages"], ["＋", "Services"], ["○", "Compte"]]} />
       {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
@@ -1325,7 +1325,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
           <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
           <button className="btn" onClick={() => { setSheet(false); setTab(3); setCheckout(true); }}>Continuer</button></>)}
-        {sheet === "news" && <div className="news-panel">{s.news.filter((n) => n.status === "publiee").length === 0 ? <Empty text="Aucune actualité pour le moment" /> : s.news.filter((n) => n.status === "publiee").map((n) => <article className="news-ad" key={n.id}><h2>{n.t}</h2>{n.img && <img src={n.img} alt="" /> }<p>{n.b}</p></article>)}</div>}
+        {sheet === "news" && <div className="news-panel">{s.news.filter((n) => n.status === "publiee").length === 0 ? <Empty text="Aucune actualité pour le moment" /> : s.news.filter((n) => n.status === "publiee").map((n) => <article className="news-ad" key={n.id}><h2>{n.t}</h2>{n.img && <img src={n.img} alt="" loading="lazy" decoding="async" /> }<p>{n.b}</p></article>)}</div>}
         {sheet === "msgs" && (() => {
           const selected = mine.find((o) => o.num === messageOrderNum);
           if (!selected) return <div>
