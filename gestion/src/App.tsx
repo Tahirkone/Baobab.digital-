@@ -87,6 +87,15 @@ const AttachmentCard = ({ name, onOpen, label = "Document joint" }: { name: stri
     <span aria-hidden="true">↗</span>
   </button>;
 };
+
+const ServiceIcon = ({ value }: { value?: string }) => {
+  const raw = (value || "📄").trim();
+  const isImage = /^(https?:\\/\\/|data:image\\/)/i.test(raw);
+  return <div className="ico service-icon">{isImage
+    ? <img src={raw} alt="" loading="lazy" decoding="async" />
+    : raw}</div>;
+};
+
 const Photo = ({ url, h }: { url: string | null; h?: number }) => (
   <div className="photo" style={{ ...(h ? { height: h } : {}), ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center", fontSize: 0 } : {}) }}>👩🏾‍💼</div>
 );
@@ -1204,7 +1213,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <h1>Services</h1>
           <div className="field"><input placeholder="Rechercher une prestation…" /></div>
           <div>{s.services.filter((x) => x.active).map((x) => (
-            <div key={x.id} className="list-row"><div className="ico">{x.icon}</div>
+            <div key={x.id} className="list-row"><ServiceIcon value={x.icon} />
               <div className="grow"><div className="bold">{x.name}</div><div className="muted small">Prix indicatif</div></div>
               <span className="price">{fcfa(x.price)}</span>
               <button className="icon-btn" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); }}>＋</button></div>))}</div>
@@ -1231,7 +1240,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Aide", msgs: "Messages", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
         {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
           {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); setSheet(false); toast("Ajouté au panier"); }}>
-            <div className="ico">{x.icon}</div><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(x.price)}</div></div><span className="chev">›</span></button>)}</>}
+            <ServiceIcon value={x.icon} /><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(x.price)}</div></div><span className="chev">›</span></button>)}</>}
         {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(c.price * (cartQty[c.id] ?? 1))}</span></div>)}
           <button className="btn" onClick={() => { setSheet(false); setTab(2); setCheckout(true); }}>Continuer</button></>)}
         {sheet === "aide" && <SupportChat user={user} toast={toast} />}
