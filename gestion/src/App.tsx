@@ -90,8 +90,8 @@ const AttachmentCard = ({ name, onOpen, label = "Document joint" }: { name: stri
 
 const ServiceIcon = ({ value }: { value?: string }) => {
   const raw = (value || "📄").trim();
-  const isImage = /^(https?:\\/\\/|data:image\\/)/i.test(raw);
-  const isShortSymbol = raw.length <= 4 && !/^[a-z0-9\\s]+$/i.test(raw);
+  const isImage = /^(https?:\/\/|data:image\/)/i.test(raw);
+  const isShortSymbol = raw.length <= 4 && !/^[a-z0-9\s]+$/i.test(raw);
   return <div className="ico service-icon">{isImage
     ? <img src={raw} alt="" loading="lazy" decoding="async" />
     : isShortSymbol ? raw : "📄"}</div>;
