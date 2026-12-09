@@ -372,9 +372,11 @@ export const act = {
     if (checkout.protocol !== "https:") throw new Error("Le lien de paiement sécurisé n'est pas valide.");
     return { checkout_url: checkout.toString(), payment_id: data.payment_id, paid: false };
   },
-  verifySebpayPayment: async (orderId: string, checkoutSessionId: string): Promise<{ paid: boolean; status?: string }> => {
+  verifySebpayPayment: async (orderId: string, checkoutSessionId?: string): Promise<{ paid: boolean; status?: string }> => {
     const { data, error } = await sb.functions.invoke("verify-sebpay-payment", {
-      body: { order_id: orderId, checkout_session_id: checkoutSessionId },
+      body: checkoutSessionId
+        ? { order_id: orderId, checkout_session_id: checkoutSessionId }
+        : { order_id: orderId },
     });
     if (error) {
       let message = "";
