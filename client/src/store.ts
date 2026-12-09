@@ -82,17 +82,17 @@ const upload = async (source: File, folder: string, bucket = "order-files") => {
 async function loadStore(role: string, userId: string): Promise<Store> {
   const admin = role === "admin";
   const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet] = await Promise.all([
-    sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order").order("sort_order"),
+    sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order").order("sort_order").limit(100),
     admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
-    admin ? sb.from("profiles").select("id,first_name,last_name,phone").eq("role", "client") : Promise.resolve({ data: [], error: null }),
-    sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").order("published_at", { ascending: false }),
-    sb.from("ads").select("id,title,image_url,active,sort_order").order("sort_order"),
+    admin ? sb.from("profiles").select("id,first_name,last_name,phone").eq("role", "client").limit(300) : Promise.resolve({ data: [], error: null }),
+    sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").order("published_at", { ascending: false }).limit(30),
+    sb.from("ads").select("id,title,image_url,active,sort_order").order("sort_order").limit(30),
     sb.from("app_settings").select("*").eq("id", 1).maybeSingle(),
-    admin ? sb.from("expenses").select("id,description,amount_fcfa,expense_date").order("expense_date", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+    admin ? sb.from("expenses").select("id,description,amount_fcfa,expense_date").order("expense_date", { ascending: false }).limit(200) : Promise.resolve({ data: [], error: null }),
     sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method").order("created_at", { ascending: false }).limit(300),
     sb.from("notifications").select("id,title,body,type,order_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
     sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").order("created_at", { ascending: false }),
-    admin ? sb.from("wallet_entries").select("id,kind,amount_fcfa,note,created_at").order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+    admin ? sb.from("wallet_entries").select("id,kind,amount_fcfa,note,created_at").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
   ]);
   for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
