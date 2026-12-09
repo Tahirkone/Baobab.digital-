@@ -964,6 +964,38 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const paymentReturnHandled = useRef(false);
+  useEffect(() => {
+    if (paymentReturnHandled.current) return;
+    const url = new URL(window.location.href);
+    const paymentResult = url.searchParams.get("payment");
+    if (paymentResult !== "return" && paymentResult !== "cancel") return;
+    paymentReturnHandled.current = true;
+    const orderId = url.searchParams.get("order_id") || "";
+    const sessionId = url.searchParams.get("checkout_session_id") || "";
+    url.searchParams.delete("payment");
+    url.searchParams.delete("order_id");
+    url.searchParams.delete("checkout_session_id");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (paymentResult === "cancel") {
+      toast("Paiement non confirmé. Vous pouvez réessayer depuis votre commande.");
+      return;
+    }
+    if (!orderId || !sessionId) {
+      toast("Retour de paiement incomplet. Ouvrez votre commande pour vérifier son statut.");
+      return;
+    }
+    void (async () => {
+      try {
+        const result = await act.verifySebpayPayment(orderId, sessionId);
+        await reload();
+        toast(result.paid ? "Paiement confirmé. Votre commande est prise en charge." : "Paiement en cours de vérification. Ne recommencez pas le règlement.");
+      } catch (error: any) {
+        toast(error?.message || "Vérification du paiement impossible. Réessayez depuis votre commande.");
+      }
+    })();
+  }, []);
+
   const [push, setPush] = useState(true);
   const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -1082,7 +1114,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                 try {
                   // One request per user tap. The server keeps the same payment
                   // row and idempotency key if the provider is temporarily unavailable.
-                  const result: any = await act.createYiriwaPayment(detail.id);
+                  const result: any = await act.createSebpayCheckout(detail.id);
                   if (result.paid) { toast("Ce paiement est déjà confirmé."); await reload(); return; }
                   window.location.assign(result.checkout_url);
                 } catch (e: any) {
