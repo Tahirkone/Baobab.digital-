@@ -82,7 +82,7 @@ jobs:
           import re
           path = Path("variables.gradle")
           source = path.read_text()
-          updated, count = re.subn(r"(?m)^(\s*minSdkVersion\s*=\s*)\d+", r"\\g<1>26", source, count=1)
+          updated, count = re.subn(r"(?m)^\s*minSdkVersion\s*=\s*\d+", "minSdkVersion = 26", source, count=1)
           if count != 1:
               raise SystemExit("Impossible de régler minSdkVersion à 26 pour le navigateur de paiement intégré.")
           path.write_text(updated)
