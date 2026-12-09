@@ -99,19 +99,30 @@ Deno.serve(async (req) => {
     }
 
     if (recovered) {
-      const metadata = recovered.metadata && typeof recovered.metadata === "object" ? recovered.metadata : {};
-      // The unique merchant reference already binds this session to this exact
-      // order/payment. Some SebPay responses omit metadata on session lookup;
-      // validate metadata when returned, but do not reject a valid session
-      // solely because the provider did not echo optional metadata.
-      if (recovered.external_reference !== externalReference ||
-          Number(recovered.amount) !== Number(payment.amount_fcfa) ||
-          recovered.currency !== "XOF" ||
-          (metadata.order_id != null && metadata.order_id !== order.id) ||
-          (metadata.payment_id != null && metadata.payment_id !== payment.id) ||
-          typeof recovered.id !== "string") {
+      // SebPay may return the resource directly or inside a data/session envelope.
+      const session = recovered?.data && typeof recovered.data === "object"
+        ? (recovered.data.session && typeof recovered.data.session === "object" ? recovered.data.session : recovered.data)
+        : recovered?.session && typeof recovered.session === "object" ? recovered.session : recovered;
+      const metadata = session.metadata && typeof session.metadata === "object" ? session.metadata : {};
+      const checks = {
+        has_id: typeof session.id === "string",
+        reference_matches: session.external_reference === externalReference,
+        amount_matches: Number(session.amount) === Number(payment.amount_fcfa),
+        currency_matches: session.currency === "XOF",
+        order_metadata_matches: metadata.order_id == null || metadata.order_id === order.id,
+        payment_metadata_matches: metadata.payment_id == null || metadata.payment_id === payment.id,
+        top_level_keys: Object.keys(recovered ?? {}).slice(0, 20),
+        session_keys: Object.keys(session ?? {}).slice(0, 30),
+        returned_reference: session.external_reference ?? null,
+        returned_amount: session.amount ?? null,
+        returned_currency: session.currency ?? null,
+      };
+      if (!checks.has_id || !checks.reference_matches || !checks.amount_matches ||
+          !checks.currency_matches || !checks.order_metadata_matches || !checks.payment_metadata_matches) {
+        console.warn("[CYBER SebPay recovery mismatch]", JSON.stringify(checks));
         return json({ error: "Une session SebPay existe, mais ses informations ne correspondent pas exactement à cette commande. Contactez CYBER." }, 409, headers);
       }
+      recovered = session;
 
       const { error: recoveredUpdateError } = await admin.from("payments").update({
         provider: "sebpay", provider_ref: recovered.id, reference: externalReference,
