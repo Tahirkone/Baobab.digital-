@@ -1161,7 +1161,14 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                       options: {
                         showURL: true,
                         showToolbar: true,
+                        clearCache: false,
+                        clearSessionCache: false,
+                        mediaPlaybackRequiresUserAction: true,
                         closeButtonText: "Fermer",
+                        toolbarPosition: "top",
+                        showNavigationButtons: false,
+                        leftToRight: true,
+                        customWebViewUserAgent: null,
                         android: { hardwareBack: true, allowZoom: false, pauseMedia: false },
                       },
                     });
