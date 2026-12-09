@@ -1,7 +1,7 @@
 // The app icon is the exact uploaded CYBER logo image: /icon.jpg
 // App icon uses the exact uploaded logo image at /icon.jpg.
 const CACHE_PREFIX = "cyber-client-";
-const CACHE = CACHE_PREFIX + "shell-v11";
+const CACHE = CACHE_PREFIX + "shell-v12";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.jpg", "/brand-logo.svg"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).catch((error) => console.warn("CYBER offline shell cache skipped:", error)));
@@ -30,12 +30,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (request.mode === "navigate" && cached) {
+      // Afficher immédiatement la dernière page connue, puis actualiser le cache en arrière-plan.
+      fetch(request).then((response) => {
+        if (response && response.ok && response.type === "basic") {
+          caches.open(CACHE).then((cache) => cache.put(request, response.clone())).catch(() => undefined);
+        }
+      }).catch(() => undefined);
+      return cached;
+    }
     try {
       const response = await fetch(request);
       if (response && response.ok && response.type === "basic") caches.open(CACHE).then((cache) => cache.put(request, response.clone())).catch(() => undefined);
       return response;
     } catch {
-      const cached = await caches.match(request);
       if (cached) return cached;
       if (request.mode === "navigate") return (await caches.match("/")) || Response.error();
       return Response.error();
