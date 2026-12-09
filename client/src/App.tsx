@@ -99,6 +99,15 @@ const AttachmentCard = ({ name, onOpen, label = "Document joint" }: { name: stri
     <span aria-hidden="true">↗</span>
   </button>;
 };
+
+const ServiceIcon = ({ value }: { value?: string }) => {
+  const raw = (value || "📄").trim();
+  const isImage = /^(https?:\\/\\/|data:image\\/)/i.test(raw);
+  return <div className="ico service-icon">{isImage
+    ? <img src={raw} alt="" loading="lazy" decoding="async" />
+    : raw}</div>;
+};
+
 const Photo = ({ url, h }: { url: string | null; h?: number }) => (
   <div className="photo" style={{ ...(h ? { height: h } : {}), ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center", fontSize: 0 } : {}) }}>👩🏾‍💼</div>
 );
@@ -376,7 +385,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <button className="btn" disabled={pushStatus === "loading" || pushStatus === "registered"} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushStatus === "registered" ? "Appareil enregistré" : "Autoriser les notifications"}</button>
       {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré. Le service d'envoi des notifications doit encore être configuré avant que les alertes arrivent réellement.</div>}
       {pushStatus === "denied" && <div className="notice">Autorisation refusée. Vous pourrez la modifier dans les réglages Android.</div>}
-      {pushStatus === "unsupported" && <div className="notice">Les notifications Android ne sont pas encore configurées sur le serveur Firebase. L'application reste utilisable ; l'activation sera disponible après cette configuration.</div>}
+      {pushStatus === "unsupported" && <div className="notice">Les notifications push ne sont pas disponibles pour le moment. Elles seront activées après la configuration du service Firebase.</div>}
       {pushStatus === "error" && <div className="notice">L'enregistrement a échoué. Vérifiez la configuration Firebase de l'application et réessayez.</div>}
       <p className="small muted">Les notifications ne seront annoncées comme actives qu'après le branchement du serveur d'envoi sécurisé.</p>
     </>;
@@ -1375,7 +1384,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         </div>}
         {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
           {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); setSheet(false); toast("Ajouté au panier"); }}>
-            <div className="ico">{x.icon}</div><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(discountedPrice(x.price))}</div></div><span className="chev">›</span></button>)}</>}
+            <ServiceIcon value={x.icon} /><div className="grow"><div className="bold">{x.name}</div><div className="muted small">{fcfa(discountedPrice(x.price))}</div></div><span className="chev">›</span></button>)}</>}
         {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
           <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
           <button className="btn" onClick={() => { setSheet(false); setTab(3); setCheckout(true); }}>Continuer</button></>)}
