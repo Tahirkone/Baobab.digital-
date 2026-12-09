@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
 import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell } from "lucide-react";
 import "./style.css";
-import { sb, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, registerWebPush, hasWebPushSubscription, getSettings, downloadUrl, checkFile } from "./supabase";
+import { sb, signIn, signUp, signUpWithEmail, me as loadMe, registerWebPush, hasWebPushSubscription, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
 
 /* ============================================================================
@@ -1281,18 +1281,6 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     if (!manifestLink.parentNode) document.head.appendChild(manifestLink);
     return () => URL.revokeObjectURL(manifestUrl);
   }, [s.logoUrl, mode]);
-  useEffect(() => {
-    (async () => {
-      try {
-        const { Capacitor } = await import("@capacitor/core");
-        if (!Capacitor.isNativePlatform()) return;
-        const { PushNotifications } = await import("@capacitor/push-notifications");
-        if ((await PushNotifications.requestPermissions()).receive !== "granted") return;
-        await PushNotifications.addListener("registration", (t) => savePushToken(t.value, user.id));
-        await PushNotifications.register();
-      } catch { /* notifications facultatives */ }
-    })();
-  }, [user.id]);
   if (err && s.services.length === 0) return <Offline retry={reload} />;
   return mode === "client" ? <Client s={s} user={user} toast={toast} reload={reload} /> : <Gestion s={s} user={user} toast={toast} reload={reload} openClient={openClient} />;
 }
