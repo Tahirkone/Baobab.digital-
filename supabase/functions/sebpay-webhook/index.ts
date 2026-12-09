@@ -75,7 +75,10 @@ Deno.serve(async (req) => {
       headers: { "X-Public-Key": publicKey, "X-Secret-Key": secretKey, "Accept": "application/json" },
     });
   } catch { return json({ error: "Vérification SebPay indisponible." }, 502); }
-  const verified = await providerResponse.json().catch(() => ({}));
+  const providerPayload = await providerResponse.json().catch(() => ({}));
+  const verified = providerPayload?.data && typeof providerPayload.data === "object"
+    ? (providerPayload.data.session && typeof providerPayload.data.session === "object" ? providerPayload.data.session : providerPayload.data)
+    : providerPayload?.session && typeof providerPayload.session === "object" ? providerPayload.session : providerPayload;
   if (!providerResponse.ok || verified.id !== sessionId ||
       verified.external_reference !== payment.reference ||
       Number(verified.amount) !== Number(payment.amount_fcfa) ||
