@@ -993,13 +993,15 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       toast("Paiement non confirmé. Vous pouvez réessayer depuis votre commande.");
       return;
     }
-    if (!orderId || !sessionId) {
+    if (!orderId) {
       toast("Retour de paiement incomplet. Ouvrez votre commande pour vérifier son statut.");
       return;
     }
     void (async () => {
       try {
-        const result = await act.verifySebpayPayment(orderId, sessionId);
+        // SebPay ne renvoie pas toujours l'identifiant de session dans l'URL.
+        // Le serveur retrouve la session sécurisée à partir de la commande du client.
+        const result = await act.verifySebpayPayment(orderId, sessionId || undefined);
         await reload();
         toast(result.paid ? "Paiement confirmé. Votre commande est prise en charge." : "Paiement en cours de vérification. Ne recommencez pas le règlement.");
       } catch (error: any) {
