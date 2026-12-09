@@ -147,14 +147,14 @@ jobs:
           import os, subprocess
           if os.environ.get("GITHUB_WORKSPACE", "").endswith("/client"):
               pass
-          if Path("public/icon.jpg").exists():
-              # Use the actual CYBER logo for both Android launchers.
-              source = Image.open("public/icon.jpg").convert("RGB").resize((1024,1024), Image.Resampling.LANCZOS).convert("RGBA")
-          elif Path("public/app-icon.svg").exists():
+          if Path("public/icon.svg").exists():
+              # Use the approved CYBER gradient logo for both Android launchers.
               subprocess.run(["python3", "-m", "pip", "install", "--quiet", "cairosvg"], check=True)
               import cairosvg
-              cairosvg.svg2png(url="public/app-icon.svg", write_to="/tmp/cyber-app-icon.png", output_width=1024, output_height=1024)
+              cairosvg.svg2png(url="public/icon.svg", write_to="/tmp/cyber-app-icon.png", output_width=1024, output_height=1024)
               source = Image.open("/tmp/cyber-app-icon.png").convert("RGBA")
+          elif Path("public/icon.jpg").exists():
+              source = Image.open("public/icon.jpg").convert("RGB").resize((1024,1024), Image.Resampling.LANCZOS).convert("RGBA")
           else:
               raise SystemExit("Aucun logo CYBER trouvé dans public/")
           res = Path("android/app/src/main/res")
