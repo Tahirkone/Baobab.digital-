@@ -47,7 +47,10 @@ Deno.serve(async (req) => {
       headers: { "X-Public-Key": publicKey, "X-Secret-Key": secretKey, "Accept": "application/json" },
     });
   } catch { return json({ error: "Impossible de vérifier le paiement auprès de SebPay." }, 502); }
-  const session = await response.json().catch(() => ({}));
+  const payload = await response.json().catch(() => ({}));
+  const session = payload?.data && typeof payload.data === "object"
+    ? (payload.data.session && typeof payload.data.session === "object" ? payload.data.session : payload.data)
+    : payload?.session && typeof payload.session === "object" ? payload.session : payload;
   if (!response.ok || session.id !== payment.provider_ref ||
       session.external_reference !== payment.reference ||
       Number(session.amount) !== Number(payment.amount_fcfa) || session.currency !== "XOF") {
