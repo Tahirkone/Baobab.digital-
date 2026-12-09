@@ -14,7 +14,11 @@ async function getSession(id: string, publicKey: string, secretKey: string) {
     headers: { "X-Public-Key": publicKey, "X-Secret-Key": secretKey, "Accept": "application/json" },
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof data?.message === "string" ? data.message : "SebPay n'a pas pu vérifier la session.");
+  if (!response.ok) {
+    const error = new Error(typeof data?.message === "string" ? data.message : "SebPay n'a pas pu vérifier la session.") as Error & { status?: number };
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -77,6 +81,60 @@ Deno.serve(async (req) => {
     return json({ error: "Un autre paiement est déjà associé à cette commande. Contactez CYBER avant toute nouvelle tentative." }, 409, headers);
   }
 
+  let externalReference = payment
+    ? "CYB-" + String(order.number).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 35) + "-" + payment.id.slice(0, 12)
+    : "";
+
+  // Recover a session created by SebPay when the previous request timed out
+  // before CYBER could save provider_ref in the payments table.
+  if (payment && !payment.provider_ref && !payment.provider) {
+    let recovered: any = null;
+    try {
+      recovered = await getSession(externalReference, publicKey, secretKey);
+    } catch (error) {
+      const status = Number((error as any)?.status ?? 0);
+      if (status !== 404) {
+        return json({ error: error instanceof Error ? error.message : "Impossible de retrouver la session SebPay existante." }, 502, headers);
+      }
+    }
+
+    if (recovered) {
+      const metadata = recovered.metadata ?? {};
+      if (recovered.external_reference !== externalReference ||
+          Number(recovered.amount) !== Number(payment.amount_fcfa) ||
+          recovered.currency !== "XOF" ||
+          metadata.order_id !== order.id ||
+          metadata.payment_id !== payment.id ||
+          typeof recovered.id !== "string") {
+        return json({ error: "Une session SebPay existe, mais ses informations ne correspondent pas exactement à cette commande. Contactez CYBER." }, 409, headers);
+      }
+
+      const { error: recoveredUpdateError } = await admin.from("payments").update({
+        provider: "sebpay", provider_ref: recovered.id, reference: externalReference,
+      }).eq("id", payment.id).eq("status", "non_confirme");
+      if (recoveredUpdateError) return json({ error: "La session SebPay a été retrouvée, mais CYBER n'a pas pu enregistrer sa référence." }, 500, headers);
+
+      if (recovered.transaction_status === "approved") {
+        const { error } = await admin.from("payments").update({
+          status: "confirme", confirmed_by: null, confirmed_at: new Date().toISOString(),
+        }).eq("id", payment.id).eq("status", "non_confirme");
+        if (error) return json({ error: "SebPay confirme le règlement, mais CYBER n'a pas pu actualiser son statut." }, 500, headers);
+        return json({ paid: true, payment_id: payment.id }, 200, headers);
+      }
+      if (recovered.status === "expired") {
+        const { error } = await admin.from("payments").update({ status: "refuse" })
+          .eq("id", payment.id).eq("status", "non_confirme");
+        if (error) return json({ error: "Impossible de clôturer l'ancienne session expirée." }, 500, headers);
+        payment = null;
+        externalReference = "";
+      } else if (typeof recovered.checkout_url === "string" && recovered.checkout_url.startsWith("https://")) {
+        return json({ checkout_url: recovered.checkout_url, payment_id: payment.id, resumed: true }, 200, headers);
+      } else {
+        return json({ error: "La session SebPay retrouvée ne fournit pas de lien de paiement valide." }, 502, headers);
+      }
+    }
+  }
+
   if (payment?.provider === "sebpay" && payment.provider_ref) {
     let existingSession: any;
     try { existingSession = await getSession(payment.provider_ref, publicKey, secretKey); }
@@ -120,7 +178,7 @@ Deno.serve(async (req) => {
     payment = { ...data, status: "non_confirme", provider: null, provider_ref: null, reference: null, proof_path: null };
   }
 
-  const externalReference = "CYB-" + String(order.number).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 35) + "-" + payment.id.slice(0, 12);
+  externalReference = "CYB-" + String(order.number).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 35) + "-" + payment.id.slice(0, 12);
   const redirectUrl = new URL("/?payment=return&order_id=" + encodeURIComponent(order.id), clientUrl).toString();
   const cancelUrl = new URL("/?payment=cancel&order_id=" + encodeURIComponent(order.id), clientUrl).toString();
   const callbackUrl = supabaseUrl.replace(/\/$/, "") + "/functions/v1/sebpay-webhook";
