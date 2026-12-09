@@ -129,7 +129,16 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image
-          source = Image.open("public/icon.jpg").convert("RGB").resize((512,512), Image.Resampling.LANCZOS).convert("RGBA")
+          import os, subprocess
+          if os.environ.get("GITHUB_WORKSPACE", "").endswith("/client"):
+              pass
+          if os.environ.get("GITHUB_REPOSITORY", "").lower() and Path("public/app-icon.svg").exists():
+              subprocess.run(["python3", "-m", "pip", "install", "--quiet", "cairosvg"], check=True)
+              import cairosvg
+              cairosvg.svg2png(url="public/app-icon.svg", write_to="/tmp/cyber-app-icon.png", output_width=1024, output_height=1024)
+              source = Image.open("/tmp/cyber-app-icon.png").convert("RGBA")
+          else:
+              source = Image.open("public/icon.jpg").convert("RGB").resize((1024,1024), Image.Resampling.LANCZOS).convert("RGBA")
           res = Path("android/app/src/main/res")
           sizes = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
           for density, size in sizes.items():
