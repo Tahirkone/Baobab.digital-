@@ -1162,7 +1162,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                         showURL: true,
                         showToolbar: true,
                         closeButtonText: "Fermer",
-                        android: { hardwareBack: true },
+                        android: { hardwareBack: true, allowZoom: false, pauseMedia: false },
                       },
                     });
                     // La confirmation reste vérifiée par le serveur lorsque le client revient.
