@@ -24,12 +24,12 @@ Deno.serve(async (req) => {
   const raw = await req.text();
   if (raw.length > 32768) return json({ error: "Notification trop volumineuse." }, 413);
   const signature = req.headers.get("X-SebPay-Webhook-Signature") ?? "";
-  const parts = Object.fromEntries(signature.split(",").map((part) => {
+  const signatureParts = signature.split(",").map((part) => {
     const [key, ...value] = part.trim().split("=");
-    return [key, value.join("=")];
-  }));
-  const timestamp = Number(parts.t);
-  const signatures = String(parts.v1 ?? "").split(" ").filter(Boolean);
+    return { key, value: value.join("=") };
+  });
+  const timestamp = Number(signatureParts.find((part) => part.key === "t")?.value);
+  const signatures = signatureParts.filter((part) => part.key === "v1").map((part) => part.value);
   if (!timestamp || Math.abs(Date.now() / 1000 - timestamp) > 300 || !signatures.length ||
       signatures.some((value) => !/^[0-9a-f]{64}$/i.test(value))) {
     return json({ error: "Signature invalide ou expirée." }, 401);
