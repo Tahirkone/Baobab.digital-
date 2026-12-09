@@ -53,49 +53,32 @@ const downloadOrderDocument = async (path: string, name: string) => {
   document.body.appendChild(link); link.click(); link.remove();
 };
 const downloadReceipt = async (orderId: string) => {
-  // Sur iPhone/iPad, ouvrir le PDF dans Safari : l'attribut download des liens Blob
-  // n'est pas fiable. La fenêtre est créée avant l'appel réseau pour éviter le bloqueur.
-  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
-    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const pdfTab = isAppleMobile ? window.open("about:blank", "_blank") : null;
-  try {
-    const { data: { session }, error: sessionError } = await sb.auth.getSession();
-    if (sessionError) throw sessionError;
-    if (!session?.access_token) throw new Error("Connexion requise. Reconnectez-vous puis réessayez.");
-    // fetch() lit réellement le corps binaire PDF, contrairement au parseur texte de Functions.invoke.
-    const response = await fetch(SUPABASE_URL + "/functions/v1/receipt-pdf", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + session.access_token,
-        apikey: SUPABASE_ANON_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ order_id: orderId }),
-    });
-    if (!response.ok) {
-      const payload = await response.json().catch(() => ({}));
-      throw new Error(payload.error || "Impossible de générer le reçu PDF.");
-    }
-    const blob = await response.blob();
-    if (!blob.size) throw new Error("Le fichier PDF reçu est vide. Réessayez.");
-    const url = URL.createObjectURL(blob);
-    if (isAppleMobile) {
-      if (pdfTab) pdfTab.location.href = url;
-      else window.location.assign(url);
-      // Ne pas révoquer immédiatement : Safari doit avoir le temps d'afficher le PDF.
-    } else {
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "recu-cyber.pdf";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 120000);
-    }
-  } catch (error) {
-    pdfTab?.close();
-    throw error;
+  const { data: { session }, error: sessionError } = await sb.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!session?.access_token) throw new Error("Connexion requise. Reconnectez-vous puis réessayez.");
+  const response = await fetch(SUPABASE_URL + "/functions/v1/receipt-pdf", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + session.access_token, apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ order_id: orderId }),
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.error || "Impossible de générer le reçu PDF.");
   }
+  const blob = await response.blob();
+  if (!blob.size || (blob.type && !blob.type.includes("pdf"))) throw new Error("Le serveur n'a pas renvoyé un reçu PDF valide.");
+  const url = URL.createObjectURL(blob);
+  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isAppleMobile) {
+    const tab = window.open(url, "_blank");
+    if (!tab) window.location.assign(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = url; link.download = "recu-cyber-" + orderId.slice(0, 8) + ".pdf"; link.rel = "noopener";
+  document.body.appendChild(link); link.click(); link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 2 * 60 * 1000);
 };
 const downloadProduct = async (orderId: string, serviceId: number, name: string) => {
   const { data, error } = await sb.functions.invoke("product-download", { body: { order_id: orderId, service_id: serviceId } });
