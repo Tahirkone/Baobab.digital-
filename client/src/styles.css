@@ -2882,3 +2882,67 @@ button { -webkit-touch-callout: none; }
   .support-chat-card .wa-chat { min-height:48vh !important; max-height:60vh !important; }
   .messages-screen .wa-chat { min-height:50vh !important; max-height:calc(100dvh - 175px) !important; }
 }
+
+
+/* CYBER CLIENT — bulles de discussion plus compactes et mieux proportionnées */
+.messages-screen .wa-chat,
+.support-chat-card .wa-chat {
+  padding: 12px 10px !important;
+  gap: 9px !important;
+}
+.messages-screen .message-actions-wrap,
+.support-chat-card .message-actions-wrap {
+  width: fit-content;
+  max-width: 80% !important;
+  min-width: 0;
+}
+.messages-screen .message-actions-wrap > .bubble,
+.support-chat-card .message-actions-wrap > .bubble,
+.messages-screen .bubble,
+.support-chat-card .bubble {
+  width: fit-content;
+  max-width: min(100%, 300px) !important;
+  padding: 8px 11px 7px !important;
+  border-radius: 15px !important;
+  font-size: 13px !important;
+  line-height: 1.38 !important;
+  gap: 4px !important;
+  overflow-wrap: anywhere;
+}
+.messages-screen .bubble.client,
+.support-chat-card .bubble.client {
+  border-bottom-right-radius: 5px !important;
+}
+.messages-screen .bubble.admin,
+.messages-screen .bubble.ai,
+.support-chat-card .bubble.admin,
+.support-chat-card .bubble.ai {
+  border-bottom-left-radius: 5px !important;
+}
+.messages-screen .message-author,
+.support-chat-card .message-author {
+  font-size: 9px;
+}
+.messages-screen .message-text,
+.support-chat-card .message-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.messages-screen .message-time,
+.support-chat-card .message-time {
+  font-size: 9px;
+  margin-top: 1px;
+}
+@media (max-width: 390px) {
+  .messages-screen .message-actions-wrap,
+  .support-chat-card .message-actions-wrap { max-width: 84% !important; }
+  .messages-screen .message-actions-wrap > .bubble,
+  .support-chat-card .message-actions-wrap > .bubble,
+  .messages-screen .bubble,
+  .support-chat-card .bubble {
+    max-width: min(100%, 270px) !important;
+    padding: 8px 10px 6px !important;
+    font-size: 12.5px !important;
+  }
+}
