@@ -3074,3 +3074,18 @@ button { -webkit-touch-callout: none; }
     font-size: 16px !important;
   }
 }
+
+
+/* CYBER CLIENT — stabiliser l’échelle sur iOS Safari, PWA et Android WebView */
+html, body, #root {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+@media (max-width: 900px) {
+  input, select, textarea, button {
+    -webkit-text-size-adjust: 100%;
+  }
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
