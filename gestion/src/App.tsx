@@ -439,6 +439,17 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [promo, setPromo] = useState({ label: "", percent: "100" });
   const [withdrawal, setWithdrawal] = useState({ amount: "", note: "" });
 
+  useEffect(() => {
+    const openNotifications = () => { setTab(4); setMore("notifications"); };
+    const refreshData = () => { void reload(); };
+    window.addEventListener("cyber-open-notifications", openNotifications);
+    window.addEventListener("cyber-refresh-data", refreshData);
+    return () => {
+      window.removeEventListener("cyber-open-notifications", openNotifications);
+      window.removeEventListener("cyber-refresh-data", refreshData);
+    };
+  }, [reload]);
+
   const svc = (x: Parameters<typeof act.saveService>[0], m: string) => act.saveService(x).then(() => { toast(m); reload(); }).catch((e) => toast(e.message));
   const go = (t: number, m: string | null = null) => { setTab(t); setOpen(null); setMore(m); };
   const ok = (p: R, msg: string) => p.then((r) => { toast(r.error ? r.error.message : msg); if (!r.error) reload(); });
@@ -1394,6 +1405,32 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     if (s.unread > 0 && badgeApi.setAppBadge) void badgeApi.setAppBadge(s.unread).catch(() => undefined);
     else if (s.unread === 0 && badgeApi.clearAppBadge) void badgeApi.clearAppBadge().catch(() => undefined);
   }, [s.unread]);
+  useEffect(() => {
+    if (mode !== "gestion" || !Capacitor.isNativePlatform()) return;
+    let active = true;
+    let actionHandle: { remove: () => Promise<void> } | null = null;
+    let receivedHandle: { remove: () => Promise<void> } | null = null;
+    import("@capacitor/push-notifications").then(async ({ PushNotifications }) => {
+      const action = await PushNotifications.addListener("pushNotificationActionPerformed", () => {
+        window.dispatchEvent(new Event("cyber-open-notifications"));
+      });
+      const received = await PushNotifications.addListener("pushNotificationReceived", () => {
+        window.dispatchEvent(new Event("cyber-refresh-data"));
+      });
+      if (active) { actionHandle = action; receivedHandle = received; }
+      else { void action.remove(); void received.remove(); }
+    }).catch((error) => console.error("CYBER GESTION push listener:", error));
+    const onServiceWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type === "CYBER_OPEN_NOTIFICATIONS") window.dispatchEvent(new Event("cyber-open-notifications"));
+    };
+    navigator.serviceWorker?.addEventListener("message", onServiceWorkerMessage);
+    return () => {
+      active = false;
+      navigator.serviceWorker?.removeEventListener("message", onServiceWorkerMessage);
+      if (actionHandle) void actionHandle.remove();
+      if (receivedHandle) void receivedHandle.remove();
+    };
+  }, [mode]);
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
     const iconUrl = "/icon.svg?v=7";
