@@ -1581,13 +1581,21 @@ export default function App() {
     const refresh = async () => {
       try {
         const profile = (await loadMe()) as Profile | null;
-        if (active) setUser(profile ?? null);
+        if (!active || !profile) return;
+        setUser(profile);
+        // Garder un profil minimal sur l'appareil pour accélérer les prochaines ouvertures.
+        try {
+          localStorage.setItem("cyber_profile_cache_" + profile.id, JSON.stringify({
+            id: profile.id, role: profile.role, phone: profile.phone ?? null,
+            first_name: profile.first_name ?? null, last_name: profile.last_name ?? null,
+            avatar_url: profile.avatar_url ?? null,
+          }));
+        } catch { /* Le stockage local peut être indisponible en navigation privée. */ }
       } catch (error) {
-        console.error("CYBER session restore:", error);
-        if (active) setUser(null);
+        console.error("CYBER session refresh:", error);
+        // Ne pas déconnecter l'utilisateur si le réseau est temporairement lent ou indisponible.
       }
     };
-    void refresh();
     const { data } = sb.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT" || !session) {
         setUser(null);
@@ -1595,7 +1603,30 @@ export default function App() {
       } else if (event === "SIGNED_IN" || event === "USER_UPDATED") {
         void refresh();
       }
-      // INITIAL_SESSION et TOKEN_REFRESHED ne relancent pas un chargement du profil.
+      // INITIAL_SESSION et TOKEN_REFRESHED ne doivent pas bloquer l'affichage.
+    });
+    // Restaurer d'abord la session enregistrée localement, sans attendre la lecture du profil distant.
+    void sb.auth.getSession().then(({ data: { session }, error }) => {
+      if (!active) return;
+      if (error || !session?.user) { setUser(null); return; }
+      const authUser = session.user;
+      const fallback: Profile = {
+        id: authUser.id,
+        role: authUser.app_metadata?.role === "admin" ? "admin" : "client",
+        phone: authUser.user_metadata?.phone ?? null,
+        first_name: authUser.user_metadata?.first_name ?? null,
+        last_name: authUser.user_metadata?.last_name ?? null,
+      } as Profile;
+      try {
+        const saved = localStorage.getItem("cyber_profile_cache_" + authUser.id);
+        const cached = saved ? JSON.parse(saved) as Partial<Profile> : null;
+        setUser(cached?.id === authUser.id ? { ...fallback, ...cached, id: authUser.id } as Profile : fallback);
+      } catch { setUser(fallback); }
+      // Actualiser discrètement le profil depuis Supabase après l'affichage immédiat.
+      void refresh();
+    }).catch((error) => {
+      console.error("CYBER local session restore:", error);
+      if (active) setUser(null);
     });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
