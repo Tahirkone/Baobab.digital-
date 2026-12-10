@@ -473,7 +473,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   }, [s.notifications, user.id]);
 
   useEffect(() => {
-    const openNotifications = () => { setTab(4); setMore("notifications"); };
+    const openNotifications = () => { localStorage.removeItem("cyber_pending_notification"); setTab(4); setMore("notifications"); };
     const refreshData = () => { void reload(); };
     window.addEventListener("cyber-open-notifications", openNotifications);
     window.addEventListener("cyber-refresh-data", refreshData);
@@ -1442,39 +1442,14 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     else if (s.unread === 0 && badgeApi.clearAppBadge) void badgeApi.clearAppBadge().catch(() => undefined);
   }, [s.unread]);
   useEffect(() => {
-    if (mode !== "gestion" || new URLSearchParams(window.location.search).get("openNotifications") !== "1") return;
-    window.history.replaceState({}, document.title, window.location.pathname);
+    if (mode !== "gestion") return;
+    const pending = localStorage.getItem("cyber_pending_notification") === "1";
+    const fromUrl = new URLSearchParams(window.location.search).get("openNotifications") === "1";
+    if (!pending && !fromUrl) return;
+    localStorage.removeItem("cyber_pending_notification");
+    if (fromUrl) window.history.replaceState({}, document.title, window.location.pathname);
     const timer = window.setTimeout(() => window.dispatchEvent(new Event("cyber-open-notifications")), 120);
     return () => window.clearTimeout(timer);
-  }, [mode]);
-  useEffect(() => {
-    if (mode !== "gestion") return;
-    const onServiceWorkerMessage = (event: MessageEvent) => {
-      if (event.data?.type === "CYBER_OPEN_NOTIFICATIONS") window.dispatchEvent(new Event("cyber-open-notifications"));
-    };
-    navigator.serviceWorker?.addEventListener("message", onServiceWorkerMessage);
-    return () => navigator.serviceWorker?.removeEventListener("message", onServiceWorkerMessage);
-  }, [mode]);
-  useEffect(() => {
-    if (mode !== "gestion" || !Capacitor.isNativePlatform()) return;
-    let active = true;
-    let actionHandle: { remove: () => Promise<void> } | null = null;
-    let receivedHandle: { remove: () => Promise<void> } | null = null;
-    import("@capacitor/push-notifications").then(async ({ PushNotifications }) => {
-      const action = await PushNotifications.addListener("pushNotificationActionPerformed", () => {
-        window.dispatchEvent(new Event("cyber-open-notifications"));
-      });
-      const received = await PushNotifications.addListener("pushNotificationReceived", () => {
-        window.dispatchEvent(new Event("cyber-refresh-data"));
-      });
-      if (active) { actionHandle = action; receivedHandle = received; }
-      else { void action.remove(); void received.remove(); }
-    }).catch((error) => console.error("CYBER GESTION push listener:", error));
-    return () => {
-      active = false;
-      if (actionHandle) void actionHandle.remove();
-      if (receivedHandle) void receivedHandle.remove();
-    };
   }, [mode]);
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
@@ -1548,6 +1523,35 @@ export default function App() {
   const [offline, setOffline] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [, setTick] = useState(0);
+  useEffect(() => {
+    const openInbox = () => {
+      localStorage.setItem("cyber_pending_notification", "1");
+      window.dispatchEvent(new Event("cyber-open-notifications"));
+    };
+    const onServiceWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type === "CYBER_OPEN_NOTIFICATIONS") openInbox();
+    };
+    navigator.serviceWorker?.addEventListener("message", onServiceWorkerMessage);
+    let active = true;
+    let actionHandle: { remove: () => Promise<void> } | null = null;
+    let receivedHandle: { remove: () => Promise<void> } | null = null;
+    if (Capacitor.isNativePlatform()) {
+      import("@capacitor/push-notifications").then(async ({ PushNotifications }) => {
+        const action = await PushNotifications.addListener("pushNotificationActionPerformed", openInbox);
+        const received = await PushNotifications.addListener("pushNotificationReceived", () => {
+          window.dispatchEvent(new Event("cyber-refresh-data"));
+        });
+        if (active) { actionHandle = action; receivedHandle = received; }
+        else { void action.remove(); void received.remove(); }
+      }).catch((error) => console.error("CYBER GESTION push listener:", error));
+    }
+    return () => {
+      active = false;
+      navigator.serviceWorker?.removeEventListener("message", onServiceWorkerMessage);
+      if (actionHandle) void actionHandle.remove();
+      if (receivedHandle) void receivedHandle.remove();
+    };
+  }, []);
   useEffect(() => { if (configured) getSettings().then((st) => { applyBrand(st); setTick((t) => t + 1); }); }, []);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
 
