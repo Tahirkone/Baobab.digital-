@@ -54,6 +54,8 @@ self.addEventListener("notificationclick", (event) => {
       await client.focus();
       return;
     }
-    await self.clients.openWindow(target);
+    const openTarget = new URL(target);
+    openTarget.searchParams.set("openNotifications", "1");
+    await self.clients.openWindow(openTarget.href);
   })());
 });
