@@ -1,8 +1,8 @@
 // The app icon is the exact uploaded CYBER logo image: /icon.jpg
 // App icon uses the exact uploaded logo image at /icon.jpg.
 const CACHE_PREFIX = "cyber-client-";
-const CACHE = CACHE_PREFIX + "shell-v16";
-const SHELL = ["/", "/manifest.webmanifest", "/icon.jpg", "/brand-logo.svg"];
+const CACHE = CACHE_PREFIX + "shell-v17";
+const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/brand-logo.svg"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).catch((error) => console.warn("CYBER offline shell cache skipped:", error)));
   self.skipWaiting();
@@ -18,8 +18,8 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "CYBER CLIENT";
   const options = {
     body: payload.body || "Vous avez une nouvelle activité sur CYBER.",
-    icon: "/icon.jpg",
-    badge: "/icon.jpg",
+    icon: "/icon.svg",
+    badge: "/icon.svg",
     tag: payload.tag || payload.notificationId || "cyber-notification",
     renotify: true,
     data: { url: payload.url || "/" },
