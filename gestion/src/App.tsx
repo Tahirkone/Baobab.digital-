@@ -102,8 +102,8 @@ const Photo = ({ url, h }: { url: string | null; h?: number }) => (
 );
 
 /* ================= Composants communs (style.css) ================= */
-const Logo = ({ url, size = 52 }: { url?: string | null; size?: number }) => (
-  <div className="logo" style={{ width: size, height: size, fontSize: size * 0.54, ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center", color: "transparent" } : {}) }}>C</div>
+const Logo = ({ size = 52 }: { url?: string | null; size?: number }) => (
+  <div className="logo" role="img" aria-label="Logo officiel CYBER" style={{ width: size, height: size, backgroundImage: "url(/icon.svg?v=7)", backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent", color: "transparent" }} />
 );
 const Header = ({ sub, right }: { sub: string; right?: ReactNode }) => (
   <div className="header">
@@ -1308,9 +1308,8 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
   }, [s.unread]);
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
-    if (!s.logoUrl) return;
-    const iconUrl = s.logoUrl;
-    const extension = (s.logoUrl.split("?")[0].split(".").pop() || "").toLowerCase();
+    const iconUrl = "/icon.svg?v=7";
+    const extension = "svg";
     const mime = extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "svg" ? "image/svg+xml" : "image/webp";
     const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]') ?? document.createElement("link");
     iconLink.rel = "icon"; iconLink.type = mime; iconLink.href = iconUrl;
@@ -1330,7 +1329,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     manifestLink.rel = "manifest"; manifestLink.href = manifestUrl;
     if (!manifestLink.parentNode) document.head.appendChild(manifestLink);
     return () => URL.revokeObjectURL(manifestUrl);
-  }, [s.logoUrl, mode]);
+  }, [mode]);
   if (err && s.services.length === 0) return <Offline retry={reload} />;
   return mode === "client" ? <Client s={s} user={user} toast={toast} reload={reload} /> : <Gestion s={s} user={user} toast={toast} reload={reload} openClient={openClient} />;
 }
