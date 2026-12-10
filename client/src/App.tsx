@@ -459,7 +459,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
     else if (sub === "Notifications") content = <>
       <p className="muted">Recevez les alertes de vos commandes, paiements, documents livrés et nouveaux messages, même lorsque CYBER n’est pas ouvert (sur les appareils compatibles).</p>
       <div className="row between"><span className="bold">Son des nouvelles notifications</span><Switch on={soundEnabled} set={(value) => { setSoundEnabled(value); localStorage.setItem("cyber_notifications_sound_" + user.id, String(value)); }} /></div>
-      <button className="btn" disabled={pushStatus === "loading" || pushEnabled} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushEnabled ? "Notifications activées" : "Activer les notifications push"}</button>
+      <button className="btn" disabled={pushStatus === "loading" || pushEnabled || (Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true")} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushEnabled ? "Notifications activées" : Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true" ? "Configuration Firebase requise" : "Activer les notifications push"}</button>
       {pushEnabled && <button className="btn second" disabled={pushStatus === "loading"} onClick={() => void disablePush()}>Désactiver les notifications push</button>}
       {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré. Les alertes seront envoyées lorsqu’une nouvelle notification sera créée pour votre compte.</div>}
       {pushStatus === "denied" && <div className="notice">Autorisation refusée. Autorisez les notifications CYBER dans les réglages de votre appareil.</div>}
