@@ -2981,3 +2981,58 @@ button { -webkit-touch-callout: none; }
   .support-chat-card .wa-chat { min-height: 620px !important; }
   .messages-screen .wa-chat { min-height: 620px !important; }
 }
+
+
+/* CYBER CLIENT — citation intégrée aux réponses : fond distinct et séparateur fin */
+.message-body-with-reply {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  gap:7px;
+}
+.message-quoted {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  gap:3px;
+  margin:0 0 1px;
+  padding:7px 9px 8px;
+  border-radius:9px;
+  background:rgba(65, 105, 155, .10);
+  color:#38536F;
+  border-bottom:1px solid rgba(67, 101, 145, .28);
+}
+.bubble.client .message-quoted {
+  background:rgba(255,255,255,.56);
+  color:#31516F;
+  border-bottom-color:rgba(49,81,111,.24);
+}
+.bubble.admin .message-quoted,
+.bubble.ai .message-quoted {
+  background:#F0F4F8;
+  color:#52677F;
+  border-bottom-color:#D8E0E9;
+}
+.message-quoted b {
+  font-size:10px;
+  line-height:1.25;
+  font-weight:800;
+  color:inherit;
+}
+.message-quoted span {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  white-space:pre-wrap;
+  font-size:11px;
+  line-height:1.35;
+  opacity:.92;
+}
+.message-reply-body {
+  min-width:0;
+  padding:0 2px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
