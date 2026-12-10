@@ -191,8 +191,9 @@ function writeStoreCache(role: string, userId: string, store: Store) {
 }
 export function useCyber(role: string, userId: string) {
   // Afficher les dernières données connues immédiatement, puis synchroniser avec Supabase.
-  const [s, setS] = useState<Store>(() => readStoreCache(role, userId) ?? defaults);
-  const [hasCache, setHasCache] = useState(() => !!readStoreCache(role, userId));
+  const [initialCache] = useState<Store | null>(() => readStoreCache(role, userId));
+  const [s, setS] = useState<Store>(() => initialCache ?? defaults);
+  const [hasCache, setHasCache] = useState(() => initialCache !== null);
   const [err, setErr] = useState(false);
   const applyCurrentBrand = (next: Store) => applyBrand({
     brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl,
