@@ -2693,3 +2693,81 @@ button { -webkit-touch-callout: none; }
   border: 1px solid rgba(190, 203, 222, .75);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
 }
+
+
+/* CYBER CLIENT — menu contextuel des messages, gestes façon WhatsApp */
+.message-actions-wrap {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  width:fit-content;
+  max-width:86%;
+  min-width:0;
+  touch-action:pan-y;
+}
+.message-actions-wrap.mine { align-self:flex-end; }
+.message-actions-wrap.theirs { align-self:flex-start; }
+.message-actions-wrap > .bubble { max-width:100% !important; width:fit-content; }
+.message-action-menu {
+  position:absolute;
+  z-index:30;
+  top:calc(100% + 7px);
+  left:0;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  max-width:min(92vw, 330px);
+  padding:6px;
+  border:1px solid #DCE4EF;
+  border-radius:15px;
+  background:#fff;
+  box-shadow:0 8px 28px rgba(22,40,68,.2);
+  animation:cyber-action-in .12s ease-out;
+}
+.message-actions-wrap.mine .message-action-menu { left:auto; right:0; }
+.message-action-menu button {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  min-width:68px;
+  min-height:54px;
+  padding:6px 8px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:#26384F;
+  font-size:10px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.message-action-menu button:active { background:#EDF3FA; }
+.message-action-menu button span { font-size:20px; line-height:1; }
+.message-action-menu button.danger { color:#C03945; }
+.reply-preview {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:0 0 7px;
+  padding:9px 11px;
+  border-left:3px solid #4D83C5;
+  border-radius:10px;
+  background:#EAF1FA;
+  color:#29415E;
+}
+.reply-preview > div { display:flex; flex:1; flex-direction:column; min-width:0; gap:3px; }
+.reply-preview b { font-size:11px; color:#315D91; }
+.reply-preview span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.reply-preview button {
+  flex:0 0 28px;
+  width:28px;
+  height:28px;
+  border:0;
+  border-radius:50%;
+  background:#DCE6F2;
+  color:#3A506B;
+  font-size:21px;
+  line-height:1;
+}
+@keyframes cyber-action-in { from { opacity:0; transform:translateY(-3px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
