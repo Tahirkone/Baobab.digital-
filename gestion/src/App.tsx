@@ -272,6 +272,13 @@ const since = (p: string) => {
 };
 const short = (n: string) => n.slice(0, 8) + "…" + n.slice(-5);
 
+function ComposerIcon({ name }: { name: "mic" | "paperclip" | "send" | "stop" }) {
+  const common = { width: 21, height: 21, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
+  if (name === "mic") return <svg {...common}><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" /></svg>;
+  if (name === "paperclip") return <svg {...common}><path d="m8 12.5 7.1-7.1a3.2 3.2 0 0 1 4.5 4.5l-9.2 9.2a5 5 0 0 1-7.1-7.1l9.2-9.2" /></svg>;
+  if (name === "stop") return <svg {...common}><rect x="6" y="6" width="12" height="12" rx="2" /></svg>;
+  return <svg {...common}><path d="M12 19V5m-6 6 6-6 6 6" /></svg>;
+}
 function VoiceRecorder({ onSend, toast }: { onSend: (file: File) => Promise<void>; toast: (message: string) => void }) {
   const [recording, setRecording] = useState(false); const [busy, setBusy] = useState(false);
   const recorderRef = React.useRef<MediaRecorder | null>(null); const chunksRef = React.useRef<Blob[]>([]);
@@ -428,27 +435,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [cs, setCs] = useState<string | null>(null);
   const [nw, setNw] = useState({ t: "", b: "", cat: "infos", file: null as File | null });
   const [prev, setPrev] = useState(false);
-  const [sv, setSv] = useState({ name: "", desc: "", price: "" });
-  const [serviceIconFile, setServiceIconFile] = useState<File | null>(null);
-  const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "error">("idle");
-  useEffect(() => {
-    let active = true;
-    hasWebPushSubscription().then((enabled) => {
-      if (active && enabled) setPushStatus("registered");
-    }).catch(() => undefined);
-    return () => { active = false; };
-  }, []);
-  const enableGestionPush = async () => {
-    setPushStatus("loading");
-    try {
-      await registerWebPush(user.id, "gestion");
-      setPushStatus("registered");
-      toast("Notifications activées sur CYBER GESTION.");
-    } catch (error: any) {
-      setPushStatus("error");
-      toast(error?.message || "Impossible d’activer les notifications.");
-    }
-  };
+  const [sv, setSv] = useState({ name: "", desc: "", price: "", kind: "prestation" as "prestation" | "produit", file: null as File | null });
+  const [promo, setPromo] = useState({ label: "", percent: "100" });
+  const [withdrawal, setWithdrawal] = useState({ amount: "", note: "" });
 
   const svc = (x: Parameters<typeof act.saveService>[0], m: string) => act.saveService(x).then(() => { toast(m); reload(); }).catch((e) => toast(e.message));
   const go = (t: number, m: string | null = null) => { setTab(t); setOpen(null); setMore(m); };
@@ -489,47 +478,34 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>{detail.num}</h2><p className="muted">Client : {detail.client} · {detail.phone}</p>
-        <div className="row between"><span className="muted">{detail.date}</span><OrderBadge order={detail} /></div>
+        <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
+        {detail.status === "annulee" && <button className="btn danger" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par CYBER.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Retirer cette commande de ma liste</button>}
 
-        <div className="card"><h2>Suivi de la commande</h2>
-          {detail.pay === "confirme" ? <div className="notice">{detail.hasDeliverable ? "Paiement confirmé. Le document a été envoyé : commande terminée." : "Paiement confirmé. Le document est en préparation. La commande passera à « Payée · Terminée » dès que vous aurez envoyé le document au client."}</div> : <><p className="small muted">Choisissez le statut de traitement. Une commande ne peut être terminée qu’après l’ajout du document livré.</p><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
-          <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></>}</div>
+        <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
+          <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></div>
         <div className="card"><h2>Détails de la demande</h2><div>{detail.item}</div>
           <Field label="Prix définitif (FCFA)"><input type="number" key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix enregistré")} /></Field>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}</div>
-        <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.addFile(detail.id, x, "deliverable", user.id); await reload(); }, toast, "Document livré et commande mise à jour")}>Ajouter</button></div>
+        <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Document envoyé dans Messages")}>Ajouter</button></div>
           {detail.files.length === 0 && <p className="muted small">Aucun fichier</p>}
           {detail.files.map((x) => <AttachmentCard key={x.id} name={x.name} label="Fichier de la commande" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}</div>
         <div className="card"><h2>Conversation avec le client</h2>
-          <div className="chat">{detail.msgs.map((m, i) => <div key={m.id || i} className="message-line">
-            <div className={`bubble ${m.from === "client" ? "client" : "admin"}`}>{m.from === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></> : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture impossible."))} /> : m.text}</div>
-            {m.from === "admin" && m.id && <button className="message-delete" onClick={async () => {
-              if (!window.confirm("Supprimer ce message envoyé ? Il ne sera plus visible dans la conversation.")) return;
-              try { await act.deleteOwnMessage(m.id!, user.id); await reload(); }
-              catch (e: any) { toast(e?.message || "Suppression impossible."); }
-            }}>Supprimer</button>}
+          <div className="chat">{detail.msgs.map((m, i) => <div key={m.id || i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>
+            {m.from === "ai" && <b className="small">Assistant IA · </b>}
+            {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
+              : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture impossible."))} />
+              : m.text}
           </div>)}</div>
           <div className="row"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre réponse…" /></div>
-            <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans la conversation")}>📎</button>
+            <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}><ComposerIcon name="paperclip" /></button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
-            <button className="icon-btn" disabled={!gmsg.trim()} onClick={async () => {
-              const value = gmsg.trim(); if (!value) return;
-              setGmsg("");
-              try {
-                const result = await act.sendMsg(detail.id, value, "admin", user.id);
-                if (result.error) throw result.error;
-                await reload();
-              } catch (e: any) {
-                setGmsg(value);
-                toast(e?.message || "Message non envoyé.");
-              }
-            }}>➤</button></div></div>
+            <button className="icon-btn" aria-label="Envoyer le message" disabled={!gmsg.trim()} onClick={async () => { const value = gmsg.trim(); if (!value) return; try { const result = await act.sendMsg(detail.id, value, "admin", user.id); if (result.error) throw result.error; setGmsg(""); await reload(); } catch (e: any) { toast(e.message || "Envoi du message impossible."); } }}><ComposerIcon name="send" /></button></div></div>
+        {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div>{fcfa(detail.total)} · {detail.method}</div>
           <button className="btn" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
           <button className="btn danger" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "refuse")}>Refuser</button>
-          {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e?.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
-</div>
+          {detail.proof && <button className="btn second" onClick={() => openFile(detail.proof!, "proofs")}>Voir la preuve</button>}</div>
       </div>);
 
     if (tab === 0) {
@@ -540,7 +516,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className="pill-btn" onClick={() => go(2)}>Voir ma vitrine ›</button></div>
           <h2>Actions rapides</h2>
           <div className="actions">
-            {([[<ClipboardList size={22} />, "Commandes", () => go(1)], [<CreditCard size={22} />, "Paiement", () => { setFin("p"); go(3); }], [<Receipt size={22} />, "Dépense", () => { setFin("d"); go(3); }], [<Wrench size={22} />, "Services", () => go(4, "services")]] as [ReactNode, string, () => void][]).map(([ic, lb, fn]) =>
+            {([["📋", "Commandes", () => go(1)], ["💳", "Paiement", () => { setFin("p"); go(3); }], ["💸", "Dépense", () => { setFin("d"); go(3); }], ["🛠️", "Services", () => go(4, "services")]] as [string, string, () => void][]).map(([ic, lb, fn]) =>
               <button key={lb} style={{ color: "var(--text)" }} onClick={fn}><i style={{ background: "var(--soft)" }}>{ic}</i>{lb}</button>)}
           </div>
           <SupportInbox s={s} user={user} toast={toast} />
@@ -555,6 +531,13 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <div className="bars">{s.months.map((x, i) => <div key={x.m} onClick={() => setBar(bar === i ? null : i)}>
               {bar === i && <span className="bold" style={{ color: "var(--text)" }}>{fcfa(x.r)}<br />{fcfa(x.d)}</span>}
               <div className="pair"><i style={{ height: `${(x.r / max) * 100}%` }} /><i style={{ height: `${(x.d / max) * 100}%` }} /></div>{x.m}</div>)}</div></div>
+          <h2>Mon activité</h2>
+          <div className="mini">
+            <button className="card" onClick={() => go(1)}><b>{s.orders.length}</b>Commandes</button>
+            <button className="card" onClick={() => go(4, "clients")}><b>{s.clients.length}</b>Clients</button>
+            <button className="card" onClick={() => go(4, "services")}><b>{s.services.filter((x) => x.active).length}</b>Services actifs</button>
+            <button className="card" onClick={() => { setFin("p"); go(3); }}><b>{s.orders.filter((o) => o.pay === "confirme").length}</b>Paiements confirmés</button>
+          </div>
           <h2>À surveiller</h2>
           {unpaid + waiting + running === 0 ? <div className="notice">Tout est à jour</div> : <>
             <button className={`watch ${unpaid ? "alert" : ""}`} onClick={() => { setF({ ...f, st: "tous" }); go(1); }}>Commandes non payées<span className="n">{unpaid}</span></button>
@@ -568,10 +551,10 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         && `${o.client} ${o.phone} ${o.num}`.toLowerCase().includes(f.q.toLowerCase()));
       return (
         <div className="screen">
-          <h1>Commandes</h1><p className="muted">Toutes les demandes de vos clients.</p>
+          <h1>Mes commandes</h1><p className="muted">Retrouvez ici vos demandes et leur avancement.</p>
           <button className="btn" onClick={() => setMore("create")}>+ Créer une commande</button>
           <div className="filters">
-            <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
+            <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
             <div className="field"><label>Du</label><input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></div>
             <div className="field"><label>Au</label><input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></div>
           </div>
@@ -579,13 +562,14 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.id} className="list-row" onClick={() => setOpen(o.id)}>
               <div className="grow"><div className="bold">{short(o.num)}</div><div className="muted small">{o.client} · {o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><OrderBadge order={o} /></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
     if (tab === 2) return (
       <div className="screen">
         <h1>Vitrine</h1><p className="muted">Ce que vos clients voient à l'accueil.</p>
+        <div className="card"><h2>Photo d'accueil</h2><Photo url={s.homePhoto} h={100} /><button className="btn second" onClick={() => pick(act.setPhoto, toast, "Photo changée", "image/*")}>Changer</button></div>
         <div className="card"><h2>Message de bienvenue</h2>
           <Field label="Titre"><input defaultValue={s.welcomeTitle} onBlur={(e) => ok(act.saveSettings({ welcome_title: e.target.value }), "Enregistré")} /></Field>
           <Field label="Texte"><input defaultValue={s.welcomeText} onBlur={(e) => ok(act.saveSettings({ welcome_text: e.target.value }), "Enregistré")} /></Field>
@@ -620,19 +604,13 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <h1>Finances</h1><p className="muted">Paiements reçus et dépenses.</p>
         <div className="chips"><button className={`chip ${fin === "p" ? "on" : ""}`} onClick={() => setFin("p")}>Paiements</button>
           <button className={`chip ${fin === "d" ? "on" : ""}`} onClick={() => setFin("d")}>Dépenses</button></div>
-        <div className="stat in"><span className="small">Total des paiements confirmés</span><b>{fcfa(s.recettes)}</b></div>
         <div className="stat sold"><span className="small">Solde actuel</span><b>{fcfa(s.recettes - s.depenses)}</b></div>
         {fin === "p" ? <>
           <h2>Paiements à confirmer ({waiting})</h2>
           {waiting === 0 && <Empty text="Aucun paiement en attente" />}
           {s.orders.filter((o) => o.pay === "non_confirme").map((o) => (
             <div key={o.id} className="list-row"><div className="grow"><div className="bold">{o.client} · {short(o.num)}</div><div className="muted small">{fcfa(o.total)} · {o.method}</div></div>
-              <button className="btn small" onClick={() => decide(o, "confirme")}>Confirmer</button></div>))}
-          <h2>Paiements confirmés ({s.pays.length})</h2>
-          {s.pays.length === 0 ? <Empty text="Aucun paiement confirmé" /> : [...s.pays].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).map((p) => {
-            const order = s.orders.find((o) => o.payId === p.id);
-            return <div key={p.id} className="list-row"><div className="grow"><div className="bold">{order ? order.client + " · " + short(order.num) : "Paiement confirmé"}</div><div className="muted small">{new Date(p.iso).toLocaleString("fr-FR")}</div></div><span className="price">{fcfa(p.amount)}</span></div>;
-          })}</> : <>
+              <button className="btn small" onClick={() => decide(o, "confirme")}>Confirmer</button></div>))}</> : <>
           <div className="card"><h2>Ajouter une dépense</h2>
             <Field label="Description"><input value={exp.label} onChange={(e) => setExp({ ...exp, label: e.target.value })} /></Field>
             <Field label="Montant (FCFA)"><input type="number" value={exp.amount} onChange={(e) => setExp({ ...exp, amount: e.target.value })} /></Field>
@@ -644,16 +622,10 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
     return (
       <div className="screen">
-        <h1>Administration</h1>
+        <h1>Plus</h1>
         <div className="hero"><div className="row"><div className="avatar">{name[0].toUpperCase()}</div><div><b>{name}</b><div className="small">Administrateur · {brand.name}</div></div></div></div>
-        <h2 className="section-heading">Communication</h2>
-        <button className="list-row" onClick={() => setMore("msgs")}><span className="ico">💬</span><span className="grow bold">Messages clients</span><span className="chev">›</span></button>
-        <h2 className="section-heading">Gestion commerciale</h2>
-        <button className="list-row" onClick={() => setMore("clients")}><span className="ico">👥</span><span className="grow bold">Clients et dossiers</span><span className="chev">›</span></button>
-        <button className="list-row" onClick={() => setMore("services")}><span className="ico">🛠️</span><span className="grow bold">Services et tarifs</span><span className="chev">›</span></button>
-        <h2 className="section-heading">Application</h2>
-        <button className="list-row" onClick={() => setMore("settings")}><span className="ico">⚙️</span><span className="grow bold">Paramètres et personnalisation</span><span className="chev">›</span></button>
-        <button className="list-row" onClick={() => setMore("settings")}><span className="ico">⬆️</span><span className="grow bold">Mise à jour de l’application</span><span className="chev">›</span></button>
+        {([["Messages", () => setMore("msgs")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
+          <button key={r} className="list-row" onClick={fn}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
         <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
       </div>);
   };
@@ -662,31 +634,21 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const cl = s.clients.find((c) => c.id === cs);
   return (
     <>
-      <Header sub="Espace de gestion" right={<><button className="icon-btn" aria-label="Notifications" title="Notifications" onClick={() => go(4, "notifications")}><Bell size={20} />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Actualiser les données" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
+      <Header sub="Espace de gestion" right={<><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
+        <button className="icon-btn" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
       {body()}
-      <TabBar on={tab} set={(i) => go(i)} tabs={[[<LayoutDashboard size={21} />, "Tableau"], [<ClipboardList size={21} />, "Commandes"], [<ImageIcon size={21} />, "Vitrine"], [<Wallet size={21} />, "Finances"], [<Settings size={21} />, "Menu"]]} />
+      <TabBar on={tab} set={(i) => go(i)} tabs={[["📊", "Tableau"], ["📋", "Commandes"], ["🖼️", "Vitrine"], ["💰", "Finances"], ["⋯", "Plus"]]} />
 
       {tab === 4 && more === "notifications" && <Sheet title="Notifications" close={() => setMore(null)}>
-        <div className="card">
-          <p className="muted">Recevez sur cet appareil les alertes de nouvelles commandes, de paiements et de messages, même lorsque CYBER GESTION est fermé.</p>
-          <button className="btn" disabled={pushStatus === "loading" || pushStatus === "registered"} onClick={() => void enableGestionPush()}>
-            {pushStatus === "loading" ? "Activation…" : pushStatus === "registered" ? "Notifications activées" : "Activer les notifications"}
-          </button>
-          {pushStatus === "registered" && <p className="small muted">Cet appareil est enregistré pour recevoir les alertes CYBER GESTION.</p>}
-          {pushStatus === "error" && <p className="small muted">L’activation a échoué. Vérifiez votre connexion et réessayez.</p>}
-        </div>
-        {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : <>
-          <div className="row between"><b>Historique des notifications</b><span className="small muted">{s.unread} non lue(s)</span></div>
-          {s.notifications.map((n) => <button key={n.id} className="list-row" style={{ width: "100%", textAlign: "left", opacity: n.read_at ? .65 : 1 }} onClick={async () => {
-            try { if (!n.read_at) await act.markNotificationRead(n.id); await reload(); if (n.order_id) { setMore(null); go(1); setOpen(n.order_id); } } catch (e: any) { toast(e?.message || "Impossible de lire cette notification."); }
-          }}>
-            <span className="ico">{n.type === "paiement" ? "💳" : n.type === "commande" ? "🧾" : n.type === "message" ? "💬" : "🔔"}</span>
-            <span className="grow"><span className="bold">{n.title}</span><span className="muted small" style={{ display: "block" }}>{n.body}</span><span className="muted small">{new Date(n.created_at).toLocaleString("fr-FR")}</span></span>
-            {!n.read_at && <span className="count">Nouveau</span>}
-          </button>)}
-        </>}
-        <button className="list-row" onClick={() => go(1)}><span className="ico">🧾</span><span className="grow bold">Voir les commandes</span><span className="chev">›</span></button>
-        <button className="list-row" onClick={() => go(4, "msgs")}><span className="ico">💬</span><span className="grow bold">Voir les messages</span><span className="chev">›</span></button>
+        {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => <button key={n.id} className="list-row" style={{ width: "100%", textAlign: "left", opacity: n.read_at ? .7 : 1 }} onClick={async () => {
+          try { if (!n.read_at) await act.markNotificationRead(n.id); await reload(); } catch (e: any) { toast(e.message || "Impossible de mettre à jour la notification."); }
+          setMore(null);
+          const order = n.order_id ? s.orders.find((o) => o.id === n.order_id) : undefined;
+          if (order) { setTab(1); setOpen(order.id); }
+        }}>
+          <div className="grow"><b>{n.title}</b><div className="small muted">{n.body}</div><div className="small muted">{new Date(n.created_at).toLocaleString("fr-FR")}</div></div>
+          {!n.read_at && <span className="badge">Nouveau</span>}
+        </button>)}
       </Sheet>}
 
       {tab === 4 && more === "msgs" && <Sheet title="Messages" close={() => setMore(null)}>
@@ -701,23 +663,51 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <p className="muted">Téléphone : {cl.phone}</p>
           <h2>Commandes</h2>
           {s.orders.filter((o) => o.clientId === cl.id).map((o) => <button key={o.id} className="list-row" onClick={() => { setCs(null); go(1); setOpen(o.id); }}>
-            <div className="grow bold">{short(o.num)}</div><OrderBadge order={o} /></button>)}
+            <div className="grow bold">{short(o.num)}</div><Badge k={o.status} /></button>)}
           <button className="btn" onClick={() => { const o = s.orders.filter((x) => x.clientId === cl.id)[0]; if (o) { setCs(null); go(1); setOpen(o.id); } else toast("Aucune commande : créez-en une d'abord"); }}>Écrire</button></>}
       </Sheet>}
 
-      {tab === 4 && more === "services" && <Sheet title="Services et prix" close={() => setMore(null)}>
+      {tab === 4 && more === "promotions" && <Sheet title="Promotions" close={() => setMore(null)}>
+        <p className="muted small">La promotion active la plus élevée est appliquée automatiquement par le serveur au moment de la commande.</p>
+        {s.promotions.map((p) => <div key={p.id} className="list-row"><div className="grow"><b>{p.label}</b><div className="small muted">Réduction : {p.percent}%</div></div><Switch on={p.active} set={(active) => ok(act.setPromotion(p.id, active), "Promotion mise à jour")} /></div>)}
+        <div className="card"><h2>Créer une promotion</h2>
+          <Field label="Nom"><input value={promo.label} onChange={(e) => setPromo({ ...promo, label: e.target.value })} placeholder="Ex. Lancement CYBER" /></Field>
+          <Field label="Réduction (%)"><input type="number" min="1" max="100" value={promo.percent} onChange={(e) => setPromo({ ...promo, percent: e.target.value })} /></Field>
+          <button className="btn" disabled={!promo.label.trim() || Number(promo.percent) < 1 || Number(promo.percent) > 100} onClick={() => ok(act.addPromotion(promo.label.trim(), Number(promo.percent)), "Promotion créée").then(() => setPromo({ label: "", percent: "100" }))}>Créer la promotion</button>
+        </div>
+      </Sheet>}
+
+      {tab === 4 && more === "wallet" && <Sheet title="Portefeuille CYBER" close={() => setMore(null)}>
+        <div className="stat sold"><span className="small">Solde enregistré</span><b>{fcfa(sum(s.wallet.map((w) => w.kind === "credit" ? w.amount : -w.amount)))}</b></div>
+        <div className="card"><h2>Enregistrer un retrait</h2>
+          <Field label="Montant (FCFA)"><input type="number" min="1" value={withdrawal.amount} onChange={(e) => setWithdrawal({ ...withdrawal, amount: e.target.value })} /></Field>
+          <Field label="Motif"><input value={withdrawal.note} onChange={(e) => setWithdrawal({ ...withdrawal, note: e.target.value })} placeholder="Motif du retrait" /></Field>
+          <button className="btn" disabled={!Number(withdrawal.amount) || Number(withdrawal.amount) <= 0 || Number(withdrawal.amount) > sum(s.wallet.map((w) => w.kind === "credit" ? w.amount : -w.amount)) || !withdrawal.note.trim()} onClick={() => ok(act.addWalletWithdrawal(Number(withdrawal.amount), withdrawal.note.trim()), "Retrait enregistré").then(() => setWithdrawal({ amount: "", note: "" }))}>Enregistrer le retrait</button>
+        </div>
+        <h2>Historique</h2>
+        {s.wallet.length === 0 ? <Empty text="Aucune opération enregistrée" /> : s.wallet.map((w) => <div key={w.id} className="list-row"><div className="grow"><b>{w.kind === "credit" ? "Entrée" : "Retrait"}</b><div className="small muted">{w.note} · {new Date(w.created_at).toLocaleDateString("fr-FR")}</div></div><span className={w.kind === "credit" ? "price" : "neg"}>{w.kind === "credit" ? "+" : "−"} {fcfa(w.amount)}</span></div>)}
+      </Sheet>}
+
+      {tab === 4 && more === "services" && <Sheet title="Services, produits et prix" close={() => setMore(null)}>
         {s.services.map((x) => <div key={x.id} className="card">
           <Field label="Nom"><input key={x.name} defaultValue={x.name} onBlur={(e) => svc({ ...x, name: e.target.value }, "Enregistré")} /></Field>
           <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
-          <Field label="Prix indicatif (FCFA)"><input key={x.price} type="number" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0 }, "Enregistré")} /></Field>
-          <button className="btn small second" onClick={() => pick(async (file) => { const icon = await act.uploadServiceIcon(file); await act.saveService({ ...x, icon }); await reload(); }, toast, "Icône du service mise à jour", "image/*")}>Ajouter ou changer l’icône en image</button>
+          <Field label="Prix fixe (FCFA)"><input key={x.price} type="number" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0 }, "Enregistré")} /></Field>
           <div className="row between"><span className="bold">Actif</span><Switch on={x.active} set={(v) => svc({ ...x, active: v }, "Enregistré")} /></div></div>)}
         <div className="card"><h2>Ajouter une prestation</h2>
           <Field label="Nom"><input value={sv.name} onChange={(e) => setSv({ ...sv, name: e.target.value })} /></Field>
           <Field label="Description courte"><input value={sv.desc} onChange={(e) => setSv({ ...sv, desc: e.target.value })} /></Field>
-          <Field label="Prix indicatif (FCFA)"><input type="number" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
-          <button className="btn second" onClick={() => pick(async (file) => setServiceIconFile(file), toast, "Icône sélectionnée", "image/*")}>{serviceIconFile ? "Image : " + serviceIconFile.name : "Ajouter une icône en image (facultatif)"}</button>
-          <button className="btn" disabled={!sv.name.trim()} onClick={async () => { try { const icon = serviceIconFile ? await act.uploadServiceIcon(serviceIconFile) : "📄"; await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, icon, active: true }); setSv({ name: "", desc: "", price: "" }); setServiceIconFile(null); toast("Prestation ajoutée"); reload(); } catch (e: any) { toast(e?.message || "Impossible d'ajouter la prestation."); } }}>Ajouter</button></div>
+          <Field label="Prix (FCFA)"><input type="number" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
+          <Field label="Type"><select value={sv.kind} onChange={(e) => setSv({ ...sv, kind: e.target.value as "prestation" | "produit" })}><option value="prestation">Prestation</option><option value="produit">Produit numérique</option></select></Field>
+          {sv.kind === "produit" && <button className="btn second" onClick={() => pick(async (file) => setSv({ ...sv, file }), toast, "Fichier prêt")}>{sv.file ? sv.file.name : "Choisir le fichier numérique"}</button>}
+          <button className="btn" disabled={!sv.name.trim() || (sv.kind === "produit" && !sv.file)} onClick={async () => {
+            try {
+              if (sv.kind === "produit") await act.saveProduct({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, file: sv.file! });
+              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, active: true, kind: "prestation" });
+              toast(sv.kind === "produit" ? "Produit numérique ajouté" : "Prestation ajoutée");
+              setSv({ name: "", desc: "", price: "", kind: "prestation", file: null }); await reload();
+            } catch (e: any) { toast(e.message || "Enregistrement impossible"); }
+          }}>Ajouter</button></div>
       </Sheet>}
 
       {prev && <Sheet title="Aperçu de l'accueil Client" close={() => setPrev(false)}>
@@ -731,6 +721,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 }
 
 /* G08 : paramètres de l'application (marque, couleurs, sections visibles, sécurité, mise à jour) */
+
+
 function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; back: () => void }) {
   const [v, setV] = useState({ name: s.brand, slogan: s.slogan, p: s.colors.primary, d: s.colors.dark, a: s.colors.accent, sv: s.showServices, hw: s.showHow, ct: s.showContact, shape: s.cardShape });
   const [logo, setLogo] = useState<File | null>(null);
