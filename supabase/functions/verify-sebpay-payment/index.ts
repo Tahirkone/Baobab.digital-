@@ -19,6 +19,31 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers },
 });
 
+
+function decodeBase64Url(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+async function verifyReturnToken(token: string, secret: string) {
+  const [payloadPart, signaturePart, extra] = token.split(".");
+  if (!payloadPart || !signaturePart || extra) return null;
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"],
+  );
+  const valid = await crypto.subtle.verify(
+    "HMAC", key, decodeBase64Url(signaturePart), new TextEncoder().encode(payloadPart),
+  );
+  if (!valid) return null;
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(decodeBase64Url(payloadPart)));
+    if (typeof payload.order_id !== "string" || typeof payload.payment_id !== "string" ||
+        typeof payload.expires_at !== "number" || payload.expires_at < Date.now()) return null;
+    return payload as { order_id: string; payment_id: string; expires_at: number };
+  } catch { return null; }
+}
+
 Deno.serve(async (req) => {
   const clientUrl = Deno.env.get("CYBER_CLIENT_URL");
   let allowedOrigin: string | undefined;
@@ -35,30 +60,41 @@ Deno.serve(async (req) => {
   if (!supabaseUrl || !anonKey || !serviceKey || !publicKey || !secretKey) return respond({ error: "Le paiement SebPay n'est pas entièrement configuré." }, 503);
   if (!publicKey.startsWith("pk_live_") || !secretKey.startsWith("sk_live_")) return respond({ error: "Les clés SebPay LIVE sont requises." }, 503);
 
-  const authHeader = req.headers.get("Authorization") ?? "";
-  if (!authHeader.startsWith("Bearer ")) return respond({ error: "Connexion requise." }, 401);
-  const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
-  const { data: auth, error: authError } = await userClient.auth.getUser();
-  if (authError || !auth.user) return respond({ error: "Session invalide. Reconnectez-vous." }, 401);
-
-  let input: { order_id?: string; checkout_session_id?: string };
+  let input: { order_id?: string; checkout_session_id?: string; return_token?: string; payment_result?: string };
   try { input = await req.json(); } catch { return respond({ error: "Requête invalide." }, 400); }
-  if (!input.order_id || typeof input.order_id !== "string") return respond({ error: "Commande invalide." }, 400);
 
+  let trustedReturn: { order_id: string; payment_id: string; expires_at: number } | null = null;
+  let authenticatedUserId: string | null = null;
+  if (typeof input.return_token === "string" && input.return_token) {
+    trustedReturn = await verifyReturnToken(input.return_token, serviceKey);
+    if (!trustedReturn) return respond({ error: "Le lien sécurisé de retour a expiré ou n'est pas valide. Ne payez pas une deuxième fois." }, 401);
+  } else {
+    const authHeader = req.headers.get("Authorization") ?? "";
+    if (!authHeader.startsWith("Bearer ")) return respond({ error: "Connexion requise." }, 401);
+    const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
+    const { data: auth, error: authError } = await userClient.auth.getUser();
+    if (authError || !auth.user) return respond({ error: "Session invalide. Reconnectez-vous." }, 401);
+    authenticatedUserId = auth.user.id;
+    if (!input.order_id || typeof input.order_id !== "string") return respond({ error: "Commande invalide." }, 400);
+  }
+
+  const orderId = trustedReturn?.order_id || input.order_id!;
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: order, error: orderError } = await admin.from("orders")
-    .select("id,client_id").eq("id", input.order_id).maybeSingle();
+    .select("id,client_id,number,status,total_fcfa,description").eq("id", orderId).maybeSingle();
   if (orderError) return respond({ error: "Impossible de lire la commande." }, 500);
-  if (!order || order.client_id !== auth.user.id) return respond({ error: "Commande introuvable." }, 404);
+  if (!order || (authenticatedUserId && order.client_id !== authenticatedUserId)) return respond({ error: "Commande introuvable." }, 404);
 
-  const { data: payment, error: paymentError } = await admin.from("payments")
+  let paymentQuery = admin.from("payments")
     .select("id,status,amount_fcfa,reference,provider_ref,provider")
     .eq("order_id", order.id).eq("provider", "sebpay")
-    .in("status", ["non_confirme", "confirme"])
+    .in("status", ["non_confirme", "confirme"]);
+  if (trustedReturn) paymentQuery = paymentQuery.eq("id", trustedReturn.payment_id);
+  const { data: payment, error: paymentError } = await paymentQuery
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (paymentError) return respond({ error: "Impossible de lire le paiement." }, 500);
   if (!payment) return respond({ error: "Aucun paiement SebPay associé à cette commande." }, 404);
-  if (payment.status === "confirme") return respond({ paid: true, payment_id: payment.id });
+  const safeOrder = { number: order.number, status: order.status, total_fcfa: order.total_fcfa };\n  if (payment.status === "confirme") return respond({ paid: true, payment_id: payment.id, order: safeOrder });
   if (!payment.provider_ref) return respond({ error: "La session SebPay n'est pas encore enregistrée." }, 409);
   if (input.checkout_session_id && input.checkout_session_id !== payment.provider_ref) return respond({ error: "La session reçue ne correspond pas à cette commande." }, 422);
 
@@ -79,11 +115,11 @@ Deno.serve(async (req) => {
   }
 
   if (session.transaction_status !== "approved") {
-    return respond({ paid: false, status: session.transaction_status ?? "pending" });
+    return respond({ paid: false, status: session.transaction_status ?? "pending", order: safeOrder });
   }
   const { data: updated, error: updateError } = await admin.from("payments").update({
     status: "confirme", confirmed_by: null, confirmed_at: new Date().toISOString(),
   }).eq("id", payment.id).eq("status", "non_confirme").select("id");
   if (updateError) return respond({ error: "SebPay confirme le paiement, mais CYBER n'a pas pu actualiser son statut." }, 500);
-  return respond({ paid: Boolean(updated?.length), payment_id: payment.id });
+  return respond({ paid: Boolean(updated?.length), payment_id: payment.id, order: safeOrder });
 });
