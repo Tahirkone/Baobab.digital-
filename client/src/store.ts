@@ -89,21 +89,22 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     sb.from("ads").select("id,title,image_url,active,sort_order").order("sort_order").limit(30),
     sb.from("app_settings").select("*").eq("id", 1).maybeSingle(),
     admin ? sb.from("expenses").select("id,description,amount_fcfa,expense_date").order("expense_date", { ascending: false }).limit(200) : Promise.resolve({ data: [], error: null }),
-    sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method").order("created_at", { ascending: false }).limit(300),
+    admin ? sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
     sb.from("notifications").select("id,title,body,type,order_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
     sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").order("created_at", { ascending: false }),
     admin ? sb.from("wallet_entries").select("id,kind,amount_fcfa,note,created_at").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
   ]);
   for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
-  const [items, files, messages, likes] = await Promise.all([
+  const [items, files, messages, likes, clientPayments] = await Promise.all([
     orderIds.length ? sb.from("order_items").select("id,order_id,service_id,name_snapshot").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
     orderIds.length ? sb.from("order_files").select("id,order_id,file_name,storage_path,kind").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
     orderIds.length ? sb.from("messages").select("id,order_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name").in("order_id", orderIds).is("deleted_at", null).order("created_at") : Promise.resolve({ data: [], error: null }),
     sb.from("news_likes").select("news_id").eq("user_id", userId),
+    !admin && orderIds.length ? sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method").in("order_id", orderIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const r of [items, files, messages, likes]) if (r.error) throw r.error;
-  const payRows = payments.data ?? [];
+  for (const r of [items, files, messages, likes, clientPayments]) if (r.error) throw r.error;
+  const payRows = admin ? (payments.data ?? []) : (clientPayments.data ?? []);
   const orderRows = ord.data ?? [];
   const profileMap = new Map((profiles.data ?? []).map((p: any) => [p.id, p]));
   const itemsByOrder = new Map<string, any[]>();
