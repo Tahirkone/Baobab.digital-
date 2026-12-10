@@ -1,8 +1,9 @@
 import React, { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
 const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
-import { sb, signIn, signUp, me as loadMe, savePushToken, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
+import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
 
 /* ============================================================================
@@ -295,38 +296,89 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [pinEnabled, setPinEnabled] = useState(() => !!localStorage.getItem("cyber_pin_" + user.id));
   const [wall, setWall] = useState(localStorage.getItem("cyber_wall") || "#F4F7FC");
   const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "denied" | "error" | "unsupported">("idle");
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
+
+  useEffect(() => {
+    let active = true;
+    if (Capacitor.isNativePlatform()) {
+      setPushStatus(import.meta.env.VITE_FCM_ENABLED === "true" ? "idle" : "unsupported");
+      return () => { active = false; };
+    }
+    hasWebPushSubscription(user.id, "client").then((enabled) => {
+      if (!active) return;
+      setPushEnabled(enabled);
+      setPushStatus(enabled ? "registered" : "idle");
+    }).catch(() => {
+      if (active) setPushStatus("idle");
+    });
+    return () => { active = false; };
+  }, [user.id]);
+
   const enablePush = async () => {
     setPushStatus("loading");
-    // Do not call the native Firebase plugin when this APK was built without its
-    // google-services.json configuration: some Android devices terminate the WebView.
-    if (import.meta.env.VITE_FCM_ENABLED !== "true") {
-      setPushStatus("unsupported");
-      return;
-    }
     try {
-      const { Capacitor } = await import("@capacitor/core");
-      if (!Capacitor.isNativePlatform()) {
-        setPushStatus("unsupported");
-        return;
-      }
-      const { PushNotifications } = await import("@capacitor/push-notifications");
-      const permission = await PushNotifications.requestPermissions();
-      if (permission.receive !== "granted") {
-        setPushStatus("denied");
-        return;
-      }
-      await PushNotifications.addListener("registration", async (token) => {
-        try {
-          await savePushToken(token.value, user.id);
-          setPushStatus("registered");
-        } catch {
-          setPushStatus("error");
+      if (Capacitor.isNativePlatform()) {
+        if (import.meta.env.VITE_FCM_ENABLED !== "true") {
+          setPushStatus("unsupported");
+          throw new Error("Les notifications de l’APK Android attendent encore la configuration Firebase sécurisée. Les notifications PWA peuvent être activées sur un navigateur compatible.");
         }
-      });
-      await PushNotifications.addListener("registrationError", () => setPushStatus("error"));
-      await PushNotifications.register();
-    } catch {
+        const { PushNotifications } = await import("@capacitor/push-notifications");
+        const permission = await PushNotifications.requestPermissions();
+        if (permission.receive !== "granted") {
+          setPushStatus("denied");
+          return;
+        }
+        await PushNotifications.removeAllListeners();
+        await PushNotifications.addListener("registration", async (token) => {
+          try {
+            await savePushToken(token.value, user.id);
+            localStorage.setItem("cyber_push_token_" + user.id, token.value);
+            setPushEnabled(true);
+            setPushStatus("registered");
+            toast("Notifications Android activées.");
+          } catch {
+            setPushStatus("error");
+            toast("Impossible d’enregistrer cet appareil auprès du service de notifications.");
+          }
+        });
+        await PushNotifications.addListener("registrationError", () => {
+          setPushStatus("error");
+          toast("L’enregistrement des notifications Android a échoué.");
+        });
+        await PushNotifications.register();
+        return;
+      }
+      await registerWebPush(user.id, "client");
+      setPushEnabled(true);
+      setPushStatus("registered");
+      toast("Notifications CYBER activées sur cet appareil.");
+    } catch (error: any) {
+      if (error?.message?.includes("Autorisation refusée")) setPushStatus("denied");
+      else if (error?.message?.includes("attendent encore")) setPushStatus("unsupported");
+      else setPushStatus("error");
+      toast(error?.message || "Impossible d’activer les notifications.");
+    }
+  };
+
+  const disablePush = async () => {
+    setPushStatus("loading");
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const { PushNotifications } = await import("@capacitor/push-notifications");
+        await PushNotifications.unregister();
+        const token = localStorage.getItem("cyber_push_token_" + user.id);
+        if (token) await removePushToken(token, user.id);
+        localStorage.removeItem("cyber_push_token_" + user.id);
+      } else {
+        await unregisterWebPush(user.id, "client");
+      }
+      setPushEnabled(false);
+      setPushStatus("idle");
+      toast("Notifications push désactivées sur cet appareil.");
+    } catch (error: any) {
       setPushStatus("error");
+      toast(error?.message || "Impossible de désactiver les notifications.");
     }
   };
   const [updateStatus, setUpdateStatus] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
@@ -405,13 +457,15 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <p className="small muted">Important : ce PIN est enregistré localement dans ce navigateur ou cette application. Il ne suit pas votre compte sur un autre téléphone.</p>
     </>;
     else if (sub === "Notifications") content = <>
-      <p className="muted">Autorisez CYBER à enregistrer cet appareil Android pour préparer les alertes de commandes, de messages et de mises à jour.</p>
-      <button className="btn" disabled={pushStatus === "loading" || pushStatus === "registered" || import.meta.env.VITE_FCM_ENABLED !== "true"} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushStatus === "registered" ? "Appareil enregistré" : import.meta.env.VITE_FCM_ENABLED === "true" ? "Autoriser les notifications" : "Notifications bientôt disponibles"}</button>
-      {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré. Le service d'envoi des notifications doit encore être configuré avant que les alertes arrivent réellement.</div>}
-      {pushStatus === "denied" && <div className="notice">Autorisation refusée. Vous pourrez la modifier dans les réglages Android.</div>}
-      {pushStatus === "unsupported" && <div className="notice">Les notifications Android ne sont pas encore configurées sur cette version. Vos commandes et vos messages restent accessibles normalement.</div>}
-      {pushStatus === "error" && <div className="notice">L'enregistrement a échoué. Vérifiez la configuration Firebase de l'application et réessayez.</div>}
-      <p className="small muted">Les alertes Android seront activées après la configuration du service de notifications.</p>
+      <p className="muted">Recevez les alertes de vos commandes, paiements, documents livrés et nouveaux messages, même lorsque CYBER n’est pas ouvert (sur les appareils compatibles).</p>
+      <div className="row between"><span className="bold">Son des nouvelles notifications</span><Switch on={soundEnabled} set={(value) => { setSoundEnabled(value); localStorage.setItem("cyber_notifications_sound_" + user.id, String(value)); }} /></div>
+      <button className="btn" disabled={pushStatus === "loading" || pushEnabled} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushEnabled ? "Notifications activées" : "Activer les notifications push"}</button>
+      {pushEnabled && <button className="btn second" disabled={pushStatus === "loading"} onClick={() => void disablePush()}>Désactiver les notifications push</button>}
+      {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré. Les alertes seront envoyées lorsqu’une nouvelle notification sera créée pour votre compte.</div>}
+      {pushStatus === "denied" && <div className="notice">Autorisation refusée. Autorisez les notifications CYBER dans les réglages de votre appareil.</div>}
+      {pushStatus === "unsupported" && <div className="notice">{Capacitor.isNativePlatform() ? "Les notifications de l’APK Android nécessitent encore les identifiants Firebase sécurisés. Cette configuration n’est pas présente dans la compilation actuelle." : "Ce navigateur ne prend pas en charge les notifications push."}</div>}
+      {pushStatus === "error" && <div className="notice">L’activation a échoué. Vérifiez l’autorisation et votre connexion, puis réessayez.</div>}
+      <p className="small muted">Sur iPhone, ajoutez d’abord CYBER à l’écran d’accueil et ouvrez l’application depuis son icône. Sur Android PWA, autorisez les notifications dans le navigateur.</p>
     </>;
     else if (sub === "Fond d'écran de l'accueil") content = <>
       <div className="hero" style={{ background: wall || "#F4F7FC" }}><b>{me}</b><div className="small">{user.phone}</div></div>
@@ -1217,7 +1271,6 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     return () => window.removeEventListener("pageshow", handlePaymentReturn);
   }, []);
 
-  const [push, setPush] = useState(true);
   const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const mine = s.orders;
@@ -1238,7 +1291,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     }
     const ready = s.notifications.filter((n) => !seenNotificationIds.current.has(n.id));
     ready.forEach((n) => seenNotificationIds.current.add(n.id));
-    if (ready.length) {
+    const soundEnabled = localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false";
+    if (ready.length && soundEnabled) {
       try {
         const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
         if (AudioCtx) {
@@ -1562,8 +1616,16 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             return <button key={n.id} className="list-row" style={{ width: "100%", textAlign: "left", opacity: n.read_at ? .7 : 1 }} onClick={async () => {
               try { if (!n.read_at) await act.markNotificationRead(n.id); await reload(); } catch (e: any) { toast(e.message || "Impossible de mettre à jour la notification."); }
               setSheet(false);
-              if (order) { setTab(1); setOpen(order.num); }
+              if (n.type === "message") {
+                setTab(2);
+                setMessageOrderNum(order?.num ?? null);
+                setOpen(null);
+              } else if (order) {
+                setTab(1);
+                setOpen(order.num);
+              }
             }}>
+              <span className="ico" aria-hidden="true">{n.type === "paiement" ? "💳" : n.type === "message" ? "💬" : n.type === "commande" ? "🧾" : n.type === "statut" ? "🔄" : n.type === "document" ? "📄" : n.type === "actualite" ? "📰" : "🔔"}</span>
               <div className="grow"><b>{n.title}</b><div className="small muted">{n.body}</div><div className="small muted">{new Date(n.created_at).toLocaleString("fr-FR")}</div></div>
               {!n.read_at && <span className="badge">Nouveau</span>}
             </button>;
