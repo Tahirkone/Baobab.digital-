@@ -1573,15 +1573,31 @@ export default function App() {
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
   const [, setTick] = useState(0);
-  useEffect(() => { if (configured) getSettings().then((st) => { applyBrand(st); setTick((t) => t + 1); }); }, []);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
 
   useEffect(() => {
     if (!configured) { setUser(null); return; }
-    const refresh = async () => setUser(((await loadMe()) as Profile | null) ?? null);
-    refresh();
-    const { data } = sb.auth.onAuthStateChange((_e, sess) => { if (!sess) { setUser(null); setUnlocked(false); } else refresh(); });
-    return () => data.subscription.unsubscribe();
+    let active = true;
+    const refresh = async () => {
+      try {
+        const profile = (await loadMe()) as Profile | null;
+        if (active) setUser(profile ?? null);
+      } catch (error) {
+        console.error("CYBER session restore:", error);
+        if (active) setUser(null);
+      }
+    };
+    void refresh();
+    const { data } = sb.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        setUser(null);
+        setUnlocked(false);
+      } else if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+        void refresh();
+      }
+      // INITIAL_SESSION et TOKEN_REFRESHED ne relancent pas un chargement du profil.
+    });
+    return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
   useEffect(() => {
     const off = () => setOffline(true), on = () => setOffline(false);
@@ -1593,7 +1609,7 @@ export default function App() {
   return (
     <div className="app">
 
-      {user === undefined ? null
+      {user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de CYBER…</b><span className="muted small">Restauration de votre session</span></div>
         : user === null ? <Login toast={toast} allowSignup={mode === "client"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : (!unlocked && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
