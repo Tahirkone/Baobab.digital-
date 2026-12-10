@@ -449,7 +449,7 @@ function MessageActions({ children, text, canDelete, alignRight, onReply, onDele
 }) {
   const [open, setOpen] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
-  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hold = useRef<number | null>(null);
   const clearHold = () => { if (hold.current) window.clearTimeout(hold.current); hold.current = null; };
   const copy = async () => {
     try {
