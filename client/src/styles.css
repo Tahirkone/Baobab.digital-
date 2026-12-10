@@ -3089,3 +3089,20 @@ html, body, #root {
     font-size: 16px !important;
   }
 }
+
+
+/* CYBER CLIENT — correctif ciblé du zoom iOS dans les champs et discussions */
+@media screen and (max-width: 900px) {
+  html body #root input,
+  html body #root textarea,
+  html body #root select,
+  html body #root .wa-composer .field input,
+  html body #root .messages-screen .field input,
+  html body #root .support-chat-card .field input {
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+    -webkit-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
+    transform: none !important;
+  }
+}
