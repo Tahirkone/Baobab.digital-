@@ -1448,6 +1448,14 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     return () => window.clearTimeout(timer);
   }, [mode]);
   useEffect(() => {
+    if (mode !== "gestion") return;
+    const onServiceWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type === "CYBER_OPEN_NOTIFICATIONS") window.dispatchEvent(new Event("cyber-open-notifications"));
+    };
+    navigator.serviceWorker?.addEventListener("message", onServiceWorkerMessage);
+    return () => navigator.serviceWorker?.removeEventListener("message", onServiceWorkerMessage);
+  }, [mode]);
+  useEffect(() => {
     if (mode !== "gestion" || !Capacitor.isNativePlatform()) return;
     let active = true;
     let actionHandle: { remove: () => Promise<void> } | null = null;
@@ -1462,13 +1470,8 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
       if (active) { actionHandle = action; receivedHandle = received; }
       else { void action.remove(); void received.remove(); }
     }).catch((error) => console.error("CYBER GESTION push listener:", error));
-    const onServiceWorkerMessage = (event: MessageEvent) => {
-      if (event.data?.type === "CYBER_OPEN_NOTIFICATIONS") window.dispatchEvent(new Event("cyber-open-notifications"));
-    };
-    navigator.serviceWorker?.addEventListener("message", onServiceWorkerMessage);
     return () => {
       active = false;
-      navigator.serviceWorker?.removeEventListener("message", onServiceWorkerMessage);
       if (actionHandle) void actionHandle.remove();
       if (receivedHandle) void receivedHandle.remove();
     };
