@@ -2679,3 +2679,17 @@ button { -webkit-touch-callout: none; }
   border: 1px solid rgba(190, 207, 226, .72);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 5px 18px rgba(55,85,125,.06);
 }
+
+
+/* CYBER CLIENT — dégradé simple avec texture discrète */
+.messages-screen .wa-chat,
+.support-chat-card .wa-chat {
+  background-color: #EDF2FA;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(91, 116, 157, .075) 1px, transparent 1.2px),
+    linear-gradient(135deg, #EAF1FC 0%, #EDEBFA 52%, #E8F1F2 100%);
+  background-size: 18px 18px, 100% 100%;
+  background-position: 0 0, center;
+  border: 1px solid rgba(190, 203, 222, .75);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+}
