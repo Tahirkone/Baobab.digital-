@@ -476,7 +476,7 @@ export const act = {
   addExpense: (description: string, amount: number, date: string) => sb.from("expenses").insert({ description, amount_fcfa: amount, expense_date: date }),
   addPromotion: (label: string, percent: number) => sb.from("promotions").insert({ label, percent, active: true }),
   setPromotion: (id: number, active: boolean) => sb.from("promotions").update({ active }).eq("id", id),
-  addWalletWithdrawal: (amount: number, note: string) => sb.from("wallet_entries").insert({ kind: "retrait", amount_fcfa: amount, note }),,
+  addWalletWithdrawal: (amount: number, note: string) => sb.from("wallet_entries").insert({ kind: "retrait", amount_fcfa: amount, note }),
 
   uploadServiceIcon: async (file: File) => {
     const path = await upload(file, "services", "vitrine");
