@@ -2946,3 +2946,38 @@ button { -webkit-touch-callout: none; }
     font-size: 12.5px !important;
   }
 }
+
+
+/* CYBER CLIENT — agrandir franchement le cadre de conversation sur mobile */
+@media (max-width: 520px) {
+  .support-chat-card {
+    min-height: 94dvh !important;
+    display: flex;
+    flex-direction: column;
+  }
+  .support-chat-card .wa-chat {
+    min-height: 68dvh !important;
+    height: 68dvh !important;
+    max-height: 76dvh !important;
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+  .messages-screen {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 132px) !important;
+  }
+  .messages-screen .wa-chat {
+    min-height: 68dvh !important;
+    height: 68dvh !important;
+    max-height: calc(100dvh - 150px) !important;
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 521px) {
+  .support-chat-card .wa-chat { min-height: 620px !important; }
+  .messages-screen .wa-chat { min-height: 620px !important; }
+}
