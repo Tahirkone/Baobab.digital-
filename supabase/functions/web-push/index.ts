@@ -17,6 +17,27 @@ const corsHeaders = {
   "Content-Type": "application/json",
 };
 
+// The Supabase Edge gateway validates the JWT signature before this handler
+// because this function is deployed with verify_jwt=true. The database webhook
+// uses the legacy service-role JWT, which may differ from the current API key
+// stored in the function environment after key rotation.
+function hasVerifiedServiceRole(req: Request): boolean {
+  const authorization = req.headers.get("authorization") || "";
+  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+  if (!token) return false;
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return false;
+    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+    const claims = JSON.parse(decoded);
+    const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
+    return claims?.iss === "supabase" && claims?.role === "service_role" && claims?.ref === projectRef;
+  } catch {
+    return false;
+  }
+}
+
 function reply(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
@@ -72,8 +93,9 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method === "POST") {
-    // Only the authenticated Supabase Database Webhook may dispatch notifications.
-    if (!SERVICE_ROLE_KEY || req.headers.get("authorization") !== `Bearer ${SERVICE_ROLE_KEY}`) {
+    // The gateway has verified the JWT signature; only the project's service_role
+    // token is allowed to invoke the database-webhook dispatch path.
+    if (!SERVICE_ROLE_KEY || !hasVerifiedServiceRole(req)) {
       return reply(401, { error: "Webhook authentication failed." });
     }
 
