@@ -229,8 +229,22 @@ export function useCyber(role: string, userId: string) {
         if (active) void reload();
       }, 350);
     };
-    ["messages","notifications","orders","order_files","payments","news","ads","services","app_settings","promotions"].forEach((table) => {
-      channel.on("postgres_changes", { event: "*", schema: "public", table }, scheduleRefresh);
+    const tables = ["messages","notifications","orders","order_files","payments","news","ads","services","app_settings","promotions"];
+    const clientRealtimeFilters: Record<string, string> = {
+      messages: "client_id=eq." + userId,
+      notifications: "user_id=eq." + userId,
+      orders: "client_id=eq." + userId,
+    };
+    tables.forEach((table) => {
+      // En mode Client, ne réagir qu’aux événements du compte connecté
+      // pour les tables qui portent directement son identifiant.
+      const filter = role === "admin" ? undefined : clientRealtimeFilters[table];
+      channel.on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table,
+        ...(filter ? { filter } : {}),
+      }, scheduleRefresh);
     });
     channel.subscribe();
     return () => {
