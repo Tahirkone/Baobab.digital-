@@ -2848,3 +2848,37 @@ button { -webkit-touch-callout: none; }
   border-radius:13px;
   background:linear-gradient(120deg,#EAF2FC,#F5F3FC);
 }
+
+
+/* CYBER CLIENT — correction après retour utilisateur : fond plus clair et chat agrandi */
+.messages-screen .wa-chat,
+.support-chat-card .wa-chat {
+  background-color:#F8FBFF !important;
+  background-image:
+    radial-gradient(circle, rgba(93,125,166,.105) 1px, transparent 1.35px),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.48) 0, rgba(255,255,255,.48) 1px, transparent 1px, transparent 11px),
+    linear-gradient(135deg,#F5FAFF 0%,#F7F5FF 52%,#F1FAF7 100%) !important;
+  background-size:15px 15px,100% 100%,100% 100%;
+  border:1.5px solid #D3E0EF;
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.62), inset 0 1px 5px rgba(61,85,125,.035), 0 5px 16px rgba(48,70,108,.045);
+}
+
+/* Redonner davantage de hauteur à la zone où les messages s'affichent. */
+.support-chat-card { min-height:min(82vh,900px) !important; }
+.support-chat-card .wa-chat {
+  min-height:55vh !important;
+  max-height:68vh !important;
+  width:100%;
+  box-sizing:border-box;
+}
+.messages-screen { width:100%; min-height:0; }
+.messages-screen .wa-chat {
+  min-height:58vh !important;
+  max-height:calc(100dvh - 190px) !important;
+  width:100%;
+  box-sizing:border-box;
+}
+@media (max-height:700px) {
+  .support-chat-card .wa-chat { min-height:48vh !important; max-height:60vh !important; }
+  .messages-screen .wa-chat { min-height:50vh !important; max-height:calc(100dvh - 175px) !important; }
+}
