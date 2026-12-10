@@ -448,7 +448,7 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
   const send = async () => { if (!draft.trim() || busy) return; const value = draft; setDraft(""); setBusy(true); try { await act.sendSupportMessage(user.id, value, "client", user.id); } catch (error: any) { toast(error?.message || "Le message n'a pas pu être envoyé."); } finally { await refresh(); setBusy(false); } };
   return <div className="card support-chat-card"><div className="row between"><h2>Assistance CYBER</h2><button className="btn small second" onClick={refresh}>Actualiser</button></div>
     <p className="muted small">Cette conversation est indépendante de vos commandes. Envoyez votre message : l’équipe CYBER vous répondra dès que possible.</p>
-    <div className="chat wa-chat">{messages.map((m) => <div key={m.id} className="message-line"><div className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> : m.kind === "file" && m.attachment_path ? <AttachmentCard name={m.file_name || "Fichier joint"} onOpen={() => openFile(m.attachment_path!).catch((e: any) => toast(e.message || "Ouverture impossible."))} /> : m.body}</div>{m.sender_role === "client" && <button className="message-delete" onClick={async () => { if (!window.confirm("Supprimer ce message ?")) return; try { await act.deleteOwnMessage(m.id); await refresh(); } catch (e: any) { toast(e.message || "Suppression impossible."); } }}>Supprimer</button>}</div>)}</div>
+    <div className="chat wa-chat">{messages.map((m) => <div key={m.id} className="message-line"><div className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}><span className="message-author">{m.sender_role === "client" ? "Vous" : m.sender_role === "ai" ? "Assistant CYBER" : "Équipe CYBER"}</span>{m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> : m.kind === "file" && m.attachment_path ? <AttachmentCard name={m.file_name || "Fichier joint"} onOpen={() => openFile(m.attachment_path!).catch((e: any) => toast(e.message || "Ouverture impossible."))} /> : <span className="message-text">{m.body}</span>}<span className="message-time">{new Date(m.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span></div>{m.sender_role === "client" && <button className="message-delete" onClick={async () => { if (!window.confirm("Supprimer ce message ?")) return; try { await act.deleteOwnMessage(m.id); await refresh(); } catch (e: any) { toast(e.message || "Suppression impossible."); } }}>Supprimer</button>}</div>)}</div>
     <div className="row wa-composer"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Message" /></div>
       <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(user.id, file, "client", user.id); await refresh(); }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
       <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(user.id, file, "client", user.id); await refresh(); }} />
@@ -1325,6 +1325,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="wa-header"><button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); }}>‹</button><div className="wa-avatar">C</div><div className="grow"><b>{selected.num}</b><div className="small muted">Conversation de commande</div></div></div>
         <div className="chat wa-chat">{selected.msgs.map((m, i) => <div key={m.id || i} className="message-line">
           <div className={"bubble " + (m.from === "client" ? "client" : "admin")}>
+            <span className="message-author">{m.from === "client" ? "Vous" : "Équipe CYBER"}</span>
             {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
               : m.kind === "file" && m.filePath ? (() => {
                 const file = selected.files.find((f) => f.path === m.filePath);
@@ -1343,7 +1344,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                       } catch (e: any) { previewWindow?.close(); toast(e.message || "Aperçu indisponible."); }
                     }} />;
               })()
-              : m.text}
+              : <span className="message-text">{m.text}</span>}
+            <span className="message-time">{new Date(m.iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
           </div>
           {m.from === "client" && m.id && <button className="message-delete" onClick={async () => {
             if (!window.confirm("Supprimer ce message ?")) return;
