@@ -123,11 +123,16 @@ function base64UrlToUint8Array(value: string): Uint8Array {
   return Uint8Array.from(raw, (character) => character.charCodeAt(0));
 }
 
-export async function hasWebPushSubscription(): Promise<boolean> {
+export async function hasWebPushSubscription(userId: string, appId: "client" | "gestion" = "gestion"): Promise<boolean> {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return false;
   if (Notification.permission !== "granted") return false;
   const registration = await navigator.serviceWorker.getRegistration();
-  return !!(await registration?.pushManager.getSubscription());
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) return false;
+  const { data, error } = await sb.from("web_push_subscriptions")
+    .select("id").eq("user_id", userId).eq("app_id", appId).eq("endpoint", subscription.endpoint).maybeSingle();
+  if (error) throw error;
+  return !!data;
 }
 
 export async function registerWebPush(userId: string, appId: "client" | "gestion"): Promise<void> {
@@ -189,12 +194,13 @@ export async function registerWebPush(userId: string, appId: "client" | "gestion
   if (error) throw error;
 }
 
-export async function unregisterWebPush(): Promise<void> {
+export async function unregisterWebPush(userId: string, appId: "client" | "gestion" = "gestion"): Promise<void> {
   if (!("serviceWorker" in navigator)) return;
   const registration = await navigator.serviceWorker.getRegistration();
   const subscription = await registration?.pushManager.getSubscription();
   if (!subscription) return;
-  const { error } = await sb.from("web_push_subscriptions").delete().eq("endpoint", subscription.endpoint);
+  const { error } = await sb.from("web_push_subscriptions").delete()
+    .eq("user_id", userId).eq("app_id", appId).eq("endpoint", subscription.endpoint);
   if (error) throw error;
   await subscription.unsubscribe();
 }
