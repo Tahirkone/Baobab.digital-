@@ -3064,3 +3064,13 @@ button { -webkit-touch-callout: none; }
 @media (prefers-reduced-motion:reduce) {
   .home-news-carousel { scroll-behavior:auto; }
 }
+
+
+/* CYBER CLIENT — empêcher le zoom automatique d’iOS au focus des champs */
+@media (max-width: 900px) {
+  input, select, textarea,
+  .field input, .field select, .field textarea,
+  .service-search .field input {
+    font-size: 16px !important;
+  }
+}
