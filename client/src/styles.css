@@ -3106,3 +3106,81 @@ html, body, #root {
     transform: none !important;
   }
 }
+
+
+/* CYBER CLIENT — conversation adaptée à la hauteur réellement visible avec le clavier mobile */
+html, body, #root, .app {
+  min-height: 0 !important;
+}
+.app {
+  height: var(--cyber-visible-height, 100dvh) !important;
+  max-height: var(--cyber-visible-height, 100dvh) !important;
+}
+.messages-screen {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  flex: 1 1 0 !important;
+}
+.messages-screen .wa-chat {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex: 1 1 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.messages-screen .wa-composer,
+.support-chat-card .wa-composer {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 auto !important;
+  width: 100%;
+  margin-top: 0;
+}
+.support-chat-card {
+  display: flex !important;
+  flex-direction: column !important;
+  height: min(72dvh, 650px) !important;
+  max-height: calc(var(--cyber-visible-height, 100dvh) - 145px) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.support-chat-card .wa-chat {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex: 1 1 0 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 520px) {
+  .messages-screen {
+    min-height: 0 !important;
+    height: 100% !important;
+    padding-bottom: 4px !important;
+  }
+  .messages-screen .wa-chat {
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    flex: 1 1 0 !important;
+  }
+  .support-chat-card {
+    height: min(72dvh, 600px) !important;
+    max-height: calc(var(--cyber-visible-height, 100dvh) - 130px) !important;
+    min-height: 0 !important;
+  }
+}
+html[data-cyber-keyboard-open] .app {
+  height: var(--cyber-visible-height) !important;
+  max-height: var(--cyber-visible-height) !important;
+}
+html[data-cyber-keyboard-open] .messages-screen .wa-chat,
+html[data-cyber-keyboard-open] .support-chat-card .wa-chat {
+  min-height: 0 !important;
+  max-height: none !important;
+  flex: 1 1 0 !important;
+}
