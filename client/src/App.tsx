@@ -329,7 +329,6 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
           setPushStatus("denied");
           return;
         }
-        await PushNotifications.removeAllListeners();
         await PushNotifications.addListener("registration", async (token) => {
           try {
             await savePushToken(token.value, user.id);
