@@ -1357,7 +1357,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                         android: { hardwareBack: true, allowZoom: false, pauseMedia: false },
                         iOS: {
                           allowOverScroll: false,
-                          enableViewportScale: true,
+                          enableViewportScale: false,
                           allowInLineMediaPlayback: false,
                           surpressIncrementalRendering: false,
                           viewStyle: 2 as any,
