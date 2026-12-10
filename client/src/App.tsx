@@ -1846,6 +1846,17 @@ export default function App() {
     <div className="app">
 
       {user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de CYBER…</b><span className="muted small">Restauration de votre session</span></div>
+        : user === null && mode === "client" && ["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 14, padding: 24, textAlign: "center" }}>
+          <Logo url={brand.logo} />
+          <h1>{new URLSearchParams(window.location.search).get("payment") === "return" ? "Retour du paiement" : "Paiement non terminé"}</h1>
+          {new URLSearchParams(window.location.search).get("payment") === "return" ? <>
+            <p>Le retour de SebPay a bien été reçu. Cette page Safari ne retrouve pas toujours la session de votre application CYBER installée.</p>
+            <p><strong>Ne payez pas une deuxième fois.</strong> Fermez cette page, puis ouvrez CYBER depuis son icône sur l’écran d’accueil. Consultez « Mes commandes » : le statut sera actualisé après vérification du paiement.</p>
+          </> : <>
+            <p>Le paiement a été interrompu ou annulé. Aucun paiement n’est confirmé par cet écran.</p>
+            <p>Fermez cette page et revenez dans CYBER depuis son icône sur l’écran d’accueil. Vérifiez d’abord le statut de votre commande avant de réessayer.</p>
+          </>}
+        </div>
         : user === null ? <Login toast={toast} allowSignup={mode === "client"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : (!unlocked && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
