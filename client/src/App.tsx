@@ -1228,6 +1228,32 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [msg, setMsg] = useState("");
   const [orderReplyTo, setOrderReplyTo] = useState<{ author: string; text: string } | null>(null);
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || import.meta.env.VITE_FCM_ENABLED !== "true") return;
+    let active = true;
+    let handles: { remove: () => Promise<void> }[] = [];
+    void import("@capacitor/push-notifications").then(async ({ PushNotifications }) => {
+      const received = await PushNotifications.addListener("pushNotificationReceived", () => {
+        if (active) void reload();
+      });
+      const opened = await PushNotifications.addListener("pushNotificationActionPerformed", () => {
+        if (!active) return;
+        void reload();
+        setSheet("notifications");
+      });
+      if (!active) {
+        void received.remove();
+        void opened.remove();
+        return;
+      }
+      handles = [received, opened];
+    }).catch((error) => console.error("CYBER Android notification listeners:", error));
+    return () => {
+      active = false;
+      handles.forEach((handle) => { void handle.remove(); });
+    };
+  }, [user.id, reload]);
   const [cancelReason, setCancelReason] = useState("");
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const paymentReturnHandled = useRef(false);
