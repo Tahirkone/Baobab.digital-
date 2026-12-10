@@ -449,8 +449,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     }
     const ready = s.notifications.filter((notification) => !seenNotificationIds.current.has(notification.id));
     ready.forEach((notification) => seenNotificationIds.current.add(notification.id));
-    const soundEnabled = localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false";
-    if (ready.length && soundEnabled) {
+    const pushSoundEnabled = localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false";
+    if (ready.length && pushSoundEnabled) {
       try {
         const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
         if (AudioCtx) {
@@ -781,7 +781,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [latestVersion, setLatestVersion] = useState(APP_VERSION);
   const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "denied" | "error" | "unsupported">("idle");
   const [pushEnabled, setPushEnabled] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
+  const [pushSoundEnabled, setPushSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
 
   useEffect(() => {
     let active = true;
@@ -890,7 +890,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
       <button className="back" onClick={back}>‹ Retour</button>
       <div className="card"><h2>Notifications CYBER GESTION</h2>
         <p className="small muted">Recevez les alertes des nouvelles commandes, paiements, messages clients et activités de votre espace administrateur.</p>
-        <div className="row between"><span className="bold">Son des nouvelles notifications</span><Switch on={soundEnabled} set={(value) => { setSoundEnabled(value); localStorage.setItem("cyber_notifications_sound_" + user.id, String(value)); }} /></div>
+        <div className="row between"><span className="bold">Son des nouvelles notifications</span><Switch on={pushSoundEnabled} set={(value) => { setPushSoundEnabled(value); localStorage.setItem("cyber_notifications_sound_" + user.id, String(value)); }} /></div>
         <button className="btn" disabled={pushStatus === "loading" || pushEnabled || (Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true")} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushEnabled ? "Notifications activées" : Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true" ? "Configuration Firebase requise" : "Activer les notifications push"}</button>
         {pushEnabled && <button className="btn second" disabled={pushStatus === "loading"} onClick={() => void disablePush()}>Désactiver les notifications push</button>}
         {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré pour les alertes administrateur.</div>}
