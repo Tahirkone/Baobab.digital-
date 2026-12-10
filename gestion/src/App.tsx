@@ -1328,6 +1328,39 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
 }
 
 export default function App() {
+  // Adapter la hauteur visible lorsque le clavier mobile apparaît et garder le dernier message accessible.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const updateViewport = () => {
+      const height = Math.round(viewport?.height || window.innerHeight);
+      document.documentElement.style.setProperty("--cyber-visible-height", height + "px");
+      const keyboardOpen = !!viewport && window.innerHeight - viewport.height > 120;
+      document.documentElement.toggleAttribute("data-cyber-keyboard-open", keyboardOpen);
+      if (keyboardOpen) {
+        window.setTimeout(() => {
+          const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          const screen = active?.closest(".screen");
+          const chat = screen?.querySelector(".chat, .support-thread");
+          if (chat instanceof HTMLElement) chat.scrollTop = chat.scrollHeight;
+          if (active) active.scrollIntoView({ block: "nearest", behavior: "auto" });
+        }, 90);
+      }
+    };
+    updateViewport();
+    viewport?.addEventListener("resize", updateViewport);
+    viewport?.addEventListener("scroll", updateViewport);
+    window.addEventListener("resize", updateViewport);
+    document.addEventListener("focusin", updateViewport);
+    return () => {
+      viewport?.removeEventListener("resize", updateViewport);
+      viewport?.removeEventListener("scroll", updateViewport);
+      window.removeEventListener("resize", updateViewport);
+      document.removeEventListener("focusin", updateViewport);
+      document.documentElement.style.removeProperty("--cyber-visible-height");
+      document.documentElement.removeAttribute("data-cyber-keyboard-open");
+    };
+  }, []);
+
   // VITE_APP=client|gestion verrouille l'APK sur une seule application ; sans valeur : sélecteur de test.
   const lock = "gestion" as const;
   const [mode, setMode] = useState<"client" | "gestion">(lock ?? "client");
