@@ -116,7 +116,16 @@ Deno.serve(async (req) => {
   }
 
   if (session.transaction_status !== "approved") {
-    return respond({ paid: false, status: session.transaction_status ?? "pending", order: safeOrder });
+    const canResume = input.payment_result === "cancel" &&
+      session.status !== "expired" &&
+      typeof session.checkout_url === "string" &&
+      session.checkout_url.startsWith("https://");
+    return respond({
+      paid: false,
+      status: session.transaction_status ?? "pending",
+      order: safeOrder,
+      ...(canResume ? { checkout_url: session.checkout_url } : {}),
+    });
   }
   const { data: updated, error: updateError } = await admin.from("payments").update({
     status: "confirme", confirmed_by: null, confirmed_at: new Date().toISOString(),
