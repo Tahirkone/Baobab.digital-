@@ -977,24 +977,74 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
   );
 }
 
+type PhoneCountry = { code: string; name: string; dialCode: string; flag: string };
+const FALLBACK_PHONE_COUNTRIES: PhoneCountry[] = [
+  { code: "BF", name: "Burkina Faso", dialCode: "+226", flag: "🇧🇫" },
+  { code: "CI", name: "Côte d’Ivoire", dialCode: "+225", flag: "🇨🇮" },
+  { code: "ML", name: "Mali", dialCode: "+223", flag: "🇲🇱" },
+  { code: "SN", name: "Sénégal", dialCode: "+221", flag: "🇸🇳" },
+  { code: "TG", name: "Togo", dialCode: "+228", flag: "🇹🇬" },
+  { code: "BJ", name: "Bénin", dialCode: "+229", flag: "🇧🇯" },
+  { code: "NE", name: "Niger", dialCode: "+227", flag: "🇳🇪" },
+  { code: "GH", name: "Ghana", dialCode: "+233", flag: "🇬🇭" },
+  { code: "NG", name: "Nigeria", dialCode: "+234", flag: "🇳🇬" },
+  { code: "FR", name: "France", dialCode: "+33", flag: "🇫🇷" },
+  { code: "US", name: "États-Unis", dialCode: "+1", flag: "🇺🇸" },
+  { code: "GB", name: "Royaume-Uni", dialCode: "+44", flag: "🇬🇧" },
+];
 function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup: boolean }) {
   const [up, setUp] = useState(false);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
+  const [countries, setCountries] = useState<PhoneCountry[]>(FALLBACK_PHONE_COUNTRIES);
+  const [countryCode, setCountryCode] = useState("BF");
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
-  const digits = f.phone.replace(/\D/g, "");
-  const valid = digits.length >= 6 && digits.length <= 15 && f.password.length >= 6
+  useEffect(() => {
+    let active = true;
+    const loadCountries = async () => {
+      try {
+        const cached = localStorage.getItem("cyber_phone_countries_v1");
+        if (cached) {
+          const parsed = JSON.parse(cached) as PhoneCountry[];
+          if (Array.isArray(parsed) && parsed.length > 150 && active) setCountries(parsed);
+        }
+        const response = await fetch("https://restcountries.com/v3.1/all?fields=name,cca2,idd,flag");
+        if (!response.ok) throw new Error("Liste des pays indisponible");
+        const data = await response.json() as Array<{ name?: { common?: string }; cca2?: string; idd?: { root?: string; suffixes?: string[] }; flag?: string }>;
+        const list = data.flatMap((item) => {
+          const root = item.idd?.root || "";
+          const suffix = item.idd?.suffixes?.[0] || "";
+          const dialCode = root + suffix;
+          if (!item.cca2 || !item.name?.common || !/^\\+\\d{1,4}$/.test(dialCode)) return [];
+          return [{ code: item.cca2, name: item.name.common, dialCode, flag: item.flag || "🌐" }];
+        }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+        if (active && list.length > 150) {
+          setCountries(list);
+          try { localStorage.setItem("cyber_phone_countries_v1", JSON.stringify(list)); } catch { /* Cache facultatif. */ }
+        }
+      } catch {
+        // Garder la liste de secours : l'inscription reste possible même sans accès à la liste mondiale.
+      }
+    };
+    void loadCountries();
+    return () => { active = false; };
+  }, []);
+  const selectedCountry = countries.find((country) => country.code === countryCode) || FALLBACK_PHONE_COUNTRIES[0];
+  const digits = f.phone.replace(/\\D/g, "");
+  const fullPhone = selectedCountry.dialCode + digits;
+  const fullDigits = fullPhone.replace(/\\D/g, "");
+  const valid = fullDigits.length >= 6 && fullDigits.length <= 15 && f.password.length >= 6
     && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
   const go = async () => {
     setFormError("");
     if (!valid) {
-      setFormError(up ? "Remplissez le prénom, le nom, un numéro valide et un mot de passe d'au moins 6 caractères." : "Vérifiez votre numéro et votre mot de passe.");
+      setFormError(up ? "Remplissez le prénom, le nom, un numéro international valide et un mot de passe d'au moins 6 caractères." : "Vérifiez le pays, le numéro et le mot de passe.");
       return;
     }
     setBusy(true);
     try {
-      const r = up ? await signUp(f.phone, f.password, f.first, f.last) : await signIn(f.phone, f.password);
+      const r = up ? await signUp(fullPhone, f.password, f.first, f.last) : await signIn(fullPhone, f.password);
       if (r.error) throw r.error;
       if (up && r.data.user?.identities?.length === 0) {
         throw new Error("Un compte existe déjà avec ce numéro. Revenez à Connexion.");
@@ -1025,12 +1075,20 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : les comptes administrateurs sont créés par le responsable. Il n'y a pas d'inscription publique dans Gestion.</div>}
       {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
-      <Field label="Numéro de téléphone"><input inputMode="tel" autoComplete="tel" value={f.phone} onChange={on("phone")} placeholder="Ex. 70 00 00 00" /></Field>
+      <Field label="Pays et indicatif téléphonique">
+        <select value={countryCode} onChange={(e) => { setCountryCode(e.target.value); setFormError(""); }} aria-label="Choisir le pays et l'indicatif" style={{ width: "100%" }}>
+          {countries.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name} ({country.dialCode})</option>)}
+        </select>
+      </Field>
+      <Field label="Numéro de téléphone">
+        <div className="row"><span className="chip" style={{ whiteSpace: "nowrap", flex: "0 0 auto" }}>{selectedCountry.dialCode}</span><input style={{ minWidth: 0, flex: 1 }} inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={on("phone")} placeholder="Votre numéro sans indicatif" /></div>
+      </Field>
       <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder="6 caractères minimum" />
         <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
       {formError && <div className="form-error" role="alert">{formError}</div>}
       <button className="btn" disabled={busy || !valid} onClick={go}>{busy ? "Veuillez patienter…" : up ? "Créer mon compte" : "Se connecter"}</button>
       {allowSignup && <button type="button" className="back" onClick={() => { setUp(!up); setFormError(""); }}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
+      {allowSignup && <p className="muted small" style={{ textAlign: "center" }}>Inscription ouverte aux numéros de téléphone du monde entier.</p>}
     </div>
   );
 }
