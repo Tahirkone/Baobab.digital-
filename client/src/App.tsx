@@ -444,7 +444,7 @@ const short = (n: string) => n.slice(0, 8) + "…" + n.slice(-5);
 
 /* Actions de message façon WhatsApp : appui long ou glissement vers la droite. */
 function MessageActions({ children, text, canDelete, onReply, onDelete, toast }: {
-  children: ReactNode; text: string; canDelete: boolean; onReply: () => void;
+  children: ReactNode; text: string; canDelete: boolean; alignRight?: boolean; onReply: () => void;
   onDelete: () => void; toast: (message: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -464,7 +464,7 @@ function MessageActions({ children, text, canDelete, onReply, onDelete, toast }:
     setOpen(false);
   };
   const reply = () => { setOpen(false); onReply(); };
-  return <div className="message-actions-wrap"
+  return <div className={"message-actions-wrap " + (alignRight ? "mine" : "theirs")}
     onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; clearHold(); hold.current = window.setTimeout(() => setOpen(true), 650); }}
     onPointerMove={(e) => {
       if (!start.current) return;
@@ -504,7 +504,7 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
     <div className="chat wa-chat">{messages.map((m) => {
       const author = m.sender_role === "client" ? "Vous" : m.sender_role === "ai" ? "Assistant CYBER" : "Équipe CYBER";
       const content = m.kind === "voice" ? "Message vocal" : m.kind === "file" ? (m.file_name || "Fichier joint") : (m.body || "");
-      return <div key={m.id} className="message-line"><MessageActions text={content} canDelete={m.sender_role === "client"} toast={toast}
+      return <div key={m.id} className="message-line"><MessageActions text={content} canDelete={m.sender_role === "client"} alignRight={m.sender_role === "client"} toast={toast}
         onReply={() => setReplyTo({ author, text: content })} onDelete={async () => {
           if (!window.confirm("Supprimer ce message ?")) return;
           try { await act.deleteOwnMessage(m.id); await refresh(); } catch (e: any) { toast(e.message || "Suppression impossible."); }
@@ -1395,7 +1395,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="chat wa-chat">{selected.msgs.map((m, i) => {
           const author = m.from === "client" ? "Vous" : "Équipe CYBER";
           const content = m.kind === "voice" ? "Message vocal" : m.kind === "file" ? (m.fileName || "Fichier joint") : (m.text || "");
-          return <div key={m.id || i} className="message-line"><MessageActions text={content} canDelete={m.from === "client" && !!m.id} toast={toast}
+          return <div key={m.id || i} className="message-line"><MessageActions text={content} canDelete={m.from === "client" && !!m.id} alignRight={m.from === "client"} toast={toast}
             onReply={() => setOrderReplyTo({ author, text: content })} onDelete={async () => {
               if (!m.id || !window.confirm("Supprimer ce message ?")) return;
               try { await act.deleteOwnMessage(m.id); await reload(); }
