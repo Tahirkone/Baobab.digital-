@@ -727,6 +727,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [v, setV] = useState({ name: s.brand, slogan: s.slogan, p: s.colors.primary, d: s.colors.dark, a: s.colors.accent, sv: s.showServices, hw: s.showHow, ct: s.showContact, shape: s.cardShape });
   const [logo, setLogo] = useState<File | null>(null);
   const [payPhone, setPayPhone] = useState(s.payPhone);
+  const [appDownloadUrl, setAppDownloadUrl] = useState(s.appDownloadUrl);
   const [clientIcon, setClientIcon] = useState<File | null>(null);
   const [iconBusy, setIconBusy] = useState(false);
   const [pinChangeOpen, setPinChangeOpen] = useState(false);
@@ -774,10 +775,11 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <Field label="Slogan"><input value={v.slogan} onChange={(e) => setV({ ...v, slogan: e.target.value })} /></Field>
         <div className="row"><Logo url={logo ? URL.createObjectURL(logo) : s.logoUrl} /><button className="btn small second" onClick={() => pick(async (x) => setLogo(x), toast, "Logo prêt", "image/*")}>Changer le logo</button></div>
         <p className="small muted">Le même logo et le même nom s'affichent dans Cyber Client et Cyber Gestion.</p></div>
-      <div className="card"><h2>Paiement Orange Money</h2>
+      <div className="card"><h2>Paiement et téléchargement</h2>
         <p className="small muted">Ce numéro sera affiché aux clients dans Cyber Client. Il ne confirme jamais un paiement automatiquement.</p>
         <Field label="Numéro Orange Money du bénéficiaire"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Ex. 70 00 00 00" /></Field>
-        <button className="btn" onClick={async () => { try { const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null }); if (error) throw error; toast("Numéro de paiement enregistré"); reload(); } catch (e: any) { toast(e?.message || "Impossible d'enregistrer le numéro."); } }}>Enregistrer le numéro</button>
+        <Field label="Lien de téléchargement de CYBER CLIENT"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
+        <button className="btn" onClick={async () => { try { const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, app_download_url: appDownloadUrl.trim() || null }); if (error) throw error; toast("Paramètres de paiement et téléchargement enregistrés"); reload(); } catch (e: any) { toast(e?.message || "Impossible d'enregistrer les paramètres."); } }}>Enregistrer</button>
       </div>
       <div className="card"><h2>Icône de Cyber Client</h2>
         <p className="small muted">Choisissez le logo PNG qui apparaîtra comme icône de Cyber Client lors de l'installation. Format PNG, 2 Mo maximum.</p>
