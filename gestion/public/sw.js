@@ -1,5 +1,5 @@
-// App icon uses the exact uploaded logo image at /icon.jpg.
-const CACHE = "cyber-gestion-shell-v12";
+// CYBER GESTION uses the shared official CYBER icon.
+const CACHE = "cyber-gestion-shell-v13";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/brand-logo.svg"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
