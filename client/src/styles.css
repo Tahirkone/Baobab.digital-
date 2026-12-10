@@ -2774,3 +2774,77 @@ button { -webkit-touch-callout: none; }
 
 /* Appui long natif : éviter le menu de sélection Safari sur les bulles */
 .message-actions-wrap { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+
+
+/* CYBER CLIENT — texture plus visible du fond des conversations */
+.messages-screen .wa-chat,
+.support-chat-card .wa-chat {
+  background-color:#E8EEF8;
+  background-image:
+    radial-gradient(circle, rgba(76,101,145,.19) 1px, transparent 1.45px),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.22) 0, rgba(255,255,255,.22) 1px, transparent 1px, transparent 9px),
+    linear-gradient(135deg,#E4EEFC 0%,#EAE7FA 52%,#E2F0EF 100%);
+  background-size:13px 13px,100% 100%,100% 100%;
+  background-position:0 0,center,center;
+  border:1.5px solid #C2D0E4;
+  border-radius:20px;
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.38), inset 0 1px 5px rgba(61,85,125,.08), 0 5px 16px rgba(48,70,108,.07);
+}
+
+/* Les gestes commencent sur la bulle elle-même, sans zone invisible autour. */
+.message-actions-wrap {
+  width:fit-content;
+  max-width:min(88%, 620px);
+  flex:0 0 auto;
+  touch-action:pan-y;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.message-actions-wrap > .bubble { width:fit-content; max-width:100% !important; }
+.message-actions-wrap.mine { margin-left:auto; }
+.message-actions-wrap.theirs { margin-right:auto; }
+
+/* Nouveau cadre du champ d'écriture : contour net et zone de saisie intégrée. */
+.wa-composer {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:8px 9px;
+  background:linear-gradient(145deg,#F7FAFF 0%,#F1F5FC 100%);
+  border:1.5px solid #B9CBE2;
+  border-radius:23px;
+  box-shadow:0 4px 15px rgba(40,72,116,.10), inset 0 1px 0 rgba(255,255,255,.95);
+}
+.wa-composer .field { min-width:0; }
+.wa-composer .field input {
+  min-height:43px;
+  padding:10px 15px;
+  border:1px solid #D2DEED;
+  border-radius:17px;
+  background:#fff;
+  color:#243A56;
+  box-shadow:inset 0 1px 2px rgba(35,60,95,.04);
+}
+.wa-composer .field input:focus {
+  border-color:#7FA6D5;
+  box-shadow:0 0 0 3px rgba(91,139,194,.14);
+  outline:none;
+}
+.wa-composer .icon-btn {
+  border:1px solid #D5E0EF;
+  border-radius:14px;
+  background:#E7EEF8;
+  color:#31577F;
+}
+.wa-composer .icon-btn:last-child {
+  background:#315F91;
+  border-color:#315F91;
+  color:#fff;
+}
+.reply-preview {
+  border:1px solid #C8D8EB;
+  border-left:4px solid #4D83C5;
+  border-radius:13px;
+  background:linear-gradient(120deg,#EAF2FC,#F5F3FC);
+}
