@@ -100,7 +100,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     orderIds.length ? sb.from("order_items").select("id,order_id,service_id,name_snapshot").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
     orderIds.length ? sb.from("order_files").select("id,order_id,file_name,storage_path,kind").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
     orderIds.length ? sb.from("messages").select("id,order_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name").in("order_id", orderIds).is("deleted_at", null).order("created_at") : Promise.resolve({ data: [], error: null }),
-    sb.from("news_likes").select("news_id").eq("user_id", userId),
+    (news.data ?? []).length ? sb.from("news_likes").select("news_id").eq("user_id", userId).in("news_id", (news.data ?? []).map((item: any) => item.id)) : Promise.resolve({ data: [], error: null }),
     !admin && orderIds.length ? sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method").in("order_id", orderIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
   ]);
   for (const r of [items, files, messages, likes, clientPayments]) if (r.error) throw r.error;
