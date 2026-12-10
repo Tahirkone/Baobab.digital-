@@ -66,6 +66,7 @@ jobs:
           VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
           VITE_APP: gestion
+          VITE_FCM_ENABLED: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
         run: npm run build
       - name: Generate Android project
         working-directory: ${{ matrix.app }}
@@ -87,9 +88,11 @@ jobs:
               raise SystemExit("Impossible de régler minSdkVersion à 26 pour le navigateur de paiement intégré.")
           path.write_text(updated)
           PY
-      - name: Configure Firebase Cloud Messaging for CYBER CLIENT
-        if: matrix.app == 'client'
-        working-directory: client
+      - name: Configure Firebase Cloud Messaging
+        if: ${{ env.GOOGLE_SERVICES_JSON != '' }}
+        working-directory: ${{ matrix.app }}
+        env:
+          APP_ID: ${{ matrix.app == 'client' && 'bf.cyber.client' || 'bf.cyber.gestion' }}
         run: |
           if [[ -z "$GOOGLE_SERVICES_JSON" ]]; then
             echo "::warning::FCM non configuré : ajoutez le secret GitHub GOOGLE_SERVICES_JSON pour activer les notifications Android."
@@ -99,11 +102,13 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
           python3 - <<'PY'
           import json
+          import os
           from pathlib import Path
           config = json.loads(Path("android/app/google-services.json").read_text())
           packages = [x.get("client_info", {}).get("android_client_info", {}).get("package_name") for x in config.get("client", [])]
-          if "bf.cyber.client" not in packages:
-              raise SystemExit("Le google-services.json ne correspond pas au package bf.cyber.client.")
+          expected = os.environ["APP_ID"]
+          if expected not in packages:
+              raise SystemExit(f"Le google-services.json doit contenir une application Android {expected}. Ajoutez les deux applications CYBER au même projet Firebase.")
           root = Path("android/build.gradle")
           source = root.read_text()
           if "com.google.gms:google-services" not in source:
@@ -117,7 +122,7 @@ jobs:
           plugin = "apply plugin: 'com.google.gms.google-services'"
           if plugin not in app_source:
               app.write_text(app_source.rstrip() + "\n\n" + plugin + "\n")
-          print("Firebase Cloud Messaging configuré pour CYBER CLIENT.")
+          print(f"Firebase Cloud Messaging configuré pour {expected}.")
           PY
       - name: Set Android release version
         working-directory: ${{ matrix.app }}/android
