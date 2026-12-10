@@ -1,6 +1,6 @@
 // App icon uses the exact uploaded logo image at /icon.jpg.
-const CACHE = "cyber-gestion-shell-v11";
-const SHELL = ["/", "/manifest.webmanifest", "/icon.jpg", "/brand-logo.svg"];
+const CACHE = "cyber-gestion-shell-v12";
+const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/brand-logo.svg"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
   self.skipWaiting();
@@ -36,7 +36,7 @@ self.addEventListener("push", (event) => {
   try { payload = event.data ? event.data.json() : {}; }
   catch { payload = { body: event.data ? event.data.text() : "" }; }
   const title = payload.title || "CYBER";
-  const options = { body: payload.body || "Vous avez une nouvelle notification.", icon: "/icon.jpg", badge: "/icon.jpg", tag: payload.tag || payload.notificationId || "cyber-notification", renotify: true, data: { url: payload.url || "/" } };
+  const options = { body: payload.body || "Vous avez une nouvelle notification.", icon: "/icon.svg", badge: "/icon.svg", tag: payload.tag || payload.notificationId || "cyber-notification", renotify: true, data: { url: payload.url || "/" } };
   const tasks = [self.registration.showNotification(title, options)];
   const count = Number(payload.badgeCount || 0);
   if (count > 0 && self.registration.setAppBadge) tasks.push(self.registration.setAppBadge(count));
