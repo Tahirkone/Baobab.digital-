@@ -1,4 +1,4 @@
-import { supabase as sb } from "./lib/supabase";
+import { supabase as sb, SUPABASE_URL, SUPABASE_ANON_KEY } from "./lib/supabase";
 
 export { sb };
 export { SUPABASE_URL, SUPABASE_ANON_KEY } from "./lib/supabase";
@@ -68,6 +68,100 @@ export async function savePushToken(token: string, userId: string) {
       .insert({ user_id: userId, token, platform: "android" });
     if (error) throw error;
   }
+}
+
+function base64UrlToUint8Array(value: string): Uint8Array {
+  const padding = "=".repeat((4 - value.length % 4) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+}
+
+export async function hasWebPushSubscription(userId: string, appId: "client" | "gestion" = "client"): Promise<boolean> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return false;
+  if (Notification.permission !== "granted") return false;
+  const registration = await navigator.serviceWorker.getRegistration();
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) return false;
+  const { data, error } = await sb.from("web_push_subscriptions")
+    .select("id").eq("user_id", userId).eq("app_id", appId).eq("endpoint", subscription.endpoint).maybeSingle();
+  if (error) throw error;
+  return !!data;
+}
+
+export async function registerWebPush(userId: string, appId: "client" | "gestion" = "client"): Promise<void> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    throw new Error("Les notifications push ne sont pas prises en charge par ce navigateur.");
+  }
+
+  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const installed = window.matchMedia("(display-mode: standalone)").matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (isAppleMobile && !installed) {
+    throw new Error("Sur iPhone, ajoutez d’abord CYBER à l’écran d’accueil, puis ouvrez l’application depuis son icône.");
+  }
+
+  // iOS exige que la demande d'autorisation parte directement du clic de l'utilisateur.
+  let permission = Notification.permission;
+  if (permission === "default") permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    throw new Error("Autorisation refusée. Activez les notifications CYBER dans les réglages de votre appareil.");
+  }
+
+  const { data: { session }, error: sessionError } = await sb.auth.getSession();
+  if (sessionError || !session?.access_token) throw new Error("Votre session a expiré. Reconnectez-vous.");
+
+  const configResponse = await fetch(SUPABASE_URL + "/functions/v1/web-push", {
+    method: "GET",
+    headers: { Authorization: "Bearer " + session.access_token, apikey: SUPABASE_ANON_KEY },
+    cache: "no-store",
+  });
+  const config = await configResponse.json().catch(() => ({})) as { publicKey?: string; error?: string };
+  if (!configResponse.ok || !config.publicKey) {
+    throw new Error(config.error || "Le service de notifications n’est pas encore activé côté serveur.");
+  }
+
+  const registration = await navigator.serviceWorker.ready;
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: base64UrlToUint8Array(config.publicKey),
+    });
+  }
+
+  const serialized = subscription.toJSON();
+  if (!serialized.keys?.p256dh || !serialized.keys?.auth) {
+    throw new Error("Le navigateur n’a pas fourni les clés nécessaires aux notifications.");
+  }
+
+  const { error } = await sb.from("web_push_subscriptions").upsert({
+    user_id: userId,
+    app_id: appId,
+    endpoint: subscription.endpoint,
+    p256dh: serialized.keys.p256dh,
+    auth: serialized.keys.auth,
+    expiration_time: subscription.expirationTime ? new Date(subscription.expirationTime).toISOString() : null,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "endpoint" });
+  if (error) throw error;
+}
+
+export async function unregisterWebPush(userId: string, appId: "client" | "gestion" = "client"): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  const registration = await navigator.serviceWorker.getRegistration();
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) return;
+  const { error } = await sb.from("web_push_subscriptions").delete()
+    .eq("user_id", userId).eq("app_id", appId).eq("endpoint", subscription.endpoint);
+  if (error) throw error;
+  await subscription.unsubscribe();
+}
+
+export async function removePushToken(token: string, userId: string): Promise<void> {
+  const { error } = await sb.from("push_tokens").delete().eq("user_id", userId).eq("token", token);
+  if (error) throw error;
 }
 
 export async function getSettings() {
