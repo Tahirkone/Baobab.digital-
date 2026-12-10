@@ -1212,8 +1212,16 @@ function VoicePlayer({ path }: { path: string }) {
 }
 
 function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void }) {
-  const [tab, setTab] = useState(0);
-  const [open, setOpen] = useState<string | null>(null);
+  const [tab, setTab] = useState(() => {
+    const fromPayment = sessionStorage.getItem("cyber_open_orders_after_payment") === "1";
+    if (fromPayment) sessionStorage.removeItem("cyber_open_orders_after_payment");
+    return fromPayment ? 1 : 0;
+  });
+  const [open, setOpen] = useState<string | null>(() => {
+    const orderId = sessionStorage.getItem("cyber_payment_order_id");
+    if (orderId) sessionStorage.removeItem("cyber_payment_order_id");
+    return orderId || null;
+  });
   const [cart, setCart] = useState<number[]>([]);
   const [cartQty, setCartQty] = useState<Record<number, number>>({});
   const [checkout, setCheckout] = useState(false);
@@ -1713,6 +1721,10 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
   useEffect(() => {
     let active = true;
     const url = new URL(window.location.href);
+    const returnedOrderId = url.searchParams.get("order_id") || "";
+    if (returnedOrderId) {
+      try { sessionStorage.setItem("cyber_payment_order_id", returnedOrderId); } catch { /* stockage indisponible */ }
+    }
     url.searchParams.delete("payment");
     url.searchParams.delete("order_id");
     url.searchParams.delete("return_token");
@@ -1737,6 +1749,13 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
         setPaid(payload.paid === true);
         if (paymentResult === "cancel" && typeof payload.checkout_url === "string" && /^https:\/\//i.test(payload.checkout_url)) {
           setCheckoutUrl(payload.checkout_url);
+        }
+        // Une fois le retour vérifié, reprendre l'application directement sur Commandes.
+        const { data: { session } } = await sb.auth.getSession();
+        if (session?.user && active) {
+          try { sessionStorage.setItem("cyber_open_orders_after_payment", "1"); } catch { /* stockage indisponible */ }
+          window.location.replace(url.pathname + url.hash);
+          return;
         }
       } catch (e: any) {
         if (active) setError(e?.message || "Impossible de vérifier le paiement.");
