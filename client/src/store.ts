@@ -173,22 +173,52 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), m: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
   };
 }
+const storeCacheKey = (role: string, userId: string) => "cyber_store_cache_v1_" + role + "_" + userId;
+function readStoreCache(role: string, userId: string): Store | null {
+  try {
+    const raw = localStorage.getItem(storeCacheKey(role, userId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt?: number; store?: Store };
+    if (!parsed.store || typeof parsed.savedAt !== "number") return null;
+    return parsed.store;
+  } catch { return null; }
+}
+function writeStoreCache(role: string, userId: string, store: Store) {
+  try {
+    localStorage.setItem(storeCacheKey(role, userId), JSON.stringify({ savedAt: Date.now(), store }));
+  } catch { /* Cache facultatif : quota ou stockage indisponible. */ }
+}
 export function useCyber(role: string, userId: string) {
-  const [s, setS] = useState<Store>(defaults);
+  // Afficher les dernières données connues immédiatement, puis synchroniser avec Supabase.
+  const [s, setS] = useState<Store>(() => readStoreCache(role, userId) ?? defaults);
+  const [hasCache, setHasCache] = useState(() => !!readStoreCache(role, userId));
   const [err, setErr] = useState(false);
+  const applyCurrentBrand = (next: Store) => applyBrand({
+    brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl,
+    color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent,
+  });
+  useEffect(() => { if (hasCache) applyCurrentBrand(s); }, []);
   const reload = useCallback(async () => {
-    try { const next = await loadStore(role, userId); setS(next); setErr(false); applyBrand({
-      brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl,
-      color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent,
-    }); } catch (e) { console.error("CYBER data load:", e); setErr(true); }
-  }, [role, userId]);
+    try {
+      const next = await loadStore(role, userId);
+      writeStoreCache(role, userId, next);
+      setS(next); setHasCache(true); setErr(false); applyCurrentBrand(next);
+    } catch (e) {
+      console.error("CYBER data load:", e);
+      // Si une copie locale existe, conserver l'application utilisable pendant une panne réseau.
+      setErr(!hasCache);
+    }
+  }, [role, userId, hasCache]);
   useEffect(() => {
     let active = true;
     loadStore(role, userId).then((next) => {
       if (!active) return;
-      setS(next); setErr(false);
-      applyBrand({ brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl, color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent });
-    }).catch((e) => { console.error("CYBER data load:", e); if (active) setErr(true); });
+      writeStoreCache(role, userId, next);
+      setS(next); setHasCache(true); setErr(false); applyCurrentBrand(next);
+    }).catch((e) => {
+      console.error("CYBER data load:", e);
+      if (active) setErr(!hasCache);
+    });
     const channel = sb.channel("cyber-live-" + role + "-" + userId);
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     const scheduleRefresh = () => {
@@ -208,7 +238,7 @@ export function useCyber(role: string, userId: string) {
       if (refreshTimer) clearTimeout(refreshTimer);
       void sb.removeChannel(channel);
     };
-  }, [role, userId, reload]);
+  }, [role, userId, reload, hasCache]);
   return { s, reload, err };
 }
 export async function hashPin(userId: string, pin: string) {
