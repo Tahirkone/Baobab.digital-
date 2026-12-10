@@ -1739,6 +1739,7 @@ export default function App() {
   const [unlocked, setUnlocked] = useState(false);
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
+  const [showReturnLogin, setShowReturnLogin] = useState(false);
   const [, setTick] = useState(0);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
 
@@ -1846,7 +1847,7 @@ export default function App() {
     <div className="app">
 
       {user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de CYBER…</b><span className="muted small">Restauration de votre session</span></div>
-        : user === null && mode === "client" && ["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 14, padding: 24, textAlign: "center" }}>
+        : user === null && mode === "client" && ["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") && !showReturnLogin ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 14, padding: 24, textAlign: "center" }}>
           <Logo url={brand.logo} />
           <h1>{new URLSearchParams(window.location.search).get("payment") === "return" ? "Retour du paiement" : "Paiement non terminé"}</h1>
           {new URLSearchParams(window.location.search).get("payment") === "return" ? <>
@@ -1856,6 +1857,7 @@ export default function App() {
             <p>Le paiement a été interrompu ou annulé. Aucun paiement n’est confirmé par cet écran.</p>
             <p>Fermez cette page et revenez dans CYBER depuis son icône sur l’écran d’accueil. Vérifiez d’abord le statut de votre commande avant de réessayer.</p>
           </>}
+          <button className="btn" onClick={() => setShowReturnLogin(true)}>Me connecter ici pour vérifier</button>
         </div>
         : user === null ? <Login toast={toast} allowSignup={mode === "client"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
