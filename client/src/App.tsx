@@ -448,9 +448,18 @@ function MessageActions({ children, text, canDelete, alignRight, onReply, onDele
   onDelete: () => void; toast: (message: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const hold = useRef<number | null>(null);
-  const clearHold = () => { if (hold.current) window.clearTimeout(hold.current); hold.current = null; };
+  const clearHold = () => { if (hold.current !== null) window.clearTimeout(hold.current); hold.current = null; };
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside, true);
+    return () => document.removeEventListener("pointerdown", closeOutside, true);
+  }, [open]);
   const copy = async () => {
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
@@ -464,26 +473,31 @@ function MessageActions({ children, text, canDelete, alignRight, onReply, onDele
     setOpen(false);
   };
   const reply = () => { setOpen(false); onReply(); };
-  return <div className={"message-actions-wrap " + (alignRight ? "mine" : "theirs")}
-    onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; clearHold(); hold.current = window.setTimeout(() => setOpen(true), 1000); }}
+  return <div ref={wrapRef} className={"message-actions-wrap " + (alignRight ? "mine" : "theirs")}
+    onPointerDown={(e) => {
+      if ((e.target as HTMLElement).closest(".message-action-menu")) return;
+      start.current = { x: e.clientX, y: e.clientY };
+      clearHold();
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+      hold.current = window.setTimeout(() => { setOpen(true); start.current = null; }, 1000);
+    }}
     onPointerMove={(e) => {
       if (!start.current) return;
       const dx = e.clientX - start.current.x, dy = e.clientY - start.current.y;
-      if (dx > 54 && Math.abs(dy) < 34) { clearHold(); start.current = null; reply(); }
-      else if (Math.abs(dx) > 12 || Math.abs(dy) > 12) clearHold();
+      if (dx > 48 && Math.abs(dy) < 42) { clearHold(); start.current = null; reply(); }
+      else if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearHold();
     }}
     onPointerUp={() => { clearHold(); start.current = null; }}
     onPointerCancel={() => { clearHold(); start.current = null; }}
     onContextMenu={(e) => { e.preventDefault(); clearHold(); setOpen(true); }}>
     {children}
     {open && <div className="message-action-menu" role="menu">
-      <button type="button" role="menuitem" onClick={reply}><span>↩</span>Répondre</button>
-      <button type="button" role="menuitem" onClick={copy}><span>▢</span>Copier</button>
-      {canDelete && <button type="button" role="menuitem" className="danger" onClick={() => { setOpen(false); onDelete(); }}><span>⌫</span>Supprimer</button>}
+      <button type="button" role="menuitem" onClick={reply}><span aria-hidden="true">↩</span>Répondre</button>
+      <button type="button" role="menuitem" onClick={copy}><span aria-hidden="true">▢</span>Copier</button>
+      {canDelete && <button type="button" role="menuitem" className="danger" onClick={() => { setOpen(false); onDelete(); }}><span aria-hidden="true">⌫</span>Supprimer</button>}
     </div>}
   </div>;
 }
-
 function SupportChat({ user, toast }: { user: Profile; toast: (message: string) => void }) {
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [draft, setDraft] = useState("");
