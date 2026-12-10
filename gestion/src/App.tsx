@@ -854,7 +854,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         if (token) await removePushToken(token, user.id);
         localStorage.removeItem("cyber_push_token_" + user.id);
       } else {
-        await unregisterWebPush(user.id, "gestion");
+        await unregisterWebPush();
       }
       setPushEnabled(false);
       setPushStatus("idle");
