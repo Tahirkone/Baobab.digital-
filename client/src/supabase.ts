@@ -38,8 +38,11 @@ export async function signUp(phone: string, password: string, first: string, las
 }
 
 export async function me() {
-  const { data: { user }, error } = await sb.auth.getUser();
-  if (error || !user) return null;
+  // La session est déjà conservée sur l'appareil : la lire localement évite
+  // un aller-retour réseau supplémentaire à chaque réouverture de l'application.
+  const { data: { session }, error } = await sb.auth.getSession();
+  if (error || !session?.user) return null;
+  const user = session.user;
   const { data, error: profileError } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (profileError) throw profileError;
   return data ?? {
