@@ -78,17 +78,24 @@ Deno.serve(async (req) => {
     return json({ error: "Le montant de la commande est invalide." }, 422, headers);
   }
 
-  const { data: confirmed, error: confirmedError } = await admin.from("payments")
-    .select("id,status").eq("order_id", order.id).eq("status", "confirme")
-    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  // Ces deux lectures sont indépendantes : les exécuter en parallèle évite
+  // d'attendre deux allers-retours Supabase successifs, sans changer les contrôles.
+  const [
+    { data: confirmed, error: confirmedError },
+    { data: paymentResult, error: pendingError },
+  ] = await Promise.all([
+    admin.from("payments")
+      .select("id,status").eq("order_id", order.id).eq("status", "confirme")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    admin.from("payments")
+      .select("id,status,provider,provider_ref,reference,proof_path,amount_fcfa")
+      .eq("order_id", order.id).eq("status", "non_confirme")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
   if (confirmedError) return json({ error: "Impossible de vérifier les paiements existants." }, 500, headers);
   if (confirmed) return json({ paid: true, payment_id: confirmed.id }, 200, headers);
-
-  let { data: payment, error: pendingError } = await admin.from("payments")
-    .select("id,status,provider,provider_ref,reference,proof_path,amount_fcfa")
-    .eq("order_id", order.id).eq("status", "non_confirme")
-    .order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (pendingError) return json({ error: "Impossible de vérifier le paiement en attente." }, 500, headers);
+  let payment = paymentResult;
 
   if (payment?.proof_path) return json({ error: "Un justificatif de paiement est déjà en attente de vérification. Contactez CYBER avant de recommencer." }, 409, headers);
   if (payment?.provider_ref && payment.provider !== "sebpay") {
