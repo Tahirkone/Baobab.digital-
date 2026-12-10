@@ -50,7 +50,7 @@ self.addEventListener("notificationclick", (event) => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of windows) {
       if (new URL(client.url).origin !== self.location.origin) continue;
-      if ("navigate" in client) await client.navigate(target);
+      client.postMessage({ type: "CYBER_OPEN_NOTIFICATIONS" });
       await client.focus();
       return;
     }
