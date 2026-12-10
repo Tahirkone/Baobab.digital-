@@ -782,7 +782,6 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "denied" | "error" | "unsupported">("idle");
   const [pushEnabled, setPushEnabled] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
-  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
 
   useEffect(() => {
     let active = true;
@@ -792,7 +791,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
       setPushStatus(registered ? "registered" : import.meta.env.VITE_FCM_ENABLED === "true" ? "idle" : "unsupported");
       return () => { active = false; };
     }
-    hasWebPushSubscription(user.id, "gestion").then((enabled) => {
+    hasWebPushSubscription().then((enabled) => {
       if (!active) return;
       setPushEnabled(enabled);
       setPushStatus(enabled ? "registered" : "idle");
