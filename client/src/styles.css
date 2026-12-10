@@ -2667,3 +2667,15 @@ button { -webkit-touch-callout: none; }
 .messages-screen .wa-header { border-radius:16px; border-color:#DCE5EF; box-shadow:0 2px 8px rgba(30,65,100,.04); }
 .messages-screen .wa-composer { border-radius:18px; box-shadow:0 4px 16px rgba(30,65,100,.07); }
 .message-delete { align-self:flex-end; font-size:10px; color:#8B96A5; padding:2px 6px; }
+
+
+/* CYBER CLIENT — fond dégradé élégant des conversations */
+.messages-screen .wa-chat,
+.support-chat-card .wa-chat {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(255,255,255,.88), transparent 34%),
+    radial-gradient(circle at 88% 88%, rgba(125,205,194,.22), transparent 38%),
+    linear-gradient(135deg, #EAF4FF 0%, #F0EDFF 48%, #E8F7F3 100%);
+  border: 1px solid rgba(190, 207, 226, .72);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 5px 18px rgba(55,85,125,.06);
+}
