@@ -1,4 +1,4 @@
-import React, { useEffect, useState, type ReactNode } from "react";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
 import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell } from "lucide-react";
@@ -438,6 +438,39 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [sv, setSv] = useState({ name: "", desc: "", price: "", kind: "prestation" as "prestation" | "produit", file: null as File | null });
   const [promo, setPromo] = useState({ label: "", percent: "100" });
   const [withdrawal, setWithdrawal] = useState({ amount: "", note: "" });
+  const notificationInit = useRef(false);
+  const seenNotificationIds = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!notificationInit.current) {
+      s.notifications.forEach((notification) => seenNotificationIds.current.add(notification.id));
+      notificationInit.current = true;
+      return;
+    }
+    const ready = s.notifications.filter((notification) => !seenNotificationIds.current.has(notification.id));
+    ready.forEach((notification) => seenNotificationIds.current.add(notification.id));
+    const soundEnabled = localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false";
+    if (ready.length && soundEnabled) {
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioCtx) {
+          const audio = new AudioCtx();
+          void audio.resume().then(() => {
+            const oscillator = audio.createOscillator();
+            const gain = audio.createGain();
+            oscillator.type = "sine";
+            oscillator.frequency.value = 880;
+            gain.gain.value = 0.08;
+            oscillator.connect(gain);
+            gain.connect(audio.destination);
+            oscillator.onended = () => { void audio.close(); };
+            oscillator.start();
+            oscillator.stop(audio.currentTime + 0.18);
+          }).catch(() => undefined);
+        }
+      } catch { /* Son désactivé ou non pris en charge par le navigateur. */ }
+    }
+  }, [s.notifications, user.id]);
 
   useEffect(() => {
     const openNotifications = () => { setTab(4); setMore("notifications"); };
@@ -749,6 +782,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "denied" | "error" | "unsupported">("idle");
   const [pushEnabled, setPushEnabled] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
 
   useEffect(() => {
     let active = true;
@@ -857,6 +891,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
       <button className="back" onClick={back}>‹ Retour</button>
       <div className="card"><h2>Notifications CYBER GESTION</h2>
         <p className="small muted">Recevez les alertes des nouvelles commandes, paiements, messages clients et activités de votre espace administrateur.</p>
+        <div className="row between"><span className="bold">Son des nouvelles notifications</span><Switch on={soundEnabled} set={(value) => { setSoundEnabled(value); localStorage.setItem("cyber_notifications_sound_" + user.id, String(value)); }} /></div>
         <button className="btn" disabled={pushStatus === "loading" || pushEnabled || (Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true")} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushEnabled ? "Notifications activées" : Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true" ? "Configuration Firebase requise" : "Activer les notifications push"}</button>
         {pushEnabled && <button className="btn second" disabled={pushStatus === "loading"} onClick={() => void disablePush()}>Désactiver les notifications push</button>}
         {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré pour les alertes administrateur.</div>}
