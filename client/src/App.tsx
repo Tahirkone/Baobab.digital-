@@ -116,7 +116,7 @@ const Photo = ({ url, h }: { url: string | null; h?: number }) => (
 
 /* ================= Composants communs (style.css) ================= */
 const Logo = ({ size = 52 }: { url?: string | null; size?: number }) => (
-  <div className="logo" role="img" aria-label="Logo officiel CYBER" style={{ width: size, height: size, backgroundImage: "url(/icon.svg?v=7)", backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent", color: "transparent" }} />
+  <div className="logo" role="img" aria-label="Logo officiel CYBER" style={{ width: size, height: size, backgroundImage: "url(/cyber-logo.png?v=1)", backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent", color: "transparent" }} />
 );
 const Header = ({ sub, right, centered = false }: { sub: string; right?: ReactNode; centered?: boolean }) => (
   <div className={`header ${centered ? "header-centered" : ""}`}>
@@ -1704,7 +1704,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
   const { s, reload, err } = useCyber(user.role, user.id);
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
-    const iconUrl = "/icon.svg?v=7";
+    const iconUrl = "/cyber-logo.png?v=1";
     if (!iconUrl) return;
     const extension = (iconUrl.split("?")[0].split(".").pop() || "").toLowerCase();
     const mime = extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "svg" ? "image/svg+xml" : "image/webp";

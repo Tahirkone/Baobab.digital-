@@ -10,9 +10,9 @@
   "theme_color": "#1E5FE6",
   "icons": [
     {
-      "src": "/icon.svg?v=7",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/cyber-logo.png?v=1",
+      "sizes": "256x256",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
