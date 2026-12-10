@@ -173,9 +173,7 @@ Deno.serve(async (req: Request) => {
       const appId = profile.role === "admin" ? "gestion" : "client";
       const [{ data: subscriptions, error: subscriptionsError }, { data: androidTokens, error: tokenError }] = await Promise.all([
         admin.from("web_push_subscriptions").select("id,endpoint,p256dh,auth").eq("user_id", userId).eq("app_id", appId),
-        appId === "client"
-          ? admin.from("push_tokens").select("token").eq("user_id", userId).eq("platform", "android")
-          : Promise.resolve({ data: [], error: null }),
+        admin.from("push_tokens").select("token").eq("user_id", userId).eq("platform", "android"),
       ]);
       if (subscriptionsError) throw subscriptionsError;
       if (tokenError) throw tokenError;
@@ -229,7 +227,7 @@ Deno.serve(async (req: Request) => {
       let fcmSent = 0;
       let fcmFailed = 0;
       const firebaseJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
-      if (appId === "client" && firebaseJson && androidTokens?.length) {
+      if (firebaseJson && androidTokens?.length) {
         try {
           const account = JSON.parse(firebaseJson);
           const accessToken = await firebaseAccessToken(account);
