@@ -205,23 +205,44 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
   );
 }
 
-/* Bandeau horizontal des actualités : défilement tactile et automatique */
+/* Bandeau horizontal des actualités : carrousel infini dans les deux sens */
 function HomeNewsCarousel({ news }: { news: Store["news"] }) {
   const track = useRef<HTMLDivElement>(null);
   const [selectedNews, setSelectedNews] = useState<Store["news"][number] | null>(null);
+  const publishedNews = news.filter((item) => item.status === "publiee");
+
+  // Trois copies permettent de boucler sans saut visible, même en glissant vers la droite.
   useEffect(() => {
-    if (news.length < 2 || selectedNews) return;
+    const el = track.current;
+    if (!el || publishedNews.length < 2) return;
+    const frame = window.requestAnimationFrame(() => {
+      const width = el.scrollWidth / 3;
+      el.scrollLeft = width;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [publishedNews.map((item) => item.id).join("|")]);
+
+  const keepLooping = () => {
+    const el = track.current;
+    if (!el || publishedNews.length < 2) return;
+    const setWidth = el.scrollWidth / 3;
+    if (!setWidth) return;
+    // Repositionnement instantané d'une copie à l'autre, sans interrompre le geste.
+    if (el.scrollLeft < setWidth * 0.45) el.scrollLeft += setWidth;
+    else if (el.scrollLeft > setWidth * 1.55) el.scrollLeft -= setWidth;
+  };
+
+  useEffect(() => {
+    if (publishedNews.length < 2 || selectedNews) return;
     const timer = window.setInterval(() => {
       const el = track.current;
-      if (!el) return;
-      const first = el.querySelector<HTMLElement>(".home-news-slide");
-      if (!first) return;
-      const step = first.getBoundingClientRect().width + 12;
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
-      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: "smooth" });
+      const first = el?.querySelector<HTMLElement>(".home-news-slide");
+      if (!el || !first) return;
+      el.scrollBy({ left: first.getBoundingClientRect().width + 12, behavior: "smooth" });
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [news.length, selectedNews]);
+  }, [publishedNews.length, selectedNews]);
+
   const closePoster = () => {
     if (window.history.state?.cyberNewsPoster) window.history.back();
     else setSelectedNews(null);
@@ -240,12 +261,14 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [selectedNews]);
+
   return <>
-    <div className="home-news-carousel" ref={track} aria-label="Actualités et offres à faire défiler">
-      {news.map((n) => <button type="button" className="home-news-slide" key={n.id} onClick={() => setSelectedNews(n)} aria-label={`Ouvrir l’affiche : ${n.t}`}>
-        {n.img ? <img className="home-news-banner-image" src={n.img} alt="" loading="lazy" decoding="async" /> : <div className="home-news-banner-mark">CYBER</div>}
-        <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ</div><h3>{n.t}</h3><p>{n.b}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
-      </button>)}
+    <div className="home-news-carousel" ref={track} onScroll={keepLooping} aria-label="Actualités à faire défiler vers la gauche ou la droite">
+      {publishedNews.length === 0 ? <div className="home-news-empty">Aucune actualité pour le moment</div> :
+        [0, 1, 2].map((copy) => publishedNews.map((n) => <button type="button" className="home-news-slide" key={copy + "-" + n.id} onClick={() => setSelectedNews(n)} aria-label={`Ouvrir l’affiche : ${n.t}`}>
+          {n.img ? <img className="home-news-banner-image" src={n.img} alt="" loading="lazy" decoding="async" /> : <div className="home-news-banner-mark">CYBER</div>}
+          <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ</div><h3>{n.t}</h3><p>{n.b}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
+        </button>))}
     </div>
     {selectedNews && <div className="news-poster-overlay" role="presentation" onClick={closePoster}>
       <section className="news-poster-dialog" role="dialog" aria-modal="true" aria-label={selectedNews.t} onClick={(event) => event.stopPropagation()}>
