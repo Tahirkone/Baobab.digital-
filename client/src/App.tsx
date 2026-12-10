@@ -1385,9 +1385,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       if (!selected) return <div className="screen">
         <div className="messages-home"><h1>Messages</h1>
         <SupportChat user={user} toast={toast} />
-        <h2 className="section-heading">Messages de mes commandes</h2>
-        {mine.length === 0 ? <Empty text="Vos conversations de commande apparaîtront ici" /> : mine.map((o) => <button key={o.num} className="list-row" style={{ width: "100%", textAlign: "left" }} onClick={() => setMessageOrderNum(o.num)}>
-          <div className="wa-avatar small-avatar">📄</div><div className="grow"><div className="bold">{o.num}</div><div className="muted small">{o.msgs.length ? (o.msgs[o.msgs.length - 1].kind === "file" ? "📎 " + (o.msgs[o.msgs.length - 1].fileName || "Document joint") : o.msgs[o.msgs.length - 1].kind === "voice" ? "🎤 Message vocal" : o.msgs[o.msgs.length - 1].text || "Message") : "Démarrer la conversation"}</div></div><span className="chev">›</span>
+        <h2 className="section-heading">Discussions de mes commandes</h2>
+        {mine.length === 0 ? <Empty text="Vos discussions de commande apparaîtront ici" /> : mine.map((o) => <button key={o.num} className="list-row" style={{ width: "100%", textAlign: "left" }} onClick={() => setMessageOrderNum(o.num)}>
+          <div className="wa-avatar small-avatar">📄</div><div className="grow"><div className="bold">{o.num}</div><div className="muted small">{o.msgs.length ? (o.msgs[o.msgs.length - 1].kind === "file" ? "📎 " + (o.msgs[o.msgs.length - 1].fileName || "Document joint") : o.msgs[o.msgs.length - 1].kind === "voice" ? "🎤 Message vocal" : o.msgs[o.msgs.length - 1].text || "Message") : "Démarrer la discussion"}</div></div><span className="chev">›</span>
         </button>)}</div>
       </div>;
       return <div className="screen messages-screen">
@@ -1448,7 +1448,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <button className="icon-btn" aria-label="Mon panier" onClick={() => setTab(3)}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
         <button className="icon-btn" aria-label="Mon compte" onClick={() => setTab(4)}>{user.avatar_url ? <img src={user.avatar_url} alt="" loading="lazy" decoding="async" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} /> : <TabIcon label="Compte" />}</button></>} />
       {body()}
-      <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["⌂", "Accueil"], ["▤", "Commandes"], ["▣", "Messages"], ["＋", "Services"], ["○", "Compte"]]} />
+      <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["⌂", "Accueil"], ["▤", "Commandes"], ["▣", "Discussions"], ["＋", "Services"], ["○", "Compte"]]} />
       {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
         {sheet === "notifications" && <div className="notifications-list">
           {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => {
