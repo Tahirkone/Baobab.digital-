@@ -91,7 +91,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     admin ? sb.from("expenses").select("id,description,amount_fcfa,expense_date").order("expense_date", { ascending: false }).limit(200) : Promise.resolve({ data: [], error: null }),
     admin ? sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
     sb.from("notifications").select("id,title,body,type,order_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
-    sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").order("created_at", { ascending: false }),
+    (admin ? sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").order("created_at", { ascending: false }) : sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").eq("active", true)),
     admin ? sb.from("wallet_entries").select("id,kind,amount_fcfa,note,created_at").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
   ]);
   for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet]) if (r.error) throw r.error;
