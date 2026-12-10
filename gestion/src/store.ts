@@ -10,32 +10,35 @@ export type Profile = {
 };
 export type OrderFile = { id: string; name: string; path: string; kind: "client_upload" | "deliverable" };
 export type OrderMessage = { id?: string; text: string; from: "client" | "admin" | "ai"; iso: string; kind?: string; audioPath?: string | null; filePath?: string | null; fileName?: string | null };
+export type AssistantMessage = { id: string; body: string; sender_role: string; created_at: string };
 export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; kind: string; audio_path: string | null; attachment_path?: string | null; file_name?: string | null };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
   pay: Pay; payId?: string; hasDeliverable: boolean; total: number; date: string; iso: string; item: string;
-  desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string;
+  desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; products: { id: number; name: string; path: string }[];
 };
-export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean };
+export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; kind?: "prestation" | "produit"; filePath?: string | null };
 export type Store = {
   services: Service[]; orders: Order[]; clients: { id: string; name: string; phone: string }[];
+  promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
+  wallet: { id: string; kind: "credit" | "retrait"; amount: number; note: string; created_at: string }[]; discountPercent: number;
   pays: { id: string; amount: number; iso: string }[]; exps: { id: string; amount: number; iso: string }[];
   expenses: { id: string; label: string; amount: number; date: string }[];
   news: { id: string; t: string; b: string; img: string | null; cat: string; status: string; iso: string; likes: number; liked: boolean }[];
   ads: { id: string; title: string; image: string | null; active: boolean }[];
   brand: string; slogan: string; colors: { primary: string; dark: string; accent: string };
-  logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string;
+  logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string; payPhone: string; payInstructions: string; appDownloadUrl: string;
   autoplay: boolean; interval: number; showServices: boolean; showHow: boolean; showContact: boolean;
-  cardShape: string; payPhone: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
+  cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
 const defaults: Store = {
-  services: [], orders: [], clients: [], pays: [], exps: [], expenses: [], news: [], ads: [],
+  services: [], orders: [], clients: [], promotions: [], wallet: [], discountPercent: 0, pays: [], exps: [], expenses: [], news: [], ads: [],
   brand: "Cyber", slogan: "Vos documents, notre expertise digitale.",
   colors: { primary: "#1E5FE6", dark: "#0B2A6F", accent: "#F5A623" },
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
-  welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations",
+  welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations", payPhone: "", payInstructions: "Composez le code Orange Money, saisissez le montant et confirmez dans votre application opérateur.", appDownloadUrl: "",
   autoplay: true, interval: 4, showServices: true, showHow: true, showContact: true,
-  cardShape: "arrondie", payPhone: "", unread: 0, notifications: [], recettes: 0, depenses: 0, months: [],
+  cardShape: "arrondie", unread: 0, notifications: [], recettes: 0, depenses: 0, months: [],
 };
 export const brand = { name: "Cyber", slogan: "", logo: null as string | null };
 export function applyBrand(row: any) {
@@ -78,27 +81,30 @@ const upload = async (source: File, folder: string, bucket = "order-files") => {
 
 async function loadStore(role: string, userId: string): Promise<Store> {
   const admin = role === "admin";
-  const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications] = await Promise.all([
-    sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,sort_order").order("sort_order").limit(100),
+  const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet] = await Promise.all([
+    (admin ? sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order") : sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order").eq("active", true)).order("sort_order").limit(100),
     admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
     admin ? sb.from("profiles").select("id,first_name,last_name,phone").eq("role", "client").limit(300) : Promise.resolve({ data: [], error: null }),
-    sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").order("published_at", { ascending: false }).limit(30),
-    sb.from("ads").select("id,title,image_url,active,sort_order").order("sort_order").limit(30),
+    (admin ? sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count") : sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").eq("status", "publiee")).order("published_at", { ascending: false }).limit(30),
+    (admin ? sb.from("ads").select("id,title,image_url,active,sort_order") : sb.from("ads").select("id,title,image_url,active,sort_order").eq("active", true)).order("sort_order").limit(30),
     sb.from("app_settings").select("*").eq("id", 1).maybeSingle(),
     admin ? sb.from("expenses").select("id,description,amount_fcfa,expense_date").order("expense_date", { ascending: false }).limit(200) : Promise.resolve({ data: [], error: null }),
-    sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method").order("created_at", { ascending: false }).limit(300),
+    admin ? sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
     sb.from("notifications").select("id,title,body,type,order_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
+    (admin ? sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").order("created_at", { ascending: false }) : sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").eq("active", true)),
+    admin ? sb.from("wallet_entries").select("id,kind,amount_fcfa,note,created_at").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications]) if (r.error) throw r.error;
+  for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
-  const [items, files, messages, likes] = await Promise.all([
+  const [items, files, messages, likes, clientPayments] = await Promise.all([
     orderIds.length ? sb.from("order_items").select("id,order_id,service_id,name_snapshot").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
     orderIds.length ? sb.from("order_files").select("id,order_id,file_name,storage_path,kind").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
-    orderIds.length ? sb.from("messages").select("id,order_id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name").in("order_id", orderIds).is("deleted_at", null).order("created_at") : Promise.resolve({ data: [], error: null }),
-    sb.from("news_likes").select("news_id").eq("user_id", userId),
+    orderIds.length ? sb.from("messages").select("id,order_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name").in("order_id", orderIds).is("deleted_at", null).order("created_at") : Promise.resolve({ data: [], error: null }),
+    (news.data ?? []).length ? sb.from("news_likes").select("news_id").eq("user_id", userId).in("news_id", (news.data ?? []).map((item: any) => item.id)) : Promise.resolve({ data: [], error: null }),
+    !admin && orderIds.length ? sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method").in("order_id", orderIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const r of [items, files, messages, likes]) if (r.error) throw r.error;
-  const payRows = payments.data ?? [];
+  for (const r of [items, files, messages, likes, clientPayments]) if (r.error) throw r.error;
+  const payRows = admin ? (payments.data ?? []) : (clientPayments.data ?? []);
   const orderRows = ord.data ?? [];
   const profileMap = new Map((profiles.data ?? []).map((p: any) => [p.id, p]));
   const itemsByOrder = new Map<string, any[]>();
@@ -116,6 +122,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     const current = latestPaymentByOrder.get(row.order_id);
     if (!current || row.created_at > current.created_at) latestPaymentByOrder.set(row.order_id, row);
   }
+  const serviceMap = new Map((sv.data ?? []).map((service: any) => [service.id, service]));
   const mappedOrders: Order[] = orderRows.map((o: any) => {
     const p: any = profileMap.get(o.client_id);
     const its = itemsByOrder.get(o.id) ?? [];
@@ -133,6 +140,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
       desc: o.description ?? "", method: pay?.method ?? "—",
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
       msgs: ms.map((x: any) => ({ id: x.id, text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at, kind: x.kind ?? "text", audioPath: x.audio_path ?? null, filePath: x.attachment_path ?? null, fileName: x.file_name ?? null })),
+      products: its.flatMap((x: any) => { const product: any = serviceMap.get(x.service_id); return product?.kind === "produit" && product.file_path ? [{ id: product.id as number, name: (x.name_snapshot ?? product.name) as string, path: product.file_path as string }] : []; }),
     };
   });
   const ps = payRows.filter((p: any) => p.status === "confirme").map((p: any) => ({ id: p.id, amount: Number(p.amount_fcfa), iso: p.confirmed_at ?? p.created_at }));
@@ -142,7 +150,10 @@ async function loadStore(role: string, userId: string): Promise<Store> {
   const ns = (news.data ?? []).map((n: any) => ({ id: n.id, t: n.title, b: n.body ?? "", img: n.image_url, cat: n.category, status: n.status, iso: n.published_at, likes: Number(n.likes_count ?? 0), liked: liked.has(n.id) }));
   return {
     ...defaults,
-    services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: x.icon ?? "📄", active: x.active !== false })),
+    services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: x.icon ?? "📄", active: x.active !== false, kind: x.kind ?? "prestation", filePath: x.file_path ?? null })),
+    promotions: (promotions.data ?? []).map((p: any) => ({ id: p.id, label: p.label, percent: Number(p.percent), active: p.active !== false, starts_at: p.starts_at ?? null, ends_at: p.ends_at ?? null })),
+    wallet: (wallet.data ?? []).map((w: any) => ({ id: w.id, kind: w.kind, amount: Number(w.amount_fcfa), note: w.note ?? "", created_at: w.created_at })),
+    discountPercent: Math.max(0, ...(promotions.data ?? []).filter((p: any) => p.active && (!p.starts_at || new Date(p.starts_at).getTime() <= Date.now()) && (!p.ends_at || new Date(p.ends_at).getTime() >= Date.now())).map((p: any) => Number(p.percent) || 0)),
     orders: mappedOrders,
     clients: (profiles.data ?? []).map((p: any) => ({ id: p.id, name: [p.first_name,p.last_name].filter(Boolean).join(" ") || p.phone || "Client", phone: p.phone ?? "" })),
     pays: ps, exps: ex, expenses: ex,
@@ -153,31 +164,63 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     logoUrl: st.logo_url ?? null, homePhoto: st.home_photo_url ?? null,
     welcomeTitle: st.welcome_title ?? defaults.welcomeTitle, welcomeText: st.welcome_text ?? defaults.welcomeText,
     welcomeButton: st.welcome_button_label ?? defaults.welcomeButton,
+    payPhone: st.pay_phone ?? "", payInstructions: st.pay_instructions ?? defaults.payInstructions, appDownloadUrl: st.app_download_url ?? "",
     autoplay: st.ads_autoplay ?? true, interval: st.ads_interval_seconds ?? 4,
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
-    showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie", payPhone: st.pay_phone ?? "",
+    showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie",
     notifications: (notifications.data ?? []).map((n: any) => ({ id: n.id, title: n.title ?? "Notification CYBER", body: n.body ?? "", type: n.type ?? "info", order_id: n.order_id ?? null, read_at: n.read_at ?? null, created_at: n.created_at })),
     unread: (notifications.data ?? []).filter((n: any) => !n.read_at).length, recettes: ps.reduce((a: number,b: any) => a+b.amount,0),
     depenses: ex.reduce((a: number,b: any) => a+b.amount,0),
     months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), m: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
   };
 }
+const storeCacheKey = (role: string, userId: string) => "cyber_store_cache_v1_" + role + "_" + userId;
+function readStoreCache(role: string, userId: string): Store | null {
+  try {
+    const raw = localStorage.getItem(storeCacheKey(role, userId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt?: number; store?: Store };
+    if (!parsed.store || typeof parsed.savedAt !== "number") return null;
+    return parsed.store;
+  } catch { return null; }
+}
+function writeStoreCache(role: string, userId: string, store: Store) {
+  try {
+    localStorage.setItem(storeCacheKey(role, userId), JSON.stringify({ savedAt: Date.now(), store }));
+  } catch { /* Cache facultatif : quota ou stockage indisponible. */ }
+}
 export function useCyber(role: string, userId: string) {
-  const [s, setS] = useState<Store>(defaults);
+  // Afficher les dernières données connues immédiatement, puis synchroniser avec Supabase.
+  const [initialCache] = useState<Store | null>(() => readStoreCache(role, userId));
+  const [s, setS] = useState<Store>(() => initialCache ?? defaults);
+  const [hasCache, setHasCache] = useState(() => initialCache !== null);
   const [err, setErr] = useState(false);
+  const applyCurrentBrand = (next: Store) => applyBrand({
+    brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl,
+    color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent,
+  });
+  useEffect(() => { if (hasCache) applyCurrentBrand(s); }, []);
   const reload = useCallback(async () => {
-    try { const next = await loadStore(role, userId); setS(next); setErr(false); applyBrand({
-      brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl,
-      color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent,
-    }); } catch (e) { console.error("CYBER data load:", e); setErr(true); }
+    try {
+      const next = await loadStore(role, userId);
+      writeStoreCache(role, userId, next);
+      setS(next); setHasCache(true); setErr(false); applyCurrentBrand(next);
+    } catch (e) {
+      console.error("CYBER data load:", e);
+      // Si une copie locale existe, conserver l'application utilisable pendant une panne réseau.
+      setErr(!readStoreCache(role, userId));
+    }
   }, [role, userId]);
   useEffect(() => {
     let active = true;
     loadStore(role, userId).then((next) => {
       if (!active) return;
-      setS(next); setErr(false);
-      applyBrand({ brand_name: next.brand, slogan: next.slogan, logo_url: next.logoUrl, color_primary: next.colors.primary, color_dark: next.colors.dark, color_accent: next.colors.accent });
-    }).catch((e) => { console.error("CYBER data load:", e); if (active) setErr(true); });
+      writeStoreCache(role, userId, next);
+      setS(next); setHasCache(true); setErr(false); applyCurrentBrand(next);
+    }).catch((e) => {
+      console.error("CYBER data load:", e);
+      if (active) setErr(!readStoreCache(role, userId));
+    });
     const channel = sb.channel("cyber-live-" + role + "-" + userId);
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     const scheduleRefresh = () => {
@@ -188,8 +231,22 @@ export function useCyber(role: string, userId: string) {
         if (active) void reload();
       }, 350);
     };
-    ["messages","notifications","orders","order_files","payments","news","ads","services","app_settings","promotions"].forEach((table) => {
-      channel.on("postgres_changes", { event: "*", schema: "public", table }, scheduleRefresh);
+    const tables = ["messages","notifications","orders","order_files","payments","news","ads","services","app_settings","promotions"];
+    const clientRealtimeFilters: Record<string, string> = {
+      messages: "client_id=eq." + userId,
+      notifications: "user_id=eq." + userId,
+      orders: "client_id=eq." + userId,
+    };
+    tables.forEach((table) => {
+      // En mode Client, ne réagir qu’aux événements du compte connecté
+      // pour les tables qui portent directement son identifiant.
+      const filter = role === "admin" ? undefined : clientRealtimeFilters[table];
+      channel.on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table,
+        ...(filter ? { filter } : {}),
+      }, scheduleRefresh);
     });
     channel.subscribe();
     return () => {
@@ -200,41 +257,10 @@ export function useCyber(role: string, userId: string) {
   }, [role, userId, reload]);
   return { s, reload, err };
 }
-const PIN_ITERATIONS = 210_000;
-const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
-const fromBase64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
-
-async function derivePinKey(userId: string, pin: string, salt: Uint8Array, iterations: number) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(userId + ":" + pin), "PBKDF2", false, ["deriveBits"]);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256));
-}
-
 export async function hashPin(userId: string, pin: string) {
-  if (!/^\d{4}$/.test(pin)) throw new Error("Le code PIN doit contenir exactement 4 chiffres.");
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const derived = await derivePinKey(userId, pin, salt, PIN_ITERATIONS);
-  return "pbkdf2$" + PIN_ITERATIONS + "$" + toBase64(salt) + "$" + toBase64(derived);
-}
-
-export async function verifyPin(userId: string, pin: string, stored: string) {
-  if (stored.startsWith("pbkdf2$")) {
-    const [, rounds, saltText, hashText] = stored.split("$");
-    const iterations = Number(rounds);
-    if (!Number.isSafeInteger(iterations) || iterations < 100_000 || iterations > 1_000_000 || !saltText || !hashText) return false;
-    try {
-      const actual = await derivePinKey(userId, pin, fromBase64(saltText), iterations);
-      const expected = fromBase64(hashText);
-      if (actual.length !== expected.length) return false;
-      let diff = 0;
-      for (let i = 0; i < actual.length; i++) diff |= actual[i] ^ expected[i];
-      return diff === 0;
-    } catch { return false; }
-  }
-  // Compatibilité avec les anciens PIN déjà enregistrés : ils seront renforcés après validation.
   const bytes = new TextEncoder().encode(userId + ":" + pin);
   const hash = await crypto.subtle.digest("SHA-256", bytes);
-  const legacy = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return legacy === stored;
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 async function insertFile(orderId: string, file: File, kind: "client_upload" | "deliverable", userId: string) {
   const path = await upload(file, orderId);
@@ -243,6 +269,10 @@ async function insertFile(orderId: string, file: File, kind: "client_upload" | "
 }
 export const act = {
   logout: () => sb.auth.signOut(),
+  markNotificationRead: async (id: string) => {
+    const { error } = await sb.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
+    if (error) throw error;
+  },
   like: async (newsId: string, userId: string, liked: boolean) => {
     if (liked) return sb.from("news_likes").delete().eq("news_id", newsId).eq("user_id", userId);
     return sb.from("news_likes").upsert({ news_id: newsId, user_id: userId });
@@ -258,34 +288,29 @@ export const act = {
     if (error) throw error;
   },
   changePassword: async (password: string) => { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; },
-  uploadServiceIcon: async (file: File) => { const path = await upload(file, "services", "vitrine"); return sb.storage.from("vitrine").getPublicUrl(path).data.publicUrl; },
-  markNotificationRead: async (id: string) => { const { error } = await sb.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id); if (error) throw error; },
   saveService: async (x: Service | Omit<Service, "id">) => {
-    const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, icon: x.icon, active: x.active };
+    const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, icon: x.icon, active: x.active, kind: x.kind ?? "prestation", file_path: x.filePath ?? null };
     const q = ("id" in x && x.id) ? sb.from("services").update(row).eq("id", x.id) : sb.from("services").insert(row);
     const { error } = await q; if (error) throw error;
   },
-  decide: async (paymentId: string, status: "confirme" | "refuse", adminId: string) => {
-    const { data: payment } = await sb.from("payments").select("order_id").eq("id", paymentId).single();
-    const result = await sb.from("payments").update({ status, confirmed_by: adminId, confirmed_at: status === "confirme" ? new Date().toISOString() : null }).eq("id", paymentId);
-    if (!result.error && payment?.order_id) {
-      if (status === "confirme") await sb.from("orders").update({ status: "en_cours", updated_at: new Date().toISOString() }).eq("id", payment.order_id);
-      await sb.functions.invoke("assistant", { body: { order_id: payment.order_id, event: "payment_status_changed" } }).catch(() => undefined);
-    }
-    return result;
+  saveProduct: async (x: { name: string; desc: string; price: number; file: File }) => {
+    const path = await upload(x.file, "products", "products");
+    const { error } = await sb.from("services").insert({
+      name: x.name, short_description: x.desc, indicative_price_fcfa: x.price,
+      icon: "📦", active: true, kind: "produit", file_path: path,
+    });
+    if (error) throw error;
   },
+  decide: (paymentId: string, status: "confirme" | "refuse", adminId: string) => sb.from("payments").update({ status, confirmed_by: adminId, confirmed_at: status === "confirme" ? new Date().toISOString() : null }).eq("id", paymentId),
   createOrder: async (clientId: string, services: Service[], description: string, total: number) => {
     const { data, error } = await sb.from("orders").insert({ client_id: clientId, description, total_fcfa: total, status: "nouvelle_demande", created_by: "admin" }).select().single();
     if (error) throw error;
     const { error: itemError } = await sb.from("order_items").insert(services.map((x) => ({ order_id: data.id, service_id: x.id, name_snapshot: x.name, unit_price_fcfa: x.price, quantity: 1 })));
     if (itemError) throw itemError;
   },
-  deleteOwnMessage: async (messageId: string, userId: string) => {
-    const { data, error } = await sb.from("messages").update({
-      deleted_at: new Date().toISOString(), body: "", attachment_path: null, audio_path: null, file_name: null,
-    }).eq("id", messageId).eq("sender_id", userId).eq("sender_role", "admin").is("deleted_at", null).select("id").maybeSingle();
+  deleteOwnMessage: async (messageId: string) => {
+    const { error } = await sb.rpc("client_delete_own_message", { p_message_id: messageId });
     if (error) throw error;
-    if (!data) throw new Error("Message introuvable ou suppression non autorisée.");
   },
   hideCancelledOrder: async (orderId: string) => {
     const { error } = await sb.rpc("client_hide_cancelled_order", { p_order_id: orderId });
@@ -295,44 +320,9 @@ export const act = {
     const { error } = await sb.rpc("cancel_order", { oid: orderId, p_reason: reason.trim() });
     if (error) throw error;
   },
-  setStatus: async (orderId: string, status: Status) => {
-    if (status === "terminee") {
-      const { data: files, error: filesError } = await sb.from("order_files").select("id").eq("order_id", orderId).eq("kind", "deliverable").limit(1);
-      if (filesError) throw filesError;
-      if (!files?.length) throw new Error("Ajoutez d’abord le document à livrer avant de terminer cette commande.");
-    }
-    const result = await sb.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", orderId);
-    if (!result.error) await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_status_changed" } }).catch(() => undefined);
-    return result;
-  },
-  setPrice: async (orderId: string, total: number) => {
-    const result = await sb.from("orders").update({ total_fcfa: total, updated_at: new Date().toISOString() }).eq("id", orderId);
-    if (!result.error) await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_price_changed" } }).catch(() => undefined);
-    return result;
-  },
-  addFile: async (orderId: string, file: File, kind: "client_upload" | "deliverable", userId: string) => {
-    await insertFile(orderId, file, kind, userId);
-    if (kind === "deliverable") {
-      const { error } = await sb.from("orders").update({ status: "terminee", updated_at: new Date().toISOString() }).eq("id", orderId);
-      if (error) throw error;
-      await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_status_changed" } }).catch(() => undefined);
-    }
-  },
-  sendFile: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
-    const path = await upload(file, orderId, "order-files");
-    const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
-    if (orderError || !order) throw orderError ?? new Error("Commande introuvable");
-    const kind = role === "admin" ? "deliverable" : "client_upload";
-    const { error: fileError } = await sb.from("order_files").insert({ order_id: orderId, uploader_id: userId, kind, file_name: file.name, mime_type: file.type, size_bytes: file.size, storage_path: path });
-    if (fileError) throw fileError;
-    const { error } = await sb.from("messages").insert({ order_id: orderId, client_id: order.client_id, body: file.name, attachment_path: path, file_name: file.name, sender_role: role, sender_id: userId, thread: "order", kind: "file" });
-    if (error) throw error;
-    if (role === "admin") {
-      const { error: statusError } = await sb.from("orders").update({ status: "terminee", updated_at: new Date().toISOString() }).eq("id", orderId);
-      if (statusError) throw statusError;
-      await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_status_changed" } }).catch(() => undefined);
-    }
-  },
+  setStatus: (orderId: string, status: Status) => sb.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", orderId),
+  setPrice: (orderId: string, total: number) => sb.from("orders").update({ total_fcfa: total, updated_at: new Date().toISOString() }).eq("id", orderId),
+  addFile: insertFile,
   sendVoice: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
     const path = await upload(file, orderId, "order-files");
     const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
@@ -342,16 +332,15 @@ export const act = {
       sender_role: role, sender_id: userId, thread: "order", kind: "voice",
     });
     if (error) throw error;
-    if (role === "client") await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_voice_received" } }).catch(() => undefined);
   },
   loadSupportMessages: async (clientId: string) => {
-    const { data, error } = await sb.from("messages").select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
+    const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
       .eq("client_id", clientId).eq("thread", "support").is("order_id", null).is("deleted_at", null).order("created_at", { ascending: true }).limit(150);
     if (error) throw error;
     return (data ?? []) as SupportMessage[];
   },
   loadSupportInbox: async () => {
-    const { data, error } = await sb.from("messages").select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
+    const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
       .eq("thread", "support").is("order_id", null).is("deleted_at", null).order("created_at", { ascending: false }).limit(300);
     if (error) throw error;
     return (data ?? []) as SupportMessage[];
@@ -364,10 +353,6 @@ export const act = {
       thread: "support", kind: "text", body: text,
     });
     if (error) throw error;
-    if (role === "client") {
-      const { error: aiError } = await sb.functions.invoke("assistant", { body: { thread: "support" } });
-      if (aiError) throw new Error("Message enregistré, mais l'assistant est indisponible pour le moment.");
-    }
   },
   sendSupportFile: async (clientId: string, file: File, role: "client" | "admin", senderId: string) => {
     const path = await upload(file, clientId, "order-files");
@@ -384,27 +369,84 @@ export const act = {
       thread: "support", kind: "voice", audio_path: path, body: "Message vocal",
     });
     if (error) throw error;
-    if (role === "client") await sb.functions.invoke("assistant", { body: { thread: "support", event: "support_voice_received" } }).catch(() => undefined);
+  },
+  sendFile: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
+    const path = await upload(file, orderId, "order-files");
+    const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
+    if (orderError || !order) throw orderError ?? new Error("Commande introuvable");
+    const kind = role === "admin" ? "deliverable" : "client_upload";
+    const { error: fileError } = await sb.from("order_files").insert({
+      order_id: orderId, uploader_id: userId, kind, file_name: file.name,
+      mime_type: file.type, size_bytes: file.size, storage_path: path,
+    });
+    if (fileError) throw fileError;
+    const { error } = await sb.from("messages").insert({
+      order_id: orderId, client_id: order.client_id, body: file.name, attachment_path: path,
+      file_name: file.name, sender_role: role, sender_id: userId, thread: "order", kind: "file",
+    });
+    if (error) throw error;
   },
   sendMsg: async (orderId: string, body: string, role: "client" | "admin", userId: string) => {
     const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
     if (orderError || !order) return { error: orderError ?? new Error("Commande introuvable") };
-    return sb.from("messages").insert({ order_id: orderId, client_id: order.client_id, body, sender_role: role, sender_id: userId, thread: "order", kind: "text" });
+    const { error } = await sb.from("messages").insert({
+      order_id: orderId, client_id: order.client_id, body, sender_role: role,
+      sender_id: userId, thread: "order", kind: "text",
+    });
+    if (error) return { error };
+    return { error: null };
   },
-  pay: async (order: Order, method: string, reference: string, proof: File | null, userId: string) => {
-    let proof_path: string | null = null;
-    if (proof) proof_path = await upload(proof, order.id, "proofs");
-    const { error } = await sb.from("payments").insert({ order_id: order.id, amount_fcfa: order.total, method: method.toLowerCase().includes("orange") ? "orange_money" : "autre", reference: reference || null, proof_path, status: "non_confirme" });
-    if (error) throw error;
+  createSebpayCheckout: async (orderId: string): Promise<{ checkout_url: string; payment_id?: string; paid?: boolean }> => {
+    const { data, error } = await sb.functions.invoke("create-sebpay-checkout", {
+      body: { order_id: orderId },
+    });
+    if (error) {
+      let message = "";
+      try {
+        const response = (error as any).context;
+        if (response && typeof response.json === "function") {
+          const payload = await response.json();
+          message = typeof payload?.error === "string" ? payload.error : "";
+        }
+      } catch { /* La réponse d'erreur peut ne pas contenir de JSON. */ }
+      throw new Error(message || "Le service de règlement rencontre actuellement une difficulté. Aucun paiement n'a été confirmé. Réessayez plus tard.");
+    }
+    if (data?.error) throw new Error(data.error);
+    if (data?.paid === true) return { checkout_url: "", payment_id: data.payment_id, paid: true };
+    if (typeof data?.checkout_url !== "string") throw new Error("SebPay n'a pas fourni de lien de paiement sécurisé.");
+    const checkout = new URL(data.checkout_url);
+    if (checkout.protocol !== "https:") throw new Error("Le lien de paiement sécurisé n'est pas valide.");
+    return { checkout_url: checkout.toString(), payment_id: data.payment_id, paid: false };
   },
-  placeOrder: async (services: Service[], description: string, userId: string, files: File[], quantities: Record<number, number> = {}) => {
+  verifySebpayPayment: async (orderId: string, checkoutSessionId?: string): Promise<{ paid: boolean; status?: string }> => {
+    const { data, error } = await sb.functions.invoke("verify-sebpay-payment", {
+      body: checkoutSessionId
+        ? { order_id: orderId, checkout_session_id: checkoutSessionId }
+        : { order_id: orderId },
+    });
+    if (error) {
+      let message = "";
+      try {
+        const response = (error as any).context;
+        if (response && typeof response.json === "function") {
+          const payload = await response.json();
+          message = typeof payload?.error === "string" ? payload.error : "";
+        }
+      } catch { /* La réponse d'erreur peut ne pas contenir de JSON. */ }
+      throw new Error(message || "Impossible de vérifier le paiement auprès de SebPay.");
+    }
+    if (data?.error) throw new Error(data.error);
+    return { paid: data?.paid === true, status: data?.status };
+  },
+  placeOrder: async (services: Service[], description: string, userId: string, quantities: Record<number, number> = {}) => {
     if (!services.length) throw new Error("Choisissez au moins une prestation.");
     const p_items = services.map((service) => ({ id: service.id, qty: Math.max(1, Math.floor(quantities[service.id] ?? 1)) }));
     const { data: orderId, error } = await sb.rpc("place_order", { p_items, p_desc: description });
     if (error) throw error;
     if (!orderId) throw new Error("La commande n'a pas été créée.");
-    for (const file of files) await insertFile(orderId, file, "client_upload", userId);
-    await sb.functions.invoke("assistant", { body: { order_id: orderId, event: "order_created" } }).catch(() => undefined);
+    const { data: created, error: readError } = await sb.from("orders").select("number").eq("id", orderId).single();
+    if (readError) throw readError;
+    return created.number as string;
   },
   setPhoto: async (file: File) => {
     const path = await upload(file, "home", "vitrine");
@@ -432,4 +474,22 @@ export const act = {
   setNewsStatus: (id: string, status: string) => sb.from("news").update({ status }).eq("id", id),
   delNews: (id: string) => sb.from("news").delete().eq("id", id),
   addExpense: (description: string, amount: number, date: string) => sb.from("expenses").insert({ description, amount_fcfa: amount, expense_date: date }),
+  addPromotion: (label: string, percent: number) => sb.from("promotions").insert({ label, percent, active: true }),
+  setPromotion: (id: number, active: boolean) => sb.from("promotions").update({ active }).eq("id", id),
+  addWalletWithdrawal: (amount: number, note: string) => sb.from("wallet_entries").insert({ kind: "retrait", amount_fcfa: amount, note }),,
+
+  uploadServiceIcon: async (file: File) => {
+    const path = await upload(file, "services", "vitrine");
+    return sb.storage.from("vitrine").getPublicUrl(path).data.publicUrl;
+  },
+  pay: async (order: Order, method: string, reference: string, proof: File | null, _userId: string) => {
+    let proof_path: string | null = null;
+    if (proof) proof_path = await upload(proof, order.id, "proofs");
+    const { error } = await sb.from("payments").insert({
+      order_id: order.id, amount_fcfa: order.total,
+      method: method.toLowerCase().includes("orange") ? "orange_money" : "autre",
+      reference: reference || null, proof_path, status: "non_confirme",
+    });
+    if (error) throw error;
+  },
 };
