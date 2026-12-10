@@ -20,6 +20,26 @@ const cors = (origin: string | null, allowed: string | undefined) => ({
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers } });
 
+
+function base64Url(bytes: Uint8Array) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+}
+
+async function createReturnToken(orderId: string, paymentId: string, secret: string) {
+  const payload = base64Url(new TextEncoder().encode(JSON.stringify({
+    order_id: orderId,
+    payment_id: paymentId,
+    expires_at: Date.now() + 12 * 60 * 60 * 1000,
+  })));
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)));
+  return payload + "." + base64Url(signature);
+}
+
 async function getSession(id: string, publicKey: string, secretKey: string) {
   const response = await fetch("https://newapi.sebpay.bj/api/v1/checkout/sessions/" + encodeURIComponent(id), {
     headers: { "X-Public-Key": publicKey, "X-Secret-Key": secretKey, "Accept": "application/json" },
@@ -215,8 +235,9 @@ Deno.serve(async (req) => {
   }
 
   externalReference = "CYB-" + String(order.number).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 35) + "-" + payment.id.slice(0, 12);
-  const redirectUrl = new URL("/?payment=return&order_id=" + encodeURIComponent(order.id), clientUrl).toString();
-  const cancelUrl = new URL("/?payment=cancel&order_id=" + encodeURIComponent(order.id), clientUrl).toString();
+  const returnToken = await createReturnToken(order.id, payment.id, serviceKey);
+  const redirectUrl = new URL("/?payment=return&order_id=" + encodeURIComponent(order.id) + "&return_token=" + encodeURIComponent(returnToken), clientUrl).toString();
+  const cancelUrl = new URL("/?payment=cancel&order_id=" + encodeURIComponent(order.id) + "&return_token=" + encodeURIComponent(returnToken), clientUrl).toString();
   const callbackUrl = supabaseUrl.replace(/\/$/, "") + "/functions/v1/sebpay-webhook";
 
   let response: Response;
