@@ -1899,11 +1899,19 @@ export default function App() {
   }, []);
 
   const denied = user && mode === "gestion" && user.role !== "admin";
+  // Le retour SebPay doit être traité avant toute vérification de session : le client
+  // peut revenir depuis le navigateur du prestataire sans session Supabase restaurée.
+  const paymentParams = new URLSearchParams(window.location.search);
+  const paymentValue = paymentParams.get("payment") || "";
+  const paymentReturnToken = paymentParams.get("return_token") || "";
+  const isPaymentReturn = ["return", "cancel", "cancelled", "success", "failed"].includes(paymentValue)
+    || !!paymentReturnToken;
+  const paymentResult = /cancel/i.test(paymentValue) ? "cancel" : "return";
   return (
     <div className="app">
 
-      {user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de CYBER…</b><span className="muted small">Restauration de votre session</span></div>
-        : user === null && mode === "client" && ["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") ? <GuestPaymentReturn token={new URLSearchParams(window.location.search).get("return_token") || ""} paymentResult={new URLSearchParams(window.location.search).get("payment") || "return"} />
+      {isPaymentReturn ? <GuestPaymentReturn token={paymentReturnToken} paymentResult={paymentResult} />
+        : user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de CYBER…</b><span className="muted small">Restauration de votre session</span></div>
         : user === null ? <Login toast={toast} allowSignup={mode === "client"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : (!unlocked && !["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
