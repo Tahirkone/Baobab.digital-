@@ -498,6 +498,17 @@ function MessageActions({ children, text, canDelete, alignRight, onReply, onDele
     </div>}
   </div>;
 }
+function MessageBody({ text }: { text: string }) {
+  const match = text.match(/^↪ ([^:\\n]+) : ([\\s\\S]*?)\\n\\n([\\s\\S]+)$/);
+  if (!match) return <span className="message-text">{text}</span>;
+  return <div className="message-body-with-reply">
+    <div className="message-quoted">
+      <b>Réponse à {match[1]}</b>
+      <span>{match[2]}</span>
+    </div>
+    <div className="message-reply-body">{match[3]}</div>
+  </div>;
+}
 function SupportChat({ user, toast }: { user: Profile; toast: (message: string) => void }) {
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -526,7 +537,7 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
         <div className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}><span className="message-author">{author}</span>
           {m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></>
             : m.kind === "file" && m.attachment_path ? <AttachmentCard name={m.file_name || "Fichier joint"} onOpen={() => openFile(m.attachment_path!).catch((e: any) => toast(e.message || "Ouverture impossible."))} />
-            : <span className="message-text">{m.body}</span>}
+            : <MessageBody text={m.body || ""} />}
           <span className="message-time">{new Date(m.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
         </div></MessageActions></div>;
     })}</div>
@@ -1435,7 +1446,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                         } catch (e: any) { previewWindow?.close(); toast(e.message || "Aperçu indisponible."); }
                       }} />;
                 })()
-                : <span className="message-text">{m.text}</span>}
+                : <MessageBody text={m.text} />}
               <span className="message-time">{new Date(m.iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
             </div></MessageActions></div>;
         })}</div>
