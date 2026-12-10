@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
 import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell } from "lucide-react";
 import "./style.css";
-import { sb, SUPABASE_URL, SUPABASE_ANON_KEY, signIn, signUp, signUpWithEmail, me as loadMe, registerWebPush, hasWebPushSubscription, getSettings, downloadUrl, checkFile } from "./supabase";
+import { sb, SUPABASE_URL, SUPABASE_ANON_KEY, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, removePushToken, registerWebPush, hasWebPushSubscription, unregisterWebPush, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
 
 /* ============================================================================
@@ -735,6 +735,90 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [pinNew, setPinNew] = useState("");
   const [updateStatus, setUpdateStatus] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
   const [latestVersion, setLatestVersion] = useState(APP_VERSION);
+  const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "denied" | "error" | "unsupported">("idle");
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
+
+  useEffect(() => {
+    let active = true;
+    if (Capacitor.isNativePlatform()) {
+      setPushStatus(import.meta.env.VITE_FCM_ENABLED === "true" ? "idle" : "unsupported");
+      return () => { active = false; };
+    }
+    hasWebPushSubscription().then((enabled) => {
+      if (!active) return;
+      setPushEnabled(enabled);
+      setPushStatus(enabled ? "registered" : "idle");
+    }).catch(() => { if (active) setPushStatus("idle"); });
+    return () => { active = false; };
+  }, [user.id]);
+
+  const enablePush = async () => {
+    setPushStatus("loading");
+    try {
+      if (Capacitor.isNativePlatform()) {
+        if (import.meta.env.VITE_FCM_ENABLED !== "true") {
+          setPushStatus("unsupported");
+          throw new Error("Les notifications de l’APK Android nécessitent encore la configuration Firebase sécurisée.");
+        }
+        const { PushNotifications } = await import("@capacitor/push-notifications");
+        const permission = await PushNotifications.requestPermissions();
+        if (permission.receive !== "granted") {
+          setPushStatus("denied");
+          return;
+        }
+        await PushNotifications.addListener("registration", async (token) => {
+          try {
+            await savePushToken(token.value, user.id);
+            localStorage.setItem("cyber_push_token_" + user.id, token.value);
+            setPushEnabled(true);
+            setPushStatus("registered");
+            toast("Notifications Android de CYBER GESTION activées.");
+          } catch {
+            setPushStatus("error");
+            toast("Impossible d’enregistrer cet appareil auprès du service de notifications.");
+          }
+        });
+        await PushNotifications.addListener("registrationError", () => {
+          setPushStatus("error");
+          toast("L’enregistrement des notifications Android a échoué.");
+        });
+        await PushNotifications.register();
+        return;
+      }
+      await registerWebPush(user.id, "gestion");
+      setPushEnabled(true);
+      setPushStatus("registered");
+      toast("Notifications CYBER GESTION activées sur cet appareil.");
+    } catch (error: any) {
+      if (error?.message?.includes("Autorisation refusée")) setPushStatus("denied");
+      else if (error?.message?.includes("nécessitent encore")) setPushStatus("unsupported");
+      else setPushStatus("error");
+      toast(error?.message || "Impossible d’activer les notifications.");
+    }
+  };
+
+  const disablePush = async () => {
+    setPushStatus("loading");
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const { PushNotifications } = await import("@capacitor/push-notifications");
+        await PushNotifications.unregister();
+        const token = localStorage.getItem("cyber_push_token_" + user.id);
+        if (token) await removePushToken(token, user.id);
+        localStorage.removeItem("cyber_push_token_" + user.id);
+      } else {
+        await unregisterWebPush();
+      }
+      setPushEnabled(false);
+      setPushStatus("idle");
+      toast("Notifications push désactivées sur cet appareil.");
+    } catch (error: any) {
+      setPushStatus("error");
+      toast(error?.message || "Impossible de désactiver les notifications.");
+    }
+  };
+
   const checkForUpdate = async () => {
     setUpdateStatus("checking");
     try {
@@ -758,6 +842,16 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   return (
     <div className="screen">
       <button className="back" onClick={back}>‹ Retour</button>
+      <div className="card"><h2>Notifications CYBER GESTION</h2>
+        <p className="small muted">Recevez les alertes des nouvelles commandes, paiements, messages clients et activités de votre espace administrateur.</p>
+        <button className="btn" disabled={pushStatus === "loading" || pushEnabled || (Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true")} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushEnabled ? "Notifications activées" : Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true" ? "Configuration Firebase requise" : "Activer les notifications push"}</button>
+        {pushEnabled && <button className="btn second" disabled={pushStatus === "loading"} onClick={() => void disablePush()}>Désactiver les notifications push</button>}
+        {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré pour les alertes administrateur.</div>}
+        {pushStatus === "denied" && <div className="notice">Autorisation refusée. Autorisez les notifications CYBER dans les réglages de votre appareil.</div>}
+        {pushStatus === "unsupported" && <div className="notice">{Capacitor.isNativePlatform() ? "Les notifications Android nécessitent les identifiants Firebase sécurisés, qui ne sont pas encore configurés dans la compilation actuelle." : "Ce navigateur ne prend pas en charge les notifications push."}</div>}
+        {pushStatus === "error" && <div className="notice">L’activation a échoué. Vérifiez l’autorisation et votre connexion, puis réessayez.</div>}
+        <p className="small muted">Sur iPhone, ouvrez CYBER GESTION depuis son icône sur l’écran d’accueil. Sur Android PWA, autorisez les notifications dans le navigateur.</p>
+      </div>
       <div className="card"><h2>Mise à jour de l’application</h2>
         <div className="row between"><span>Version installée</span><b>{APP_VERSION}</b></div>
         <div className="row between"><span>Dernière version publiée</span><b>{latestVersion}</b></div>
