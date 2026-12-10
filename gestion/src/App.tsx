@@ -791,7 +791,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
       setPushStatus(registered ? "registered" : import.meta.env.VITE_FCM_ENABLED === "true" ? "idle" : "unsupported");
       return () => { active = false; };
     }
-    hasWebPushSubscription().then((enabled) => {
+    hasWebPushSubscription(user.id, "gestion").then((enabled) => {
       if (!active) return;
       setPushEnabled(enabled);
       setPushStatus(enabled ? "registered" : "idle");
@@ -854,7 +854,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         if (token) await removePushToken(token, user.id);
         localStorage.removeItem("cyber_push_token_" + user.id);
       } else {
-        await unregisterWebPush();
+        await unregisterWebPush(user.id, "gestion");
       }
       setPushEnabled(false);
       setPushStatus("idle");
