@@ -465,7 +465,7 @@ function MessageActions({ children, text, canDelete, alignRight, onReply, onDele
   };
   const reply = () => { setOpen(false); onReply(); };
   return <div className={"message-actions-wrap " + (alignRight ? "mine" : "theirs")}
-    onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; clearHold(); hold.current = window.setTimeout(() => setOpen(true), 650); }}
+    onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; clearHold(); hold.current = window.setTimeout(() => setOpen(true), 1000); }}
     onPointerMove={(e) => {
       if (!start.current) return;
       const dx = e.clientX - start.current.x, dy = e.clientY - start.current.y;
