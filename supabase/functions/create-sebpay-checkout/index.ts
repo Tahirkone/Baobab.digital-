@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
+const clientOrigins = new Set(["https://cyber-client-live.konetahir10.workers.dev"]);
 const nativeOrigins = new Set([
   "https://localhost",
   "http://localhost",
@@ -9,7 +10,7 @@ const nativeOrigins = new Set([
 const cors = (origin: string | null, allowed: string | undefined) => ({
   // Capacitor Android serves the bundled app from https://localhost, not the public website.
   // Keep the public website allowlisted while explicitly permitting the native WebView origins.
-  "Access-Control-Allow-Origin": origin && (origin === allowed || nativeOrigins.has(origin))
+  "Access-Control-Allow-Origin": origin && (origin === allowed || clientOrigins.has(origin) || nativeOrigins.has(origin))
     ? origin
     : (allowed ?? "*"),
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
