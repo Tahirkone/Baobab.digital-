@@ -1269,6 +1269,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       url.searchParams.delete("order_id");
       url.searchParams.delete("checkout_session_id");
       window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      if (orderId) { setTab(1); setOpen(orderId); }
       if (paymentResult === "cancel") {
         void reload();
         toast("Paiement en attente. Vous pouvez reprendre le règlement.");
@@ -1364,7 +1365,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     } catch (e: any) { toast(e.message || "Erreur"); }
   };
 
-  const detail = mine.find((o) => o.num === open);
+  const detail = mine.find((o) => o.num === open || o.id === open);
   const pendingOrders = mine.filter((o) => o.status !== "terminee" && o.status !== "annulee");
   const pendingTotal = sum(pendingOrders.map((o) => o.total));
   const recentOrder = [...mine].sort((x, y) => +new Date(y.iso) - +new Date(x.iso))[0];
@@ -1700,6 +1701,59 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 }
 
 /* ================= Application (connexion Supabase, PIN, un seul backend) ================= */
+function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentResult: string }) {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [order, setOrder] = useState<{ number: string; status: string; total_fcfa: number } | null>(null);
+  const [paid, setPaid] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("payment");
+    url.searchParams.delete("order_id");
+    url.searchParams.delete("return_token");
+    url.searchParams.delete("checkout_session_id");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (!token) {
+      setError("Ce retour de paiement ne contient pas le justificatif sécurisé nécessaire. Ne payez pas une deuxième fois. Ouvrez CYBER et vérifiez le statut de votre commande.");
+      setLoading(false);
+      return () => { active = false; };
+    }
+    void (async () => {
+      try {
+        const response = await fetch(SUPABASE_URL + "/functions/v1/verify-sebpay-payment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+          body: JSON.stringify({ return_token: token, payment_result: paymentResult }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "La vérification du paiement est momentanément indisponible.");
+        if (!active) return;
+        setOrder(payload.order || null);
+        setPaid(payload.paid === true);
+      } catch (e: any) {
+        if (active) setError(e?.message || "Impossible de vérifier le paiement.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [token, paymentResult]);
+  return <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 14, padding: 24, textAlign: "center" }}>
+    <Logo url={brand.logo} />
+    <h1>{loading ? "Vérification du paiement…" : paid ? "Paiement confirmé" : paymentResult === "cancel" ? "Paiement non terminé" : "Votre commande"}</h1>
+    {loading ? <p>CYBER vérifie le règlement auprès de SebPay. Ne relancez pas le paiement.</p>
+      : error ? <p>{error}</p>
+      : order ? <div className="card" style={{ width: "100%", maxWidth: 360, textAlign: "left" }}>
+        <h2>Commande {order.number}</h2>
+        <p>Montant : <strong>{fcfa(Number(order.total_fcfa) || 0)}</strong></p>
+        <p>État : <strong>{paid ? "Paiement confirmé" : "Paiement en attente de vérification"}</strong></p>
+        <p className="muted small">{paid ? "Votre commande est bien enregistrée. Vous n'avez pas besoin de vous reconnecter pour vérifier ce retour." : "Ne payez pas une deuxième fois. Le statut sera actualisé après confirmation de SebPay."}</p>
+      </div>
+      : null}
+  </div>;
+}
+
 function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void }) {
   const { s, reload, err } = useCyber(user.role, user.id);
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
@@ -1739,7 +1793,6 @@ export default function App() {
   const [unlocked, setUnlocked] = useState(false);
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
-  const [showReturnLogin, setShowReturnLogin] = useState(false);
   const [, setTick] = useState(0);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
 
@@ -1847,21 +1900,10 @@ export default function App() {
     <div className="app">
 
       {user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de CYBER…</b><span className="muted small">Restauration de votre session</span></div>
-        : user === null && mode === "client" && ["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") && !showReturnLogin ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 14, padding: 24, textAlign: "center" }}>
-          <Logo url={brand.logo} />
-          <h1>{new URLSearchParams(window.location.search).get("payment") === "return" ? "Retour du paiement" : "Paiement non terminé"}</h1>
-          {new URLSearchParams(window.location.search).get("payment") === "return" ? <>
-            <p>Le retour de SebPay a bien été reçu. Cette page Safari ne retrouve pas toujours la session de votre application CYBER installée.</p>
-            <p><strong>Ne payez pas une deuxième fois.</strong> Fermez cette page, puis ouvrez CYBER depuis son icône sur l’écran d’accueil. Consultez « Mes commandes » : le statut sera actualisé après vérification du paiement.</p>
-          </> : <>
-            <p>Le paiement a été interrompu ou annulé. Aucun paiement n’est confirmé par cet écran.</p>
-            <p>Fermez cette page et revenez dans CYBER depuis son icône sur l’écran d’accueil. Vérifiez d’abord le statut de votre commande avant de réessayer.</p>
-          </>}
-          <button className="btn" onClick={() => setShowReturnLogin(true)}>Me connecter ici pour vérifier</button>
-        </div>
+        : user === null && mode === "client" && ["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") ? <GuestPaymentReturn token={new URLSearchParams(window.location.search).get("return_token") || ""} paymentResult={new URLSearchParams(window.location.search).get("payment") || "return"} />
         : user === null ? <Login toast={toast} allowSignup={mode === "client"} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
-        : (!unlocked && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
+        : (!unlocked && !["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
       {offline && <Offline retry={() => setOffline(!navigator.onLine)} />}
