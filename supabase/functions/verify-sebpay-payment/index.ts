@@ -94,7 +94,8 @@ Deno.serve(async (req) => {
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (paymentError) return respond({ error: "Impossible de lire le paiement." }, 500);
   if (!payment) return respond({ error: "Aucun paiement SebPay associé à cette commande." }, 404);
-  const safeOrder = { number: order.number, status: order.status, total_fcfa: order.total_fcfa };\n  if (payment.status === "confirme") return respond({ paid: true, payment_id: payment.id, order: safeOrder });
+  const safeOrder = { number: order.number, status: order.status, total_fcfa: order.total_fcfa };
+  if (payment.status === "confirme") return respond({ paid: true, payment_id: payment.id, order: safeOrder });
   if (!payment.provider_ref) return respond({ error: "La session SebPay n'est pas encore enregistrée." }, 409);
   if (input.checkout_session_id && input.checkout_session_id !== payment.provider_ref) return respond({ error: "La session reçue ne correspond pas à cette commande." }, 422);
 
