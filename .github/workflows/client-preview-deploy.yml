@@ -1,4 +1,4 @@
-name: Deploy CYBER CLIENT test preview
+name: Deploy CYBER CLIENT live
 
 on:
   push:
@@ -13,12 +13,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: cyber-client-test-preview
+  group: cyber-client-live
   cancel-in-progress: true
 
 jobs:
   build-and-deploy:
-    name: Build and deploy isolated CYBER CLIENT preview
+    name: Build and deploy live CYBER CLIENT Worker
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,5 +46,5 @@ jobs:
             echo "::error::Configure CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in GitHub Actions secrets."
             exit 1
           fi
-      - name: Deploy to separate test Worker
-        run: npx --yes wrangler@4 deploy --config wrangler.jsonc --name cyber-client-preview
+      - name: Deploy live CYBER CLIENT Worker
+        run: npx --yes wrangler@4 deploy --config wrangler.jsonc --name cyber-client-live --workers-dev
