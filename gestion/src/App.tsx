@@ -753,7 +753,9 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   useEffect(() => {
     let active = true;
     if (Capacitor.isNativePlatform()) {
-      setPushStatus(import.meta.env.VITE_FCM_ENABLED === "true" ? "idle" : "unsupported");
+      const registered = !!localStorage.getItem("cyber_push_token_" + user.id);
+      setPushEnabled(registered);
+      setPushStatus(registered ? "registered" : import.meta.env.VITE_FCM_ENABLED === "true" ? "idle" : "unsupported");
       return () => { active = false; };
     }
     hasWebPushSubscription().then((enabled) => {
@@ -1405,6 +1407,12 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     if (s.unread > 0 && badgeApi.setAppBadge) void badgeApi.setAppBadge(s.unread).catch(() => undefined);
     else if (s.unread === 0 && badgeApi.clearAppBadge) void badgeApi.clearAppBadge().catch(() => undefined);
   }, [s.unread]);
+  useEffect(() => {
+    if (mode !== "gestion" || new URLSearchParams(window.location.search).get("openNotifications") !== "1") return;
+    window.history.replaceState({}, document.title, window.location.pathname);
+    const timer = window.setTimeout(() => window.dispatchEvent(new Event("cyber-open-notifications")), 120);
+    return () => window.clearTimeout(timer);
+  }, [mode]);
   useEffect(() => {
     if (mode !== "gestion" || !Capacitor.isNativePlatform()) return;
     let active = true;
