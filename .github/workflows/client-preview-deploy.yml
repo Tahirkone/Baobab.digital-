@@ -47,4 +47,4 @@ jobs:
             exit 1
           fi
       - name: Deploy live CYBER CLIENT Worker
-        run: npx --yes wrangler@4 deploy --config wrangler.jsonc --name cyber-client-live --workers-dev
+        run: npx --yes wrangler@4 deploy --config wrangler.jsonc --name cyber-client-live
