@@ -3,8 +3,8 @@
 ## État actuel
 
 - Les notifications en base sont créées pour les événements de commande, statut, paiement, message, document livré et actualité.
-- CYBER CLIENT affiche l'historique, le compteur non lu, le badge et un son réglable.
-- Les notifications Web Push sont prises en charge par la PWA sur les navigateurs compatibles.
+- CYBER CLIENT et CYBER GESTION affichent leurs notifications, le compteur non lu, le badge et un son réglable.
+- Les notifications Web Push sont prises en charge par les deux PWA sur les navigateurs compatibles.
 - Sur iPhone/iPad, la PWA doit être ajoutée à l'écran d'accueil et ouverte depuis son icône (iOS 16.4 ou ultérieur).
 - Le service worker CYBER CLIENT affiche les notifications reçues et ouvre l'application lorsqu'on touche une alerte.
 - La fonction Supabase `web-push` distribue les alertes aux abonnements Web Push. Son contrôle d'authentification webhook a été corrigé et vérifié.
@@ -12,11 +12,10 @@
 
 ## 1. Activer les notifications PWA
 
-1. Ouvrir CYBER CLIENT.
-2. Aller dans **Compte → Notifications**.
-3. Sur iPhone, ouvrir CYBER depuis l'icône installée sur l'écran d'accueil.
-4. Appuyer sur **Activer les notifications push** et accepter la demande du navigateur.
-5. Le réglage du son peut être activé ou désactivé séparément.
+1. Ouvrir CYBER CLIENT, puis aller dans **Compte → Notifications** ; ou ouvrir CYBER GESTION, puis **Plus → Paramètres de l'app → Notifications CYBER GESTION**.
+2. Sur iPhone, ouvrir l'application concernée depuis son icône installée sur l'écran d'accueil.
+3. Appuyer sur **Activer les notifications push** et accepter la demande du navigateur.
+4. Le son peut être activé ou désactivé séparément dans les paramètres de l'application.
 
 Les notifications sont ensuite envoyées pour les événements créés dans la table `public.notifications`.
 
@@ -26,7 +25,8 @@ Dans Firebase Console :
 
 1. Créer ou ouvrir le projet Firebase CYBER.
 2. Ajouter une application Android avec l'identifiant exact `bf.cyber.client`.
-3. Télécharger `google-services.json`.
+3. Ajouter une deuxième application Android dans le même projet Firebase avec l'identifiant exact `bf.cyber.gestion`.
+4. Télécharger à nouveau `google-services.json` après avoir ajouté les deux applications. Le fichier doit contenir les deux identifiants de package.
 
 Dans GitHub, dépôt `Tahirkone/Baobab.digital-` :
 
@@ -47,12 +47,13 @@ Dans Firebase Console → Project settings → Service accounts :
 
 Ne jamais copier cette clé dans le code, dans GitHub ou dans une conversation.
 
-Après ajout du secret GitHub, reconstruire l'APK CYBER CLIENT. Après ajout du secret Supabase, la fonction `web-push` pourra aussi distribuer les notifications aux jetons FCM Android du compte concerné.
+Après ajout du secret GitHub, reconstruire les deux APK. Le workflow vérifie que le fichier contient bien les deux identifiants Android. Après ajout du secret Supabase, la fonction `web-push` distribue les notifications FCM aux appareils Android du compte concerné, qu'il s'agisse d'un client ou de l'administrateur.
 
 ## 4. Vérification
 
-- PWA : autoriser les notifications sur l'appareil, puis demander à l'équipe d'envoyer un message ou de modifier le statut d'une commande.
-- Android APK : après configuration des deux secrets et reconstruction, autoriser les notifications dans Android puis effectuer le même test.
+- PWA Client : activer les notifications depuis **Compte → Notifications**.
+- PWA Gestion : activer les notifications depuis **Plus → Paramètres de l'app → Notifications CYBER GESTION**.
+- Android : après configuration des deux secrets et reconstruction des APK, autoriser les notifications sur chaque application puis effectuer un test.
 - Les événements sont traités par utilisateur : une notification n'est pas envoyée à tous les clients.
 
 ## Limites
