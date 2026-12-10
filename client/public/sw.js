@@ -1,7 +1,7 @@
 // The app icon is the exact uploaded CYBER logo image: /icon.jpg
 // App icon uses the exact uploaded logo image at /icon.jpg.
 const CACHE_PREFIX = "cyber-client-";
-const CACHE = CACHE_PREFIX + "shell-v14";
+const CACHE = CACHE_PREFIX + "shell-v15";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.jpg", "/brand-logo.svg"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).catch((error) => console.warn("CYBER offline shell cache skipped:", error)));
@@ -11,6 +11,41 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key)))));
   self.clients.claim();
 });
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; }
+  catch { payload = { body: event.data ? event.data.text() : "" }; }
+  const title = payload.title || "CYBER CLIENT";
+  const options = {
+    body: payload.body || "Vous avez une nouvelle activité sur CYBER.",
+    icon: "/icon.jpg",
+    badge: "/icon.jpg",
+    tag: payload.tag || payload.notificationId || "cyber-notification",
+    renotify: true,
+    data: { url: payload.url || "/" },
+  };
+  const tasks = [self.registration.showNotification(title, options)];
+  const count = Number(payload.badgeCount || 0);
+  if (count > 0 && self.registration.setAppBadge) tasks.push(self.registration.setAppBadge(count));
+  else if (count === 0 && self.registration.clearAppBadge) tasks.push(self.registration.clearAppBadge());
+  event.waitUntil(Promise.all(tasks));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin !== self.location.origin) continue;
+      if ("navigate" in client) await client.navigate(target);
+      await client.focus();
+      return;
+    }
+    await self.clients.openWindow(target);
+  })());
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
