@@ -206,9 +206,9 @@ export function useCyber(role: string, userId: string) {
     } catch (e) {
       console.error("CYBER data load:", e);
       // Si une copie locale existe, conserver l'application utilisable pendant une panne réseau.
-      setErr(!hasCache);
+      setErr(!readStoreCache(role, userId));
     }
-  }, [role, userId, hasCache]);
+  }, [role, userId]);
   useEffect(() => {
     let active = true;
     loadStore(role, userId).then((next) => {
@@ -217,7 +217,7 @@ export function useCyber(role: string, userId: string) {
       setS(next); setHasCache(true); setErr(false); applyCurrentBrand(next);
     }).catch((e) => {
       console.error("CYBER data load:", e);
-      if (active) setErr(!hasCache);
+      if (active) setErr(!readStoreCache(role, userId));
     });
     const channel = sb.channel("cyber-live-" + role + "-" + userId);
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -238,7 +238,7 @@ export function useCyber(role: string, userId: string) {
       if (refreshTimer) clearTimeout(refreshTimer);
       void sb.removeChannel(channel);
     };
-  }, [role, userId, reload, hasCache]);
+  }, [role, userId, reload]);
   return { s, reload, err };
 }
 export async function hashPin(userId: string, pin: string) {
