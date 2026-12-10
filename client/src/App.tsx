@@ -1265,26 +1265,29 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       paymentReturnHandled.current = true;
       const orderId = url.searchParams.get("order_id") || "";
       const sessionId = url.searchParams.get("checkout_session_id") || "";
+      const returnToken = url.searchParams.get("return_token") || "";
       url.searchParams.delete("payment");
       url.searchParams.delete("order_id");
       url.searchParams.delete("checkout_session_id");
+      url.searchParams.delete("return_token");
       window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
       if (orderId) { setTab(1); setOpen(orderId); }
-      if (paymentResult === "cancel") {
-        void reload();
-        toast("Paiement en attente. Vous pouvez reprendre le règlement.");
-        return;
-      }
-      if (!orderId) {
+      if (!orderId && !returnToken) {
         void reload();
         toast("Retour du paiement incomplet. Vérifiez votre commande.");
         return;
       }
+      // Le justificatif signé permet de vérifier le retour même si le navigateur a perdu la session.
+      // Sur une session encore active, il ouvre aussi la commande directement dans CYBER.
       void (async () => {
         try {
-          const result = await act.verifySebpayPayment(orderId, sessionId || undefined);
+          const result = await act.verifySebpayPayment(orderId, sessionId || undefined, returnToken || undefined);
           await reload();
-          toast(result.paid ? "Paiement confirmé. Merci !" : "Paiement en vérification. Ne payez pas une deuxième fois.");
+          toast(result.paid
+            ? "Paiement confirmé. Votre commande est ouverte."
+            : paymentResult === "cancel"
+              ? "Paiement non terminé. Votre commande est ouverte, vous pouvez reprendre plus tard."
+              : "Paiement en vérification. Ne payez pas une deuxième fois.");
         } catch (error: any) {
           await reload();
           toast(error?.message || "Vérification impossible. Réessayez depuis votre commande.");
