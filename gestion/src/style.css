@@ -713,3 +713,40 @@ input, select, textarea { font-size: 16px !important; }
 .screen { min-height: 0; }
 .support-inbox-page { min-height: 0; max-height: calc(var(--cyber-visible-height, 100dvh) - 150px); }
 .support-thread { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+
+/* CYBER GESTION — même comportement clavier que CYBER CLIENT */
+html, body, #root, .app {
+  min-height: 0 !important;
+}
+.app {
+  height: var(--cyber-visible-height, 100dvh) !important;
+  max-height: var(--cyber-visible-height, 100dvh) !important;
+}
+.support-inbox-page {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
+}
+.support-thread {
+  min-height: 0 !important;
+  flex: 1 1 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+html[data-cyber-keyboard-open] .app {
+  height: var(--cyber-visible-height) !important;
+  max-height: var(--cyber-visible-height) !important;
+}
+@media (max-width: 900px) {
+  input, select, textarea,
+  .field input, .field select, .field textarea {
+    font-size: 16px !important;
+    -webkit-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
+  }
+}
