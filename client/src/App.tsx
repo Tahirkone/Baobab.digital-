@@ -443,7 +443,7 @@ const short = (n: string) => n.slice(0, 8) + "…" + n.slice(-5);
 
 
 /* Actions de message façon WhatsApp : appui long ou glissement vers la droite. */
-function MessageActions({ children, text, canDelete, onReply, onDelete, toast }: {
+function MessageActions({ children, text, canDelete, alignRight, onReply, onDelete, toast }: {
   children: ReactNode; text: string; canDelete: boolean; alignRight?: boolean; onReply: () => void;
   onDelete: () => void; toast: (message: string) => void;
 }) {
