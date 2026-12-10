@@ -1709,6 +1709,7 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
   const [error, setError] = useState("");
   const [order, setOrder] = useState<{ number: string; status: string; total_fcfa: number } | null>(null);
   const [paid, setPaid] = useState(false);
+  const [checkoutUrl, setCheckoutUrl] = useState("");
   useEffect(() => {
     let active = true;
     const url = new URL(window.location.href);
@@ -1734,6 +1735,9 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
         if (!active) return;
         setOrder(payload.order || null);
         setPaid(payload.paid === true);
+        if (paymentResult === "cancel" && typeof payload.checkout_url === "string" && /^https:\/\//i.test(payload.checkout_url)) {
+          setCheckoutUrl(payload.checkout_url);
+        }
       } catch (e: any) {
         if (active) setError(e?.message || "Impossible de vérifier le paiement.");
       } finally {
@@ -1751,7 +1755,9 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
         <h2>Commande {order.number}</h2>
         <p>Montant : <strong>{fcfa(Number(order.total_fcfa) || 0)}</strong></p>
         <p>État : <strong>{paid ? "Paiement confirmé" : "Paiement en attente de vérification"}</strong></p>
-        <p className="muted small">{paid ? "Votre commande est bien enregistrée. Vous n'avez pas besoin de vous reconnecter pour vérifier ce retour." : "Ne payez pas une deuxième fois. Le statut sera actualisé après confirmation de SebPay."}</p>
+        <p className="muted small">{paid ? "Votre commande est bien enregistrée. Vous n'avez pas besoin de vous reconnecter pour vérifier ce retour." : paymentResult === "cancel" ? "Le paiement a été interrompu. Vous pouvez reprendre le règlement depuis ce bouton." : "Ne payez pas une deuxième fois. Le statut sera actualisé après confirmation de SebPay."}</p>
+        {!paid && checkoutUrl && <button className="btn" style={{ width: "100%", marginTop: 12 }} onClick={() => window.location.assign(checkoutUrl)}>Reprendre le paiement</button>}
+        {!paid && !checkoutUrl && paymentResult === "cancel" && <p className="small muted">Pour relancer le règlement, ouvrez votre espace CYBER et retrouvez cette commande.</p>}
       </div>
       : null}
   </div>;
