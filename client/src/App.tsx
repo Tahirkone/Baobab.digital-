@@ -499,7 +499,7 @@ function MessageActions({ children, text, canDelete, alignRight, onReply, onDele
   </div>;
 }
 function MessageBody({ text }: { text: string }) {
-  const match = text.match(/^↪ ([^:\\n]+) : ([\\s\\S]*?)\\n\\n([\\s\\S]+)$/);
+  const match = text.match(/^↪ ([^:\n]+) : ([\s\S]*?)\n\n([\s\S]+)$/);
   if (!match) return <span className="message-text">{text}</span>;
   return <div className="message-body-with-reply">
     <div className="message-quoted">
