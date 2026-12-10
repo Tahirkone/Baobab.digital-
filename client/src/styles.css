@@ -2654,3 +2654,16 @@ button { -webkit-touch-callout: none; }
 .tabbar { background:var(--surface); border-top:1px solid var(--border); padding-left:max(8px,env(safe-area-inset-left)); padding-right:max(8px,env(safe-area-inset-right)); }
 .tab { flex:1; min-width:0; }
 .btn, .icon-btn, .chip, .tab, .list-row, .tile { user-select:none; -webkit-user-select:none; }
+
+/* Messages CYBER CLIENT — présentation conversation modernisée */
+.message-line { display:flex; flex-direction:column; gap:3px; max-width:100%; }
+.messages-screen .wa-chat,.support-chat-card .wa-chat { background:#F0F4F8; border:1px solid #E2E9F1; border-radius:18px; padding:14px 11px; gap:11px; }
+.messages-screen .bubble,.support-chat-card .bubble { max-width:min(86%, 340px); padding:10px 12px 7px; border-radius:16px; display:flex; flex-direction:column; gap:5px; font-size:14px; line-height:1.5; }
+.messages-screen .bubble.client,.support-chat-card .bubble.client { align-self:flex-end; background:#DCEBFA; border:1px solid #C9DDF3; border-bottom-right-radius:5px; color:#183A5D; }
+.messages-screen .bubble.admin,.messages-screen .bubble.ai,.support-chat-card .bubble.admin,.support-chat-card .bubble.ai { align-self:flex-start; background:#fff; border:1px solid #E1E7EF; border-bottom-left-radius:5px; color:#263548; }
+.message-author { font-size:10px; line-height:1.2; font-weight:800; letter-spacing:.02em; color:#54708E; }
+.message-text { white-space:pre-wrap; overflow-wrap:anywhere; }
+.message-time { align-self:flex-end; font-size:9px; line-height:1; color:#71849A; margin-top:1px; }
+.messages-screen .wa-header { border-radius:16px; border-color:#DCE5EF; box-shadow:0 2px 8px rgba(30,65,100,.04); }
+.messages-screen .wa-composer { border-radius:18px; box-shadow:0 4px 16px rgba(30,65,100,.07); }
+.message-delete { align-self:flex-end; font-size:10px; color:#8B96A5; padding:2px 6px; }
