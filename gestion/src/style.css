@@ -704,3 +704,12 @@ button { -webkit-touch-callout: none; }
 .tabbar { background:var(--surface); border-top:1px solid var(--border); padding-left:max(8px,env(safe-area-inset-left)); padding-right:max(8px,env(safe-area-inset-right)); }
 .tab { flex:1; min-width:0; }
 .btn, .icon-btn, .chip, .tab, .list-row, .tile { user-select:none; -webkit-user-select:none; }
+
+
+/* Mobile keyboard and Safari input zoom compatibility */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+input, select, textarea { font-size: 16px !important; }
+.app { height: var(--cyber-visible-height, 100%); min-height: 0; }
+.screen { min-height: 0; }
+.support-inbox-page { min-height: 0; max-height: calc(var(--cyber-visible-height, 100dvh) - 150px); }
+.support-thread { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
