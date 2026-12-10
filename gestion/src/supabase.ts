@@ -82,6 +82,11 @@ export async function savePushToken(token: string, userId: string) {
   if (error) throw error;
 }
 
+export async function removePushToken(token: string, userId: string) {
+  const { error } = await sb.from("push_tokens").delete().eq("user_id", userId).eq("token", token);
+  if (error) throw error;
+}
+
 export async function getSettings() {
   const { data, error } = await sb.from("app_settings").select("*").eq("id", 1).maybeSingle();
   if (error) throw error;
