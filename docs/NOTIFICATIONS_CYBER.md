@@ -1,48 +1,61 @@
-# Notifications CYBER CLIENT — configuration
+# Notifications CYBER — état et configuration
 
 ## État actuel
-- L'application Android peut demander l'autorisation et enregistrer le jeton FCM dans `public.push_tokens`.
-- Le workflow Android sait intégrer Firebase lorsque le secret GitHub est présent.
-- La fonction d'envoi FCM est préparée dans `supabase/functions/send-push/index.ts`.
-- Les notifications ne sont PAS actives tant que les étapes Firebase et les secrets Supabase ne sont pas configurés.
-- Les notifications Web/PWA (Safari iPhone et navigateur) nécessitent une intégration Web Push distincte; elles ne sont pas couvertes par FCM Android dans cette première étape.
 
-## 1. Créer l'application Firebase Android
-1. Ouvrir https://console.firebase.google.com/ et créer un projet Firebase pour CYBER.
-2. Dans les paramètres du projet, ajouter une application Android.
-3. Saisir exactement l'identifiant du package : `bf.cyber.client`.
-4. Télécharger le fichier `google-services.json`.
-5. Ne pas modifier le nom du package.
+- Les notifications en base sont créées pour les événements de commande, statut, paiement, message, document livré et actualité.
+- CYBER CLIENT affiche l'historique, le compteur non lu, le badge et un son réglable.
+- Les notifications Web Push sont prises en charge par la PWA sur les navigateurs compatibles.
+- Sur iPhone/iPad, la PWA doit être ajoutée à l'écran d'accueil et ouverte depuis son icône (iOS 16.4 ou ultérieur).
+- Le service worker CYBER CLIENT affiche les notifications reçues et ouvre l'application lorsqu'on touche une alerte.
+- La fonction Supabase `web-push` distribue les alertes aux abonnements Web Push. Son contrôle d'authentification webhook a été corrigé et vérifié.
+- L'envoi natif Android par Firebase Cloud Messaging est prêt côté code, mais nécessite encore les identifiants Firebase ci-dessous.
 
-## 2. Ajouter la configuration au workflow GitHub
-Dans GitHub, ouvrir le dépôt `Tahirkone/Baobab.digital-`, puis:
-Settings → Secrets and variables → Actions → New repository secret.
-- Nom: `GOOGLE_SERVICES_JSON`
-- Valeur: le contenu complet du fichier `google-services.json` (copié tel quel).
+## 1. Activer les notifications PWA
 
-Le workflow Android récupère ce secret et ajoute le plugin Google Services uniquement à la construction de CYBER CLIENT. Ne jamais publier ce fichier dans le dépôt.
+1. Ouvrir CYBER CLIENT.
+2. Aller dans **Compte → Notifications**.
+3. Sur iPhone, ouvrir CYBER depuis l'icône installée sur l'écran d'accueil.
+4. Appuyer sur **Activer les notifications push** et accepter la demande du navigateur.
+5. Le réglage du son peut être activé ou désactivé séparément.
 
-## 3. Autoriser le serveur à envoyer les notifications
-Dans Firebase Console → Project settings → Service accounts:
-1. Générer une clé privée de compte de service (JSON).
-2. Dans Supabase Dashboard → projet Cyber → Edge Functions → Secrets, ajouter:
-   - `FIREBASE_SERVICE_ACCOUNT_JSON` = contenu complet du JSON du compte de service.
-3. Garder cette clé strictement privée. Ne jamais l'envoyer dans une conversation, un ticket ou un dépôt GitHub.
+Les notifications sont ensuite envoyées pour les événements créés dans la table `public.notifications`.
 
-Les variables standard `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` doivent être disponibles aux Edge Functions Supabase.
+## 2. Configurer Firebase pour l'APK Android
 
-## 4. Préparer la base
-Le fichier `supabase/migrations/20261206180000_push_tokens_unique.sql` ajoute l'index nécessaire à l'upsert des jetons. Il n'a pas été appliqué à la base de production. Le valider et l'appliquer d'abord dans une base de test.
+Dans Firebase Console :
 
-## 5. Déploiement et essai
-Après configuration:
-1. Construire un APK Android avec le secret GitHub.
-2. Installer l'APK sur un téléphone Android et autoriser les notifications dans Paramètres → Notifications.
-3. Déployer la fonction `send-push` depuis le dossier `supabase/functions/send-push`.
-4. Appeler la fonction depuis un compte administrateur pour envoyer un message de test.
-5. Vérifier la réception lorsque l'application est fermée.
+1. Créer ou ouvrir le projet Firebase CYBER.
+2. Ajouter une application Android avec l'identifiant exact `bf.cyber.client`.
+3. Télécharger `google-services.json`.
+
+Dans GitHub, dépôt `Tahirkone/Baobab.digital-` :
+
+- **Settings → Secrets and variables → Actions → New repository secret**
+- Nom : `GOOGLE_SERVICES_JSON`
+- Valeur : contenu complet du fichier `google-services.json`.
+
+Ne jamais publier ce fichier dans le dépôt.
+
+## 3. Autoriser l'envoi Android depuis Supabase
+
+Dans Firebase Console → Project settings → Service accounts :
+
+1. Générer une clé privée de compte de service au format JSON.
+2. Dans Supabase → projet Cyber → Edge Functions → Secrets, ajouter :
+   - Nom : `FIREBASE_SERVICE_ACCOUNT_JSON`
+   - Valeur : contenu complet du JSON du compte de service.
+
+Ne jamais copier cette clé dans le code, dans GitHub ou dans une conversation.
+
+Après ajout du secret GitHub, reconstruire l'APK CYBER CLIENT. Après ajout du secret Supabase, la fonction `web-push` pourra aussi distribuer les notifications aux jetons FCM Android du compte concerné.
+
+## 4. Vérification
+
+- PWA : autoriser les notifications sur l'appareil, puis demander à l'équipe d'envoyer un message ou de modifier le statut d'une commande.
+- Android APK : après configuration des deux secrets et reconstruction, autoriser les notifications dans Android puis effectuer le même test.
+- Les événements sont traités par utilisateur : une notification n'est pas envoyée à tous les clients.
 
 ## Limites
-- Le bouton de CYBER CLIENT enregistre actuellement le jeton de l'appareil; le texte de l'application précise que le service d'envoi reste à configurer.
-- La fonction FCM n'est pas encore déployée et aucune clé de service Firebase n'a été ajoutée.
-- Les notifications PWA sur iPhone/Safari et sur navigateur seront une deuxième intégration Web Push avec autorisation explicite de l'utilisateur.
+
+- Les notifications PWA ne fonctionnent pas dans un simple onglet Safari sur iPhone : l'application doit être installée sur l'écran d'accueil.
+- Les notifications natives de l'APK Android restent inactives tant que `GOOGLE_SERVICES_JSON` et `FIREBASE_SERVICE_ACCOUNT_JSON` ne sont pas configurés.
