@@ -1824,7 +1824,6 @@ export default function App() {
   const [, setTick] = useState(0);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
 
-  // Clavier mobile : ne redimensionner CYBER que lorsqu'on écrit dans une vraie conversation.
   useEffect(() => {
     const viewport = window.visualViewport;
     const root = document.documentElement;
