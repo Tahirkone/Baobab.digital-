@@ -1096,3 +1096,57 @@ html[data-cyber-keyboard-open] .app {
     font-size: 16px !important;
   }
 }
+
+
+/* CYBER GESTION — clavier ouvert : réduire le cadre de discussion et faciliter la saisie */
+@media (max-width: 700px) {
+  html[data-cyber-keyboard-open] .tabbar {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    transform: translateY(-4px);
+  }
+  html[data-cyber-keyboard-open] .tab {
+    min-height: 42px !important;
+    padding: 2px 0 !important;
+  }
+  html[data-cyber-keyboard-open] .support-inbox-page {
+    min-height: 0 !important;
+    max-height: calc(var(--cyber-visible-height, 100dvh) - 76px) !important;
+    overflow: hidden !important;
+  }
+  html[data-cyber-keyboard-open] .support-conversation-panel {
+    min-height: 0 !important;
+    height: calc(var(--cyber-visible-height, 100dvh) - 235px) !important;
+    max-height: calc(var(--cyber-visible-height, 100dvh) - 235px) !important;
+  }
+  html[data-cyber-keyboard-open] .support-thread {
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: 1 1 0 !important;
+    padding: 7px 9px !important;
+    gap: 7px !important;
+  }
+  html[data-cyber-keyboard-open] .support-composer {
+    padding: 6px 8px !important;
+    gap: 5px !important;
+  }
+  html[data-cyber-keyboard-open] .support-compose-target {
+    padding: 4px 7px !important;
+    font-size: 10px !important;
+  }
+  html[data-cyber-keyboard-open] .support-composer textarea {
+    min-height: 44px !important;
+    height: 44px !important;
+    max-height: 72px !important;
+    padding: 7px 9px !important;
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+  }
+  html[data-cyber-keyboard-open] .support-composer-actions .icon-btn,
+  html[data-cyber-keyboard-open] .support-send {
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+  }
+}
