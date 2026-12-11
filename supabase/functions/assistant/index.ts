@@ -35,6 +35,19 @@ Deno.serve(async (req) => {
   const actorIsAdmin = profile?.role === "admin";
   let conversationClientId = user.id;
 
+  const orderStatusLabels: Record<string, string> = {
+    nouvelle_demande: "demande reçue, en attente de traitement",
+    en_cours: "en cours de traitement",
+    terminee: "terminée",
+    annulee: "annulée",
+  };
+  const paymentStatusLabels: Record<string, string> = {
+    confirme: "confirmé",
+    non_confirme: "en attente de vérification",
+    refuse: "refusé",
+    aucun: "aucun paiement enregistré",
+  };
+
   let orderContext = "";
   if (orderId) {
     const { data: order, error } = await admin.from("orders")
@@ -53,11 +66,11 @@ Deno.serve(async (req) => {
     orderContext = [
       "Commande du client :",
       "Numéro : " + order.number,
-      "Statut réel : " + ({ nouvelle_demande: "demande reçue, en attente de traitement", en_cours: "en cours de traitement", terminee: "terminée", annulee: "annulée" }[order.status] ?? order.status),
+      "Statut réel : " + (orderStatusLabels[String(order.status)] ?? String(order.status)),
       "Montant actuellement enregistré (à confirmer par l’administration si la demande est encore nouvelle) : " + order.total_fcfa + " FCFA",
       "Description : " + (order.description ?? "Non précisée"),
       "Prestations : " + (items ?? []).map((x) => x.name_snapshot + " × " + x.quantity).join(", "),
-      "Paiement : " + ({ confirme: "confirmé", non_confirme: "en attente de vérification", refuse: "refusé", aucun: "aucun paiement enregistré" }[payments?.[0]?.status ?? "aucun"] ?? "statut non disponible"),
+      "Paiement : " + (paymentStatusLabels[String(payments?.[0]?.status ?? "aucun")] ?? "statut non disponible"),
     ].join("\n");
   }
 
