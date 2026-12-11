@@ -3,6 +3,19 @@
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS price_finalized boolean NOT NULL DEFAULT true;
 
+-- Legacy client requests still waiting for first review must not be treated
+-- as final-priced. Keep existing pending/confirmed payment flows untouched.
+UPDATE public.orders o
+   SET price_finalized = false
+ WHERE coalesce(o.created_by, 'client') = 'client'
+   AND o.status = 'nouvelle_demande'
+   AND NOT EXISTS (
+     SELECT 1
+     FROM public.payments p
+     WHERE p.order_id = o.id
+       AND p.status IN ('non_confirme', 'confirme')
+   );
+
 CREATE OR REPLACE FUNCTION public.cyber_mark_client_order_price_unfinalized()
 RETURNS trigger
 LANGUAGE plpgsql
