@@ -63,11 +63,18 @@ Deno.serve(async (req) => {
 
   if (!actorIsAdmin) {
     const since = new Date(Date.now() - 3600_000).toISOString();
-    const { count, error: countError } = await admin.from("messages")
-      .select("id", { count: "exact", head: true })
-      .eq("sender_id", user.id).eq("sender_role", "client").gte("created_at", since);
-    if (countError) return json({ error: "Impossible de vérifier la limite de messages." }, 503);
-    if ((count ?? 0) >= 30) return json({ error: "Limite de 30 messages par heure atteinte." }, 429);
+    const [{ count: clientCount, error: clientCountError }, { count: aiCount, error: aiCountError }] = await Promise.all([
+      admin.from("messages").select("id", { count: "exact", head: true })
+        .eq("sender_id", user.id).eq("sender_role", "client").gte("created_at", since),
+      admin.from("messages").select("id", { count: "exact", head: true })
+        .eq("client_id", user.id).eq("sender_role", "ai").gte("created_at", since),
+    ]);
+    if (clientCountError || aiCountError) return json({ error: "Impossible de vérifier la limite de messages." }, 503);
+    // Count both client messages and generated AI replies: repeated requests
+    // must not create unlimited paid Anthropic calls from one saved message.
+    if ((clientCount ?? 0) + (aiCount ?? 0) >= 30) {
+      return json({ error: "Limite de 30 échanges par heure atteinte." }, 429);
+    }
   }
 
   let historyQuery = admin.from("messages").select("sender_role,body,created_at")
@@ -83,6 +90,7 @@ Deno.serve(async (req) => {
   }));
 
   if (event === "order_created") {
+    if (messages.length > 0) return json({ error: "L'accueil de cette commande a déjà été traité." }, 409);
     messages.push({
       role: "user",
       content: "Événement automatique : le client vient de créer cette commande. Accueille-le, confirme que la demande a bien été enregistrée, explique les prochaines étapes et invite-le à utiliser cette conversation pour poser ses questions. Ne demande pas de renvoyer les informations déjà présentes.",
