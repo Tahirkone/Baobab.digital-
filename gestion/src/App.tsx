@@ -630,7 +630,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
           <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></div>
         <div className="card"><h2>Détails de la demande</h2><div>{detail.item}</div>
-          <Field label="Prix définitif (FCFA)"><input type="number" key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix enregistré")} /></Field>
+          {!detail.priceFinalized && <div className="notice">Cette commande attend votre validation du prix. Vérifiez ou modifiez le montant, puis quittez le champ pour enregistrer le prix définitif.</div>}
+          {(detail.pay === "non_confirme" || detail.pay === "confirme") && <div className="notice">Le montant est verrouillé car un paiement est en attente ou déjà confirmé.</div>}
+          <Field label={detail.priceFinalized ? "Prix définitif (FCFA)" : "Confirmer le prix définitif (FCFA)"}><input type="number" min="0" disabled={detail.pay === "non_confirme" || detail.pay === "confirme"} key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix définitif enregistré")} /></Field>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}</div>
         <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Document envoyé dans Messages")}>Ajouter</button></div>
           <b className="small">Documents envoyés par le client ({detail.files.filter((x) => x.kind === "client_upload").length})</b>
@@ -649,11 +651,11 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}><ComposerIcon name="paperclip" /></button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
             <button className="icon-btn" aria-label="Envoyer le message" disabled={!gmsg.trim()} onClick={async () => { const value = gmsg.trim(); if (!value) return; try { const result = await act.sendMsg(detail.id, value, "admin", user.id); if (result.error) throw result.error; setGmsg(""); await reload(); } catch (e: any) { toast(e.message || "Envoi du message impossible."); } }}><ComposerIcon name="send" /></button></div></div>
-        {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
+        {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
-          <div>{fcfa(detail.total)} · {detail.method}</div>
-          <button className="btn" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
-          <button className="btn danger" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "refuse")}>Refuser</button>
+          <div>{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"} · {detail.method}</div>
+          <button className="btn" disabled={!detail.priceFinalized || detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
+          <button className="btn danger" disabled={!detail.priceFinalized || detail.pay !== "non_confirme"} onClick={() => decide(detail, "refuse")}>Refuser</button>
           {detail.proof && <button className="btn second" onClick={() => openFile(detail.proof!, "proofs")}>Voir la preuve</button>}</div>
       </div>);
 
