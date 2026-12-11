@@ -1,0 +1,73 @@
+name: CYBER staging - build and type checks
+
+on:
+  push:
+    branches:
+      - cyber-staging
+    paths:
+      - "client/**"
+      - "gestion/**"
+      - ".github/workflows/cyber-staging-checks.yml"
+  pull_request:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - "gestion/**"
+      - ".github/workflows/cyber-staging-checks.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cyber-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-client:
+    name: Build CYBER CLIENT (no deployment)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      VITE_APP: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Verify required public configuration
+        run: |
+          if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Configure VITE_SUPABASE_ANON_KEY as a GitHub Actions secret for staging builds."
+            exit 1
+          fi
+      - run: npm run build
+
+  build-gestion:
+    name: Build CYBER GESTION (no deployment)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gestion
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      VITE_APP: gestion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Verify required public configuration
+        run: |
+          if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Configure VITE_SUPABASE_ANON_KEY as a GitHub Actions secret for staging builds."
+            exit 1
+          fi
+      - run: npm run build
