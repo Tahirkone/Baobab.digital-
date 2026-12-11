@@ -4,8 +4,26 @@
 
 DROP POLICY IF EXISTS cyber_order_files_read ON storage.objects;
 DROP POLICY IF EXISTS s_priv_r ON storage.objects;
--- Remove the broad legacy upload policy; dedicated order/proof upload policies remain.
+-- Remove the broad legacy policies and replace order-file access with scoped rules.
 DROP POLICY IF EXISTS s_priv_w ON storage.objects;
+DROP POLICY IF EXISTS cyber_order_files_upload ON storage.objects;
+
+CREATE POLICY cyber_order_files_upload
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'order-files'
+  AND (
+    (SELECT public.is_admin())
+    -- Support attachments are stored under the authenticated client's own folder.
+    OR (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    -- Order attachments are stored under the order UUID and require ownership.
+    OR EXISTS (
+      SELECT 1 FROM public.orders o
+      WHERE o.id::text = (storage.foldername(storage.objects.name))[1]
+        AND o.client_id = (SELECT auth.uid())
+    )
+  )
+);
 
 -- Client access to order files is based on the authoritative order_files
 -- metadata row, not merely a user-controlled folder prefix. This prevents
@@ -32,6 +50,12 @@ USING (
               AND p.status = 'confirme'
           )
         )
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM public.messages m
+      WHERE (m.attachment_path = storage.objects.name OR m.audio_path = storage.objects.name)
+        AND m.client_id = (SELECT auth.uid())
     )
   )
 );
