@@ -62,9 +62,10 @@ create policy expenses_admin_update_small
   using ((select public.is_admin()) and amount_fcfa > 0 and amount_fcfa < 25000)
   with check ((select public.is_admin()) and amount_fcfa > 0 and amount_fcfa < 25000);
 
-create policy expenses_admin_delete
+-- Keep approved large expenses in the ledger; do not allow direct deletion.
+create policy expenses_admin_delete_small
   on public.expenses for delete to authenticated
-  using ((select public.is_admin()));
+  using ((select public.is_admin()) and amount_fcfa > 0 and amount_fcfa < 25000);
 
 revoke insert, update, delete on public.expenses from anon;
 grant select, insert, update, delete on public.expenses to authenticated;
