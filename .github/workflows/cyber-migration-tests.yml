@@ -1,0 +1,63 @@
+name: CYBER migration integration tests
+
+on:
+  push:
+    branches:
+      - cyber-staging
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/cyber-migration-tests.yml"
+  pull_request:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/cyber-migration-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-migration-smoke:
+    name: Apply CYBER migrations and test security rules
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: cyber_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cyber_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/cyber_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Create disposable baseline schema
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_migration_fixture.sql
+      - name: Apply new migrations in timestamp order
+        run: |
+          for migration in \
+            supabase/migrations/20261211193000_cyber_finalize_order_pricing.sql \
+            supabase/migrations/20261211194500_cyber_enforce_paid_deliverable_storage.sql \
+            supabase/migrations/20261211200000_cyber_two_person_wallet_withdrawals.sql \
+            supabase/migrations/20261211203000_cyber_two_person_large_expenses.sql
+          do
+            echo "Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Test price, payment, Storage and two-PDG controls
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_migration_smoke.sql
