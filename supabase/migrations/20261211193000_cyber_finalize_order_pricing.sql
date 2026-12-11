@@ -48,14 +48,21 @@ SET search_path = ''
 AS $$
 DECLARE
   v_price_finalized boolean;
+  v_order_total integer;
 BEGIN
-  SELECT o.price_finalized
-    INTO v_price_finalized
+  -- Serialize payment creation with any simultaneous admin price change.
+  SELECT o.price_finalized, o.total_fcfa
+    INTO v_price_finalized, v_order_total
     FROM public.orders o
-   WHERE o.id = NEW.order_id;
+   WHERE o.id = NEW.order_id
+   FOR UPDATE;
 
   IF NOT FOUND OR v_price_finalized IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'Le prix définitif de la commande doit être confirmé avant tout paiement';
+  END IF;
+
+  IF NEW.amount_fcfa IS DISTINCT FROM v_order_total THEN
+    RAISE EXCEPTION 'Le montant du paiement doit être exactement égal au prix définitif de la commande';
   END IF;
 
   RETURN NEW;
