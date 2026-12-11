@@ -59,6 +59,24 @@ USING (
         AND m.thread = 'support'
         AND m.order_id IS NULL
     )
+    -- Order-thread voice messages are stored outside order_files metadata.
+    -- Allow those conversation files, but never allow a deliverable through
+    -- this message-based path.
+    OR EXISTS (
+      SELECT 1
+      FROM public.messages m
+      JOIN public.orders o ON o.id = m.order_id
+      WHERE (m.attachment_path = storage.objects.name OR m.audio_path = storage.objects.name)
+        AND m.client_id = (SELECT auth.uid())
+        AND o.client_id = (SELECT auth.uid())
+        AND m.thread = 'order'
+        AND NOT EXISTS (
+          SELECT 1
+          FROM public.order_files f
+          WHERE f.storage_path = storage.objects.name
+            AND f.kind = 'deliverable'
+        )
+    )
   )
 );
 
