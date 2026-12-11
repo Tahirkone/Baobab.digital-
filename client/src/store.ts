@@ -267,7 +267,7 @@ async function derivePinKey(userId: string, pin: string, salt: Uint8Array, itera
 }
 
 export async function hashPin(userId: string, pin: string) {
-  if (!/^\\d{4}$/.test(pin)) throw new Error("Le code PIN doit contenir exactement 4 chiffres.");
+  if (!/^\d{4}$/.test(pin)) throw new Error("Le code PIN doit contenir exactement 4 chiffres.");
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const derived = await derivePinKey(userId, pin, salt, PIN_ITERATIONS);
   return "pbkdf2$" + PIN_ITERATIONS + "$" + toBase64(salt) + "$" + toBase64(derived);
