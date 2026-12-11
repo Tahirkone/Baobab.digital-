@@ -343,14 +343,20 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
       .catch((error: any) => { if (active) toast(error?.message || "Impossible de charger les demandes de support."); });
     return () => { active = false; };
   }, []);
+  const clientRef = (id: string) => id.slice(-8).toUpperCase();
   const clients = Array.from(new Set(rows.map((m) => m.client_id))).filter((id) => {
     const c = s.clients.find((x) => x.id === id);
     const q = search.trim().toLocaleLowerCase();
-    return !q || (c?.name || "").toLocaleLowerCase().includes(q) || (c?.phone || "").toLocaleLowerCase().includes(q);
+    const identity = [c?.name || "", c?.phone || "", id, clientRef(id)].join(" ").toLocaleLowerCase();
+    return !q || identity.includes(q);
+  }).sort((a, b) => {
+    const aLast = rows.find((m) => m.client_id === a)?.created_at || "";
+    const bLast = rows.find((m) => m.client_id === b)?.created_at || "";
+    return bLast.localeCompare(aLast);
   });
   const thread = rows.filter((m) => m.client_id === selected).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const client = s.clients.find((c) => c.id === selected);
-  const lastMessage = (id: string) => rows.find((m) => m.client_id === id);
+  const lastMessage = (id: string) => rows.filter((m) => m.client_id === id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const preview = (m?: SupportMessage) => !m ? "Aucun message" : m.kind === "voice" ? "🎤 Message vocal" : m.kind === "file" ? "📎 " + (m.file_name || "Fichier joint") : m.body;
   const stamp = (value?: string) => value ? new Date(value).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
   const send = async () => {
@@ -375,9 +381,9 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
               const c = s.clients.find((x) => x.id === id);
               const last = lastMessage(id);
               const name = c?.name || c?.phone || "Client";
-              return <button key={id} className={"support-client-item " + (selected === id ? "active" : "")} onClick={() => { setSelected(id); setDraft(""); }} aria-pressed={selected === id}>
+              return <button key={id} className={"support-client-item " + (selected === id ? "active" : "")} onClick={() => { setSelected(id); setDraft(""); }} aria-pressed={selected === id} aria-label={"Ouvrir la conversation de " + name + ", téléphone " + (c?.phone || "non renseigné") + ", référence " + clientRef(id)}>
                 <span className="support-avatar">{name.trim().charAt(0).toUpperCase()}</span>
-                <span className="support-client-copy"><b>{name}</b><small>{c?.phone || "Coordonnées non renseignées"}</small><span className="support-client-preview">{preview(last)}</span></span>
+                <span className="support-client-copy"><b>{name}</b><small>{c?.phone || "Téléphone non renseigné"}</small><small className="support-client-reference">Réf. client : {clientRef(id)}</small><span className="support-client-preview">{preview(last)}</span></span>
                 <time>{stamp(last?.created_at)}</time>
               </button>;
             })}
@@ -387,15 +393,15 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
         {!selected || !thread.length ? <div className="support-no-selection"><span>💬</span><b>Sélectionne une conversation</b><p>Choisis un client dans la liste pour afficher ses messages ici.</p></div> : <>
           <header className="support-conversation-header">
             <span className="support-avatar large">{(client?.name || client?.phone || "C").trim().charAt(0).toUpperCase()}</span>
-            <div className="grow"><b>{client?.name || client?.phone || "Client"}</b><small>{client?.phone || "Client CYBER"} · Support général</small></div>
+            <div className="grow"><b>{client?.name || "Client sans nom"}</b><small>{client?.phone || "Téléphone non renseigné"} · Réf. client : {clientRef(selected)} · Support général</small></div>
             <span className="support-status"><i /> Conversation</span>
           </header>
           <div className="support-thread">
             <div className="support-date-label">Conversation avec {client?.name || "le client"}</div>
             {thread.map((m) => <div key={m.id} className={"support-message-row " + (m.sender_role === "client" ? "from-client" : "from-team")}>
               <div className="support-message">
-                {m.sender_role === "ai" && <b className="support-sender">Assistant CYBER</b>}
-                {m.kind === "voice" && m.audio_path ? <><b className="support-sender">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> :
+                <b className="support-sender">{m.sender_role === "client" ? "Client" : m.sender_role === "ai" ? "Assistant CYBER" : "Vous · Gestion"}</b>
+                {m.kind === "voice" && m.audio_path ? <><span className="support-sender">🎤 Message vocal</span><VoicePlayer path={m.audio_path} /></> :
                   m.kind === "file" && m.attachment_path ? <AttachmentCard name={m.file_name || "Fichier joint"} label="Pièce jointe" onOpen={() => openFile(m.attachment_path!).catch((e: any) => toast(e.message || "Ouverture impossible."))} /> : <span>{m.body}</span>}
                 <time>{stamp(m.created_at)}</time>
               </div>
@@ -407,7 +413,8 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
             </div>)}
           </div>
           <footer className="support-composer">
-            <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={"Écrire un message à " + (client?.name || "ce client") + "…"} rows={2} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} />
+            <div className="support-compose-target">Destinataire : <b>{client?.name || "Client sans nom"}</b> · {client?.phone || "Téléphone non renseigné"} · Réf. {clientRef(selected)}</div>
+            <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={"Écrire à " + (client?.name || "ce client") + " (" + clientRef(selected) + ")…"} rows={2} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} />
             <div className="support-composer-actions">
               <div className="row"><button className="icon-btn" aria-label="Joindre un fichier" title="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(selected, file, "admin", user.id); await refresh(); }, toast, "Fichier envoyé")}>📎</button><VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(selected, file, "admin", user.id); await refresh(); }} /></div>
               <button className="btn small support-send" disabled={busy || !draft.trim()} onClick={send}>{busy ? "Envoi…" : "Envoyer ➤"}</button>
