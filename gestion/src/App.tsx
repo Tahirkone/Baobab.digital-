@@ -325,6 +325,7 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
 }
 function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
   const [rows, setRows] = useState<SupportMessage[]>([]);
+  const [threadRows, setThreadRows] = useState<SupportMessage[]>([]);
   const [selected, setSelected] = useState("");
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
@@ -333,28 +334,41 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
     try {
       const data = await act.loadSupportInbox();
       setRows(data);
-      if (!selected && data.length) setSelected(data[0].client_id);
-      else if (selected && !data.some((m) => m.client_id === selected) && data.length) setSelected(data[0].client_id);
+      if (!selected) setSelected(data[0]?.client_id || s.clients[0]?.id || "");
     } catch (error: any) { toast(error?.message || "Impossible de charger les demandes de support."); }
   };
   useEffect(() => {
     let active = true;
-    act.loadSupportInbox().then((data) => { if (active) { setRows(data); if (data.length) setSelected(data[0].client_id); } })
-      .catch((error: any) => { if (active) toast(error?.message || "Impossible de charger les demandes de support."); });
+    act.loadSupportInbox().then((data) => {
+      if (active) {
+        setRows(data);
+        setSelected((current) => current || data[0]?.client_id || s.clients[0]?.id || "");
+      }
+    }).catch((error: any) => { if (active) toast(error?.message || "Impossible de charger les demandes de support."); });
     return () => { active = false; };
-  }, []);
+  }, [s.clients, toast]);
+  useEffect(() => {
+    if (!selected) { setThreadRows([]); return; }
+    let active = true;
+    act.loadSupportMessages(selected).then((data) => { if (active) setThreadRows(data); })
+      .catch((error: any) => { if (active) toast(error?.message || "Impossible de charger cette conversation."); });
+    return () => { active = false; };
+  }, [selected, toast]);
   const clientRef = (id: string) => id.slice(-8).toUpperCase();
-  const clients = Array.from(new Set(rows.map((m) => m.client_id))).filter((id) => {
+  const clients = Array.from(new Set([...s.clients.map((c) => c.id), ...rows.map((m) => m.client_id)])).filter((id) => {
     const c = s.clients.find((x) => x.id === id);
     const q = search.trim().toLocaleLowerCase();
     const identity = [c?.name || "", c?.phone || "", id, clientRef(id)].join(" ").toLocaleLowerCase();
     return !q || identity.includes(q);
   }).sort((a, b) => {
-    const aLast = rows.find((m) => m.client_id === a)?.created_at || "";
-    const bLast = rows.find((m) => m.client_id === b)?.created_at || "";
-    return bLast.localeCompare(aLast);
+    const aLast = rows.filter((m) => m.client_id === a).reduce((latest, m) => m.created_at > latest ? m.created_at : latest, "");
+    const bLast = rows.filter((m) => m.client_id === b).reduce((latest, m) => m.created_at > latest ? m.created_at : latest, "");
+    if (aLast !== bLast) return bLast.localeCompare(aLast);
+    const aName = s.clients.find((c) => c.id === a)?.name || "";
+    const bName = s.clients.find((c) => c.id === b)?.name || "";
+    return aName.localeCompare(bName, "fr");
   });
-  const thread = rows.filter((m) => m.client_id === selected).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const thread = threadRows.filter((m) => m.client_id === selected).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const client = s.clients.find((c) => c.id === selected);
   const lastMessage = (id: string) => rows.filter((m) => m.client_id === id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const preview = (m?: SupportMessage) => !m ? "Aucun message" : m.kind === "voice" ? "🎤 Message vocal" : m.kind === "file" ? "📎 " + (m.file_name || "Fichier joint") : m.body;
@@ -390,7 +404,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
         </div>
       </aside>
       <section className="support-conversation-panel">
-        {!selected || !thread.length ? <div className="support-no-selection"><span>💬</span><b>Sélectionne une conversation</b><p>Choisis un client dans la liste pour afficher ses messages ici.</p></div> : <>
+        {!selected ? <div className="support-no-selection"><span>👤</span><b>Sélectionne un client</b><p>Choisis un client dans la liste pour ouvrir son espace privé.</p></div> : <>
           <header className="support-conversation-header">
             <span className="support-avatar large">{(client?.name || client?.phone || "C").trim().charAt(0).toUpperCase()}</span>
             <div className="grow"><b>{client?.name || "Client sans nom"}</b><small>{client?.phone || "Téléphone non renseigné"} · Réf. client : {clientRef(selected)} · Support général</small></div>
