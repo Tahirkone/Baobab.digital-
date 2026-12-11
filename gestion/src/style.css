@@ -821,3 +821,121 @@ html[data-cyber-keyboard-open] .app {
     z-index: 1 !important;
   }
 }
+
+
+/* CYBER GESTION — messagerie confortable, priorité à la lecture et à la réponse */
+.support-inbox-page {
+  width: 100%;
+  min-width: 0;
+  min-height: 78vh;
+  gap: 18px;
+}
+.support-inbox-heading h2 { font-size: 26px; }
+.support-inbox-heading p { font-size: 15px; }
+.support-inbox-layout {
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  min-height: 760px;
+  align-items: stretch;
+  gap: 16px;
+}
+.support-client-panel, .support-conversation-panel { min-height: 0; }
+.support-client-list { max-height: 760px; }
+.support-client-item { min-height: 88px; padding: 14px; }
+.support-client-copy b { font-size: 15px; }
+.support-client-copy small { font-size: 12px; }
+.support-client-preview { font-size: 12px; }
+.support-conversation-panel { display:flex; flex-direction:column; min-height:760px; }
+.support-conversation-header { flex:0 0 auto; min-height:84px; padding:18px 22px; }
+.support-conversation-header .grow b { font-size:17px; }
+.support-conversation-header small { font-size:13px; line-height:1.5; }
+.support-thread {
+  flex:1 1 auto;
+  min-height:420px;
+  max-height:none;
+  overflow-y:auto;
+  padding:24px clamp(18px,3vw,40px);
+  gap:16px;
+}
+.support-message { max-width:min(82%,760px); padding:16px 19px 11px; font-size:16px; line-height:1.65; }
+.support-sender { font-size:13px; }
+.support-message time { font-size:11px; }
+.support-composer { flex:0 0 auto; gap:12px; padding:18px 22px 16px; }
+.support-compose-target { font-size:14px; line-height:1.5; padding:10px 13px; border-radius:10px; background:var(--soft); }
+.support-composer textarea {
+  min-height:132px;
+  max-height:260px;
+  padding:16px 18px;
+  font-size:17px;
+  line-height:1.6;
+}
+.support-composer-actions .icon-btn { width:48px; height:48px; }
+.support-send { min-width:150px; min-height:48px; font-size:15px; }
+.support-composer > small { font-size:12px; }
+@media (max-width:700px) {
+  .support-inbox-page { min-height:0; gap:14px; }
+  .support-inbox-heading { align-items:flex-start; }
+  .support-inbox-heading h2 { font-size:24px; }
+  .support-inbox-heading p { font-size:14px; line-height:1.45; }
+  .support-inbox-layout {
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    gap:14px;
+  }
+  .support-client-panel {
+    width:100%;
+    max-height:280px;
+    min-height:0;
+  }
+  .support-client-list {
+    display:flex;
+    flex-direction:column;
+    width:100%;
+    max-height:205px;
+    min-height:0;
+    overflow-y:auto;
+    overflow-x:hidden;
+  }
+  .support-client-item {
+    flex:0 0 auto;
+    width:100%;
+    min-height:76px;
+    padding:12px 14px;
+    flex-direction:row;
+    align-items:center;
+    border-right:0;
+    border-bottom:1px solid var(--border);
+  }
+  .support-client-copy { min-width:0; }
+  .support-conversation-panel {
+    width:100%;
+    min-height:760px;
+    height:auto;
+  }
+  .support-conversation-header { padding:16px; min-height:78px; gap:10px; }
+  .support-conversation-header .grow b { font-size:16px; }
+  .support-conversation-header small { font-size:12px; }
+  .support-status { display:none; }
+  .support-thread {
+    flex:1 1 auto;
+    min-height:420px;
+    max-height:52vh;
+    padding:18px 12px;
+    gap:14px;
+  }
+  .support-message { max-width:94%; padding:14px 15px 10px; font-size:16px; line-height:1.65; }
+  .support-sender { font-size:12px; }
+  .support-composer { padding:16px 12px 14px; gap:12px; }
+  .support-compose-target { font-size:13px; overflow-wrap:anywhere; }
+  .support-composer textarea {
+    min-height:150px;
+    max-height:280px;
+    font-size:17px;
+    line-height:1.6;
+    padding:16px;
+  }
+  .support-composer-actions { gap:10px; }
+  .support-composer-actions .icon-btn { width:48px; height:48px; }
+  .support-send { min-width:128px; min-height:48px; }
+  .support-composer > small { font-size:11px; }
+}
