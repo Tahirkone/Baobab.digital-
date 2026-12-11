@@ -126,7 +126,7 @@ RESET ROLE;
 -- a confirmed payment before deliverables/products are readable.
 UPDATE public.orders SET price_finalized = true WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-DO $
+DO $block$
 BEGIN
   BEGIN
     INSERT INTO public.payments(order_id, amount_fcfa, status)
@@ -136,7 +136,7 @@ BEGIN
     IF SQLERRM NOT LIKE 'Le montant du paiement doit être exactement%' THEN RAISE; END IF;
   END;
 END;
-$;
+$block$;
 
 INSERT INTO public.payments(order_id, amount_fcfa, status)
 VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 10000, 'non_confirme');
