@@ -323,11 +323,72 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
     <div className="chat wa-chat">{messages.map((m) => <div key={m.id} className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> : m.kind === "file" && m.attachment_path ? <AttachmentCard name={m.file_name || "Fichier joint"} onOpen={() => openFile(m.attachment_path!).catch((e: any) => toast(e.message || "Ouverture impossible."))} /> : m.body}</div>)}</div>
     <div className="row"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Votre message…" /></div><button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(user.id, file, "client", user.id); await refresh(); }, toast, "Fichier envoyé")}>📎</button><VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(user.id, file, "client", user.id); await refresh(); }} /><button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}>➤</button></div></div>;
 }
+function GestionMessageActions({ text, canDelete, toast, onReply, onDelete, children }: {
+  text: string; canDelete: boolean; toast: (message: string) => void;
+  onReply: () => void; onDelete: () => void; children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const hold = useRef<number | null>(null);
+  const clearHold = () => { if (hold.current !== null) window.clearTimeout(hold.current); hold.current = null; };
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside, true);
+    return () => document.removeEventListener("pointerdown", closeOutside, true);
+  }, [open]);
+  const copy = async () => {
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+      else {
+        const area = document.createElement("textarea"); area.value = text;
+        area.style.position = "fixed"; area.style.opacity = "0";
+        document.body.appendChild(area); area.select(); document.execCommand("copy"); area.remove();
+      }
+      toast("Texte copié");
+    } catch { toast("Copie impossible sur cet appareil."); }
+    setOpen(false);
+  };
+  const reply = () => { setOpen(false); onReply(); };
+  return <div ref={wrapRef} className="message-actions-wrap" onPointerDown={(e) => {
+    if ((e.target as HTMLElement).closest(".message-action-menu")) return;
+    start.current = { x: e.clientX, y: e.clientY }; clearHold();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    hold.current = window.setTimeout(() => { setOpen(true); start.current = null; }, 650);
+  }} onPointerMove={(e) => {
+    if (!start.current) return;
+    const dx = e.clientX - start.current.x, dy = e.clientY - start.current.y;
+    if (dx < -48 && Math.abs(dy) < 42) { clearHold(); start.current = null; reply(); }
+    else if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearHold();
+  }} onPointerUp={() => { clearHold(); start.current = null; }}
+    onPointerCancel={() => { clearHold(); start.current = null; }}
+    onContextMenu={(e) => { e.preventDefault(); clearHold(); setOpen(true); }}>
+    {children}
+    {open && <div className="message-action-menu" role="menu">
+      <button type="button" role="menuitem" onClick={reply}><span aria-hidden="true">↩</span>Répondre</button>
+      <button type="button" role="menuitem" onClick={copy}><span aria-hidden="true">▢</span>Copier</button>
+      {canDelete && <button type="button" role="menuitem" className="danger" onClick={() => { setOpen(false); onDelete(); }}><span aria-hidden="true">⌫</span>Supprimer</button>}
+    </div>}
+  </div>;
+}
+function GestionMessageBody({ text }: { text: string }) {
+  const match = text.match(/^↪ ([^:\n]+) : ([\s\S]*?)\n\n([\s\S]+)$/);
+  if (!match) return <span>{text}</span>;
+  return <div className="message-body-with-reply">
+    <div className="message-quoted"><b>Réponse à {match[1]}</b><span>{match[2]}</span></div>
+    <div className="message-reply-body">{match[3]}</div>
+  </div>;
+}
+
 function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
   const [rows, setRows] = useState<SupportMessage[]>([]);
   const [threadRows, setThreadRows] = useState<SupportMessage[]>([]);
   const [selected, setSelected] = useState("");
   const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState<{ author: string; text: string } | null>(null);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const refresh = async () => {
@@ -375,7 +436,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
   const stamp = (value?: string) => value ? new Date(value).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
   const send = async () => {
     if (!draft.trim() || !selected || busy) return;
-    const value = draft; setDraft(""); setBusy(true);
+    const value = (replyTo ? "↪ " + replyTo.author + " : " + replyTo.text.slice(0, 180) + "\n\n" : "") + draft.trim(); setDraft(""); setReplyTo(null); setBusy(true);
     try { await act.sendSupportMessage(selected, value, "admin", user.id); await refresh(); }
     catch (error: any) { setDraft(value); toast(error?.message || "Réponse non envoyée."); }
     finally { setBusy(false); }
@@ -395,7 +456,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
               const c = s.clients.find((x) => x.id === id);
               const last = lastMessage(id);
               const name = c?.name || c?.phone || "Client";
-              return <button key={id} className={"support-client-item " + (selected === id ? "active" : "")} onClick={() => { setSelected(id); setDraft(""); }} aria-pressed={selected === id} aria-label={"Ouvrir la conversation de " + name + ", téléphone " + (c?.phone || "non renseigné") + ", référence " + clientRef(id)}>
+              return <button key={id} className={"support-client-item " + (selected === id ? "active" : "")} onClick={() => { setSelected(id); setDraft(""); setReplyTo(null); }} aria-pressed={selected === id} aria-label={"Ouvrir la conversation de " + name + ", téléphone " + (c?.phone || "non renseigné") + ", référence " + clientRef(id)}>
                 <span className="support-avatar">{name.trim().charAt(0).toUpperCase()}</span>
                 <span className="support-client-copy"><b>{name}</b><small>{c?.phone || "Téléphone non renseigné"}</small><small className="support-client-reference">Réf. client : {clientRef(id)}</small><span className="support-client-preview">{preview(last)}</span></span>
                 <time>{stamp(last?.created_at)}</time>
@@ -412,22 +473,30 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
           </header>
           <div className="support-thread">
             <div className="support-date-label">Conversation avec {client?.name || "le client"}</div>
-            {thread.map((m) => <div key={m.id} className={"support-message-row " + (m.sender_role === "client" ? "from-client" : "from-team")}>
-              <div className="support-message">
-                <b className="support-sender">{m.sender_role === "client" ? "Client" : m.sender_role === "ai" ? "Assistant CYBER" : "Vous · Gestion"}</b>
-                {m.kind === "voice" && m.audio_path ? <><span className="support-sender">🎤 Message vocal</span><VoicePlayer path={m.audio_path} /></> :
-                  m.kind === "file" && m.attachment_path ? <AttachmentCard name={m.file_name || "Fichier joint"} label="Pièce jointe" onOpen={() => openFile(m.attachment_path!).catch((e: any) => toast(e.message || "Ouverture impossible."))} /> : <span>{m.body}</span>}
-                <time>{stamp(m.created_at)}</time>
-              </div>
-              {m.sender_role === "admin" && <button className="message-delete" onClick={async () => {
-                if (!window.confirm("Supprimer ce message envoyé ? Il ne sera plus visible dans la conversation.")) return;
-                try { await act.deleteOwnMessage(m.id, user.id); await refresh(); }
-                catch (e: any) { toast(e?.message || "Suppression impossible."); }
-              }}>Supprimer</button>}
-            </div>)}
+            {thread.map((m) => {
+              const author = m.sender_role === "client" ? "Client" : m.sender_role === "ai" ? "Assistant CYBER" : "Vous · Gestion";
+              const content = m.kind === "voice" ? "Message vocal" : m.kind === "file" ? (m.file_name || "Fichier joint") : (m.body || "");
+              return <div key={m.id} className={"support-message-row " + (m.sender_role === "client" ? "from-client" : "from-team")}>
+                <GestionMessageActions text={content} canDelete={m.sender_role === "admin"} toast={toast}
+                  onReply={() => setReplyTo({ author, text: content })}
+                  onDelete={async () => {
+                    if (!window.confirm("Supprimer ce message envoyé ? Il ne sera plus visible dans la conversation.")) return;
+                    try { await act.deleteOwnMessage(m.id, user.id); await refresh(); }
+                    catch (e: any) { toast(e?.message || "Suppression impossible."); }
+                  }}>
+                  <div className="support-message">
+                    <b className="support-sender">{author}</b>
+                    {m.kind === "voice" && m.audio_path ? <><span className="support-sender">🎤 Message vocal</span><VoicePlayer path={m.audio_path} /></> :
+                      m.kind === "file" && m.attachment_path ? <AttachmentCard name={m.file_name || "Fichier joint"} label="Pièce jointe" onOpen={() => openFile(m.attachment_path!).catch((e: any) => toast(e.message || "Ouverture impossible."))} /> : <GestionMessageBody text={m.body || ""} />}
+                    <time>{stamp(m.created_at)}</time>
+                  </div>
+                </GestionMessageActions>
+              </div>;
+            })}
           </div>
           <footer className="support-composer">
             <div className="support-compose-target">Destinataire : <b>{client?.name || "Client sans nom"}</b> · {client?.phone || "Téléphone non renseigné"} · Réf. {clientRef(selected)}</div>
+            {replyTo && <div className="reply-preview"><div><b>Réponse à {replyTo.author}</b><span>{replyTo.text}</span></div><button type="button" aria-label="Annuler la réponse" onClick={() => setReplyTo(null)}>×</button></div>}
             <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={"Écrire à " + (client?.name || "ce client") + " (" + clientRef(selected) + ")…"} rows={2} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} />
             <div className="support-composer-actions">
               <div className="row"><button className="icon-btn" aria-label="Joindre un fichier" title="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(selected, file, "admin", user.id); await refresh(); }, toast, "Fichier envoyé")}>📎</button><VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(selected, file, "admin", user.id); await refresh(); }} /></div>
