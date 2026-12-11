@@ -703,7 +703,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <div className="dashboard-chart-legend"><span><i className="legend-income" /> Recettes</span><span><i className="legend-expense" /> Dépenses</span></div>
             <div className="dashboard-month-bars">{s.months.map((x, i) => <button type="button" key={x.m} className="dashboard-month" onClick={() => setBar(bar === i ? null : i)}>
               {bar === i && <span className="dashboard-month-tooltip">Recettes : {fcfa(x.r)}<br />Dépenses : {fcfa(x.d)}</span>}
-              <span className="dashboard-bar-pair"><i className="dashboard-bar-income" style={{ height: `${Math.max(3, (x.r / maxFinancial) * 100)}%` }} /><i className="dashboard-bar-expense" style={{ height: `${Math.max(3, (x.d / maxFinancial) * 100)}%` }} /></span>
+              <span className="dashboard-bar-pair"><i className="dashboard-bar-income" style={{ height: `${x.r > 0 ? Math.max(3, (x.r / maxFinancial) * 100) : 0}%` }} /><i className="dashboard-bar-expense" style={{ height: `${x.d > 0 ? Math.max(3, (x.d / maxFinancial) * 100) : 0}%` }} /></span>
               <span className="dashboard-month-label">{x.m}</span>
             </button>)}</div>
           </section>
