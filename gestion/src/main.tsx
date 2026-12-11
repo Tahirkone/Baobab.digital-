@@ -19,10 +19,11 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
     });
     navigator.serviceWorker.register("/sw.js").then((registration) => {
       const update = () => registration.update().catch(() => undefined);
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") update();
-      });
-      window.setInterval(update, 60 * 60 * 1000);
+      const updateWhenVisible = () => { if (document.visibilityState === "visible") update(); };
+      document.addEventListener("visibilitychange", updateWhenVisible);
+      window.addEventListener("focus", update);
+      window.addEventListener("pageshow", update);
+      window.setInterval(update, 60 * 1000);
     }).catch((error) => {
       console.error("Service worker registration failed:", error);
     });
