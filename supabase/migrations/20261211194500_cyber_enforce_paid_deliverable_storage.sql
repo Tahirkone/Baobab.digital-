@@ -4,6 +4,8 @@
 
 DROP POLICY IF EXISTS cyber_order_files_read ON storage.objects;
 DROP POLICY IF EXISTS s_priv_r ON storage.objects;
+-- Remove the broad legacy upload policy; dedicated order/proof upload policies remain.
+DROP POLICY IF EXISTS s_priv_w ON storage.objects;
 
 -- Client access to order files is based on the authoritative order_files
 -- metadata row, not merely a user-controlled folder prefix. This prevents
