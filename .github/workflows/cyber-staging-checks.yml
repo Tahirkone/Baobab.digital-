@@ -8,6 +8,7 @@ on:
       - "client/**"
       - "gestion/**"
       - "supabase/migrations/**"
+      - "supabase/functions/**"
       - ".github/workflows/cyber-staging-checks.yml"
   pull_request:
     branches:
@@ -61,3 +62,18 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm run build
+  check-edge-functions:
+    name: Type-check Supabase Edge Functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check modified payment and assistant functions
+        run: |
+          deno check supabase/functions/assistant/index.ts
+          deno check supabase/functions/create-sebpay-checkout/index.ts
+          deno check supabase/functions/verify-sebpay-payment/index.ts
+          deno check supabase/functions/receipt-pdf/index.ts
+          deno check supabase/functions/product-download/index.ts
