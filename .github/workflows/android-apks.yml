@@ -1,9 +1,7 @@
 name: Build CYBER Android APKs
 on:
+  # APK builds stay manual until both web applications are fully validated.
   workflow_dispatch:
-  push:
-    branches:
-      - cyber-adaptation
 jobs:
   build-apk:
     runs-on: ubuntu-latest
