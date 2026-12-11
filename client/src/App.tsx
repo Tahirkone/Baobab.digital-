@@ -641,7 +641,7 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
       <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(user.id, file, "client", user.id); await refresh(); }} />
       <button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}><ComposerIcon name="send" /></button></div>
     {canAskAssistant && <button className="btn small second" style={{ marginTop: 10 }} disabled={assistantBusy} onClick={askAssistant}>{assistantBusy ? "L’assistant prépare une réponse…" : lastMessage.kind === "voice" ? "Demander à l’assistant de prendre en compte mon vocal" : "Demander une réponse à l’assistant IA"}</button>}
-    </div></div>;
+    </div>;
 }
 function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
   const [rows, setRows] = useState<SupportMessage[]>([]); const [selected, setSelected] = useState(""); const [draft, setDraft] = useState(""); const [busy, setBusy] = useState(false);
