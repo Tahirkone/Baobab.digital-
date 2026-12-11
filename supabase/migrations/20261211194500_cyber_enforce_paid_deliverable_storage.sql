@@ -26,7 +26,9 @@ WITH CHECK (
 );
 
 -- Payment proofs are stored in the private "proofs" bucket under the order UUID.
--- Keep the client upload flow working while preventing cross-order uploads.
+-- Replace the existing policy so this migration can be safely rehearsed against
+-- databases where the earlier client-only policy is already present.
+DROP POLICY IF EXISTS cyber_payment_proofs_upload ON storage.objects;
 CREATE POLICY cyber_payment_proofs_upload
 ON storage.objects FOR INSERT TO authenticated
 WITH CHECK (
