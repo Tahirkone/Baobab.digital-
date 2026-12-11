@@ -257,10 +257,40 @@ export function useCyber(role: string, userId: string) {
   }, [role, userId, reload]);
   return { s, reload, err };
 }
+const PIN_ITERATIONS = 210_000;
+const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const fromBase64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+
+async function derivePinKey(userId: string, pin: string, salt: Uint8Array, iterations: number) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(userId + ":" + pin), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256));
+}
+
 export async function hashPin(userId: string, pin: string) {
+  if (!/^\\d{4}$/.test(pin)) throw new Error("Le code PIN doit contenir exactement 4 chiffres.");
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const derived = await derivePinKey(userId, pin, salt, PIN_ITERATIONS);
+  return "pbkdf2$" + PIN_ITERATIONS + "$" + toBase64(salt) + "$" + toBase64(derived);
+}
+
+export async function verifyPin(userId: string, pin: string, stored: string) {
+  if (stored.startsWith("pbkdf2$")) {
+    const [, rounds, saltText, hashText] = stored.split("$");
+    const iterations = Number(rounds);
+    if (!Number.isSafeInteger(iterations) || iterations < 100_000 || iterations > 1_000_000 || !saltText || !hashText) return false;
+    try {
+      const actual = await derivePinKey(userId, pin, fromBase64(saltText), iterations);
+      const expected = fromBase64(hashText);
+      if (actual.length !== expected.length) return false;
+      let diff = 0;
+      for (let i = 0; i < actual.length; i++) diff |= actual[i] ^ expected[i];
+      return diff === 0;
+    } catch { return false; }
+  }
   const bytes = new TextEncoder().encode(userId + ":" + pin);
   const hash = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const legacy = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return legacy === stored;
 }
 async function insertFile(orderId: string, file: File, kind: "client_upload" | "deliverable", userId: string) {
   const path = await upload(file, orderId);
