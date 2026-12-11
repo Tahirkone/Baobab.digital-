@@ -1607,7 +1607,6 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
 }
 
 export default function App() {
-  // Clavier mobile : ne redimensionner CYBER que lorsqu'on écrit dans une vraie conversation.
   useEffect(() => {
     const viewport = window.visualViewport;
     const root = document.documentElement;
