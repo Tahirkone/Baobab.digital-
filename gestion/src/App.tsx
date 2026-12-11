@@ -658,41 +658,55 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       </div>);
 
     if (tab === 0) {
-      const max = Math.max(...s.months.flatMap((x) => [x.r, x.d]), 1);
+      const completed = s.orders.filter((o) => o.status === "terminee").length;
+      const activeServices = s.services.filter((x) => x.active);
+      const serviceCounts = activeServices.map((service) => ({
+        name: service.name,
+        count: s.orders.filter((o) => o.item.toLowerCase().includes(service.name.toLowerCase())).length,
+      })).sort((a, b) => b.count - a.count).slice(0, 3);
+      const recentOrders = [...s.orders].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).slice(0, 5);
       return (
-        <div className="screen">
-          <div className="hero"><span className="pill-btn">Espace administrateur</span><h1>Bonjour, {name}</h1><p>Voici l'état de votre activité aujourd'hui.</p>
-            <button className="pill-btn" onClick={() => go(2)}>Voir ma vitrine ›</button></div>
-          <h2>Actions rapides</h2>
-          <div className="actions">
-            {([["📋", "Commandes", () => go(1)], ["💳", "Paiement", () => { setFin("p"); go(3); }], ["💸", "Dépense", () => { setFin("d"); go(3); }], ["🛠️", "Services", () => go(4, "services")]] as [string, string, () => void][]).map(([ic, lb, fn]) =>
-              <button key={lb} style={{ color: "var(--text)" }} onClick={fn}><i style={{ background: "var(--soft)" }}>{ic}</i>{lb}</button>)}
+        <div className="screen cyber-dashboard">
+          <div className="dashboard-heading">
+            <div><span className="dashboard-eyebrow">ESPACE ADMINISTRATEUR</span><h1>Bonjour, {name}</h1><p>Voici le résumé de votre activité CYBER.</p></div>
+            <button className="dashboard-refresh" onClick={() => { reload(); toast("Données actualisées"); }}>⟳ Actualiser</button>
           </div>
-          <SupportInbox s={s} user={user} toast={toast} />
-          <div className="row between"><h2>Mon argent</h2>
-            <div className="field"><select value={period} onChange={(e) => setPeriod(e.target.value)}>{PERIODS.map((p) => <option key={p}>{p}</option>)}</select></div></div>
-          <div className="money">
-            <div className="stat in"><span className="small">Recettes encaissées</span><b>{fcfa(rec)}</b></div>
-            <div className="stat out"><span className="small">Dépenses</span><b>{fcfa(dep)}</b></div>
-            <div className="stat sold full"><span className="small">Solde</span><b>{fcfa(rec - dep)}</b></div>
+          <div className="dashboard-topline"><h2>Activité des commandes</h2><button className="dashboard-link" onClick={() => go(1)}>Toutes les commandes ›</button></div>
+          <div className="dashboard-kpis">
+            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "tous" }); go(1); }}><span className="kpi-icon blue">▣</span><span className="kpi-number">{s.orders.length}</span><span className="kpi-label">Commandes reçues</span></button>
+            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "paiement_attente" }); go(1); }}><span className="kpi-icon amber">◷</span><span className="kpi-number">{waiting}</span><span className="kpi-label">Paiements à vérifier</span></button>
+            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "en_cours" }); go(1); }}><span className="kpi-icon violet">↻</span><span className="kpi-number">{running}</span><span className="kpi-label">En cours de traitement</span></button>
+            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "terminee" }); go(1); }}><span className="kpi-icon teal">✓</span><span className="kpi-number">{completed}</span><span className="kpi-label">Terminées</span></button>
           </div>
-          <div className="card"><h2>Évolution financière</h2><p className="muted small">Recettes (bleu) et dépenses (or), 6 derniers mois</p>
-            <div className="bars">{s.months.map((x, i) => <div key={x.m} onClick={() => setBar(bar === i ? null : i)}>
-              {bar === i && <span className="bold" style={{ color: "var(--text)" }}>{fcfa(x.r)}<br />{fcfa(x.d)}</span>}
-              <div className="pair"><i style={{ height: `${(x.r / max) * 100}%` }} /><i style={{ height: `${(x.d / max) * 100}%` }} /></div>{x.m}</div>)}</div></div>
-          <h2>Mon activité</h2>
-          <div className="mini">
-            <button className="card" onClick={() => go(1)}><b>{s.orders.length}</b>Commandes</button>
-            <button className="card" onClick={() => go(4, "clients")}><b>{s.clients.length}</b>Clients</button>
-            <button className="card" onClick={() => go(4, "services")}><b>{s.services.filter((x) => x.active).length}</b>Services actifs</button>
-            <button className="card" onClick={() => { setFin("p"); go(3); }}><b>{s.orders.filter((o) => o.pay === "confirme").length}</b>Paiements confirmés</button>
+          <div className="dashboard-finance-summary">
+            <div><span>RECETTES ENCAISSÉES</span><b>{fcfa(rec)}</b></div>
+            <div><span>DÉPENSES</span><b>{fcfa(dep)}</b></div>
+            <div><span>SOLDE DISPONIBLE</span><b>{fcfa(rec - dep)}</b></div>
           </div>
-          <h2>À surveiller</h2>
-          {unpaid + waiting + running + toProcess === 0 ? <div className="notice">Tout est à jour</div> : <>
-            <button className={`watch ${toProcess ? "alert" : ""}`} onClick={() => { setF({ ...f, st: "a_traiter" }); go(1); }}>Commandes payées à traiter<span className="n">{toProcess}</span></button>
-            <button className={`watch ${unpaid ? "alert" : ""}`} onClick={() => { setF({ ...f, st: "a_payer" }); go(1); }}>Commandes non payées<span className="n">{unpaid}</span></button>
-            <button className={`watch ${waiting ? "alert" : ""}`} onClick={() => { setFin("p"); go(3); }}>Paiements en attente<span className="n">{waiting}</span></button>
-            <button className="watch" onClick={() => { setF({ ...f, st: "en_cours" }); go(1); }}>Commandes en cours<span className="n">{running}</span></button></>}
+          <div className="dashboard-columns">
+            <section className="dashboard-panel">
+              <div className="dashboard-panel-title"><h2>Détails de l'activité</h2><span>CYBER</span></div>
+              <div className="dashboard-detail-row"><span>Clients enregistrés</span><b>{s.clients.length}</b></div>
+              <div className="dashboard-detail-row"><span>Services actifs</span><b>{activeServices.length}</b></div>
+              <div className="dashboard-detail-row"><span>Commandes payées à traiter</span><b className={toProcess ? "dashboard-alert" : ""}>{toProcess}</b></div>
+              <div className="dashboard-detail-row"><span>Commandes non payées</span><b>{unpaid}</b></div>
+              <div className="dashboard-detail-row"><span>Commandes avec paiement confirmé</span><b>{s.orders.filter((o) => o.pay === "confirme").length}</b></div>
+            </section>
+            <section className="dashboard-panel">
+              <div className="dashboard-panel-title"><h2>Services les plus demandés</h2><button className="dashboard-link" onClick={() => go(4, "services")}>Voir ›</button></div>
+              {serviceCounts.length === 0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x, i) => <div className="dashboard-service-row" key={x.name}><span className="dashboard-service-rank">{i + 1}</span><span className="dashboard-service-name">{x.name}</span><b>{x.count} cmd.</b></div>)}
+            </section>
+          </div>
+          <section className="dashboard-panel dashboard-orders">
+            <div className="dashboard-panel-title"><h2>Commandes récentes</h2><button className="dashboard-link" onClick={() => go(1)}>Afficher tout ›</button></div>
+            {recentOrders.length === 0 ? <p className="dashboard-empty">Aucune commande pour le moment.</p> : recentOrders.map((o) => <button className="dashboard-order-row" key={o.id} onClick={() => setOpen(o.id)}><span><b>{o.client}</b><small>Commande {short(o.num)} · {o.date}</small></span><span className="dashboard-order-right"><b>{fcfa(o.total)}</b><Badge k={o.status} /></span></button>)}
+          </section>
+          <div className="dashboard-shortcuts">
+            <button onClick={() => go(1)}>＋ Nouvelle commande</button>
+            <button onClick={() => { setFin("p"); go(3); }}>Paiements</button>
+            <button onClick={() => { setFin("d"); go(3); }}>Dépenses</button>
+            <button onClick={() => go(2)}>Vitrine Client</button>
+          </div>
         </div>);
     }
 
