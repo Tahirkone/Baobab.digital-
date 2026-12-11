@@ -245,3 +245,5 @@ jobs:
             ${{ matrix.app }}/android/app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
           retention-days: 30
+
+# Rebuild after configuring the permanent CYBER Android release signing secrets.
