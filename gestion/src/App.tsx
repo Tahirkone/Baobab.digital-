@@ -735,10 +735,10 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           && `${o.client} ${o.phone} ${o.num}`.toLowerCase().includes(f.q.toLowerCase());
       }).sort((a, b) => +new Date(b.iso) - +new Date(a.iso));
       return (
-        <div className="screen">
+        <div className="screen gestion-orders-screen">
           <h1>Mes commandes</h1><p className="muted">Retrouvez ici vos demandes et leur avancement.</p>
           <button className="btn" onClick={() => setMore("create")}>+ Créer une commande</button>
-          <div className="filters">
+          <div className="filters gestion-orders-filters">
             <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}>
               <option value="tous">Toutes les commandes ({s.orders.length})</option>
               <option value="a_traiter">À traiter ({toProcess})</option>
