@@ -42,12 +42,17 @@ USING (
         AND o.client_id = (SELECT auth.uid())
         AND (
           f.kind <> 'deliverable'
-          OR o.total_fcfa = 0
-          OR EXISTS (
-            SELECT 1
-            FROM public.payments p
-            WHERE p.order_id = o.id
-              AND p.status = 'confirme'
+          OR (
+            o.price_finalized = true
+            AND (
+              o.total_fcfa = 0
+              OR EXISTS (
+                SELECT 1
+                FROM public.payments p
+                WHERE p.order_id = o.id
+                  AND p.status = 'confirme'
+              )
+            )
           )
         )
     )
@@ -98,6 +103,7 @@ USING (
       JOIN public.orders o ON o.id = i.order_id
       WHERE s.file_path = storage.objects.name
         AND o.client_id = (SELECT auth.uid())
+        AND o.price_finalized = true
         AND (
           o.total_fcfa = 0
           OR EXISTS (
