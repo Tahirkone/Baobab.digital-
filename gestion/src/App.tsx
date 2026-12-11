@@ -356,13 +356,13 @@ function GestionMessageActions({ text, canDelete, toast, onReply, onDelete, chil
   return <div ref={wrapRef} className="message-actions-wrap" onPointerDown={(e) => {
     if ((e.target as HTMLElement).closest(".message-action-menu")) return;
     start.current = { x: e.clientX, y: e.clientY }; clearHold();
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     hold.current = window.setTimeout(() => { setOpen(true); start.current = null; }, 650);
   }} onPointerMove={(e) => {
     if (!start.current) return;
     const dx = e.clientX - start.current.x, dy = e.clientY - start.current.y;
-    if (dx < -48 && Math.abs(dy) < 42) { clearHold(); start.current = null; reply(); }
-    else if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearHold();
+    // Un balayage horizontal vers la gauche répond au message sur téléphone.
+    if (dx < -36 && Math.abs(dy) < 38) { clearHold(); start.current = null; reply(); }
+    else if (Math.abs(dx) > 9 || Math.abs(dy) > 9) clearHold();
   }} onPointerUp={() => { clearHold(); start.current = null; }}
     onPointerCancel={() => { clearHold(); start.current = null; }}
     onContextMenu={(e) => { e.preventDefault(); clearHold(); setOpen(true); }}>
