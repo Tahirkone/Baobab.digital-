@@ -529,8 +529,19 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     if (detail) return (
       <div className="screen">
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
-        <h2>{detail.num}</h2><p className="muted">Client : {detail.client} · {detail.phone}</p>
-        <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
+        <h2>Commande {detail.num}</h2>
+        <div className="card">
+          <div className="row between"><b>Client</b><span className="muted small">Réf. {detail.clientId.slice(-8).toUpperCase()}</span></div>
+          <div className="bold">{detail.client}</div>
+          {detail.phone ? <a href={`tel:${detail.phone}`} className="btn second">☎ Appeler {detail.phone}</a> : <p className="muted small">Aucun numéro de téléphone renseigné</p>}
+          <div className="row between"><span className="muted small">{detail.date}</span><Badge k={detail.status} /></div>
+        </div>
+        <div className="card">
+          <h2>Résumé de la commande</h2>
+          <div className="row between"><span>Paiement</span><span className={`badge ${detail.pay}`}>{PAYLABEL[detail.pay]}</span></div>
+          <div className="row between"><span>Livraison</span><b>{detail.hasDeliverable ? "Document final envoyé" : "Document final non envoyé"}</b></div>
+          <div className="row between"><span>Montant</span><b>{fcfa(detail.total)}</b></div>
+        </div>
         {detail.status === "annulee" && <button className="btn danger" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par CYBER.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Retirer cette commande de ma liste</button>}
 
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
@@ -539,8 +550,11 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <Field label="Prix définitif (FCFA)"><input type="number" key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix enregistré")} /></Field>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}</div>
         <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Document envoyé dans Messages")}>Ajouter</button></div>
-          {detail.files.length === 0 && <p className="muted small">Aucun fichier</p>}
-          {detail.files.map((x) => <AttachmentCard key={x.id} name={x.name} label="Fichier de la commande" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}</div>
+          <b className="small">Documents envoyés par le client ({detail.files.filter((x) => x.kind === "client_upload").length})</b>
+          {detail.files.filter((x) => x.kind === "client_upload").length === 0 ? <p className="muted small">Aucun document reçu du client</p> : detail.files.filter((x) => x.kind === "client_upload").map((x) => <AttachmentCard key={x.id} name={x.name} label="Document reçu du client" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}
+          <div style={{ height: 12 }} />
+          <b className="small">Documents finaux livrés ({detail.files.filter((x) => x.kind === "deliverable").length})</b>
+          {detail.files.filter((x) => x.kind === "deliverable").length === 0 ? <p className="muted small">Aucun document final livré</p> : detail.files.filter((x) => x.kind === "deliverable").map((x) => <AttachmentCard key={x.id} name={x.name} label="Document final livré" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}</div>
         <div className="card"><h2>Conversation avec le client</h2>
           <div className="chat">{detail.msgs.map((m, i) => <div key={m.id || i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>
             {m.from === "ai" && <b className="small">Assistant IA · </b>}
