@@ -7,6 +7,20 @@ INSERT INTO public.profiles(id, role) VALUES
   ('33333333-3333-4333-8333-333333333333', 'admin'),
   ('44444444-4444-4444-8444-444444444444', 'admin');
 
+DO $legacy$
+BEGIN
+  IF (SELECT price_finalized FROM public.orders WHERE id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd') IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'Legacy unreviewed client order must be marked unfinalized';
+  END IF;
+  IF (SELECT price_finalized FROM public.orders WHERE id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee') IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Legacy order with a pending payment must preserve its current payment flow';
+  END IF;
+  IF (SELECT price_finalized FROM public.orders WHERE id = 'ffffffff-ffff-4fff-8fff-ffffffffffff') IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Legacy admin-created order must preserve its final price';
+  END IF;
+END;
+$legacy$;
+
 INSERT INTO public.orders(id, client_id, total_fcfa) VALUES
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 10000),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111111', 1500),
