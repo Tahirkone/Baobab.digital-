@@ -56,5 +56,7 @@ Deno.serve(async (req) => {
   line(Number(order.total_fcfa) === 0 ? "STATUT : OFFERT · 100 % DE RÉDUCTION" : "STATUT : PAYÉ ET CONFIRMÉ", 11, bold, rgb(0.08, 0.48, 0.28));
   y -= 20; line("Ce reçu confirme uniquement les informations de cette commande.", 9, regular, muted); line("Merci pour votre confiance.", 11, bold);
   page.drawText(brand + " · Document généré électroniquement", { x: 48, y: 32, size: 8, font: regular, color: muted });
-  return new Response(await pdf.save(), { headers: { ...cors, "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="' + receiptNo + '.pdf"', "Cache-Control": "no-store" } });
+  const pdfBytes = await pdf.save();
+  const pdfBuffer = pdfBytes.buffer.slice(pdfBytes.byteOffset, pdfBytes.byteOffset + pdfBytes.byteLength) as ArrayBuffer;
+  return new Response(pdfBuffer, { headers: { ...cors, "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="' + receiptNo + '.pdf"', "Cache-Control": "no-store" } });
 });
