@@ -1814,6 +1814,14 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
 }
 
 export default function App() {
+  // Garder la hauteur initiale de l'application : le clavier doit se superposer,
+  // pas réduire la coque et faire remonter la barre des onglets.
+  useEffect(() => {
+    const setStableHeight = () => document.documentElement.style.setProperty("--cyber-stable-height", window.innerHeight + "px");
+    setStableHeight();
+    window.addEventListener("orientationchange", setStableHeight);
+    return () => window.removeEventListener("orientationchange", setStableHeight);
+  }, []);
   // VITE_APP=client|gestion verrouille l'APK sur une seule application ; sans valeur : sélecteur de test.
   const lock = "client" as const;
   const [mode, setMode] = useState<"client" | "gestion">(lock ?? "client");
