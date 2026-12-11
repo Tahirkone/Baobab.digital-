@@ -54,3 +54,32 @@ CREATE TRIGGER cyber_require_finalized_order_price_for_payment
 BEFORE INSERT OR UPDATE ON public.payments
 FOR EACH ROW
 EXECUTE FUNCTION public.cyber_require_finalized_order_price_for_payment();
+
+-- Keep the amount immutable once a payment attempt is pending or paid.
+-- A refused attempt does not lock the amount; an admin may correct and retry.
+CREATE OR REPLACE FUNCTION public.cyber_prevent_price_change_after_payment()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NEW.total_fcfa IS DISTINCT FROM OLD.total_fcfa
+     AND EXISTS (
+       SELECT 1
+       FROM public.payments p
+       WHERE p.order_id = OLD.id
+         AND p.status IN ('non_confirme', 'confirme')
+     ) THEN
+    RAISE EXCEPTION 'Le montant ne peut plus être modifié lorsqu’un paiement est en attente ou confirmé';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS cyber_prevent_price_change_after_payment ON public.orders;
+CREATE TRIGGER cyber_prevent_price_change_after_payment
+BEFORE UPDATE ON public.orders
+FOR EACH ROW
+EXECUTE FUNCTION public.cyber_prevent_price_change_after_payment();
