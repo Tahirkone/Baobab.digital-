@@ -750,3 +750,74 @@ html[data-cyber-keyboard-open] .app {
     text-size-adjust: 100% !important;
   }
 }
+
+
+/* CYBER GESTION — correction définitive du chevauchement de la messagerie sur téléphone */
+@media (max-width: 700px) {
+  .support-inbox-page {
+    display: flex !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    flex: 0 0 auto !important;
+  }
+  .support-inbox-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .support-client-panel {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: 250px !important;
+    overflow: hidden !important;
+  }
+  .support-client-list {
+    display: flex !important;
+    flex: 0 1 auto !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 185px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  .support-client-item {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: row !important;
+    width: 100% !important;
+    min-height: 76px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+  .support-conversation-panel {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-height: 520px !important;
+    height: auto !important;
+    overflow: hidden !important;
+  }
+  .support-thread {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    min-height: 260px !important;
+    max-height: 42dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  .support-composer {
+    flex: 0 0 auto !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+}
