@@ -594,7 +594,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       const picked = s.services.filter((x) => cr.ids.includes(x.id));
       const auto = sum(picked.map((x) => x.price));
       return (
-        <div className="screen">
+        <div className="screen gestion-create-order-screen">
           <button className="back" onClick={() => setMore(null)}>‹ Retour</button>
           <h1>Créer une commande</h1>
           <Field label="Client"><select value={cr.client} onChange={(e) => setCr({ ...cr, client: e.target.value })}><option value="">Choisir un client</option>{s.clients.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}</select></Field>
@@ -610,7 +610,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     }
 
     if (detail) return (
-      <div className="screen">
+      <div className="screen gestion-order-detail-screen">
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>Commande {detail.num}</h2>
         <div className="card">
