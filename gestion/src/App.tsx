@@ -658,6 +658,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       </div>);
 
     if (tab === 0) {
+      const maxFinancial = Math.max(...s.months.flatMap((x) => [x.r, x.d]), 1);
       const completed = s.orders.filter((o) => o.status === "terminee").length;
       const activeServices = s.services.filter((x) => x.active);
       const serviceCounts = activeServices.map((service) => ({
@@ -697,6 +698,15 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               {serviceCounts.length === 0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x, i) => <div className="dashboard-service-row" key={x.name}><span className="dashboard-service-rank">{i + 1}</span><span className="dashboard-service-name">{x.name}</span><b>{x.count} cmd.</b></div>)}
             </section>
           </div>
+          <section className="dashboard-panel dashboard-financial-chart">
+            <div className="dashboard-panel-title"><h2>Évolution financière</h2><span>6 DERNIERS MOIS</span></div>
+            <div className="dashboard-chart-legend"><span><i className="legend-income" /> Recettes</span><span><i className="legend-expense" /> Dépenses</span></div>
+            <div className="dashboard-month-bars">{s.months.map((x, i) => <button type="button" key={x.m} className="dashboard-month" onClick={() => setBar(bar === i ? null : i)}>
+              {bar === i && <span className="dashboard-month-tooltip">Recettes : {fcfa(x.r)}<br />Dépenses : {fcfa(x.d)}</span>}
+              <span className="dashboard-bar-pair"><i className="dashboard-bar-income" style={{ height: `${Math.max(3, (x.r / maxFinancial) * 100)}%` }} /><i className="dashboard-bar-expense" style={{ height: `${Math.max(3, (x.d / maxFinancial) * 100)}%` }} /></span>
+              <span className="dashboard-month-label">{x.m}</span>
+            </button>)}</div>
+          </section>
           <section className="dashboard-panel dashboard-orders">
             <div className="dashboard-panel-title"><h2>Commandes récentes</h2><button className="dashboard-link" onClick={() => go(1)}>Afficher tout ›</button></div>
             {recentOrders.length === 0 ? <p className="dashboard-empty">Aucune commande pour le moment.</p> : recentOrders.map((o) => <button className="dashboard-order-row" key={o.id} onClick={() => setOpen(o.id)}><span><b>{o.client}</b><small>Commande {short(o.num)} · {o.date}</small></span><span className="dashboard-order-right"><b>{fcfa(o.total)}</b><Badge k={o.status} /></span></button>)}
