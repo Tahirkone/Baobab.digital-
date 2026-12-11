@@ -1723,7 +1723,7 @@ export default function App() {
 
   const denied = user !== null && user !== undefined && mode === "gestion" && user.role !== "admin";
   return (
-    <div className="app">
+    <div className={mode === "gestion" ? "app gestion-app" : "app"}>
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
