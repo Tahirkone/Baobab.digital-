@@ -1323,3 +1323,28 @@ body { overflow: hidden; }
  .gestion-main > .screen .chips .chip { min-width:0; }
  .gestion-main > .screen .list-row .btn.small { min-width:76px; }
 }
+
+
+/* CYBER Gestion — Vitrine : édition claire et hiérarchisée */
+.gestion-main .gestion-vitrine-screen > h1 { margin-bottom:5px; color:#173f6d; }
+.gestion-main .gestion-vitrine-screen > .muted { margin:0 0 20px; }
+.gestion-main .gestion-vitrine-card { position:relative; overflow:hidden; margin:14px 0; padding:19px; border:1px solid #dce7f2; border-radius:12px; background:#fff; box-shadow:0 3px 12px rgba(24,63,102,.045); }
+.gestion-main .gestion-vitrine-card h2 { margin:0 0 14px; color:#1c5d98!important; font-size:15px!important; }
+.gestion-main .gestion-vitrine-card > .btn { margin-top:12px; }
+.gestion-main .gestion-vitrine-card .row.between { gap:10px; padding:9px 0; border-bottom:1px solid #edf2f7; }
+.gestion-main .gestion-vitrine-card .row.between:last-of-type { border-bottom:0; }
+.gestion-main .gestion-vitrine-card .icon-btn { border:1px solid #d8e5f1; border-radius:8px; background:#f5f9fd; color:#245f94; }
+.gestion-main .gestion-vitrine-card .icon-btn:disabled { opacity:.35; }
+.gestion-main .gestion-vitrine-screen > .card:not(.gestion-vitrine-card) { border-color:#dce7f2; }
+.gestion-main .gestion-vitrine-screen > h2 { margin:23px 0 10px; color:#23496f!important; font-size:15px!important; }
+.gestion-main .gestion-vitrine-screen > .gestion-vitrine-card .badge { white-space:nowrap; }
+@media (min-width:900px) {
+ .gestion-main .gestion-vitrine-screen { max-width:1120px; }
+ .gestion-main .gestion-vitrine-screen > .gestion-vitrine-card { padding:21px 23px; }
+}
+@media (max-width:650px) {
+ .gestion-main .gestion-vitrine-card { padding:15px; }
+ .gestion-main .gestion-vitrine-card .row { flex-wrap:wrap; }
+ .gestion-main .gestion-vitrine-card .row.between > .grow { flex-basis:100%; }
+ .gestion-main .gestion-vitrine-card .btn { max-width:100%; }
+}
