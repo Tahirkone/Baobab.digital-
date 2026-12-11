@@ -1061,9 +1061,14 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
   const [err, setErr] = useState("");
   const name = user.first_name || "";
   const onCode = async (code: string) => {
-    const h = await hashPin(user.id, code);
-    if (h === stored) ok();
-    else setErr("Code incorrect");
+    if (!stored) { setErr("Aucun code PIN enregistré. Reconnectez-vous pour en créer un nouveau."); return; }
+    const valid = await verifyPin(user.id, code, stored);
+    if (!valid) { setErr("Code incorrect"); return; }
+    if (!stored.startsWith("pbkdf2$")) {
+      const upgraded = await hashPin(user.id, code);
+      localStorage.setItem(key, upgraded);
+    }
+    ok();
   };
   return (
     <Pin title={title} err={err} onCode={onCode} ini={(user.first_name || user.phone || "C")[0].toUpperCase()}
