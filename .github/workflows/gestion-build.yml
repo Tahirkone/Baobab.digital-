@@ -71,5 +71,48 @@ jobs:
             exit 1
           fi
 
+      - name: Vérifier les fichiers PWA générés
+        run: |
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          test -s dist/icon.svg
+          python3 -c 'import json; from pathlib import Path; m=json.loads(Path("dist/manifest.webmanifest").read_text()); assert m.get("display") == "standalone" and m.get("start_url") == "/", "Manifeste GESTION invalide."'
+          echo "Build GESTION : manifeste, service worker et icône présents."
+
       - name: Déployer CYBER GESTION sur son projet dédié
         run: npx --yes wrangler@4 pages deploy dist --project-name cyber-gestion --branch cyber-adaptation
+
+      - name: Vérifier CYBER GESTION en ligne
+        run: |
+          set -euo pipefail
+          URL="https://cyber-gestion.pages.dev"
+          for attempt in $(seq 1 15); do
+            HTML_CODE=$(curl -L -sS -o /tmp/cyber-gestion.html -w "%{http_code}" --max-time 20 "$URL/?cyber-healthcheck=$GITHUB_SHA" || true)
+            echo "GESTION homepage HTTP: $HTML_CODE (attempt $attempt/15)"
+            if [ "$HTML_CODE" != "200" ] || ! grep -q 'id="root"' /tmp/cyber-gestion.html; then
+              sleep 8
+              continue
+            fi
+
+            MANIFEST_CODE=$(curl -L -sS -o /tmp/cyber-gestion-manifest.json -w "%{http_code}" --max-time 20 "$URL/manifest.webmanifest?cyber-healthcheck=$GITHUB_SHA" || true)
+            echo "GESTION manifest HTTP: $MANIFEST_CODE"
+            if [ "$MANIFEST_CODE" != "200" ] || ! python3 -c 'import json; from pathlib import Path; m=json.loads(Path("/tmp/cyber-gestion-manifest.json").read_text()); assert m.get("display") == "standalone" and m.get("start_url") == "/"' 2>/dev/null; then
+              echo "Manifeste GESTION pas encore prêt ou invalide."
+              sleep 8
+              continue
+            fi
+
+            SW_CODE=$(curl -L -sS -o /tmp/cyber-gestion-sw.js -w "%{http_code}" --max-time 20 "$URL/sw.js?cyber-healthcheck=$GITHUB_SHA" || true)
+            echo "GESTION service worker HTTP: $SW_CODE"
+            if [ "$SW_CODE" = "200" ] && [ -s /tmp/cyber-gestion-sw.js ] && grep -q 'addEventListener' /tmp/cyber-gestion-sw.js; then
+              ICON_CODE=$(curl -L -sS -o /dev/null -w "%{http_code}" --max-time 20 "$URL/icon.svg?cyber-healthcheck=$GITHUB_SHA" || true)
+              echo "GESTION icon HTTP: $ICON_CODE"
+              if [ "$ICON_CODE" = "200" ]; then
+                echo "CYBER GESTION live app, PWA manifest, service worker and icon are reachable."
+                exit 0
+              fi
+            fi
+            sleep 8
+          done
+          echo "::error::CYBER GESTION live deployment did not return the expected PWA assets."
+          exit 1
