@@ -499,6 +499,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const unpaid = s.orders.filter((o) => o.status !== "annulee" && o.pay !== "confirme").length;
   const waiting = s.orders.filter((o) => o.pay === "non_confirme").length;
   const running = s.orders.filter((o) => o.status === "en_cours").length;
+  const toProcess = s.orders.filter((o) => o.pay === "confirme" && !o.hasDeliverable && o.status !== "annulee").length;
   const detail = s.orders.find((o) => o.id === open);
   const decide = async (o: Order, v: "confirme" | "refuse") => { if (o.payId) ok(act.decide(o.payId, v, user.id), v === "confirme" ? "Paiement confirmé" : "Paiement refusé"); };
   const name = user.first_name || "Admin";
@@ -590,8 +591,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className="card" onClick={() => { setFin("p"); go(3); }}><b>{s.orders.filter((o) => o.pay === "confirme").length}</b>Paiements confirmés</button>
           </div>
           <h2>À surveiller</h2>
-          {unpaid + waiting + running === 0 ? <div className="notice">Tout est à jour</div> : <>
-            <button className={`watch ${unpaid ? "alert" : ""}`} onClick={() => { setF({ ...f, st: "tous" }); go(1); }}>Commandes non payées<span className="n">{unpaid}</span></button>
+          {unpaid + waiting + running + toProcess === 0 ? <div className="notice">Tout est à jour</div> : <>
+            <button className={`watch ${toProcess ? "alert" : ""}`} onClick={() => { setF({ ...f, st: "a_traiter" }); go(1); }}>Commandes payées à traiter<span className="n">{toProcess}</span></button>
+            <button className={`watch ${unpaid ? "alert" : ""}`} onClick={() => { setF({ ...f, st: "a_payer" }); go(1); }}>Commandes non payées<span className="n">{unpaid}</span></button>
             <button className={`watch ${waiting ? "alert" : ""}`} onClick={() => { setFin("p"); go(3); }}>Paiements en attente<span className="n">{waiting}</span></button>
             <button className="watch" onClick={() => { setF({ ...f, st: "en_cours" }); go(1); }}>Commandes en cours<span className="n">{running}</span></button></>}
         </div>);
@@ -601,6 +603,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       const list = [...s.orders].filter((o) => {
         const statusMatches = f.st === "tous"
           || (f.st === "a_payer" ? o.status !== "annulee" && o.pay !== "confirme"
+            : f.st === "a_traiter" ? o.pay === "confirme" && !o.hasDeliverable && o.status !== "annulee"
             : f.st === "payees" ? o.pay === "confirme"
             : f.st === "paiement_attente" ? o.pay === "non_confirme"
             : f.st === "paiement_refuse" ? o.pay === "refuse"
@@ -617,6 +620,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div className="filters">
             <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}>
               <option value="tous">Toutes les commandes ({s.orders.length})</option>
+              <option value="a_traiter">À traiter ({toProcess})</option>
               <option value="a_payer">À payer ({s.orders.filter((o) => o.status !== "annulee" && o.pay !== "confirme").length})</option>
               <option value="payees">Payées ({s.orders.filter((o) => o.pay === "confirme").length})</option>
               <option value="paiement_attente">Paiement à vérifier ({s.orders.filter((o) => o.pay === "non_confirme").length})</option>
