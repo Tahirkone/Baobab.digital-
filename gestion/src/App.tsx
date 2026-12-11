@@ -807,12 +807,25 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
   const withMsgs = s.orders.filter((o) => o.msgs.length > 0);
   const cl = s.clients.find((c) => c.id === cs);
+  const navTabs: [ReactNode, string][] = [["📊", "Tableau"], ["📋", "Commandes"], ["🖼️", "Vitrine"], ["💰", "Finances"], ["⋯", "Plus"]];
   return (
     <>
-      <Header sub="Espace de gestion" right={<><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
-        <button className="icon-btn" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
-      {body()}
-      <TabBar on={tab} set={(i) => go(i)} tabs={[["📊", "Tableau"], ["📋", "Commandes"], ["🖼️", "Vitrine"], ["💰", "Finances"], ["⋯", "Plus"]]} />
+      <div className="gestion-layout">
+        <aside className="gestion-sidebar">
+          <div className="gestion-sidebar-brand"><Logo url={brand.logo} size={42} /><div><b>CYBER</b><small>GESTION</small></div></div>
+          <div className="gestion-sidebar-label">ESPACE DE TRAVAIL</div>
+          <nav className="gestion-side-nav" aria-label="Navigation principale">
+            {navTabs.map(([ic, label], i) => <button key={label} className={tab === i ? "active" : ""} onClick={() => go(i)}><span>{ic}</span>{label}{i === 4 && s.unread > 0 ? <b className="gestion-side-count">{s.unread}</b> : null}</button>)}
+          </nav>
+          <div className="gestion-sidebar-bottom"><div className="gestion-admin-avatar">{(user.first_name || "A")[0].toUpperCase()}</div><div><b>{name}</b><small>Administrateur</small></div></div>
+        </aside>
+        <main className="gestion-main">
+          <Header sub="Espace de gestion" right={<><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
+            <button className="icon-btn" aria-label="Actualiser" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
+          {body()}
+          <TabBar on={tab} set={(i) => go(i)} tabs={navTabs} />
+        </main>
+      </div>
 
       {tab === 4 && more === "notifications" && <Sheet title="Notifications" close={() => setMore(null)}>
         {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => <button key={n.id} className="list-row" style={{ width: "100%", textAlign: "left", opacity: n.read_at ? .7 : 1 }} onClick={async () => {
