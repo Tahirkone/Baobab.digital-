@@ -56,6 +56,8 @@ USING (
       FROM public.messages m
       WHERE (m.attachment_path = storage.objects.name OR m.audio_path = storage.objects.name)
         AND m.client_id = (SELECT auth.uid())
+        AND m.thread = 'support'
+        AND m.order_id IS NULL
     )
   )
 );
