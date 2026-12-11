@@ -1839,7 +1839,7 @@ export default function App() {
             : null;
           const chat = composer?.parentElement?.querySelector(".wa-chat") || composer?.previousElementSibling;
           if (chat instanceof HTMLElement) chat.scrollTop = chat.scrollHeight;
-          if (composer instanceof HTMLElement) composer.scrollIntoView({ block: "nearest", behavior: "auto" });
+          // Ne pas déplacer le formulaire sous le doigt : le clavier iOS ajuste déjà la zone visible.
         }, 90);
       }
     };
