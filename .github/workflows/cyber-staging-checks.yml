@@ -78,3 +78,4 @@ jobs:
           deno check supabase/functions/verify-sebpay-payment/index.ts
           deno check supabase/functions/receipt-pdf/index.ts
           deno check supabase/functions/product-download/index.ts
+          deno check supabase/functions/document-preview/index.ts
