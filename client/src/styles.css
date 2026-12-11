@@ -3108,23 +3108,43 @@ html, body, #root {
 }
 
 
-/* CYBER CLIENT — coque mobile stable : ne pas redimensionner l'application à l'ouverture du clavier */
-html, body, #root { width:100%; height:100%; min-height:100%; }
-body { overflow:hidden; }
+/* CYBER CLIENT — coque mobile stable : le clavier recouvre l'application sans déplacer les onglets */
+html, body, #root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: var(--cyber-stable-height, 100vh);
+  min-height: 0;
+  max-height: var(--cyber-stable-height, 100vh);
+  overflow: hidden;
+}
+body { overflow: hidden; }
+#root { overflow: hidden; }
 .app {
-  width:100%;
-  height:100vh;
-  min-height:100vh;
-  max-height:100vh;
-  display:flex;
-  flex-direction:column;
-  overflow:hidden;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: var(--cyber-stable-height, 100vh);
+  min-height: 0;
+  max-height: var(--cyber-stable-height, 100vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
-@supports (height: 100svh) {
-  .app { height:100svh; min-height:100svh; max-height:100svh; }
+.app > .header { flex: 0 0 auto; }
+.app > .tabbar {
+  position: relative;
+  flex: 0 0 auto;
+  z-index: 10;
 }
-.app > .header, .app > .tabbar { flex:0 0 auto; }
-.app > .screen { flex:1 1 auto; min-height:0; overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.app > .screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
 @media (max-width: 900px) {
-  input, select, textarea { font-size:16px !important; }
+  input, select, textarea { font-size: 16px !important; }
 }
