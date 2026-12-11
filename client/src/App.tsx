@@ -4,7 +4,7 @@ import { APP_VERSION } from "./version";
 const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
 import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
-import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
+import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
 
 /* ============================================================================
    CYBER : App.tsx (fichier unique) : Cyber Client + Cyber Gestion
