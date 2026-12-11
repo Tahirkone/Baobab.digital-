@@ -38,7 +38,7 @@ export async function signUp(phone: string, password: string, first: string, las
 }
 
 export async function signInGuest(phone: string, first: string, last: string) {
-  const digits = phone.replace(/\\D/g, "");
+  const digits = phone.replace(/\D/g, "");
   if (digits.length < 6 || digits.length > 15) throw new Error("Numéro de téléphone invalide.");
   if (!first.trim() || !last.trim()) throw new Error("Indiquez votre prénom et votre nom.");
   return sb.auth.signInAnonymously({
