@@ -1621,7 +1621,7 @@ export default function App() {
           const screen = active?.closest(".screen");
           const chat = screen?.querySelector(".chat, .support-thread");
           if (chat instanceof HTMLElement) chat.scrollTop = chat.scrollHeight;
-          if (active) active.scrollIntoView({ block: "nearest", behavior: "auto" });
+          // Laisser le clavier gérer le champ actif sans faire sauter toute la page.
         }, 90);
       }
     };
