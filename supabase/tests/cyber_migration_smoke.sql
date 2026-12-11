@@ -53,8 +53,21 @@ INSERT INTO storage.objects(bucket_id, name) VALUES
   ('order-files', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc/gratuit.pdf'),
   ('products', 'product/product.pdf');
 
+-- A negative final price must be rejected by the database.
+DO $negative_price$
+BEGIN
+  BEGIN
+    UPDATE public.orders SET total_fcfa = -1
+    WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    RAISE EXCEPTION 'TEST_FAILURE: negative order price was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END;
+$negative_price$;
+
 -- A new client order must be unfinalized, and cannot accept a payment row.
-DO $$
+DO $
 BEGIN
   IF (SELECT price_finalized FROM public.orders WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'New client orders must start with price_finalized=false';
