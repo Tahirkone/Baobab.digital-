@@ -9,6 +9,7 @@ on:
       - "gestion/**"
       - "supabase/**"
       - ".github/workflows/cyber-build.yml"
+      - ".github/workflows/client-worker-deploy.yml"
   pull_request:
     branches:
       - main
@@ -17,6 +18,7 @@ on:
       - "client/**"
       - "gestion/**"
       - ".github/workflows/cyber-build.yml"
+      - ".github/workflows/client-worker-deploy.yml"
   workflow_dispatch:
 
 jobs:
