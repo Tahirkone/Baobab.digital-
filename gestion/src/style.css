@@ -1348,3 +1348,23 @@ body { overflow: hidden; }
  .gestion-main .gestion-vitrine-card .row.between > .grow { flex-basis:100%; }
  .gestion-main .gestion-vitrine-card .btn { max-width:100%; }
 }
+
+
+/* CYBER Gestion — commandes : suivi opérationnel */
+.gestion-main .gestion-orders-screen > h1 { margin-bottom:5px; color:#173f6d; }
+.gestion-main .gestion-orders-screen > .muted { margin:0 0 17px; }
+.gestion-main .gestion-orders-screen > .btn { margin:0 0 17px; }
+.gestion-main .gestion-orders-filters { display:grid; grid-template-columns:minmax(180px,2fr) repeat(2,minmax(130px,1fr)); gap:10px; margin:14px 0; padding:14px; border:1px solid #dce7f2; border-radius:11px; background:#fff; }
+.gestion-main .gestion-orders-filters .field { min-width:0; margin:0; }
+.gestion-main .gestion-orders-filters .field.full { grid-column:1/-1; }
+.gestion-main .gestion-orders-screen > .field { margin:0 0 14px; }
+.gestion-main .gestion-orders-screen > .field input { min-height:43px; border-color:#d5e2ef; background:#fff; }
+.gestion-main .gestion-orders-screen > div:last-child > .list-row { align-items:center; gap:12px; margin:8px 0; padding:14px 15px; border:1px solid #e0e9f2; border-radius:10px; background:#fff; text-align:left; box-shadow:0 2px 7px rgba(25,65,105,.035); }
+.gestion-main .gestion-orders-screen > div:last-child > .list-row .grow { min-width:0; }
+.gestion-main .gestion-orders-screen > div:last-child > .list-row .bold { color:#1c4269; }
+.gestion-main .gestion-orders-screen > div:last-child > .list-row .badge { display:inline-flex; align-items:center; justify-content:center; padding:4px 8px; border-radius:6px; font-size:10px; }
+@media (max-width:650px) {
+ .gestion-main .gestion-orders-filters { grid-template-columns:1fr 1fr; padding:10px; gap:8px; }
+ .gestion-main .gestion-orders-filters .field.full { grid-column:1/-1; }
+ .gestion-main .gestion-orders-screen > div:last-child > .list-row { padding:11px; gap:8px; }
+}
