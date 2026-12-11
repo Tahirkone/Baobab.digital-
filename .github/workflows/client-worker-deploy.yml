@@ -3,7 +3,7 @@ name: Deploy CYBER CLIENT to existing Cloudflare Worker
 on:
   push:
     branches:
-      - main
+      - cyber-adaptation
     paths:
       - "client/**"
       - ".github/workflows/client-worker-deploy.yml"
@@ -52,4 +52,4 @@ jobs:
           fi
 
       - name: Deploy to the existing CYBER CLIENT Worker
-        run: npx --yes wrangler@4 deploy --config wrangler.jsonc
+        run: npx --yes wrangler@4 deploy --config wrangler.jsonc --name cyber-client-live
