@@ -56,9 +56,9 @@ jobs:
 
       - name: Verify the live CLIENT PWA
         run: |
-          URL="https://cyber-client-live.konetahir10.workers.dev/"
+          URL="https://cyber-client-live.konetahir10.workers.dev"
           for attempt in $(seq 1 15); do
-            CODE=$(curl -L -sS -o /tmp/cyber-client.html -w "%{http_code}" --max-time 20 "$URL" || true)
+            CODE=$(curl -L -sS -o /tmp/cyber-client.html -w "%{http_code}" --max-time 20 "$URL/" || true)
             if [ "$CODE" = "200" ] && grep -q 'id="root"' /tmp/cyber-client.html; then
               curl -fsS "$URL/manifest.webmanifest" -o /tmp/cyber-client-manifest.json
               python3 -c 'import json; from pathlib import Path; manifest=json.loads(Path("/tmp/cyber-client-manifest.json").read_text()); assert manifest.get("display") == "standalone", "Le manifeste CLIENT ne déclare pas display=standalone."'
