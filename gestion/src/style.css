@@ -1099,3 +1099,69 @@ body { overflow: hidden; }
 @media (max-width: 900px) {
   input, select, textarea { font-size: 16px !important; }
 }
+
+
+/* CYBER GESTION — tableau de bord professionnel desktop + mobile */
+.gestion-app { width:100%; max-width:none; height:100dvh; min-height:100dvh; background:#f4f6f8; }
+.gestion-layout { display:grid; grid-template-columns:248px minmax(0,1fr); grid-template-rows:minmax(0,1fr); width:100%; height:100%; min-height:0; }
+.gestion-sidebar { grid-column:1; grid-row:1; display:flex; flex-direction:column; gap:0; min-height:0; padding:22px 14px 16px; background:#202536; color:#f7f8fb; }
+.gestion-sidebar-brand { display:flex; align-items:center; gap:11px; padding:2px 9px 30px; }
+.gestion-sidebar-brand .logo { flex:0 0 auto; width:42px!important; height:42px!important; border-radius:12px; background-color:#fff; }
+.gestion-sidebar-brand b,.gestion-sidebar-brand small { display:block; line-height:1.2; }
+.gestion-sidebar-brand b { font-size:17px; letter-spacing:.7px; }
+.gestion-sidebar-brand small { margin-top:4px; color:#b8c0d0; font-size:10px; letter-spacing:1.8px; }
+.gestion-sidebar-label { padding:0 12px 10px; color:#929bad; font-size:10px; font-weight:800; letter-spacing:1.2px; }
+.gestion-side-nav { display:flex; flex-direction:column; gap:6px; }
+.gestion-side-nav button { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; padding:0 13px; border-radius:9px; color:#d5d9e2; text-align:left; font-size:14px; font-weight:600; transition:background .15s,color .15s; }
+.gestion-side-nav button > span { width:22px; font-size:17px; text-align:center; }
+.gestion-side-nav button.active { color:#fff; background:#e84b4b; box-shadow:0 4px 12px rgba(0,0,0,.14); }
+.gestion-side-nav button:hover:not(.active) { background:rgba(255,255,255,.08); }
+.gestion-side-count { margin-left:auto; min-width:20px; padding:2px 6px; border-radius:12px; background:#e84b4b; color:#fff; font-size:11px; text-align:center; }
+.gestion-sidebar-bottom { display:flex; align-items:center; gap:10px; margin-top:auto; padding:16px 8px 4px; border-top:1px solid rgba(255,255,255,.12); }
+.gestion-admin-avatar { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:#d9e7df; color:#174b3a; font-weight:800; }
+.gestion-sidebar-bottom b,.gestion-sidebar-bottom small { display:block; }
+.gestion-sidebar-bottom b { font-size:13px; }
+.gestion-sidebar-bottom small { margin-top:3px; color:#aab2c2; font-size:11px; }
+.gestion-main { grid-column:2; grid-row:1; display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
+.gestion-main > .header { flex:0 0 auto; min-height:72px; padding:12px 28px; background:#fff; border-bottom:1px solid #e7eaf0; }
+.gestion-main > .header .brand { color:#202536; font-size:17px; }
+.gestion-main > .header .muted { color:#7b8494; }
+.gestion-main > .screen { flex:1 1 auto; width:100%; max-width:1500px; min-height:0; margin:0 auto; padding:28px 30px 36px; overflow-y:auto; background:#f4f6f8; }
+.gestion-main > .screen > * + * { margin-top:20px; }
+.gestion-main > .screen h1 { color:#202536; font-size:25px; }
+.gestion-main > .screen h2 { color:#30394a; font-size:17px; }
+.gestion-main .hero { border-radius:12px; background:#eaf0fa; color:#27344a; box-shadow:none; }
+.gestion-main .hero .pill-btn { background:#fff; color:#39465d; }
+.gestion-main .money { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.gestion-main .money .full { grid-column:auto; }
+.gestion-main .stat { border-radius:10px; box-shadow:0 2px 7px rgba(22,34,55,.08); }
+.gestion-main .stat.in { background:#fff; color:#2474d8; border:1px solid #e6eaf0; }
+.gestion-main .stat.out { background:#fff; color:#e84b4b; border:1px solid #e6eaf0; }
+.gestion-main .stat.sold { background:#fff; color:#202536; border:1px solid #e6eaf0; }
+.gestion-main .stat b { font-size:clamp(18px,2vw,25px); }
+.gestion-main .card,.gestion-main .list-row,.gestion-main .watch,.gestion-main .mini .card { border:1px solid #e7eaf0; border-radius:11px; box-shadow:0 2px 7px rgba(22,34,55,.045); }
+.gestion-main .mini { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.gestion-main .mini .card { text-align:left; }
+.gestion-main .mini .card b { color:#2874d7; }
+.gestion-main .btn { border-radius:9px; background:#e84b4b; box-shadow:none; }
+.gestion-main .btn.second { background:#fff; color:#39465d; border:1px solid #dce1e9; }
+.gestion-main .chip.on { background:#e84b4b; border-color:#e84b4b; }
+.gestion-main .tabbar { display:none; }
+.gestion-main .screen.login-screen { max-width:520px; }
+@media (max-width:760px) {
+  .gestion-app { width:100%; max-width:520px; height:100dvh; min-height:100dvh; margin:0 auto; }
+  .gestion-layout { display:flex; flex-direction:column; }
+  .gestion-sidebar { display:none; }
+  .gestion-main { flex:1; min-height:0; }
+  .gestion-main > .header { min-height:64px; padding:10px 14px; }
+  .gestion-main > .screen { padding:18px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .gestion-main > .screen > * + * { margin-top:14px; }
+  .gestion-main .money { grid-template-columns:1fr 1fr; }
+  .gestion-main .money .full { grid-column:1 / -1; }
+  .gestion-main .mini { grid-template-columns:1fr 1fr; }
+  .gestion-main .tabbar { display:grid; flex:0 0 auto; }
+}
+@media (min-width:761px) {
+  .gestion-app { max-width:none; }
+  .gestion-main > .screen { max-width:1500px; }
+}
