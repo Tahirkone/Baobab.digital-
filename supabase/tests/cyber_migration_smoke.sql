@@ -157,6 +157,34 @@ $$;
 
 RESET ROLE;
 
+-- Even administrators cannot write directly to the wallet ledger or insert a
+-- large expense without the approval workflow. Small expenses remain immediate.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
+DO $
+BEGIN
+  BEGIN
+    INSERT INTO public.wallet_entries(kind, amount_fcfa, note)
+    VALUES ('retrait', 1, 'Écriture directe interdite');
+    RAISE EXCEPTION 'TEST_FAILURE: direct wallet ledger write was accepted';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO public.expenses(description, amount_fcfa, expense_date)
+    VALUES ('Grande dépense directe', 25000, current_date);
+    RAISE EXCEPTION 'TEST_FAILURE: large direct expense was accepted';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  INSERT INTO public.expenses(description, amount_fcfa, expense_date)
+  VALUES ('Petite dépense autorisée', 1000, current_date);
+END;
+$;
+RESET ROLE;
+
 -- Two distinct administrators are required for wallet withdrawals and large expenses.
 INSERT INTO public.wallet_entries(kind, amount_fcfa, note)
 VALUES ('credit', 100000, 'Solde de test');
