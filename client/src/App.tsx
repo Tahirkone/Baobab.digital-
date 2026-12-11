@@ -115,8 +115,8 @@ const Photo = ({ url, h }: { url: string | null; h?: number }) => (
 );
 
 /* ================= Composants communs (style.css) ================= */
-const Logo = ({ size = 52 }: { url?: string | null; size?: number }) => (
-  <div className="logo" role="img" aria-label="Logo officiel CYBER" style={{ width: size, height: size, backgroundImage: "url(/cyber-logo.png?v=1)", backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent", color: "transparent" }} />
+const Logo = ({ url, size = 52 }: { url?: string | null; size?: number }) => (
+  <div className="logo" role="img" aria-label="Logo officiel CYBER" style={{ width: size, height: size, backgroundImage: `url("${url || "/cyber-logo.png?v=2"}")`, backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent", color: "transparent" }} />
 );
 const Header = ({ sub, right, centered = false }: { sub: string; right?: ReactNode; centered?: boolean }) => (
   <div className={`header ${centered ? "header-centered" : ""}`}>
@@ -1432,34 +1432,61 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                   const { Capacitor } = await import("@capacitor/core");
                   if (Capacitor.isNativePlatform()) {
                     const { InAppBrowser } = await import("@capacitor/inappbrowser");
-                    await InAppBrowser.openInWebView({
-                      url: result.checkout_url,
-                      options: {
-                        showURL: true,
-                        showToolbar: true,
-                        clearCache: false,
-                        clearSessionCache: false,
-                        mediaPlaybackRequiresUserAction: true,
-                        closeButtonText: "Fermer",
-                        showNavigationButtons: false,
-                        leftToRight: true,
-                        customWebViewUserAgent: null,
-                        toolbarPosition: "TOP" as any,
-                        android: { hardwareBack: true, allowZoom: false, pauseMedia: false },
-                        iOS: {
-                          allowOverScroll: false,
-                          enableViewportScale: false,
-                          allowInLineMediaPlayback: false,
-                          surpressIncrementalRendering: false,
-                          viewStyle: 2 as any,
-                          animationEffect: 2 as any,
-                          allowsBackForwardNavigationGestures: true,
-                        },
-                      },
+                    // Garder l'application native ouverte derrière le paiement. À la fermeture
+                    // du navigateur SebPay, vérifier le statut et rouvrir directement Commandes.
+                    const browserClosed = await InAppBrowser.addListener("browserClosed", () => {
+                      setPayingOrderId(null);
+                      setTab(1);
+                      setOpen(detail.id);
+                      void (async () => {
+                        try {
+                          const paymentStatus = await act.verifySebpayPayment(detail.id);
+                          await reload();
+                          setTab(1);
+                          setOpen(detail.id);
+                          toast(paymentStatus.paid
+                            ? "Paiement confirmé. Votre commande est ouverte dans CYBER."
+                            : "Retour du paiement reçu. Votre commande a été actualisée.");
+                        } catch (verifyError: any) {
+                          await reload();
+                          setTab(1);
+                          setOpen(detail.id);
+                          toast(verifyError?.message || "Commande actualisée. Vérifiez le statut du paiement.");
+                        }
+                      })();
+                      void browserClosed.remove();
                     });
-                    // La confirmation reste vérifiée par le serveur lorsque le client revient.
-                    await reload();
-                    setPayingOrderId(null);
+                    try {
+                      await InAppBrowser.openInWebView({
+                        url: result.checkout_url,
+                        options: {
+                          showURL: true,
+                          showToolbar: true,
+                          clearCache: false,
+                          clearSessionCache: false,
+                          mediaPlaybackRequiresUserAction: true,
+                          closeButtonText: "Fermer",
+                          showNavigationButtons: false,
+                          leftToRight: true,
+                          customWebViewUserAgent: null,
+                          toolbarPosition: "TOP" as any,
+                          android: { hardwareBack: true, allowZoom: false, pauseMedia: false },
+                          iOS: {
+                            allowOverScroll: false,
+                            enableViewportScale: false,
+                            allowInLineMediaPlayback: false,
+                            surpressIncrementalRendering: false,
+                            viewStyle: 2 as any,
+                            animationEffect: 2 as any,
+                            allowsBackForwardNavigationGestures: true,
+                          },
+                        },
+                      });
+                    } catch (browserError) {
+                      await browserClosed.remove();
+                      throw browserError;
+                    }
+                    return;
                   } else {
                     window.location.assign(result.checkout_url);
                   }
@@ -1774,7 +1801,7 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
         <h2>Commande {order.number}</h2>
         <p>Montant : <strong>{fcfa(Number(order.total_fcfa) || 0)}</strong></p>
         <p>État : <strong>{paid ? "Paiement confirmé" : "Paiement en attente de vérification"}</strong></p>
-        <p className="muted small">{paid ? "Votre commande est bien enregistrée. Vous n'avez pas besoin de vous reconnecter pour vérifier ce retour." : paymentResult === "cancel" ? "Le paiement a été interrompu. Vous pouvez reprendre le règlement depuis ce bouton." : "Ne payez pas une deuxième fois. Le statut sera actualisé après confirmation de SebPay."}</p>
+        <p className="muted small">{paid ? "Votre commande est bien enregistrée. Fermez cette fenêtre de paiement avec « Fermer » pour revenir dans CYBER ; la commande sera actualisée automatiquement." : paymentResult === "cancel" ? "Le paiement a été interrompu. Vous pouvez reprendre le règlement depuis ce bouton." : "Ne payez pas une deuxième fois. Le statut sera actualisé après confirmation de SebPay."}</p>
         {!paid && checkoutUrl && <button className="btn" style={{ width: "100%", marginTop: 12 }} onClick={() => window.location.assign(checkoutUrl)}>Reprendre le paiement</button>}
         {!paid && !checkoutUrl && paymentResult === "cancel" && <p className="small muted">Pour relancer le règlement, ouvrez votre espace CYBER et retrouvez cette commande.</p>}
       </div>
@@ -1786,7 +1813,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
   const { s, reload, err } = useCyber(user.role, user.id);
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
-    const iconUrl = "/cyber-logo.png?v=1";
+    const iconUrl = "/cyber-logo.png?v=2";
     if (!iconUrl) return;
     const extension = (iconUrl.split("?")[0].split(".").pop() || "").toLowerCase();
     const mime = extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "svg" ? "image/svg+xml" : "image/webp";
