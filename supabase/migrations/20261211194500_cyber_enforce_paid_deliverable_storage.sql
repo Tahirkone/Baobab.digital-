@@ -25,6 +25,22 @@ WITH CHECK (
   )
 );
 
+-- Payment proofs are stored in the private "proofs" bucket under the order UUID.
+-- Keep the client upload flow working while preventing cross-order uploads.
+CREATE POLICY cyber_payment_proofs_upload
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'proofs'
+  AND (
+    (SELECT public.is_admin())
+    OR EXISTS (
+      SELECT 1 FROM public.orders o
+      WHERE o.id::text = (storage.foldername(storage.objects.name))[1]
+        AND o.client_id = (SELECT auth.uid())
+    )
+  )
+);
+
 -- Client access to order files is based on the authoritative order_files
 -- metadata row, not merely a user-controlled folder prefix. This prevents
 -- a deliverable stored under a client's own folder from bypassing payment.
