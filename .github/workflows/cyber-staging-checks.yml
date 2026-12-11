@@ -17,6 +17,7 @@ on:
       - "client/**"
       - "gestion/**"
       - "supabase/migrations/**"
+      - "supabase/functions/**"
       - ".github/workflows/cyber-staging-checks.yml"
 
 permissions:
