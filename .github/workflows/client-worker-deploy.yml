@@ -61,13 +61,7 @@ jobs:
             CODE=$(curl -L -sS -o /tmp/cyber-client.html -w "%{http_code}" --max-time 20 "$URL" || true)
             if [ "$CODE" = "200" ] && grep -q 'id="root"' /tmp/cyber-client.html; then
               curl -fsS "$URL/manifest.webmanifest" -o /tmp/cyber-client-manifest.json
-              python3 - <<'PY'
-          import json
-          from pathlib import Path
-          manifest = json.loads(Path("/tmp/cyber-client-manifest.json").read_text())
-          if manifest.get("display") != "standalone":
-              raise SystemExit("Le manifeste CLIENT ne déclare pas display=standalone.")
-          PY
+              python3 -c 'import json; from pathlib import Path; manifest=json.loads(Path("/tmp/cyber-client-manifest.json").read_text()); assert manifest.get("display") == "standalone", "Le manifeste CLIENT ne déclare pas display=standalone."'
               curl -fsS "$URL/sw.js" -o /tmp/cyber-client-sw.js
               grep -Fq 'self.addEventListener("install"' /tmp/cyber-client-sw.js
               echo "CYBER CLIENT live PWA, manifest and service worker are reachable."
