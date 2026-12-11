@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
   page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 1, color: rgb(0.82, 0.84, 0.88) }); y -= 24;
   line("Client : " + customerName, 11, bold); line("Téléphone : " + (customer?.phone ?? "Non renseigné"), 10, regular, muted); y -= 8;
   line("DÉTAIL DES PRESTATIONS", 12, bold);
-  for (const item of items ?? []) { line((item.name_snapshot ?? "Prestation") + " × " + item.quantity, 10); line(Number(item.unit_price_fcfa ?? 0).toLocaleString("fr-FR") + " FCFA / unité", 9, regular, muted, 64); }
+  for (const item of items ?? []) line((item.name_snapshot ?? "Prestation") + " × " + item.quantity, 10);
   y -= 8; page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 1, color: rgb(0.82, 0.84, 0.88) }); y -= 24;
   line("TOTAL : " + paidAmount.toLocaleString("fr-FR") + " FCFA", 16, bold);
   line("Mode : " + (payment?.method ?? "Promotion 100 %"), 10, regular, muted);
