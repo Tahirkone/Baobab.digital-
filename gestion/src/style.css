@@ -1390,3 +1390,29 @@ body { overflow: hidden; }
  .gestion-main .gestion-order-detail-screen > .card .bubble { max-width:95%; }
  .gestion-main .gestion-order-detail-screen > .card .chips .chip { flex:1 1 100%; }
 }
+
+
+/* CYBER GESTION — finition commune des fenêtres, formulaires et espaces Plus */
+.gestion-app .scrim { background:rgba(10,29,52,.52); backdrop-filter:blur(3px); }
+.gestion-app .sheet { border:1px solid #d8e5f1; border-radius:18px 18px 0 0; background:#fff; box-shadow:0 -12px 38px rgba(13,48,82,.16); }
+.gestion-app .sheet > h2 { color:#173f6d; font-size:19px; font-weight:800; }
+.gestion-app .sheet .card { margin:12px 0; border:1px solid #dce7f2; border-radius:11px; background:#fff; box-shadow:0 2px 8px rgba(25,65,105,.035); }
+.gestion-app .sheet .list-row { margin:6px 0; padding:12px 13px; border:1px solid #e2ebf3; border-radius:9px; background:#fff; }
+.gestion-app .sheet .field { margin:12px 0; }
+.gestion-app .sheet .field label { color:#4d6884; font-size:12px; font-weight:700; }
+.gestion-app .sheet input:not([type="checkbox"]), .gestion-app .sheet textarea, .gestion-app .sheet select { border-color:#d3e1ee; border-radius:8px; background:#fbfdff; }
+.gestion-app .sheet input:focus, .gestion-app .sheet textarea:focus, .gestion-app .sheet select:focus { outline:2px solid rgba(43,120,190,.16); border-color:#4388c5; }
+.gestion-app .sheet .btn { border-radius:8px; font-weight:750; }
+.gestion-app .sheet .btn.second { border:1px solid #cbdced; background:#f1f6fb; color:#245e94; }
+.gestion-app .sheet .btn.danger { background:#edf2f7; color:#526b84; }
+.gestion-app .sheet .empty { padding:25px 14px; border:1px dashed #cbdbea; border-radius:10px; background:#f8fbfe; color:#66809a; }
+.gestion-app .sheet .badge { border-radius:6px; }
+.gestion-app .gestion-main .screen > .card { border-color:#dce7f2; border-radius:11px; box-shadow:0 2px 9px rgba(25,65,105,.035); }
+.gestion-app .gestion-main .screen > .card h2 { color:#1d5d98; }
+.gestion-app .gestion-main .screen .field input, .gestion-app .gestion-main .screen .field textarea, .gestion-app .gestion-main .screen .field select { border-color:#d5e2ef; border-radius:8px; }
+.gestion-app .gestion-main .screen .field input:focus, .gestion-app .gestion-main .screen .field textarea:focus, .gestion-app .gestion-main .screen .field select:focus { border-color:#4388c5; outline:2px solid rgba(43,120,190,.14); }
+.gestion-app .gestion-main .screen .back { color:#286ca8; font-weight:750; }
+@media (max-width:650px) {
+ .gestion-app .sheet { max-height:90dvh; overflow-y:auto; padding-bottom:max(18px, env(safe-area-inset-bottom)); }
+ .gestion-app .sheet > h2 { font-size:17px; }
+}
