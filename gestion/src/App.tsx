@@ -600,7 +600,11 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     if (tab === 1) {
       const list = [...s.orders].filter((o) => {
         const statusMatches = f.st === "tous"
-          || (f.st === "a_payer" ? o.status !== "annulee" && o.pay !== "confirme" : o.status === f.st);
+          || (f.st === "a_payer" ? o.status !== "annulee" && o.pay !== "confirme"
+            : f.st === "payees" ? o.pay === "confirme"
+            : f.st === "paiement_attente" ? o.pay === "non_confirme"
+            : f.st === "paiement_refuse" ? o.pay === "refuse"
+            : o.status === f.st);
         return statusMatches
           && (!f.from || o.iso.slice(0, 10) >= f.from)
           && (!f.to || o.iso.slice(0, 10) <= f.to)
@@ -614,6 +618,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}>
               <option value="tous">Toutes les commandes ({s.orders.length})</option>
               <option value="a_payer">À payer ({s.orders.filter((o) => o.status !== "annulee" && o.pay !== "confirme").length})</option>
+              <option value="payees">Payées ({s.orders.filter((o) => o.pay === "confirme").length})</option>
+              <option value="paiement_attente">Paiement à vérifier ({s.orders.filter((o) => o.pay === "non_confirme").length})</option>
+              <option value="paiement_refuse">Paiement refusé ({s.orders.filter((o) => o.pay === "refuse").length})</option>
               <option value="nouvelle_demande">Nouvelles ({s.orders.filter((o) => o.status === "nouvelle_demande").length})</option>
               <option value="en_cours">En cours ({s.orders.filter((o) => o.status === "en_cours").length})</option>
               <option value="terminee">Terminées ({s.orders.filter((o) => o.status === "terminee").length})</option>
