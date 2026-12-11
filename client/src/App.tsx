@@ -1403,7 +1403,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
   const detail = mine.find((o) => o.num === open || o.id === open);
   const pendingOrders = mine.filter((o) => o.status !== "terminee" && o.status !== "annulee");
-  const pendingTotal = sum(pendingOrders.map((o) => o.total));
+  const pendingTotal = sum(pendingOrders.filter((o) => o.priceFinalized).map((o) => o.total));
   const recentOrder = [...mine].sort((x, y) => +new Date(y.iso) - +new Date(x.iso))[0];
 
   const body = () => {
