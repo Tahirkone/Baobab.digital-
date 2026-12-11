@@ -24,7 +24,8 @@ $legacy$;
 INSERT INTO public.orders(id, client_id, total_fcfa) VALUES
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 10000),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111111', 1500),
-  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '11111111-1111-4111-8111-111111111111', 0);
+  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '11111111-1111-4111-8111-111111111111', 0),
+  ('99999999-9999-4999-8999-999999999999', '22222222-2222-4222-8222-222222222222', 5000);
 
 INSERT INTO public.services(id, name, kind, file_path)
 VALUES (77, 'Produit test', 'produit', 'product/product.pdf');
@@ -51,7 +52,8 @@ INSERT INTO storage.objects(bucket_id, name) VALUES
   ('order-files', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/vocal.ogg'),
   ('order-files', '11111111-1111-4111-8111-111111111111/support.pdf'),
   ('order-files', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc/gratuit.pdf'),
-  ('products', 'product/product.pdf');
+  ('products', 'product/product.pdf'),
+  ('proofs', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/preuve.pdf');
 
 -- A negative final price must be rejected by the database.
 DO $negative_price$
@@ -116,17 +118,37 @@ BEGIN
    WHERE bucket_id = 'products' AND name = 'product/product.pdf';
   IF v_count <> 0 THEN RAISE EXCEPTION 'Unfinalized product download leaked'; END IF;
 
+  -- Payment proofs remain readable only for the owning client.
+  SELECT count(*) INTO v_count FROM storage.objects
+   WHERE bucket_id = 'proofs' AND name = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/preuve.pdf';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Client payment proof should remain readable'; END IF;
+
+  SELECT count(*) INTO v_count FROM storage.objects
+   WHERE bucket_id = 'proofs' AND name = '99999999-9999-4999-8999-999999999999/other-proof.pdf';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Another client payment proof leaked'; END IF;
+
   -- Own order folder and own support folder are uploadable.
   INSERT INTO storage.objects(bucket_id, name)
   VALUES ('order-files', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/client-new.pdf');
   INSERT INTO storage.objects(bucket_id, name)
   VALUES ('order-files', '11111111-1111-4111-8111-111111111111/new-support.pdf');
+  -- Payment proof uploads must continue to work under the client's own order.
+  INSERT INTO storage.objects(bucket_id, name)
+  VALUES ('proofs', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/nouvelle-preuve.pdf');
 
   -- Another client's folder must not be writable.
   BEGIN
     INSERT INTO storage.objects(bucket_id, name)
     VALUES ('order-files', '22222222-2222-4222-8222-222222222222/not-yours.pdf');
     RAISE EXCEPTION 'TEST_FAILURE: cross-client upload was accepted';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO storage.objects(bucket_id, name)
+    VALUES ('proofs', '99999999-9999-4999-8999-999999999999/not-yours.pdf');
+    RAISE EXCEPTION 'TEST_FAILURE: cross-client payment proof upload was accepted';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
