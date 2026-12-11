@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
 const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
-import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
+import { sb, signIn, signUp, signInGuest, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
 
 /* ============================================================================
@@ -1097,6 +1097,7 @@ const FALLBACK_PHONE_COUNTRIES: PhoneCountry[] = [
 ];
 function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup: boolean }) {
   const [up, setUp] = useState(false);
+  const [guest, setGuest] = useState(false);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
   const [countries, setCountries] = useState<PhoneCountry[]>(FALLBACK_PHONE_COUNTRIES);
   const [countryCode, setCountryCode] = useState("BF");
@@ -1137,23 +1138,31 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
   const digits = f.phone.replace(/\\D/g, "");
   const fullPhone = selectedCountry.dialCode + digits;
   const fullDigits = fullPhone.replace(/\\D/g, "");
-  const valid = fullDigits.length >= 6 && fullDigits.length <= 15 && f.password.length >= 6
-    && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
+  const valid = fullDigits.length >= 6 && fullDigits.length <= 15
+    && (guest ? (f.first.trim().length > 0 && f.last.trim().length > 0) : f.password.length >= 6 && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0)));
   const go = async () => {
     setFormError("");
     if (!valid) {
-      setFormError(up ? "Remplissez le prénom, le nom, un numéro international valide et un mot de passe d'au moins 6 caractères." : "Vérifiez le pays, le numéro et le mot de passe.");
+      setFormError(guest
+        ? "Remplissez le prénom, le nom et un numéro international valide."
+        : up ? "Remplissez le prénom, le nom, un numéro international valide et un mot de passe d'au moins 6 caractères." : "Vérifiez le pays, le numéro et le mot de passe.");
       return;
     }
     setBusy(true);
     try {
-      const r = up ? await signUp(fullPhone, f.password, f.first, f.last) : await signIn(fullPhone, f.password);
+      const r = guest
+        ? await signInGuest(fullPhone, f.first, f.last)
+        : up ? await signUp(fullPhone, f.password, f.first, f.last) : await signIn(fullPhone, f.password);
       if (r.error) throw r.error;
       if (up && r.data.user?.identities?.length === 0) {
         throw new Error("Un compte existe déjà avec ce numéro. Revenez à Connexion.");
       }
-      if (up && !r.data.session) {
-        setFormError("Le compte a été créé, mais aucune session n'a été ouverte. Revenez à Connexion et essayez de vous connecter.");
+      if ((up || guest) && !r.data.session) {
+        setFormError(guest
+          ? "La session invitée n'a pas pu être ouverte. Réessayez ou créez un compte."
+          : "Le compte a été créé, mais aucune session n'a été ouverte. Revenez à Connexion et essayez de vous connecter.");
+      } else if (guest) {
+        toast("Accès invité ouvert. Gardez cette application sur cet appareil pour retrouver vos commandes.");
       } else if (up) {
         toast("Compte créé avec succès.");
       }
@@ -1161,6 +1170,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
       const message = String(e?.message || "Une erreur est survenue pendant la création du compte.");
       setFormError(message.includes("Invalid login") ? "Numéro ou mot de passe incorrect."
         : message.includes("User already registered") ? "Un compte existe déjà avec ce numéro. Connectez-vous."
+        : message.includes("anonymous") || message.includes("Anonymous") ? "Le mode invité n'est pas encore activé sur le service CYBER. Vous pouvez créer un compte pour commander."
         : message.includes("Database error saving new user") ? "La création du compte a été bloquée par la base de données. L'administrateur doit vérifier la configuration des profils."
         : message);
     } finally {
@@ -1174,10 +1184,10 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
   return (
     <div className="screen login-screen">
       <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{allowSignup ? "Espace client" : "Espace privé d'administration"}</div></div></div>
-      <h1>{up ? "Créer mon compte" : "Connexion"}</h1>
+      <h1>{guest ? "Continuer sans compte" : up ? "Créer mon compte" : "Connexion"}</h1>
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : les comptes administrateurs sont créés par le responsable. Il n'y a pas d'inscription publique dans Gestion.</div>}
-      {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
+      {(up || guest) && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
       <Field label="Pays et indicatif téléphonique">
         <select value={countryCode} onChange={(e) => { setCountryCode(e.target.value); setFormError(""); }} aria-label="Choisir le pays et l'indicatif" style={{ width: "100%" }}>
           {countries.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name} ({country.dialCode})</option>)}
@@ -1186,12 +1196,14 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
       <Field label="Numéro de téléphone">
         <div className="row"><span className="chip" style={{ whiteSpace: "nowrap", flex: "0 0 auto" }}>{selectedCountry.dialCode}</span><input style={{ minWidth: 0, flex: 1 }} inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={on("phone")} placeholder="Votre numéro sans indicatif" /></div>
       </Field>
-      <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder="6 caractères minimum" />
-        <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
+      {!guest && <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder="6 caractères minimum" />
+        <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>}
       {formError && <div className="form-error" role="alert">{formError}</div>}
-      <button className="btn" disabled={busy || !valid} onClick={go}>{busy ? "Veuillez patienter…" : up ? "Créer mon compte" : "Se connecter"}</button>
-      {allowSignup && <button type="button" className="back" onClick={() => { setUp(!up); setFormError(""); }}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
-      {allowSignup && <p className="muted small" style={{ textAlign: "center" }}>Inscription ouverte aux numéros de téléphone du monde entier.</p>}
+      <button className="btn" disabled={busy || !valid} onClick={go}>{busy ? "Veuillez patienter…" : guest ? "Continuer sans compte" : up ? "Créer mon compte" : "Se connecter"}</button>
+      {allowSignup && !guest && <button type="button" className="back" onClick={() => { setUp(!up); setFormError(""); }}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
+      {allowSignup && !guest && <button type="button" className="back" onClick={() => { setGuest(true); setUp(false); setFormError(""); }}>Commander sans créer de compte</button>}
+      {allowSignup && guest && <><p className="muted small" style={{ textAlign: "center" }}>Aucun mot de passe à créer. Vos commandes seront accessibles depuis cet appareil tant que vous conservez cette session.</p><button type="button" className="back" onClick={() => { setGuest(false); setFormError(""); }}>Retour à la connexion</button></>}
+      {allowSignup && !guest && <p className="muted small" style={{ textAlign: "center" }}>Inscription ouverte aux numéros de téléphone du monde entier.</p>}
     </div>
   );
 }
