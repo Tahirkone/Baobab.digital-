@@ -598,22 +598,35 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     }
 
     if (tab === 1) {
-      const list = s.orders.filter((o) => (f.st === "tous" || o.status === f.st) && (!f.from || o.iso.slice(0, 10) >= f.from) && (!f.to || o.iso.slice(0, 10) <= f.to)
-        && `${o.client} ${o.phone} ${o.num}`.toLowerCase().includes(f.q.toLowerCase()));
+      const list = [...s.orders].filter((o) => {
+        const statusMatches = f.st === "tous"
+          || (f.st === "a_payer" ? o.status !== "annulee" && o.pay !== "confirme" : o.status === f.st);
+        return statusMatches
+          && (!f.from || o.iso.slice(0, 10) >= f.from)
+          && (!f.to || o.iso.slice(0, 10) <= f.to)
+          && `${o.client} ${o.phone} ${o.num}`.toLowerCase().includes(f.q.toLowerCase());
+      }).sort((a, b) => +new Date(b.iso) - +new Date(a.iso));
       return (
         <div className="screen">
           <h1>Mes commandes</h1><p className="muted">Retrouvez ici vos demandes et leur avancement.</p>
           <button className="btn" onClick={() => setMore("create")}>+ Créer une commande</button>
           <div className="filters">
-            <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
+            <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}>
+              <option value="tous">Toutes les commandes ({s.orders.length})</option>
+              <option value="a_payer">À payer ({s.orders.filter((o) => o.status !== "annulee" && o.pay !== "confirme").length})</option>
+              <option value="nouvelle_demande">Nouvelles ({s.orders.filter((o) => o.status === "nouvelle_demande").length})</option>
+              <option value="en_cours">En cours ({s.orders.filter((o) => o.status === "en_cours").length})</option>
+              <option value="terminee">Terminées ({s.orders.filter((o) => o.status === "terminee").length})</option>
+              <option value="annulee">Annulées ({s.orders.filter((o) => o.status === "annulee").length})</option>
+            </select></div>
             <div className="field"><label>Du</label><input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></div>
             <div className="field"><label>Au</label><input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></div>
           </div>
           <div className="field"><input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Rechercher client, téléphone, n°…" /></div>
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.id} className="list-row" onClick={() => setOpen(o.id)}>
-              <div className="grow"><div className="bold">{short(o.num)}</div><div className="muted small">{o.client} · {o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+              <div className="grow"><div className="bold">Commande {short(o.num)}</div><div className="muted small">{o.client} · {o.phone || "Téléphone non renseigné"}</div><div className="muted small">{o.date}</div></div>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /><span className={`badge ${o.pay}`}>{PAYLABEL[o.pay]}</span></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
