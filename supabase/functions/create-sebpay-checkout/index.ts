@@ -88,9 +88,10 @@ Deno.serve(async (req) => {
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: order, error: orderError } = await admin.from("orders")
-    .select("id,number,client_id,total_fcfa,status").eq("id", input.order_id).maybeSingle();
+    .select("id,number,client_id,total_fcfa,status,price_finalized").eq("id", input.order_id).maybeSingle();
   if (orderError) return json({ error: "Impossible de lire la commande." }, 500, headers);
   if (!order || order.client_id !== auth.user.id) return json({ error: "Commande introuvable." }, 404, headers);
+  if (order.price_finalized !== true) return json({ error: "Le prix définitif de cette commande n’a pas encore été confirmé par CYBER." }, 409, headers);
   if (order.status === "annulee") return json({ error: "Cette commande est annulée." }, 409, headers);
 
   const amount = Number(order.total_fcfa);

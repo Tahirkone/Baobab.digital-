@@ -20,10 +20,11 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
 });
 
 
-function decodeBase64Url(value: string): Uint8Array {
+function decodeBase64Url(value: string): ArrayBuffer {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  // A fresh Uint8Array owns a normal ArrayBuffer, which WebCrypto accepts.
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0)).buffer as ArrayBuffer;
 }
 
 async function verifyReturnToken(token: string, secret: string) {
@@ -81,9 +82,10 @@ Deno.serve(async (req) => {
   const orderId = trustedReturn?.order_id || input.order_id!;
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: order, error: orderError } = await admin.from("orders")
-    .select("id,client_id,number,status,total_fcfa,description").eq("id", orderId).maybeSingle();
+    .select("id,client_id,number,status,total_fcfa,price_finalized,description").eq("id", orderId).maybeSingle();
   if (orderError) return respond({ error: "Impossible de lire la commande." }, 500);
   if (!order || (authenticatedUserId && order.client_id !== authenticatedUserId)) return respond({ error: "Commande introuvable." }, 404);
+  if (order.price_finalized !== true) return respond({ error: "Le prix définitif de cette commande n’a pas encore été confirmé par CYBER." }, 409);
 
   let paymentQuery = admin.from("payments")
     .select("id,status,amount_fcfa,reference,provider_ref,provider")

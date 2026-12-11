@@ -1,11 +1,12 @@
-name: Deploy CYBER CLIENT live
+name: CYBER staging checks (build only, no production deployment)
 
 on:
   push:
     branches:
-      - cyber-adaptation
+      - cyber-staging
     paths:
       - "client/**"
+      - "gestion/**"
       - ".github/workflows/client-preview-deploy.yml"
   workflow_dispatch:
 
@@ -13,12 +14,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: cyber-client-live
+  group: cyber-staging-checks
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    name: Build and deploy live CYBER CLIENT Worker
+  build-client:
+    name: Build CYBER CLIENT (test only)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -27,10 +28,8 @@ jobs:
       VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
       VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
       VITE_APP: client
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
-      - name: Checkout test branch
+      - name: Checkout staging branch
         uses: actions/checkout@v4
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -38,13 +37,29 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Build CYBER CLIENT
+      - name: Type-check and build CLIENT
         run: npm run build
-      - name: Verify Cloudflare credentials
-        run: |
-          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::Configure CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in GitHub Actions secrets."
-            exit 1
-          fi
-      - name: Deploy live CYBER CLIENT Worker
-        run: npx --yes wrangler@4 deploy --config wrangler.jsonc --name cyber-client-live
+
+  build-gestion:
+    name: Build CYBER GESTION (test only)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gestion
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+      VITE_APP: gestion
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type-check and build GESTION
+        run: npm run build
+
+# Deliberately no Cloudflare, Wrangler, Pages, Worker, or production deployment step.

@@ -14,14 +14,16 @@ export type AssistantMessage = { id: string; body: string; sender_role: string; 
 export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; kind: string; audio_path: string | null; attachment_path?: string | null; file_name?: string | null };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
-  pay: Pay; payId?: string; hasDeliverable: boolean; total: number; date: string; iso: string; item: string;
+  pay: Pay; payId?: string; hasDeliverable: boolean; total: number; priceFinalized: boolean; date: string; iso: string; item: string;
   desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; products: { id: number; name: string; path: string }[];
 };
 export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; kind?: "prestation" | "produit"; filePath?: string | null };
 export type Store = {
   services: Service[]; orders: Order[]; clients: { id: string; name: string; phone: string }[];
   promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
-  wallet: { id: string; kind: "credit" | "retrait"; amount: number; note: string; created_at: string }[]; discountPercent: number;
+  wallet: { id: string; kind: "credit" | "retrait"; amount: number; note: string; created_at: string }[];
+  withdrawalRequests: { id: string; amount: number; note: string; status: "pending" | "approved"; first_approved_by: string | null; requested_by: string; created_at: string }[];
+  expenseRequests: { id: string; description: string; amount: number; expense_date: string; status: "pending" | "approved"; first_approved_by: string | null; requested_by: string; created_at: string }[]; discountPercent: number;
   pays: { id: string; amount: number; iso: string }[]; exps: { id: string; amount: number; iso: string }[];
   expenses: { id: string; label: string; amount: number; date: string }[];
   news: { id: string; t: string; b: string; img: string | null; cat: string; status: string; iso: string; likes: number; liked: boolean }[];
@@ -32,7 +34,7 @@ export type Store = {
   cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
 const defaults: Store = {
-  services: [], orders: [], clients: [], promotions: [], wallet: [], discountPercent: 0, pays: [], exps: [], expenses: [], news: [], ads: [],
+  services: [], orders: [], clients: [], promotions: [], wallet: [], withdrawalRequests: [], expenseRequests: [], discountPercent: 0, pays: [], exps: [], expenses: [], news: [], ads: [],
   brand: "Cyber", slogan: "Vos documents, notre expertise digitale.",
   colors: { primary: "#1E5FE6", dark: "#0B2A6F", accent: "#F5A623" },
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
@@ -95,9 +97,9 @@ async function loadAllClientProfiles() {
 
 async function loadStore(role: string, userId: string): Promise<Store> {
   const admin = role === "admin";
-  const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet] = await Promise.all([
+  const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, withdrawalRequests, expenseRequests] = await Promise.all([
     (admin ? sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order") : sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order").eq("active", true)).order("sort_order").limit(100),
-    admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
+    admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
     admin ? loadAllClientProfiles() : Promise.resolve({ data: [], error: null }),
     (admin ? sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count") : sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").eq("status", "publiee")).order("published_at", { ascending: false }).limit(30),
     (admin ? sb.from("ads").select("id,title,image_url,active,sort_order") : sb.from("ads").select("id,title,image_url,active,sort_order").eq("active", true)).order("sort_order").limit(30),
@@ -107,8 +109,10 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     sb.from("notifications").select("id,title,body,type,order_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
     (admin ? sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").order("created_at", { ascending: false }) : sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").eq("active", true)),
     admin ? sb.from("wallet_entries").select("id,kind,amount_fcfa,note,created_at").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
+    admin ? sb.from("wallet_withdrawal_requests").select("id,amount_fcfa,note,status,first_approved_by,requested_by,created_at").order("created_at", { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
+    admin ? sb.from("expense_approval_requests").select("id,description,amount_fcfa,expense_date,status,first_approved_by,requested_by,created_at").order("created_at", { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet]) if (r.error) throw r.error;
+  for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, withdrawalRequests, expenseRequests]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
   const [items, files, messages, likes, clientPayments] = await Promise.all([
     orderIds.length ? sb.from("order_items").select("id,order_id,service_id,name_snapshot").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
@@ -149,7 +153,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
       id: o.id, num: o.number, clientId: o.client_id,
       client: [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.phone || "Client",
       phone: p?.phone ?? "", status, pay: pay?.status ?? "aucun", payId: pay?.id, hasDeliverable,
-      total: Number(o.total_fcfa ?? 0), date: isoDate(o.created_at), iso: o.created_at, proof: pay?.proof_path ?? null,
+      total: Number(o.total_fcfa ?? 0), priceFinalized: o.price_finalized !== false, date: isoDate(o.created_at), iso: o.created_at, proof: pay?.proof_path ?? null,
       item: its.map((x: any) => x.name_snapshot).filter(Boolean).join(", ") || "Prestation",
       desc: o.description ?? "", method: pay?.method ?? "—",
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
@@ -167,6 +171,8 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: x.icon ?? "📄", active: x.active !== false, kind: x.kind ?? "prestation", filePath: x.file_path ?? null })),
     promotions: (promotions.data ?? []).map((p: any) => ({ id: p.id, label: p.label, percent: Number(p.percent), active: p.active !== false, starts_at: p.starts_at ?? null, ends_at: p.ends_at ?? null })),
     wallet: (wallet.data ?? []).map((w: any) => ({ id: w.id, kind: w.kind, amount: Number(w.amount_fcfa), note: w.note ?? "", created_at: w.created_at })),
+    withdrawalRequests: (withdrawalRequests.data ?? []).map((w: any) => ({ id: w.id, amount: Number(w.amount_fcfa), note: w.note ?? "", status: w.status, first_approved_by: w.first_approved_by ?? null, requested_by: w.requested_by, created_at: w.created_at })),
+    expenseRequests: (expenseRequests.data ?? []).map((e: any) => ({ id: e.id, description: e.description, amount: Number(e.amount_fcfa), expense_date: e.expense_date, status: e.status, first_approved_by: e.first_approved_by ?? null, requested_by: e.requested_by, created_at: e.created_at })),
     discountPercent: Math.max(0, ...(promotions.data ?? []).filter((p: any) => p.active && (!p.starts_at || new Date(p.starts_at).getTime() <= Date.now()) && (!p.ends_at || new Date(p.ends_at).getTime() >= Date.now())).map((p: any) => Number(p.percent) || 0)),
     orders: mappedOrders,
     clients: (profiles.data ?? []).map((p: any) => ({ id: p.id, name: [p.first_name,p.last_name].filter(Boolean).join(" ") || p.phone || "Client", phone: p.phone ?? "" })),
@@ -281,7 +287,7 @@ async function derivePinKey(userId: string, pin: string, salt: Uint8Array, itera
 }
 
 export async function hashPin(userId: string, pin: string) {
-  if (!/^\\d{4}$/.test(pin)) throw new Error("Le code PIN doit contenir exactement 4 chiffres.");
+  if (!/^\d{4}$/.test(pin)) throw new Error("Le code PIN doit contenir exactement 4 chiffres.");
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const derived = await derivePinKey(userId, pin, salt, PIN_ITERATIONS);
   return "pbkdf2$" + PIN_ITERATIONS + "$" + toBase64(salt) + "$" + toBase64(derived);
@@ -365,7 +371,7 @@ export const act = {
     if (error) throw error;
   },
   setStatus: (orderId: string, status: Status) => sb.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", orderId),
-  setPrice: (orderId: string, total: number) => sb.from("orders").update({ total_fcfa: total, updated_at: new Date().toISOString() }).eq("id", orderId),
+  setPrice: (orderId: string, total: number) => sb.from("orders").update({ total_fcfa: total, price_finalized: true, updated_at: new Date().toISOString() }).eq("id", orderId),
   addFile: insertFile,
   sendVoice: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
     const path = await upload(file, orderId, "order-files");
@@ -521,10 +527,14 @@ export const act = {
   editNews: (id: string, title: string) => sb.from("news").update({ title }).eq("id", id),
   setNewsStatus: (id: string, status: string) => sb.from("news").update({ status }).eq("id", id),
   delNews: (id: string) => sb.from("news").delete().eq("id", id),
-  addExpense: (description: string, amount: number, date: string) => sb.from("expenses").insert({ description, amount_fcfa: amount, expense_date: date }),
+  addExpense: (description: string, amount: number, date: string) => amount >= 25000
+    ? sb.rpc("request_expense_approval", { p_description: description, p_amount_fcfa: amount, p_expense_date: date })
+    : sb.from("expenses").insert({ description, amount_fcfa: amount, expense_date: date }),
+  approveExpense: (requestId: string) => sb.rpc("approve_expense_request", { p_request_id: requestId }),
   addPromotion: (label: string, percent: number) => sb.from("promotions").insert({ label, percent, active: true }),
   setPromotion: (id: number, active: boolean) => sb.from("promotions").update({ active }).eq("id", id),
-  addWalletWithdrawal: (amount: number, note: string) => sb.from("wallet_entries").insert({ kind: "retrait", amount_fcfa: amount, note }),
+  requestWalletWithdrawal: (amount: number, note: string) => sb.rpc("request_wallet_withdrawal", { p_amount_fcfa: amount, p_note: note }),
+  approveWalletWithdrawal: (requestId: string) => sb.rpc("approve_wallet_withdrawal", { p_request_id: requestId }),
 
   uploadServiceIcon: async (file: File) => {
     const path = await upload(file, "services", "vitrine");

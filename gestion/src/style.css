@@ -1099,3 +1099,320 @@ body { overflow: hidden; }
 @media (max-width: 900px) {
   input, select, textarea { font-size: 16px !important; }
 }
+
+
+/* CYBER GESTION — tableau de bord professionnel desktop + mobile */
+.gestion-app { width:100%; max-width:none; height:100dvh; min-height:100dvh; background:#f4f6f8; }
+.gestion-layout { display:grid; grid-template-columns:248px minmax(0,1fr); grid-template-rows:minmax(0,1fr); width:100%; height:100%; min-height:0; }
+.gestion-sidebar { grid-column:1; grid-row:1; display:flex; flex-direction:column; gap:0; min-height:0; padding:22px 14px 16px; background:#202536; color:#f7f8fb; }
+.gestion-sidebar-brand { display:flex; align-items:center; gap:11px; padding:2px 9px 30px; }
+.gestion-sidebar-brand .logo { flex:0 0 auto; width:42px!important; height:42px!important; border-radius:12px; background-color:#fff; }
+.gestion-sidebar-brand b,.gestion-sidebar-brand small { display:block; line-height:1.2; }
+.gestion-sidebar-brand b { font-size:17px; letter-spacing:.7px; }
+.gestion-sidebar-brand small { margin-top:4px; color:#b8c0d0; font-size:10px; letter-spacing:1.8px; }
+.gestion-sidebar-label { padding:0 12px 10px; color:#929bad; font-size:10px; font-weight:800; letter-spacing:1.2px; }
+.gestion-side-nav { display:flex; flex-direction:column; gap:6px; }
+.gestion-side-nav button { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; padding:0 13px; border-radius:9px; color:#d5d9e2; text-align:left; font-size:14px; font-weight:600; transition:background .15s,color .15s; }
+.gestion-side-nav button > span { width:22px; font-size:17px; text-align:center; }
+.gestion-side-nav button.active { color:#fff; background:#e84b4b; box-shadow:0 4px 12px rgba(0,0,0,.14); }
+.gestion-side-nav button:hover:not(.active) { background:rgba(255,255,255,.08); }
+.gestion-side-count { margin-left:auto; min-width:20px; padding:2px 6px; border-radius:12px; background:#e84b4b; color:#fff; font-size:11px; text-align:center; }
+.gestion-sidebar-bottom { display:flex; align-items:center; gap:10px; margin-top:auto; padding:16px 8px 4px; border-top:1px solid rgba(255,255,255,.12); }
+.gestion-admin-avatar { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:#d9e7df; color:#174b3a; font-weight:800; }
+.gestion-sidebar-bottom b,.gestion-sidebar-bottom small { display:block; }
+.gestion-sidebar-bottom b { font-size:13px; }
+.gestion-sidebar-bottom small { margin-top:3px; color:#aab2c2; font-size:11px; }
+.gestion-main { grid-column:2; grid-row:1; display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
+.gestion-main > .header { flex:0 0 auto; min-height:72px; padding:12px 28px; background:#fff; border-bottom:1px solid #e7eaf0; }
+.gestion-main > .header .brand { color:#202536; font-size:17px; }
+.gestion-main > .header .muted { color:#7b8494; }
+.gestion-main > .screen { flex:1 1 auto; width:100%; max-width:1500px; min-height:0; margin:0 auto; padding:28px 30px 36px; overflow-y:auto; background:#f4f6f8; }
+.gestion-main > .screen > * + * { margin-top:20px; }
+.gestion-main > .screen h1 { color:#202536; font-size:25px; }
+.gestion-main > .screen h2 { color:#30394a; font-size:17px; }
+.gestion-main .hero { border-radius:12px; background:#eaf0fa; color:#27344a; box-shadow:none; }
+.gestion-main .hero .pill-btn { background:#fff; color:#39465d; }
+.gestion-main .money { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.gestion-main .money .full { grid-column:auto; }
+.gestion-main .stat { border-radius:10px; box-shadow:0 2px 7px rgba(22,34,55,.08); }
+.gestion-main .stat.in { background:#fff; color:#2474d8; border:1px solid #e6eaf0; }
+.gestion-main .stat.out { background:#fff; color:#e84b4b; border:1px solid #e6eaf0; }
+.gestion-main .stat.sold { background:#fff; color:#202536; border:1px solid #e6eaf0; }
+.gestion-main .stat b { font-size:clamp(18px,2vw,25px); }
+.gestion-main .card,.gestion-main .list-row,.gestion-main .watch,.gestion-main .mini .card { border:1px solid #e7eaf0; border-radius:11px; box-shadow:0 2px 7px rgba(22,34,55,.045); }
+.gestion-main .mini { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.gestion-main .mini .card { text-align:left; }
+.gestion-main .mini .card b { color:#2874d7; }
+.gestion-main .btn { border-radius:9px; background:#e84b4b; box-shadow:none; }
+.gestion-main .btn.second { background:#fff; color:#39465d; border:1px solid #dce1e9; }
+.gestion-main .chip.on { background:#e84b4b; border-color:#e84b4b; }
+.gestion-main .tabbar { display:none; }
+.gestion-main .screen.login-screen { max-width:520px; }
+@media (max-width:760px) {
+  .gestion-app { width:100%; max-width:520px; height:100dvh; min-height:100dvh; margin:0 auto; }
+  .gestion-layout { display:flex; flex-direction:column; }
+  .gestion-sidebar { display:none; }
+  .gestion-main { flex:1; min-height:0; }
+  .gestion-main > .header { min-height:64px; padding:10px 14px; }
+  .gestion-main > .screen { padding:18px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .gestion-main > .screen > * + * { margin-top:14px; }
+  .gestion-main .money { grid-template-columns:1fr 1fr; }
+  .gestion-main .money .full { grid-column:1 / -1; }
+  .gestion-main .mini { grid-template-columns:1fr 1fr; }
+  .gestion-main .tabbar { display:grid; flex:0 0 auto; }
+}
+@media (min-width:761px) {
+  .gestion-app { max-width:none; }
+  .gestion-main > .screen { max-width:1500px; }
+}
+
+
+/* Palette officielle CYBER : bleu et blanc */
+.gestion-sidebar { background:#123b70; color:#fff; }
+.gestion-sidebar-brand small { color:#c7d8ed; }
+.gestion-sidebar-label { color:#a9c2df; }
+.gestion-side-nav button { color:#e5eef9; }
+.gestion-side-nav button.active { background:#2878d0; color:#fff; box-shadow:0 4px 12px rgba(4,25,54,.22); }
+.gestion-side-nav button:hover:not(.active) { background:rgba(255,255,255,.12); }
+.gestion-side-count { background:#2878d0; color:#fff; }
+.gestion-sidebar-bottom { border-top-color:rgba(255,255,255,.18); }
+.gestion-admin-avatar { background:#e8f1fb; color:#123b70; }
+.gestion-sidebar-bottom small { color:#c7d8ed; }
+.gestion-main > .header .brand { color:#123b70; }
+.gestion-main > .screen h1,.gestion-main > .screen h2 { color:#173b66; }
+.gestion-main .hero { background:#e8f1fb; color:#173b66; border:1px solid #d7e6f7; }
+.gestion-main .stat.in { color:#216fc2; border-color:#d9e7f5; }
+.gestion-main .stat.out { color:#315f91; border-color:#d9e7f5; }
+.gestion-main .stat.sold { color:#173b66; border-color:#d9e7f5; }
+.gestion-main .mini .card b { color:#216fc2; }
+.gestion-main .btn { background:#216fc2; color:#fff; }
+.gestion-main .btn:hover { background:#185b9f; }
+.gestion-main .btn.second { background:#fff; color:#1d5f9f; border-color:#cbdced; }
+.gestion-main .chip.on { background:#216fc2; border-color:#216fc2; color:#fff; }
+
+
+/* Tableau de bord inspiré du modèle fourni — palette CYBER bleu et blanc */
+.cyber-dashboard { background:#f2f5f9!important; }
+.dashboard-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; }
+.dashboard-heading h1 { margin:5px 0 4px; font-size:26px!important; color:#183d68!important; }
+.dashboard-heading p { margin:0; color:#718096; font-size:13px; }
+.dashboard-eyebrow { color:#3978b8; font-size:10px; font-weight:800; letter-spacing:1.5px; }
+.dashboard-refresh { padding:9px 13px; border:1px solid #d5e1ef; border-radius:8px; background:#fff; color:#245c96; font-size:12px; font-weight:700; }
+.dashboard-topline,.dashboard-panel-title { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.dashboard-topline { margin:0 0 12px; }
+.dashboard-topline h2,.dashboard-panel-title h2 { margin:0; color:#253e5d!important; font-size:15px!important; }
+.dashboard-link { color:#2878c8; background:transparent; font-size:12px; font-weight:700; }
+.dashboard-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+.dashboard-kpi { display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-width:0; padding:16px; border:1px solid #e1e8f0; border-radius:10px; background:#fff; text-align:left; box-shadow:0 2px 6px rgba(26,54,85,.06); }
+.kpi-icon { display:grid; place-items:center; width:30px; height:30px; border-radius:8px; font-size:17px; font-weight:800; }
+.kpi-icon.blue { color:#246fbd; background:#e8f2fc; }
+.kpi-icon.amber { color:#a66c19; background:#fff4df; }
+.kpi-icon.violet { color:#6657ad; background:#f0edfc; }
+.kpi-icon.teal { color:#247e83; background:#e6f5f4; }
+.kpi-number { color:#183d68; font-size:26px; font-weight:800; line-height:1.1; }
+.kpi-label { color:#718096; font-size:11px; }
+.dashboard-finance-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; margin-bottom:18px; overflow:hidden; border:1px solid #e1e8f0; border-radius:10px; background:#e1e8f0; }
+.dashboard-finance-summary > div { display:flex; flex-direction:column; gap:7px; padding:15px 18px; background:#fff; }
+.dashboard-finance-summary span { color:#718096; font-size:10px; font-weight:800; letter-spacing:.6px; }
+.dashboard-finance-summary b { color:#1e5e9e; font-size:18px; }
+.dashboard-columns { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.dashboard-panel { min-width:0; padding:18px; border:1px solid #e1e8f0; border-radius:10px; background:#fff; box-shadow:0 2px 6px rgba(26,54,85,.045); }
+.dashboard-panel-title { margin-bottom:14px; }
+.dashboard-panel-title > span { color:#8a98a9; font-size:10px; font-weight:800; }
+.dashboard-detail-row { display:flex; justify-content:space-between; gap:10px; padding:11px 0; border-bottom:1px solid #edf1f5; color:#68788c; font-size:12px; }
+.dashboard-detail-row:last-child { border-bottom:0; }
+.dashboard-detail-row b { color:#24496f; font-size:13px; }
+.dashboard-detail-row .dashboard-alert { color:#b66b18; }
+.dashboard-service-row { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid #edf1f5; }
+.dashboard-service-row:last-child { border-bottom:0; }
+.dashboard-service-rank { display:grid; place-items:center; width:25px; height:25px; border-radius:7px; background:#eaf2fb; color:#286eaf; font-size:11px; font-weight:800; }
+.dashboard-service-name { flex:1; min-width:0; overflow:hidden; color:#40566f; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+.dashboard-service-row b { color:#1d5e9f; font-size:11px; white-space:nowrap; }
+.dashboard-empty { color:#8492a3; font-size:12px; }
+.dashboard-orders { margin-bottom:16px; }
+.dashboard-order-row { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; padding:12px 0; border-top:1px solid #edf1f5; background:transparent; text-align:left; }
+.dashboard-order-row > span:first-child { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.dashboard-order-row > span:first-child b { overflow:hidden; color:#314b68; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+.dashboard-order-row small { color:#8794a4; font-size:10px; }
+.dashboard-order-right { display:flex; flex-direction:column; align-items:flex-end; gap:5px; white-space:nowrap; }
+.dashboard-order-right > b { color:#1e5e9e; font-size:12px; }
+.dashboard-shortcuts { display:flex; flex-wrap:wrap; gap:9px; }
+.dashboard-shortcuts button { padding:10px 13px; border:1px solid #d3e1f0; border-radius:8px; background:#fff; color:#2168a9; font-size:11px; font-weight:700; }
+@media (max-width:900px) {
+ .dashboard-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .dashboard-columns { grid-template-columns:1fr; }
+}
+@media (max-width:520px) {
+ .dashboard-heading { align-items:flex-start; }
+ .dashboard-heading h1 { font-size:22px!important; }
+ .dashboard-refresh { padding:8px 9px; }
+ .dashboard-kpi { padding:12px; }
+ .kpi-number { font-size:23px; }
+ .dashboard-finance-summary > div { padding:12px 9px; }
+ .dashboard-finance-summary span { font-size:9px; }
+ .dashboard-finance-summary b { font-size:13px; }
+ .dashboard-panel { padding:14px; }
+}
+
+
+/* Graphique financier du tableau de bord */
+.dashboard-financial-chart { margin-bottom:16px; }
+.dashboard-chart-legend { display:flex; gap:18px; margin:0 0 12px; color:#75869a; font-size:11px; }
+.dashboard-chart-legend span { display:flex; align-items:center; gap:6px; }
+.dashboard-chart-legend i { display:inline-block; width:9px; height:9px; border-radius:3px; }
+.dashboard-chart-legend .legend-income { background:#2878c8; }
+.dashboard-chart-legend .legend-expense { background:#8fb6df; }
+.dashboard-month-bars { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; height:155px; padding:8px 4px 0; border-bottom:1px solid #e7edf4; }
+.dashboard-month { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:7px; min-width:0; padding:0 2px; background:transparent; }
+.dashboard-bar-pair { display:flex; align-items:flex-end; justify-content:center; gap:5px; width:100%; height:125px; border-bottom:0; }
+.dashboard-bar-pair i { display:block; width:min(24px,34%); min-height:3px; border-radius:4px 4px 0 0; }
+.dashboard-bar-income { background:#2878c8; }
+.dashboard-bar-expense { background:#9bbddd; }
+.dashboard-month-label { color:#75869a; font-size:10px; }
+.dashboard-month-tooltip { position:absolute; z-index:2; bottom:100%; left:50%; width:max-content; max-width:180px; padding:7px 9px; transform:translateX(-50%); border-radius:7px; background:#173b66; color:#fff; font-size:10px; line-height:1.6; box-shadow:0 3px 12px rgba(12,35,62,.2); }
+@media (max-width:520px) {
+ .dashboard-month-bars { gap:4px; height:140px; }
+ .dashboard-bar-pair { height:110px; gap:3px; }
+ .dashboard-bar-pair i { width:30%; }
+}
+
+
+/* Harmonisation des écrans de gestion : commandes, formulaires et listes */
+.gestion-main > .screen:not(.login-screen) h1 { margin-bottom:6px; }
+.gestion-main > .screen > .muted { color:#718096; }
+.gestion-main > .screen .filters { display:grid; grid-template-columns:minmax(0,1fr) repeat(2,minmax(130px,.55fr)); gap:10px; margin:16px 0 12px; padding:14px; border:1px solid #e1e8f0; border-radius:10px; background:#fff; }
+.gestion-main > .screen .field input,
+.gestion-main > .screen .field select,
+.gestion-main > .screen .field textarea,
+.gestion-main > .screen input,
+.gestion-main > .screen select,
+.gestion-main > .screen textarea { border-color:#d8e2ed; border-radius:8px; background:#fff; color:#263f5c; }
+.gestion-main > .screen .field input:focus,
+.gestion-main > .screen .field select:focus,
+.gestion-main > .screen .field textarea:focus { outline:2px solid #c5ddf5; border-color:#3981c5; }
+.gestion-main > .screen .list-row { display:flex; align-items:center; gap:12px; width:100%; margin:8px 0; padding:14px; background:#fff; text-align:left; transition:border-color .15s,box-shadow .15s; }
+.gestion-main > .screen .list-row:hover { border-color:#b8d2ec; box-shadow:0 3px 10px rgba(26,65,105,.08); }
+.gestion-main > .screen .list-row .price { color:#1e64a7; font-weight:800; }
+.gestion-main > .screen .card { padding:18px; background:#fff; }
+.gestion-main > .screen .card h2 { margin:0 0 14px; }
+.gestion-main > .screen .back { color:#246eaf; }
+.gestion-main > .screen .empty { border:1px dashed #cbd9e8; border-radius:10px; background:#fff; color:#718096; }
+@media (max-width:650px) {
+ .gestion-main > .screen .filters { grid-template-columns:1fr 1fr; padding:10px; gap:8px; }
+ .gestion-main > .screen .filters .field.full { grid-column:1 / -1; }
+ .gestion-main > .screen .list-row { gap:8px; padding:12px 10px; }
+ .gestion-main > .screen .card { padding:14px; }
+}
+
+
+/* CYBER Gestion — espace Finances, présentation professionnelle */
+.gestion-main > .screen:has(> h1:first-child) .chips { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; padding:5px; border:1px solid #e0e8f1; border-radius:10px; background:#fff; }
+.gestion-main > .screen .chips .chip { flex:1; min-width:110px; min-height:39px; border:1px solid transparent; border-radius:8px; background:transparent; color:#60758d; font-weight:700; }
+.gestion-main > .screen .chips .chip.on { background:#e9f2fc; border-color:#cfe1f4; color:#1e65a8; }
+.gestion-main > .screen .stat.sold { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:86px; margin:14px 0 20px; padding:18px 20px; border:1px solid #cfe0f2; border-radius:11px; background:linear-gradient(110deg,#eaf3fc,#fff); }
+.gestion-main > .screen .stat.sold .small { color:#5d7895; font-size:12px; font-weight:700; }
+.gestion-main > .screen .stat.sold b { color:#175b9b; font-size:clamp(21px,2.5vw,29px); }
+.gestion-main > .screen > h2 { display:flex; align-items:center; justify-content:space-between; margin:22px 0 10px; color:#23496f!important; font-size:15px!important; }
+.gestion-main > .screen .list-row .btn.small { min-width:90px; min-height:35px; padding:7px 11px; font-size:11px; }
+.gestion-main > .screen .neg { color:#54799d; font-weight:800; white-space:nowrap; }
+.gestion-main > .screen .card:has(input[type="number"]) { border-color:#dce7f2; box-shadow:0 3px 10px rgba(25,65,105,.045); }
+.gestion-main > .screen .card:has(input[type="number"]) h2 { color:#1c5f9e!important; }
+.gestion-main > .screen .card:has(input[type="number"]) p.small { padding:10px 12px; border-left:3px solid #3981c5; border-radius:4px; background:#f1f6fc; color:#5c7590; line-height:1.5; }
+@media (max-width:650px) {
+ .gestion-main > .screen .stat.sold { align-items:flex-start; flex-direction:column; gap:7px; padding:15px; }
+ .gestion-main > .screen .chips .chip { min-width:0; }
+ .gestion-main > .screen .list-row .btn.small { min-width:76px; }
+}
+
+
+/* CYBER Gestion — Vitrine : édition claire et hiérarchisée */
+.gestion-main .gestion-vitrine-screen > h1 { margin-bottom:5px; color:#173f6d; }
+.gestion-main .gestion-vitrine-screen > .muted { margin:0 0 20px; }
+.gestion-main .gestion-vitrine-card { position:relative; overflow:hidden; margin:14px 0; padding:19px; border:1px solid #dce7f2; border-radius:12px; background:#fff; box-shadow:0 3px 12px rgba(24,63,102,.045); }
+.gestion-main .gestion-vitrine-card h2 { margin:0 0 14px; color:#1c5d98!important; font-size:15px!important; }
+.gestion-main .gestion-vitrine-card > .btn { margin-top:12px; }
+.gestion-main .gestion-vitrine-card .row.between { gap:10px; padding:9px 0; border-bottom:1px solid #edf2f7; }
+.gestion-main .gestion-vitrine-card .row.between:last-of-type { border-bottom:0; }
+.gestion-main .gestion-vitrine-card .icon-btn { border:1px solid #d8e5f1; border-radius:8px; background:#f5f9fd; color:#245f94; }
+.gestion-main .gestion-vitrine-card .icon-btn:disabled { opacity:.35; }
+.gestion-main .gestion-vitrine-screen > .card:not(.gestion-vitrine-card) { border-color:#dce7f2; }
+.gestion-main .gestion-vitrine-screen > h2 { margin:23px 0 10px; color:#23496f!important; font-size:15px!important; }
+.gestion-main .gestion-vitrine-screen > .gestion-vitrine-card .badge { white-space:nowrap; }
+@media (min-width:900px) {
+ .gestion-main .gestion-vitrine-screen { max-width:1120px; }
+ .gestion-main .gestion-vitrine-screen > .gestion-vitrine-card { padding:21px 23px; }
+}
+@media (max-width:650px) {
+ .gestion-main .gestion-vitrine-card { padding:15px; }
+ .gestion-main .gestion-vitrine-card .row { flex-wrap:wrap; }
+ .gestion-main .gestion-vitrine-card .row.between > .grow { flex-basis:100%; }
+ .gestion-main .gestion-vitrine-card .btn { max-width:100%; }
+}
+
+
+/* CYBER Gestion — commandes : suivi opérationnel */
+.gestion-main .gestion-orders-screen > h1 { margin-bottom:5px; color:#173f6d; }
+.gestion-main .gestion-orders-screen > .muted { margin:0 0 17px; }
+.gestion-main .gestion-orders-screen > .btn { margin:0 0 17px; }
+.gestion-main .gestion-orders-filters { display:grid; grid-template-columns:minmax(180px,2fr) repeat(2,minmax(130px,1fr)); gap:10px; margin:14px 0; padding:14px; border:1px solid #dce7f2; border-radius:11px; background:#fff; }
+.gestion-main .gestion-orders-filters .field { min-width:0; margin:0; }
+.gestion-main .gestion-orders-filters .field.full { grid-column:1/-1; }
+.gestion-main .gestion-orders-screen > .field { margin:0 0 14px; }
+.gestion-main .gestion-orders-screen > .field input { min-height:43px; border-color:#d5e2ef; background:#fff; }
+.gestion-main .gestion-orders-screen > div:last-child > .list-row { align-items:center; gap:12px; margin:8px 0; padding:14px 15px; border:1px solid #e0e9f2; border-radius:10px; background:#fff; text-align:left; box-shadow:0 2px 7px rgba(25,65,105,.035); }
+.gestion-main .gestion-orders-screen > div:last-child > .list-row .grow { min-width:0; }
+.gestion-main .gestion-orders-screen > div:last-child > .list-row .bold { color:#1c4269; }
+.gestion-main .gestion-orders-screen > div:last-child > .list-row .badge { display:inline-flex; align-items:center; justify-content:center; padding:4px 8px; border-radius:6px; font-size:10px; }
+@media (max-width:650px) {
+ .gestion-main .gestion-orders-filters { grid-template-columns:1fr 1fr; padding:10px; gap:8px; }
+ .gestion-main .gestion-orders-filters .field.full { grid-column:1/-1; }
+ .gestion-main .gestion-orders-screen > div:last-child > .list-row { padding:11px; gap:8px; }
+}
+
+
+/* CYBER Gestion — création et fiche commande */
+.gestion-main .gestion-create-order-screen > h1,
+.gestion-main .gestion-order-detail-screen > h2:first-of-type { color:#173f6d; }
+.gestion-main .gestion-create-order-screen > .list-row { margin:7px 0; padding:12px 14px; border:1px solid #e0e9f2; border-radius:9px; background:#fff; text-align:left; }
+.gestion-main .gestion-create-order-screen > .field { margin:14px 0; }
+.gestion-main .gestion-order-detail-screen > .card { margin:12px 0; padding:17px; border:1px solid #dce7f2; border-radius:11px; background:#fff; box-shadow:0 2px 9px rgba(25,65,105,.04); }
+.gestion-main .gestion-order-detail-screen > .card h2 { color:#1d5d98!important; font-size:15px!important; }
+.gestion-main .gestion-order-detail-screen > .card .row.between { gap:12px; padding:8px 0; border-bottom:1px solid #edf2f7; }
+.gestion-main .gestion-order-detail-screen > .card .chips { display:flex; flex-wrap:wrap; gap:7px; }
+.gestion-main .gestion-order-detail-screen > .card .chat { display:flex; flex-direction:column; gap:9px; max-height:360px; overflow:auto; padding:12px; border:1px solid #e4edf5; border-radius:10px; background:#f7fafd; }
+.gestion-main .gestion-order-detail-screen > .card .bubble { max-width:88%; padding:10px 12px; border-radius:10px; line-height:1.45; overflow-wrap:anywhere; }
+.gestion-main .gestion-order-detail-screen > .card .bubble.client { align-self:flex-start; background:#e8f1fa; color:#244b70; }
+.gestion-main .gestion-order-detail-screen > .card .bubble.admin { align-self:flex-end; background:#1f67a8; color:#fff; }
+.gestion-main .gestion-order-detail-screen > .card .bubble.admin .small { color:#e7f2ff; }
+.gestion-main .gestion-order-detail-screen > .btn { margin:7px 0; }
+@media (max-width:650px) {
+ .gestion-main .gestion-order-detail-screen > .card { padding:13px; }
+ .gestion-main .gestion-order-detail-screen > .card .bubble { max-width:95%; }
+ .gestion-main .gestion-order-detail-screen > .card .chips .chip { flex:1 1 100%; }
+}
+
+
+/* CYBER GESTION — finition commune des fenêtres, formulaires et espaces Plus */
+.gestion-app .scrim { background:rgba(10,29,52,.52); backdrop-filter:blur(3px); }
+.gestion-app .sheet { border:1px solid #d8e5f1; border-radius:18px 18px 0 0; background:#fff; box-shadow:0 -12px 38px rgba(13,48,82,.16); }
+.gestion-app .sheet > h2 { color:#173f6d; font-size:19px; font-weight:800; }
+.gestion-app .sheet .card { margin:12px 0; border:1px solid #dce7f2; border-radius:11px; background:#fff; box-shadow:0 2px 8px rgba(25,65,105,.035); }
+.gestion-app .sheet .list-row { margin:6px 0; padding:12px 13px; border:1px solid #e2ebf3; border-radius:9px; background:#fff; }
+.gestion-app .sheet .field { margin:12px 0; }
+.gestion-app .sheet .field label { color:#4d6884; font-size:12px; font-weight:700; }
+.gestion-app .sheet input:not([type="checkbox"]), .gestion-app .sheet textarea, .gestion-app .sheet select { border-color:#d3e1ee; border-radius:8px; background:#fbfdff; }
+.gestion-app .sheet input:focus, .gestion-app .sheet textarea:focus, .gestion-app .sheet select:focus { outline:2px solid rgba(43,120,190,.16); border-color:#4388c5; }
+.gestion-app .sheet .btn { border-radius:8px; font-weight:750; }
+.gestion-app .sheet .btn.second { border:1px solid #cbdced; background:#f1f6fb; color:#245e94; }
+.gestion-app .sheet .btn.danger { background:#edf2f7; color:#526b84; }
+.gestion-app .sheet .empty { padding:25px 14px; border:1px dashed #cbdbea; border-radius:10px; background:#f8fbfe; color:#66809a; }
+.gestion-app .sheet .badge { border-radius:6px; }
+.gestion-app .gestion-main .screen > .card { border-color:#dce7f2; border-radius:11px; box-shadow:0 2px 9px rgba(25,65,105,.035); }
+.gestion-app .gestion-main .screen > .card h2 { color:#1d5d98; }
+.gestion-app .gestion-main .screen .field input, .gestion-app .gestion-main .screen .field textarea, .gestion-app .gestion-main .screen .field select { border-color:#d5e2ef; border-radius:8px; }
+.gestion-app .gestion-main .screen .field input:focus, .gestion-app .gestion-main .screen .field textarea:focus, .gestion-app .gestion-main .screen .field select:focus { border-color:#4388c5; outline:2px solid rgba(43,120,190,.14); }
+.gestion-app .gestion-main .screen .back { color:#286ca8; font-weight:750; }
+@media (max-width:650px) {
+ .gestion-app .sheet { max-height:90dvh; overflow-y:auto; padding-bottom:max(18px, env(safe-area-inset-bottom)); }
+ .gestion-app .sheet > h2 { font-size:17px; }
+}

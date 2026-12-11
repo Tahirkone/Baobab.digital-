@@ -4,7 +4,7 @@ import { APP_VERSION } from "./version";
 const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
 import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
-import { useCyber, act, hashPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
+import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
 
 /* ============================================================================
    CYBER : App.tsx (fichier unique) : Cyber Client + Cyber Gestion
@@ -589,9 +589,27 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [assistantBusy, setAssistantBusy] = useState(false);
   const [replyTo, setReplyTo] = useState<{ author: string; text: string } | null>(null);
   const refresh = async () => { try { setMessages(await act.loadSupportMessages(user.id)); } catch (error: any) { toast(error?.message || "Impossible de charger le support."); } };
   useEffect(() => { let active = true; act.loadSupportMessages(user.id).then((rows) => { if (active) setMessages(rows); }).catch((error: any) => { if (active) toast(error?.message || "Impossible de charger le support."); }); return () => { active = false; }; }, [user.id]);
+  const lastMessage = messages[messages.length - 1];
+  const canAskAssistant = lastMessage?.sender_role === "client" && (lastMessage.kind === "text" || lastMessage.kind === "voice");
+  const askAssistant = async () => {
+    if (!canAskAssistant || assistantBusy) return;
+    setAssistantBusy(true);
+    try {
+      const event = lastMessage.kind === "voice" ? "support_voice_received" : "message";
+      const { data, error } = await sb.functions.invoke("assistant", { body: { thread: "support", event } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      await refresh();
+    } catch (error: any) {
+      toast(error?.message || "L’assistant IA est indisponible pour le moment.");
+    } finally {
+      setAssistantBusy(false);
+    }
+  };
   const send = async () => {
     if (!draft.trim() || busy) return;
     const value = (replyTo ? "↪ " + replyTo.author + " : " + replyTo.text.slice(0, 180) + "\n\n" : "") + draft.trim();
@@ -601,7 +619,7 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
     finally { await refresh(); setBusy(false); }
   };
   return <div className="card support-chat-card"><div className="row between"><h2>Assistance CYBER</h2><button className="btn small second" onClick={refresh}>Actualiser</button></div>
-    <p className="muted small">Cette conversation est indépendante de vos commandes. Envoyez votre message : l’équipe CYBER vous répondra dès que possible.</p>
+    <p className="muted small">Cette conversation est indépendante de vos commandes. L’équipe CYBER peut vous répondre et l’assistant IA peut vous orienter sur les questions courantes.</p>
     <div className="chat wa-chat">{messages.map((m) => {
       const author = m.sender_role === "client" ? "Vous" : m.sender_role === "ai" ? "Assistant CYBER" : "Équipe CYBER";
       const content = m.kind === "voice" ? "Message vocal" : m.kind === "file" ? (m.file_name || "Fichier joint") : (m.body || "");
@@ -621,7 +639,9 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
     <div className="row wa-composer"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Écrire un message…" /></div>
       <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(user.id, file, "client", user.id); await refresh(); }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
       <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(user.id, file, "client", user.id); await refresh(); }} />
-      <button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}><ComposerIcon name="send" /></button></div></div>;
+      <button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}><ComposerIcon name="send" /></button></div>
+    {canAskAssistant && <button className="btn small second" style={{ marginTop: 10 }} disabled={assistantBusy} onClick={askAssistant}>{assistantBusy ? "L’assistant prépare une réponse…" : lastMessage.kind === "voice" ? "Demander à l’assistant de prendre en compte mon vocal" : "Demander une réponse à l’assistant IA"}</button>}
+    </div>;
 }
 function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
   const [rows, setRows] = useState<SupportMessage[]>([]); const [selected, setSelected] = useState(""); const [draft, setDraft] = useState(""); const [busy, setBusy] = useState(false);
@@ -705,7 +725,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
           <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></div>
         <div className="card"><h2>Détails de la demande</h2><div>{detail.item}</div>
-          <Field label="Prix définitif (FCFA)"><input type="number" key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix enregistré")} /></Field>
+          {!detail.priceFinalized && <div className="notice">Cette commande attend votre validation du prix. Vérifiez ou modifiez le montant, puis quittez le champ pour enregistrer le prix définitif.</div>}
+          {(detail.pay === "non_confirme" || detail.pay === "confirme") && <div className="notice">Le montant est verrouillé car un paiement est en attente ou déjà confirmé.</div>}
+          <Field label={detail.priceFinalized ? "Prix définitif (FCFA)" : "Confirmer le prix définitif (FCFA)"}><input type="number" min="0" disabled={detail.pay === "non_confirme" || detail.pay === "confirme"} key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix définitif enregistré")} /></Field>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}</div>
         <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Document envoyé dans Messages")}>Ajouter</button></div>
           {detail.files.length === 0 && <p className="muted small">Aucun fichier</p>}
@@ -721,7 +743,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}><ComposerIcon name="paperclip" /></button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
             <button className="icon-btn" aria-label="Envoyer le message" disabled={!gmsg.trim()} onClick={async () => { const value = gmsg.trim(); if (!value) return; try { const result = await act.sendMsg(detail.id, value, "admin", user.id); if (result.error) throw result.error; setGmsg(""); await reload(); } catch (e: any) { toast(e.message || "Envoi du message impossible."); } }}><ComposerIcon name="send" /></button></div></div>
-        {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
+        {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div>{fcfa(detail.total)} · {detail.method}</div>
           <button className="btn" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
@@ -1041,9 +1063,14 @@ function PinGate({ user, title, ok, logout }: { user: Profile; title: string; ok
   const [err, setErr] = useState("");
   const name = user.first_name || "";
   const onCode = async (code: string) => {
-    const h = await hashPin(user.id, code);
-    if (h === stored) ok();
-    else setErr("Code incorrect");
+    if (!stored) { setErr("Aucun code PIN enregistré. Reconnectez-vous pour en créer un nouveau."); return; }
+    const valid = await verifyPin(user.id, code, stored);
+    if (!valid) { setErr("Code incorrect"); return; }
+    if (!stored.startsWith("pbkdf2$")) {
+      const upgraded = await hashPin(user.id, code);
+      localStorage.setItem(key, upgraded);
+    }
+    ok();
   };
   return (
     <Pin title={title} err={err} onCode={onCode} ini={(user.first_name || user.phone || "C")[0].toUpperCase()}
@@ -1378,7 +1405,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
   const detail = mine.find((o) => o.num === open || o.id === open);
   const pendingOrders = mine.filter((o) => o.status !== "terminee" && o.status !== "annulee");
-  const pendingTotal = sum(pendingOrders.map((o) => o.total));
+  const pendingTotal = sum(pendingOrders.filter((o) => o.priceFinalized).map((o) => o.total));
   const recentOrder = [...mine].sort((x, y) => +new Date(y.iso) - +new Date(x.iso))[0];
 
   const body = () => {
@@ -1389,14 +1416,14 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="row between"><span className="muted">{detail.date}</span><ClientOrderBadge order={detail} /></div>
         {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && <div className="card"><h2>Annuler ma demande</h2><p className="muted small">Indiquez pourquoi vous souhaitez annuler. Ce motif sera enregistré.</p><Field label="Motif obligatoire"><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Expliquez la raison de l'annulation…" /></Field><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer l'annulation</button></div>}
         <div className="card"><h2>Détails de la demande</h2>
-          <div className="row between"><span>{detail.item}</span><span className="price">{fcfa(detail.total)}</span></div>
+          <div className="row between"><span>{detail.item}</span><span className="price">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</span></div>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
           <p className="small muted"></p>
         </div>
         <div className="card"><h2>Votre document</h2>
           {detail.files.filter((file) => file.kind === "deliverable").length === 0
-            ? <div className="document-preview"><span>📄</span><b>{detail.pay === "confirme" || detail.total === 0 ? "Document en préparation" : "NON PAYÉ"}</b><p className="small muted">Le document final sera accessible ici après sa livraison et la confirmation du paiement.</p></div>
-            : detail.files.filter((file) => file.kind === "deliverable").map((file) => detail.pay === "confirme" || detail.total === 0
+            ? <div className="document-preview"><span>📄</span><b>{detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0) ? "Document en préparation" : "NON PAYÉ"}</b><p className="small muted">Le document final sera accessible ici après sa livraison et la confirmation du paiement.</p></div>
+            : detail.files.filter((file) => file.kind === "deliverable").map((file) => detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)
               ? <button key={file.id} className="btn" onClick={async () => { try { await downloadOrderDocument(file.path, file.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}>Télécharger mon document</button>
               : <button key={file.id} className="btn second" onClick={async () => {
                   const previewWindow = window.open("about:blank", "_blank");
@@ -1410,12 +1437,13 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
                 }}>Aperçu · NON PAYÉ</button>)}
         </div>
         {detail.products.length > 0 && <div className="card"><h2>Mes produits numériques</h2>
-          {detail.pay === "confirme" || detail.total === 0 ? detail.products.map((product) => <button key={product.id} className="list-row" onClick={async () => { try { await downloadProduct(detail.id, product.id, product.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}><span className="grow">{product.name}</span><span className="price small">Télécharger</span></button>)
+          {detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0) ? detail.products.map((product) => <button key={product.id} className="list-row" onClick={async () => { try { await downloadProduct(detail.id, product.id, product.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}><span className="grow">{product.name}</span><span className="price small">Télécharger</span></button>)
             : <p className="muted small">Vos produits seront disponibles après confirmation du paiement.</p>}
         </div>}
         <button className="btn second" onClick={() => { setMessageOrderNum(detail.num); setTab(2); }}>Discuter avec l'équipe</button>
-        {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
+        {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement sécurisé</h2><Badge k={detail.pay} /></div>
+          {!detail.priceFinalized ? <div className="notice">Le prix définitif est en cours de validation par CYBER. Vous pourrez payer dès que le montant sera confirmé.</div> : <>
           <div className="price">{fcfa(detail.total)}</div>
           {detail.total === 0 ? <div className="notice">Commande gratuite. Aucun paiement nécessaire.</div> : <>
             {detail.pay === "confirme" ? <div className="notice">Paiement confirmé. Votre commande est prise en charge.</div> : <>
@@ -1498,6 +1526,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
               <p className="small muted">Votre commande démarre après confirmation. Vos documents sont livrés ensuite.</p>
             </>}
           </>}
+          </>}
         </div>
       </div>);
 
@@ -1569,7 +1598,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.num} className="list-row" onClick={() => setOpen(o.num)}>
               <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><ClientOrderBadge order={o} /></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</div><ClientOrderBadge order={o} /></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
@@ -1577,9 +1606,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       if (checkout) return (
         <div className="screen">
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
-          <h1>Passer commande</h1><p className="muted">Envoyez vos informations.</p>
+          <h1>Passer commande</h1><p className="muted">Les tarifs affichés sont indicatifs. CYBER confirme le prix définitif avant tout paiement.</p>
           <div className="card"><h2>Mon panier</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name}</b><div className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</div><div className="row"><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.max(1, (q[c.id] ?? 1) - 1) }))}>−</button><b>{cartQty[c.id] ?? 1}</b><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.min(99, (q[c.id] ?? 1) + 1) }))}>＋</button></div></div><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); if (cartItems.length === 1) setCheckout(false); }}>Retirer</button></div>)}
-            <div className="row between"><b>Total de la commande</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
+            <div className="row between"><b>Estimation indicative</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
             <div className="small muted"></div></div>
           <p className="small muted">Vous pourrez joindre vos fichiers directement dans la conversation après l’envoi de la commande.</p>
           <Field label="Description"><textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ex. je veux un CV" /></Field>
@@ -1587,7 +1616,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         </div>);
       return (
         <div className="screen">
-          <h1>Services et produits</h1>
+          <h1>Services et produits</h1><p className="muted small">Les prix affichés sont indicatifs. Le montant définitif sera confirmé par CYBER avant paiement.</p>
           {s.discountPercent > 0 && <div className="notice">Offre active : −{s.discountPercent}% sur les articles éligibles</div>}
           <div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une prestation…" /></div></div>
           <div>{s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).map((x) => (

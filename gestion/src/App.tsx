@@ -580,7 +580,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const rec = sum(s.pays.filter((p) => +new Date(p.iso) >= t0).map((p) => p.amount));
   const dep = sum(s.exps.filter((p) => +new Date(p.iso) >= t0).map((p) => p.amount));
   const unpaid = s.orders.filter((o) => o.status !== "annulee" && o.pay !== "confirme").length;
-  const waiting = s.orders.filter((o) => o.pay === "non_confirme").length;
+  const waiting = s.orders.filter((o) => o.priceFinalized && o.pay === "non_confirme").length;
   const running = s.orders.filter((o) => o.status === "en_cours").length;
   const toProcess = s.orders.filter((o) => o.pay === "confirme" && !o.hasDeliverable && o.status !== "annulee").length;
   const detail = s.orders.find((o) => o.id === open);
@@ -594,7 +594,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       const picked = s.services.filter((x) => cr.ids.includes(x.id));
       const auto = sum(picked.map((x) => x.price));
       return (
-        <div className="screen">
+        <div className="screen gestion-create-order-screen">
           <button className="back" onClick={() => setMore(null)}>‹ Retour</button>
           <h1>Créer une commande</h1>
           <Field label="Client"><select value={cr.client} onChange={(e) => setCr({ ...cr, client: e.target.value })}><option value="">Choisir un client</option>{s.clients.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}</select></Field>
@@ -610,7 +610,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     }
 
     if (detail) return (
-      <div className="screen">
+      <div className="screen gestion-order-detail-screen">
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>Commande {detail.num}</h2>
         <div className="card">
@@ -623,14 +623,16 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <h2>Résumé de la commande</h2>
           <div className="row between"><span>Paiement</span><span className={`badge ${detail.pay}`}>{PAYLABEL[detail.pay]}</span></div>
           <div className="row between"><span>Livraison</span><b>{detail.hasDeliverable ? "Document final envoyé" : "Document final non envoyé"}</b></div>
-          <div className="row between"><span>Montant</span><b>{fcfa(detail.total)}</b></div>
+          <div className="row between"><span>Montant</span><b>{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</b></div>
         </div>
         {detail.status === "annulee" && <button className="btn danger" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par CYBER.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Retirer cette commande de ma liste</button>}
 
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
           <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></div>
         <div className="card"><h2>Détails de la demande</h2><div>{detail.item}</div>
-          <Field label="Prix définitif (FCFA)"><input type="number" key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix enregistré")} /></Field>
+          {!detail.priceFinalized && <div className="notice">Cette commande attend votre validation du prix. Vérifiez ou modifiez le montant, puis quittez le champ pour enregistrer le prix définitif.</div>}
+          {(detail.pay === "non_confirme" || detail.pay === "confirme") && <div className="notice">Le montant est verrouillé car un paiement est en attente ou déjà confirmé.</div>}
+          <Field label={detail.priceFinalized ? "Prix définitif (FCFA)" : "Confirmer le prix définitif (FCFA)"}><input type="number" min="0" disabled={detail.pay === "non_confirme" || detail.pay === "confirme"} key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix définitif enregistré")} /></Field>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}</div>
         <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Document envoyé dans Messages")}>Ajouter</button></div>
           <b className="small">Documents envoyés par le client ({detail.files.filter((x) => x.kind === "client_upload").length})</b>
@@ -649,50 +651,74 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}><ComposerIcon name="paperclip" /></button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
             <button className="icon-btn" aria-label="Envoyer le message" disabled={!gmsg.trim()} onClick={async () => { const value = gmsg.trim(); if (!value) return; try { const result = await act.sendMsg(detail.id, value, "admin", user.id); if (result.error) throw result.error; setGmsg(""); await reload(); } catch (e: any) { toast(e.message || "Envoi du message impossible."); } }}><ComposerIcon name="send" /></button></div></div>
-        {(detail.pay === "confirme" || detail.total === 0) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
+        {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
-          <div>{fcfa(detail.total)} · {detail.method}</div>
-          <button className="btn" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
-          <button className="btn danger" disabled={detail.pay !== "non_confirme"} onClick={() => decide(detail, "refuse")}>Refuser</button>
+          <div>{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"} · {detail.method}</div>
+          <button className="btn" disabled={!detail.priceFinalized || detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
+          <button className="btn danger" disabled={!detail.priceFinalized || detail.pay !== "non_confirme"} onClick={() => decide(detail, "refuse")}>Refuser</button>
           {detail.proof && <button className="btn second" onClick={() => openFile(detail.proof!, "proofs")}>Voir la preuve</button>}</div>
       </div>);
 
     if (tab === 0) {
-      const max = Math.max(...s.months.flatMap((x) => [x.r, x.d]), 1);
+      const maxFinancial = Math.max(...s.months.flatMap((x) => [x.r, x.d]), 1);
+      const completed = s.orders.filter((o) => o.status === "terminee").length;
+      const activeServices = s.services.filter((x) => x.active);
+      const serviceCounts = activeServices.map((service) => ({
+        name: service.name,
+        count: s.orders.filter((o) => o.item.toLowerCase().includes(service.name.toLowerCase())).length,
+      })).sort((a, b) => b.count - a.count).slice(0, 3);
+      const recentOrders = [...s.orders].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).slice(0, 5);
       return (
-        <div className="screen">
-          <div className="hero"><span className="pill-btn">Espace administrateur</span><h1>Bonjour, {name}</h1><p>Voici l'état de votre activité aujourd'hui.</p>
-            <button className="pill-btn" onClick={() => go(2)}>Voir ma vitrine ›</button></div>
-          <h2>Actions rapides</h2>
-          <div className="actions">
-            {([["📋", "Commandes", () => go(1)], ["💳", "Paiement", () => { setFin("p"); go(3); }], ["💸", "Dépense", () => { setFin("d"); go(3); }], ["🛠️", "Services", () => go(4, "services")]] as [string, string, () => void][]).map(([ic, lb, fn]) =>
-              <button key={lb} style={{ color: "var(--text)" }} onClick={fn}><i style={{ background: "var(--soft)" }}>{ic}</i>{lb}</button>)}
+        <div className="screen cyber-dashboard">
+          <div className="dashboard-heading">
+            <div><span className="dashboard-eyebrow">ESPACE ADMINISTRATEUR</span><h1>Bonjour, {name}</h1><p>Voici le résumé de votre activité CYBER.</p></div>
+            <button className="dashboard-refresh" onClick={() => { reload(); toast("Données actualisées"); }}>⟳ Actualiser</button>
           </div>
-          <SupportInbox s={s} user={user} toast={toast} />
-          <div className="row between"><h2>Mon argent</h2>
-            <div className="field"><select value={period} onChange={(e) => setPeriod(e.target.value)}>{PERIODS.map((p) => <option key={p}>{p}</option>)}</select></div></div>
-          <div className="money">
-            <div className="stat in"><span className="small">Recettes encaissées</span><b>{fcfa(rec)}</b></div>
-            <div className="stat out"><span className="small">Dépenses</span><b>{fcfa(dep)}</b></div>
-            <div className="stat sold full"><span className="small">Solde</span><b>{fcfa(rec - dep)}</b></div>
+          <div className="dashboard-topline"><h2>Activité des commandes</h2><button className="dashboard-link" onClick={() => go(1)}>Toutes les commandes ›</button></div>
+          <div className="dashboard-kpis">
+            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "tous" }); go(1); }}><span className="kpi-icon blue">▣</span><span className="kpi-number">{s.orders.length}</span><span className="kpi-label">Commandes reçues</span></button>
+            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "paiement_attente" }); go(1); }}><span className="kpi-icon amber">◷</span><span className="kpi-number">{waiting}</span><span className="kpi-label">Paiements à vérifier</span></button>
+            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "en_cours" }); go(1); }}><span className="kpi-icon violet">↻</span><span className="kpi-number">{running}</span><span className="kpi-label">En cours de traitement</span></button>
+            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "terminee" }); go(1); }}><span className="kpi-icon teal">✓</span><span className="kpi-number">{completed}</span><span className="kpi-label">Terminées</span></button>
           </div>
-          <div className="card"><h2>Évolution financière</h2><p className="muted small">Recettes (bleu) et dépenses (or), 6 derniers mois</p>
-            <div className="bars">{s.months.map((x, i) => <div key={x.m} onClick={() => setBar(bar === i ? null : i)}>
-              {bar === i && <span className="bold" style={{ color: "var(--text)" }}>{fcfa(x.r)}<br />{fcfa(x.d)}</span>}
-              <div className="pair"><i style={{ height: `${(x.r / max) * 100}%` }} /><i style={{ height: `${(x.d / max) * 100}%` }} /></div>{x.m}</div>)}</div></div>
-          <h2>Mon activité</h2>
-          <div className="mini">
-            <button className="card" onClick={() => go(1)}><b>{s.orders.length}</b>Commandes</button>
-            <button className="card" onClick={() => go(4, "clients")}><b>{s.clients.length}</b>Clients</button>
-            <button className="card" onClick={() => go(4, "services")}><b>{s.services.filter((x) => x.active).length}</b>Services actifs</button>
-            <button className="card" onClick={() => { setFin("p"); go(3); }}><b>{s.orders.filter((o) => o.pay === "confirme").length}</b>Paiements confirmés</button>
+          <div className="dashboard-finance-summary">
+            <div><span>RECETTES ENCAISSÉES</span><b>{fcfa(rec)}</b></div>
+            <div><span>DÉPENSES</span><b>{fcfa(dep)}</b></div>
+            <div><span>SOLDE DISPONIBLE</span><b>{fcfa(rec - dep)}</b></div>
           </div>
-          <h2>À surveiller</h2>
-          {unpaid + waiting + running + toProcess === 0 ? <div className="notice">Tout est à jour</div> : <>
-            <button className={`watch ${toProcess ? "alert" : ""}`} onClick={() => { setF({ ...f, st: "a_traiter" }); go(1); }}>Commandes payées à traiter<span className="n">{toProcess}</span></button>
-            <button className={`watch ${unpaid ? "alert" : ""}`} onClick={() => { setF({ ...f, st: "a_payer" }); go(1); }}>Commandes non payées<span className="n">{unpaid}</span></button>
-            <button className={`watch ${waiting ? "alert" : ""}`} onClick={() => { setFin("p"); go(3); }}>Paiements en attente<span className="n">{waiting}</span></button>
-            <button className="watch" onClick={() => { setF({ ...f, st: "en_cours" }); go(1); }}>Commandes en cours<span className="n">{running}</span></button></>}
+          <div className="dashboard-columns">
+            <section className="dashboard-panel">
+              <div className="dashboard-panel-title"><h2>Détails de l'activité</h2><span>CYBER</span></div>
+              <div className="dashboard-detail-row"><span>Clients enregistrés</span><b>{s.clients.length}</b></div>
+              <div className="dashboard-detail-row"><span>Services actifs</span><b>{activeServices.length}</b></div>
+              <div className="dashboard-detail-row"><span>Commandes payées à traiter</span><b className={toProcess ? "dashboard-alert" : ""}>{toProcess}</b></div>
+              <div className="dashboard-detail-row"><span>Commandes non payées</span><b>{unpaid}</b></div>
+              <div className="dashboard-detail-row"><span>Commandes avec paiement confirmé</span><b>{s.orders.filter((o) => o.pay === "confirme").length}</b></div>
+            </section>
+            <section className="dashboard-panel">
+              <div className="dashboard-panel-title"><h2>Services les plus demandés</h2><button className="dashboard-link" onClick={() => go(4, "services")}>Voir ›</button></div>
+              {serviceCounts.length === 0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x, i) => <div className="dashboard-service-row" key={x.name}><span className="dashboard-service-rank">{i + 1}</span><span className="dashboard-service-name">{x.name}</span><b>{x.count} cmd.</b></div>)}
+            </section>
+          </div>
+          <section className="dashboard-panel dashboard-financial-chart">
+            <div className="dashboard-panel-title"><h2>Évolution financière</h2><span>6 DERNIERS MOIS</span></div>
+            <div className="dashboard-chart-legend"><span><i className="legend-income" /> Recettes</span><span><i className="legend-expense" /> Dépenses</span></div>
+            <div className="dashboard-month-bars">{s.months.map((x, i) => <button type="button" key={x.m} className="dashboard-month" onClick={() => setBar(bar === i ? null : i)}>
+              {bar === i && <span className="dashboard-month-tooltip">Recettes : {fcfa(x.r)}<br />Dépenses : {fcfa(x.d)}</span>}
+              <span className="dashboard-bar-pair"><i className="dashboard-bar-income" style={{ height: `${x.r > 0 ? Math.max(3, (x.r / maxFinancial) * 100) : 0}%` }} /><i className="dashboard-bar-expense" style={{ height: `${x.d > 0 ? Math.max(3, (x.d / maxFinancial) * 100) : 0}%` }} /></span>
+              <span className="dashboard-month-label">{x.m}</span>
+            </button>)}</div>
+          </section>
+          <section className="dashboard-panel dashboard-orders">
+            <div className="dashboard-panel-title"><h2>Commandes récentes</h2><button className="dashboard-link" onClick={() => go(1)}>Afficher tout ›</button></div>
+            {recentOrders.length === 0 ? <p className="dashboard-empty">Aucune commande pour le moment.</p> : recentOrders.map((o) => <button className="dashboard-order-row" key={o.id} onClick={() => setOpen(o.id)}><span><b>{o.client}</b><small>Commande {short(o.num)} · {o.date}</small></span><span className="dashboard-order-right"><b>{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</b><Badge k={o.status} /></span></button>)}
+          </section>
+          <div className="dashboard-shortcuts">
+            <button onClick={() => go(1)}>＋ Nouvelle commande</button>
+            <button onClick={() => { setFin("p"); go(3); }}>Paiements</button>
+            <button onClick={() => { setFin("d"); go(3); }}>Dépenses</button>
+            <button onClick={() => go(2)}>Vitrine Client</button>
+          </div>
         </div>);
     }
 
@@ -711,16 +737,16 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           && `${o.client} ${o.phone} ${o.num}`.toLowerCase().includes(f.q.toLowerCase());
       }).sort((a, b) => +new Date(b.iso) - +new Date(a.iso));
       return (
-        <div className="screen">
+        <div className="screen gestion-orders-screen">
           <h1>Mes commandes</h1><p className="muted">Retrouvez ici vos demandes et leur avancement.</p>
           <button className="btn" onClick={() => setMore("create")}>+ Créer une commande</button>
-          <div className="filters">
+          <div className="filters gestion-orders-filters">
             <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}>
               <option value="tous">Toutes les commandes ({s.orders.length})</option>
               <option value="a_traiter">À traiter ({toProcess})</option>
               <option value="a_payer">À payer ({s.orders.filter((o) => o.status !== "annulee" && o.pay !== "confirme").length})</option>
               <option value="payees">Payées ({s.orders.filter((o) => o.pay === "confirme").length})</option>
-              <option value="paiement_attente">Paiement à vérifier ({s.orders.filter((o) => o.pay === "non_confirme").length})</option>
+              <option value="paiement_attente">Paiement à vérifier ({s.orders.filter((o) => o.priceFinalized && o.pay === "non_confirme").length})</option>
               <option value="paiement_refuse">Paiement refusé ({s.orders.filter((o) => o.pay === "refuse").length})</option>
               <option value="nouvelle_demande">Nouvelles ({s.orders.filter((o) => o.status === "nouvelle_demande").length})</option>
               <option value="en_cours">En cours ({s.orders.filter((o) => o.status === "en_cours").length})</option>
@@ -734,20 +760,20 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.id} className="list-row" onClick={() => setOpen(o.id)}>
               <div className="grow"><div className="bold">Commande {short(o.num)}</div><div className="muted small">{o.client} · {o.phone || "Téléphone non renseigné"}</div><div className="muted small">{o.date}</div></div>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /><span className={`badge ${o.pay}`}>{PAYLABEL[o.pay]}</span></div><span className="chev">›</span></button>))}</div>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}><div className="price">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</div><Badge k={o.status} /><span className={`badge ${o.pay}`}>{PAYLABEL[o.pay]}</span></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
     if (tab === 2) return (
-      <div className="screen">
+      <div className="screen gestion-vitrine-screen">
         <h1>Vitrine</h1><p className="muted">Ce que vos clients voient à l'accueil.</p>
-        <div className="card"><h2>Photo d'accueil</h2><Photo url={s.homePhoto} h={100} /><button className="btn second" onClick={() => pick(act.setPhoto, toast, "Photo changée", "image/*")}>Changer</button></div>
-        <div className="card"><h2>Message de bienvenue</h2>
+        <div className="card gestion-vitrine-card"><h2>Photo d'accueil</h2><Photo url={s.homePhoto} h={100} /><button className="btn second" onClick={() => pick(act.setPhoto, toast, "Photo changée", "image/*")}>Changer</button></div>
+        <div className="card gestion-vitrine-card"><h2>Message de bienvenue</h2>
           <Field label="Titre"><input defaultValue={s.welcomeTitle} onBlur={(e) => ok(act.saveSettings({ welcome_title: e.target.value }), "Enregistré")} /></Field>
           <Field label="Texte"><input defaultValue={s.welcomeText} onBlur={(e) => ok(act.saveSettings({ welcome_text: e.target.value }), "Enregistré")} /></Field>
           <Field label="Bouton"><input defaultValue={s.welcomeButton} onBlur={(e) => ok(act.saveSettings({ welcome_button_label: e.target.value }), "Enregistré")} /></Field>
           <p className="small muted">Visible tout de suite dans Cyber Client.</p></div>
-        <div className="card"><h2>Publicités (ordre d'affichage)</h2>
+        <div className="card gestion-vitrine-card"><h2>Publicités (ordre d'affichage)</h2>
           {s.ads.map((a, i) => <div key={a.id} className="row between"><span className="grow">{i + 1}. {a.title}</span>
             <button className="icon-btn" disabled={i === 0} onClick={() => { const ids = s.ads.map((x) => x.id); [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]]; act.saveAdOrder(ids).then(reload); }}>↑</button>
             <button className="icon-btn" disabled={i === s.ads.length - 1} onClick={() => { const ids = s.ads.map((x) => x.id); [ids[i + 1], ids[i]] = [ids[i], ids[i + 1]]; act.saveAdOrder(ids).then(reload); }}>↓</button>
@@ -755,7 +781,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <button className="btn second" onClick={() => { const t = window.prompt("Titre court de la pub"); if (t) pick((x) => act.addAd(t, x).then(reload), toast, "Pub ajoutée", "image/*"); }}>+ Ajouter une pub</button>
           <div className="row between"><span className="bold">Défilement automatique</span><Switch on={s.autoplay} set={(v) => ok(act.saveSettings({ ads_autoplay: v }), "Enregistré")} /></div>
           <Field label="Délai (secondes)"><select value={s.interval} onChange={(e) => ok(act.saveSettings({ ads_interval_seconds: Number(e.target.value) }), "Enregistré")}>{[3, 4, 6, 8].map((n) => <option key={n}>{n}</option>)}</select></Field></div>
-        <div className="card"><h2>Publier une actualité</h2>
+        <div className="card gestion-vitrine-card"><h2>Publier une actualité</h2>
           <Field label="Titre court"><input value={nw.t} onChange={(e) => setNw({ ...nw, t: e.target.value })} /></Field>
           <Field label="Texte"><textarea value={nw.b} onChange={(e) => setNw({ ...nw, b: e.target.value })} /></Field>
           <Field label="Catégorie"><select value={nw.cat} onChange={(e) => setNw({ ...nw, cat: e.target.value })}><option value="offres">Offres</option><option value="services">Services</option><option value="infos">Infos</option></select></Field>
@@ -780,14 +806,17 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {fin === "p" ? <>
           <h2>Paiements à confirmer ({waiting})</h2>
           {waiting === 0 && <Empty text="Aucun paiement en attente" />}
-          {s.orders.filter((o) => o.pay === "non_confirme").map((o) => (
-            <div key={o.id} className="list-row"><div className="grow"><div className="bold">{o.client} · {short(o.num)}</div><div className="muted small">{fcfa(o.total)} · {o.method}</div></div>
+          {s.orders.filter((o) => o.priceFinalized && o.pay === "non_confirme").map((o) => (
+            <div key={o.id} className="list-row"><div className="grow"><div className="bold">{o.client} · {short(o.num)}</div><div className="muted small">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"} · {o.method}</div></div>
               <button className="btn small" onClick={() => decide(o, "confirme")}>Confirmer</button></div>))}</> : <>
           <div className="card"><h2>Ajouter une dépense</h2>
             <Field label="Description"><input value={exp.label} onChange={(e) => setExp({ ...exp, label: e.target.value })} /></Field>
             <Field label="Montant (FCFA)"><input type="number" value={exp.amount} onChange={(e) => setExp({ ...exp, amount: e.target.value })} /></Field>
             <Field label="Date"><input type="date" value={exp.date} onChange={(e) => setExp({ ...exp, date: e.target.value })} /></Field>
-            <button className="btn" disabled={!exp.label || !Number(exp.amount)} onClick={() => ok(act.addExpense(exp.label, Number(exp.amount), exp.date), "Dépense enregistrée").then(() => setExp({ label: "", amount: "", date: today() }))}>Enregistrer la dépense</button></div>
+            <button className="btn" disabled={!exp.label.trim() || !Number(exp.amount) || Number(exp.amount) <= 0} onClick={() => ok(act.addExpense(exp.label.trim(), Number(exp.amount), exp.date), Number(exp.amount) >= 25000 ? "Demande envoyée : les deux PDG doivent valider cette dépense." : "Dépense enregistrée").then(() => setExp({ label: "", amount: "", date: today() }))}>{Number(exp.amount) >= 25000 ? "Demander les validations" : "Enregistrer la dépense"}</button>
+            <p className="muted small">À partir de 25 000 FCFA, deux validations distinctes des PDG sont obligatoires avant l'enregistrement.</p></div>
+          <h2>Dépenses en attente de validation</h2>
+          {s.expenseRequests.filter((r) => r.status === "pending").length === 0 ? <Empty text="Aucune dépense en attente" /> : s.expenseRequests.filter((r) => r.status === "pending").map((r) => <div key={r.id} className="list-row"><div className="grow"><div className="bold">{r.description} · {fcfa(r.amount)}</div><div className="muted small">{r.expense_date} · {r.first_approved_by ? "1re validation reçue, attente du second PDG" : "En attente des deux PDG"}</div></div><button className="btn small" onClick={() => ok(act.approveExpense(r.id), "Validation traitée. Consultez le statut actualisé de la demande.")}>Valider</button></div>)}
           <h2>Historique des dépenses</h2>
           <div>{s.expenses.map((e) => <div key={e.id} className="list-row"><div className="grow"><div className="bold">{e.label}</div><div className="muted small">{e.date}</div></div><span className="neg">− {fcfa(e.amount)}</span></div>)}</div></>}
       </div>);
@@ -804,12 +833,25 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
   const withMsgs = s.orders.filter((o) => o.msgs.length > 0);
   const cl = s.clients.find((c) => c.id === cs);
+  const navTabs: [ReactNode, string][] = [["📊", "Tableau"], ["📋", "Commandes"], ["🖼️", "Vitrine"], ["💰", "Finances"], ["⋯", "Plus"]];
   return (
     <>
-      <Header sub="Espace de gestion" right={<><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
-        <button className="icon-btn" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
-      {body()}
-      <TabBar on={tab} set={(i) => go(i)} tabs={[["📊", "Tableau"], ["📋", "Commandes"], ["🖼️", "Vitrine"], ["💰", "Finances"], ["⋯", "Plus"]]} />
+      <div className="gestion-layout">
+        <aside className="gestion-sidebar">
+          <div className="gestion-sidebar-brand"><Logo url={brand.logo} size={42} /><div><b>CYBER</b><small>GESTION</small></div></div>
+          <div className="gestion-sidebar-label">ESPACE DE TRAVAIL</div>
+          <nav className="gestion-side-nav" aria-label="Navigation principale">
+            {navTabs.map(([ic, label], i) => <button key={label} className={tab === i ? "active" : ""} onClick={() => go(i)}><span>{ic}</span>{label}{i === 4 && s.unread > 0 ? <b className="gestion-side-count">{s.unread}</b> : null}</button>)}
+          </nav>
+          <div className="gestion-sidebar-bottom"><div className="gestion-admin-avatar">{(user.first_name || "A")[0].toUpperCase()}</div><div><b>{name}</b><small>Administrateur</small></div></div>
+        </aside>
+        <main className="gestion-main">
+          <Header sub="Espace de gestion" right={<><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
+            <button className="icon-btn" aria-label="Actualiser" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
+          {body()}
+          <TabBar on={tab} set={(i) => go(i)} tabs={navTabs} />
+        </main>
+      </div>
 
       {tab === 4 && more === "notifications" && <Sheet title="Notifications" close={() => setMore(null)}>
         {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => <button key={n.id} className="list-row" style={{ width: "100%", textAlign: "left", opacity: n.read_at ? .7 : 1 }} onClick={async () => {
@@ -854,8 +896,11 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="card"><h2>Enregistrer un retrait</h2>
           <Field label="Montant (FCFA)"><input type="number" min="1" value={withdrawal.amount} onChange={(e) => setWithdrawal({ ...withdrawal, amount: e.target.value })} /></Field>
           <Field label="Motif"><input value={withdrawal.note} onChange={(e) => setWithdrawal({ ...withdrawal, note: e.target.value })} placeholder="Motif du retrait" /></Field>
-          <button className="btn" disabled={!Number(withdrawal.amount) || Number(withdrawal.amount) <= 0 || Number(withdrawal.amount) > sum(s.wallet.map((w) => w.kind === "credit" ? w.amount : -w.amount)) || !withdrawal.note.trim()} onClick={() => ok(act.addWalletWithdrawal(Number(withdrawal.amount), withdrawal.note.trim()), "Retrait enregistré").then(() => setWithdrawal({ amount: "", note: "" }))}>Enregistrer le retrait</button>
+          <button className="btn" disabled={!Number(withdrawal.amount) || Number(withdrawal.amount) <= 0 || Number(withdrawal.amount) > (sum(s.wallet.map((w) => w.kind === "credit" ? w.amount : -w.amount)) - s.withdrawalRequests.filter((r) => r.status === "pending").reduce((total, r) => total + r.amount, 0)) || !withdrawal.note.trim()} onClick={() => ok(act.requestWalletWithdrawal(Number(withdrawal.amount), withdrawal.note.trim()), "Demande de retrait envoyée. Les deux PDG doivent la valider.").then(() => setWithdrawal({ amount: "", note: "" }))}>Demander un retrait</button>
+          <p className="small muted">Un retrait n'est effectué qu'après deux validations distinctes des PDG.</p>
         </div>
+        <h2>Demandes de retrait en attente</h2>
+        {s.withdrawalRequests.filter((r) => r.status === "pending").length === 0 ? <Empty text="Aucune demande en attente" /> : s.withdrawalRequests.filter((r) => r.status === "pending").map((r) => <div key={r.id} className="list-row"><div className="grow"><b>{fcfa(r.amount)}</b><div className="small muted">{r.note} · {r.first_approved_by ? "1re validation reçue, attente du second PDG" : "En attente des deux PDG"}</div></div><button className="btn small" onClick={() => ok(act.approveWalletWithdrawal(r.id), "Validation enregistrée. Actualisez pour voir l'état définitif.")}>Valider</button></div>)}
         <h2>Historique</h2>
         {s.wallet.length === 0 ? <Empty text="Aucune opération enregistrée" /> : s.wallet.map((w) => <div key={w.id} className="list-row"><div className="grow"><b>{w.kind === "credit" ? "Entrée" : "Retrait"}</b><div className="small muted">{w.note} · {new Date(w.created_at).toLocaleDateString("fr-FR")}</div></div><span className={w.kind === "credit" ? "price" : "neg"}>{w.kind === "credit" ? "+" : "−"} {fcfa(w.amount)}</span></div>)}
       </Sheet>}
@@ -1377,7 +1422,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   };
 
   const detail = mine.find((o) => o.num === open);
-  const pendingTotal = sum(mine.filter((o) => o.status === "nouvelle_demande" || o.status === "en_cours").map((o) => o.total));
+  const pendingTotal = sum(mine.filter((o) => o.priceFinalized && (o.status === "nouvelle_demande" || o.status === "en_cours")).map((o) => o.total));
 
   const body = () => {
     if (detail) return (
@@ -1387,7 +1432,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
         {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && <div className="card"><h2>Annuler ma demande</h2><p className="muted small">Indiquez pourquoi vous souhaitez annuler. Ce motif sera enregistré.</p><Field label="Motif obligatoire"><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Expliquez la raison de l'annulation…" /></Field><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer l'annulation</button></div>}
         <div className="card"><h2>Détails de la demande</h2>
-          <div className="row between"><span>{detail.item}</span><span className="price">{fcfa(detail.total)}</span></div>
+          <div className="row between"><span>{detail.item}</span><span className="price">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</span></div>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
           <p className="small muted">Le prix définitif sera confirmé avant réalisation.</p>
         </div>
@@ -1400,7 +1445,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
             <button className="icon-btn" onClick={() => { if (!msg) return; act.sendMsg(detail.id, msg, "client", user.id).then((r) => r.error && toast(r.error.message)); setMsg(""); }}>➤</button></div></div>
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
-          <div className="price">{fcfa(detail.total)}</div>
+          <div className="price">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</div>
           <Field label="Moyen de paiement"><select value={payMethod} onChange={(e) => setPayMethod(e.target.value)}><option>Orange Money</option><option>Autre</option></select></Field>
           <Field label="Référence (facultatif)"><input value={payRef} onChange={(e) => setPayRef(e.target.value)} placeholder="Ex. OM123456" /></Field>
           <button className="btn second" onClick={() => pick(async (f) => setProof(f), toast, "Preuve jointe", "image/*,application/pdf")}>{proof ? "Preuve : " + proof.name : "Joindre la preuve"}</button>
@@ -1454,7 +1499,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.num} className="list-row" onClick={() => setOpen(o.num)}>
               <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
@@ -1462,7 +1507,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       if (checkout) return (
         <div className="screen">
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
-          <h1>Passer commande</h1><p className="muted">Envoyez vos informations.</p>
+          <h1>Passer commande</h1><p className="muted">Les tarifs affichés sont indicatifs. CYBER confirme le prix définitif avant tout paiement.</p>
           <div className="card">{cartItems.map((c) => <div key={c.id} className="row between"><b>{c.name} × 1</b><span className="price">{fcfa(c.price)}</span></div>)}
             <div className="small muted">Prix indicatif</div></div>
           <h2>Comment voulez-vous l'envoyer ?</h2>
@@ -1704,7 +1749,7 @@ export default function App() {
 
   const denied = user !== null && user !== undefined && mode === "gestion" && user.role !== "admin";
   return (
-    <div className="app">
+    <div className={mode === "gestion" ? "app gestion-app" : "app"}>
 
       {recovery ? <PasswordRecovery onDone={() => setRecovery(false)} toast={toast} />
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>

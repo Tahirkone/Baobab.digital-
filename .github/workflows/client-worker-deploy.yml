@@ -3,7 +3,7 @@ name: Deploy CYBER CLIENT to existing Cloudflare Worker
 on:
   push:
     branches:
-      - main
+      - cyber-adaptation
     paths:
       - "client/**"
       - ".github/workflows/client-worker-deploy.yml"
@@ -52,4 +52,22 @@ jobs:
           fi
 
       - name: Deploy to the existing CYBER CLIENT Worker
-        run: npx --yes wrangler@4 deploy --config wrangler.jsonc
+        run: npx --yes wrangler@4 deploy --config wrangler.jsonc --name cyber-client-live
+
+      - name: Verify the live CLIENT PWA
+        run: |
+          URL="https://cyber-client-live.konetahir10.workers.dev/"
+          for attempt in $(seq 1 15); do
+            CODE=$(curl -L -sS -o /tmp/cyber-client.html -w "%{http_code}" --max-time 20 "$URL" || true)
+            if [ "$CODE" = "200" ] && grep -q 'id="root"' /tmp/cyber-client.html; then
+              curl -fsS "$URL/manifest.webmanifest" -o /tmp/cyber-client-manifest.json
+              grep -q '"display": "standalone"' /tmp/cyber-client-manifest.json
+              curl -fsS "$URL/sw.js" | grep -q 'self.addEventListener("install"'
+              echo "CYBER CLIENT live PWA, manifest and service worker are reachable."
+              exit 0
+            fi
+            echo "CLIENT deployment not ready yet (attempt $attempt/15, HTTP $CODE)."
+            sleep 8
+          done
+          echo "::error::CYBER CLIENT live deployment did not return the expected PWA."
+          exit 1

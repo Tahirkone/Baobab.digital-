@@ -17,11 +17,12 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, service);
   const [{ data: order }, { data: profile }] = await Promise.all([
-    admin.from("orders").select("id,number,client_id,total_fcfa,created_at").eq("id", body.order_id).maybeSingle(),
+    admin.from("orders").select("id,number,client_id,total_fcfa,price_finalized,created_at").eq("id", body.order_id).maybeSingle(),
     admin.from("profiles").select("role").eq("id", user.id).maybeSingle(),
   ]);
   if (!order) return json({ error: "Commande introuvable." }, 404);
   if (order.client_id !== user.id && profile?.role !== "admin") return json({ error: "Accès refusé." }, 403);
+  if (order.price_finalized !== true) return json({ error: "Le prix définitif doit être confirmé avant la délivrance du reçu." }, 409);
 
   const [{ data: payment }, { data: items }, { data: customer }, { data: settings }] = await Promise.all([
     admin.from("payments").select("id,amount_fcfa,receipt_no,confirmed_at,method").eq("order_id", order.id).eq("status", "confirme").order("created_at", { ascending: false }).limit(1).maybeSingle(),
@@ -41,19 +42,21 @@ Deno.serve(async (req) => {
   const receiptNo = payment?.receipt_no || (Number(order.total_fcfa) === 0 ? "GRATUIT-" + order.number : "CYB-" + payment!.id.slice(0, 8).toUpperCase());
   const paidAmount = Number(payment?.amount_fcfa ?? order.total_fcfa);
   let y = 785;
-  const line = (text: string, size = 11, font = regular, color = ink, x = 48) => { page.drawText(text.slice(0, 100), { x, y, size, font, color }); y -= size + 10; };
+  const line = (text: string, size = 11, font = regular, color = ink, x = 48) => { const safeText = text.replace(/[\u202F\u00A0]/g, " "); page.drawText(safeText.slice(0, 100), { x, y, size, font, color }); y -= size + 10; };
   line(brand, 24, bold); line(settings?.slogan ?? "Reçu de paiement", 10, regular, muted); y -= 12;
   line("REÇU DE PAIEMENT", 18, bold); line("Numéro du reçu : " + receiptNo, 11, bold); line("Commande : " + order.number, 11);
   line("Date : " + new Date(payment?.confirmed_at ?? order.created_at).toLocaleString("fr-FR"), 10, regular, muted); y -= 10;
   page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 1, color: rgb(0.82, 0.84, 0.88) }); y -= 24;
   line("Client : " + customerName, 11, bold); line("Téléphone : " + (customer?.phone ?? "Non renseigné"), 10, regular, muted); y -= 8;
   line("DÉTAIL DES PRESTATIONS", 12, bold);
-  for (const item of items ?? []) { line((item.name_snapshot ?? "Prestation") + " × " + item.quantity, 10); line(Number(item.unit_price_fcfa ?? 0).toLocaleString("fr-FR") + " FCFA / unité", 9, regular, muted, 64); }
+  for (const item of items ?? []) line((item.name_snapshot ?? "Prestation") + " × " + item.quantity, 10);
   y -= 8; page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 1, color: rgb(0.82, 0.84, 0.88) }); y -= 24;
   line("TOTAL : " + paidAmount.toLocaleString("fr-FR") + " FCFA", 16, bold);
   line("Mode : " + (payment?.method ?? "Promotion 100 %"), 10, regular, muted);
   line(Number(order.total_fcfa) === 0 ? "STATUT : OFFERT · 100 % DE RÉDUCTION" : "STATUT : PAYÉ ET CONFIRMÉ", 11, bold, rgb(0.08, 0.48, 0.28));
   y -= 20; line("Ce reçu confirme uniquement les informations de cette commande.", 9, regular, muted); line("Merci pour votre confiance.", 11, bold);
   page.drawText(brand + " · Document généré électroniquement", { x: 48, y: 32, size: 8, font: regular, color: muted });
-  return new Response(await pdf.save(), { headers: { ...cors, "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="' + receiptNo + '.pdf"', "Cache-Control": "no-store" } });
+  const pdfBytes = await pdf.save();
+  const pdfBuffer = pdfBytes.buffer.slice(pdfBytes.byteOffset, pdfBytes.byteOffset + pdfBytes.byteLength) as ArrayBuffer;
+  return new Response(pdfBuffer, { headers: { ...cors, "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="' + receiptNo + '.pdf"', "Cache-Control": "no-store" } });
 });

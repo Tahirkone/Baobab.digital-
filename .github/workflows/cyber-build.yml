@@ -60,14 +60,15 @@ jobs:
       - run: npm install
       - run: npm run build
 
-  verify-cloudflare-preview:
-    name: Verify Cloudflare Pages preview
+  verify-cloudflare-production:
+    name: Verify CYBER GESTION production deployment
+    if: github.event_name == 'push'
     needs: build-gestion
     runs-on: ubuntu-latest
     steps:
-      - name: Check CYBER Gestion preview URL
+      - name: Check CYBER GESTION production URL
         run: |
-          URL="https://cyber-adaptation.baobab-digital-gestion.pages.dev/"
+          URL="https://cyber-gestion.pages.dev/"
           for attempt in $(seq 1 20); do
             CODE=$(curl -L -sS -o /tmp/cyber-preview.html -w "%{http_code}" --max-time 20 "$URL" || true)
             if [ "$CODE" = "200" ] && grep -q 'id="root"' /tmp/cyber-preview.html; then
@@ -75,11 +76,11 @@ jobs:
               grep -q '"display": "standalone"' /tmp/cyber-manifest.json
               curl -fsS "$URL/sw.js" | grep -q 'self.addEventListener("install"'
               curl -fsS "$URL/icon.svg" -o /dev/null
-              echo "Cloudflare Pages preview, PWA manifest, service worker and icon are reachable."
+              echo "CYBER GESTION production, PWA manifest, service worker and icon are reachable."
               exit 0
             fi
             echo "Preview not ready yet (attempt $attempt/20, HTTP $CODE)."
             sleep 10
           done
-          echo "::error::Cloudflare Pages preview did not return the expected app page."
+          echo "::error::CYBER GESTION production did not return the expected app page."
           exit 1
