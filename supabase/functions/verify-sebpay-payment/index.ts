@@ -20,10 +20,11 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
 });
 
 
-function decodeBase64Url(value: string): Uint8Array {
+function decodeBase64Url(value: string): ArrayBuffer {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  // A fresh Uint8Array owns a normal ArrayBuffer, which WebCrypto accepts.
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0)).buffer as ArrayBuffer;
 }
 
 async function verifyReturnToken(token: string, secret: string) {
