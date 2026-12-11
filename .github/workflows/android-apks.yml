@@ -1,6 +1,9 @@
 name: Build CYBER Android APKs
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - cyber-adaptation
 jobs:
   build-apk:
     runs-on: ubuntu-latest
