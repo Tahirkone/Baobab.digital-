@@ -1824,41 +1824,69 @@ export default function App() {
   const [, setTick] = useState(0);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
 
-  // Adapter réellement la hauteur de CYBER à la zone visible quand le clavier mobile apparaît.
+  // Clavier mobile : ne redimensionner CYBER que lorsqu'on écrit dans une vraie conversation.
   useEffect(() => {
     const viewport = window.visualViewport;
+    const root = document.documentElement;
+    let composerFocused = false;
+    let wasKeyboardOpen = false;
+    let largestViewportHeight = Math.round(viewport?.height || window.innerHeight);
+
+    const isComposerField = (target: EventTarget | null) =>
+      target instanceof HTMLElement &&
+      target.matches("input, textarea, [contenteditable='true']") &&
+      !!target.closest(".wa-composer, .support-composer");
+
     const updateViewport = () => {
       const height = Math.round(viewport?.height || window.innerHeight);
-      document.documentElement.style.setProperty("--cyber-visible-height", height + "px");
-      const keyboardOpen = !!viewport && window.innerHeight - viewport.height > 120;
-      document.documentElement.toggleAttribute("data-cyber-keyboard-open", keyboardOpen);
-      if (keyboardOpen) {
-        window.setTimeout(() => {
-          const composer = document.activeElement instanceof HTMLElement
-            ? document.activeElement.closest(".wa-composer")
-            : null;
-          const chat = composer?.parentElement?.querySelector(".wa-chat") || composer?.previousElementSibling;
+      if (!composerFocused) largestViewportHeight = Math.max(largestViewportHeight, height);
+      root.style.setProperty("--cyber-visible-height", height + "px");
+      root.style.setProperty("--cyber-viewport-offset", Math.max(0, Math.round(viewport?.offsetTop || 0)) + "px");
+
+      const active = document.activeElement;
+      const activeComposer = isComposerField(active);
+      const keyboardOpen = !!viewport && composerFocused && activeComposer && largestViewportHeight - height > 100;
+      root.toggleAttribute("data-cyber-keyboard-open", keyboardOpen);
+
+      if (keyboardOpen && !wasKeyboardOpen) {
+        window.requestAnimationFrame(() => {
+          const field = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          const scope = field?.closest(".support-inbox-layout, .support-chat-card, .messages-screen");
+          const chat = scope?.querySelector(".support-thread, .wa-chat");
           if (chat instanceof HTMLElement) chat.scrollTop = chat.scrollHeight;
-          // Ne pas déplacer le formulaire sous le doigt : le clavier iOS ajuste déjà la zone visible.
-        }, 90);
+        });
+      }
+      wasKeyboardOpen = keyboardOpen;
+    };
+
+    const handleFocusIn = (event: FocusEvent) => {
+      if (isComposerField(event.target)) {
+        composerFocused = true;
+        updateViewport();
       }
     };
-    const handleFocus = (event: FocusEvent) => {
-      const target = event.target;
-      if (target instanceof HTMLElement && target.closest(".wa-composer")) updateViewport();
+    const handleFocusOut = () => {
+      window.requestAnimationFrame(() => {
+        composerFocused = isComposerField(document.activeElement);
+        updateViewport();
+      });
     };
+
     updateViewport();
     viewport?.addEventListener("resize", updateViewport);
     viewport?.addEventListener("scroll", updateViewport);
     window.addEventListener("resize", updateViewport);
-    document.addEventListener("focusin", handleFocus);
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("focusout", handleFocusOut);
     return () => {
       viewport?.removeEventListener("resize", updateViewport);
       viewport?.removeEventListener("scroll", updateViewport);
       window.removeEventListener("resize", updateViewport);
-      document.removeEventListener("focusin", handleFocus);
-      document.documentElement.style.removeProperty("--cyber-visible-height");
-      document.documentElement.removeAttribute("data-cyber-keyboard-open");
+      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("focusout", handleFocusOut);
+      root.style.removeProperty("--cyber-visible-height");
+      root.style.removeProperty("--cyber-viewport-offset");
+      root.removeAttribute("data-cyber-keyboard-open");
     };
   }, []);
 
