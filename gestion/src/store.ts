@@ -79,12 +79,26 @@ const upload = async (source: File, folder: string, bucket = "order-files") => {
   return path;
 };
 
+async function loadAllClientProfiles() {
+  const all: any[] = [];
+  const pageSize = 500;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await sb.from("profiles").select("id,first_name,last_name,phone")
+      .eq("role", "client").order("id", { ascending: true }).range(from, from + pageSize - 1);
+    if (error) return { data: null, error };
+    const page = data ?? [];
+    all.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return { data: all, error: null };
+}
+
 async function loadStore(role: string, userId: string): Promise<Store> {
   const admin = role === "admin";
   const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet] = await Promise.all([
     (admin ? sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order") : sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order").eq("active", true)).order("sort_order").limit(100),
     admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,created_at,description,client_hidden_at").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
-    admin ? sb.from("profiles").select("id,first_name,last_name,phone").eq("role", "client").limit(300) : Promise.resolve({ data: [], error: null }),
+    admin ? loadAllClientProfiles() : Promise.resolve({ data: [], error: null }),
     (admin ? sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count") : sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").eq("status", "publiee")).order("published_at", { ascending: false }).limit(30),
     (admin ? sb.from("ads").select("id,title,image_url,active,sort_order") : sb.from("ads").select("id,title,image_url,active,sort_order").eq("active", true)).order("sort_order").limit(30),
     sb.from("app_settings").select("*").eq("id", 1).maybeSingle(),
