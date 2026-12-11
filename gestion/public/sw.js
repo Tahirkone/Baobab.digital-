@@ -1,5 +1,6 @@
 // CYBER GESTION uses the shared official CYBER icon.
-const CACHE = "cyber-gestion-shell-v15";
+const BUILD_ID = "__CYBER_BUILD_ID__";
+const CACHE = "cyber-gestion-shell-" + BUILD_ID;
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/cyber-logo.png", "/brand-logo.svg"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
