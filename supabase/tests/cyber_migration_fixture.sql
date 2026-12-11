@@ -142,3 +142,12 @@ GRANT SELECT ON public.orders, public.payments, public.order_files, public.messa
   public.services, public.order_items TO authenticated;
 GRANT SELECT, INSERT ON storage.objects TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.wallet_entries, public.expenses TO authenticated;
+
+-- Legacy rows inserted before the new column/trigger exist.
+INSERT INTO public.orders(id, client_id, status, total_fcfa, created_by) VALUES
+  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '11111111-1111-4111-8111-111111111111', 'nouvelle_demande', 2200, 'client'),
+  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', '11111111-1111-4111-8111-111111111111', 'nouvelle_demande', 3300, 'client'),
+  ('ffffffff-ffff-4fff-8fff-ffffffffffff', '33333333-3333-4333-8333-333333333333', 'nouvelle_demande', 4400, 'admin');
+
+INSERT INTO public.payments(order_id, amount_fcfa, status)
+VALUES ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 3300, 'non_confirme');
