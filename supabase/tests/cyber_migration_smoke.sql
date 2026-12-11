@@ -125,6 +125,19 @@ RESET ROLE;
 -- Finalizing a price allows a zero-FCFA order, but paid orders still require
 -- a confirmed payment before deliverables/products are readable.
 UPDATE public.orders SET price_finalized = true WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+DO $
+BEGIN
+  BEGIN
+    INSERT INTO public.payments(order_id, amount_fcfa, status)
+    VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 9999, 'non_confirme');
+    RAISE EXCEPTION 'TEST_FAILURE: payment with a different amount was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE 'Le montant du paiement doit être exactement%' THEN RAISE; END IF;
+  END;
+END;
+$;
+
 INSERT INTO public.payments(order_id, amount_fcfa, status)
 VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 10000, 'non_confirme');
 
