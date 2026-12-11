@@ -3230,3 +3230,89 @@ html[data-cyber-keyboard-open] .support-chat-card .wa-chat {
     min-width: 40px !important;
   }
 }
+
+
+/* CYBER CLIENT — clavier iPhone : fenêtre stable, discussion et saisie visibles */
+@media (max-width: 700px) {
+  html[data-cyber-keyboard-open] .app {
+    position: fixed !important;
+    top: var(--cyber-viewport-offset, 0px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: var(--cyber-visible-height) !important;
+    min-height: 0 !important;
+    max-height: var(--cyber-visible-height) !important;
+    overflow: hidden !important;
+  }
+  html[data-cyber-keyboard-open] .tabbar {
+    flex: 0 0 auto !important;
+    min-height: 48px !important;
+    padding-top: 2px !important;
+    padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: translateY(-2px) !important;
+  }
+  html[data-cyber-keyboard-open] .tab {
+    min-height: 42px !important;
+    padding: 2px 0 !important;
+    gap: 1px !important;
+  }
+  html[data-cyber-keyboard-open] .screen {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  html[data-cyber-keyboard-open] .messages-screen {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  html[data-cyber-keyboard-open] .messages-screen .wa-chat {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+  }
+  html[data-cyber-keyboard-open] .messages-screen .wa-composer,
+  html[data-cyber-keyboard-open] .support-chat-card .wa-composer {
+    flex: 0 0 auto !important;
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 3 !important;
+    background: var(--surface) !important;
+  }
+  html[data-cyber-keyboard-open] .messages-home {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+  }
+  html[data-cyber-keyboard-open] .support-chat-card {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+  html[data-cyber-keyboard-open] .support-chat-card .wa-chat {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  html[data-cyber-keyboard-open] .wa-composer .field input {
+    min-height: 44px !important;
+    height: 44px !important;
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+  }
+  html[data-cyber-keyboard-open] .wa-composer .icon-btn {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    flex: 0 0 40px !important;
+  }
+}
