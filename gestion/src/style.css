@@ -1303,3 +1303,23 @@ body { overflow: hidden; }
  .gestion-main > .screen .list-row { gap:8px; padding:12px 10px; }
  .gestion-main > .screen .card { padding:14px; }
 }
+
+
+/* CYBER Gestion — espace Finances, présentation professionnelle */
+.gestion-main > .screen:has(> h1:first-child) .chips { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; padding:5px; border:1px solid #e0e8f1; border-radius:10px; background:#fff; }
+.gestion-main > .screen .chips .chip { flex:1; min-width:110px; min-height:39px; border:1px solid transparent; border-radius:8px; background:transparent; color:#60758d; font-weight:700; }
+.gestion-main > .screen .chips .chip.on { background:#e9f2fc; border-color:#cfe1f4; color:#1e65a8; }
+.gestion-main > .screen .stat.sold { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:86px; margin:14px 0 20px; padding:18px 20px; border:1px solid #cfe0f2; border-radius:11px; background:linear-gradient(110deg,#eaf3fc,#fff); }
+.gestion-main > .screen .stat.sold .small { color:#5d7895; font-size:12px; font-weight:700; }
+.gestion-main > .screen .stat.sold b { color:#175b9b; font-size:clamp(21px,2.5vw,29px); }
+.gestion-main > .screen > h2 { display:flex; align-items:center; justify-content:space-between; margin:22px 0 10px; color:#23496f!important; font-size:15px!important; }
+.gestion-main > .screen .list-row .btn.small { min-width:90px; min-height:35px; padding:7px 11px; font-size:11px; }
+.gestion-main > .screen .neg { color:#54799d; font-weight:800; white-space:nowrap; }
+.gestion-main > .screen .card:has(input[type="number"]) { border-color:#dce7f2; box-shadow:0 3px 10px rgba(25,65,105,.045); }
+.gestion-main > .screen .card:has(input[type="number"]) h2 { color:#1c5f9e!important; }
+.gestion-main > .screen .card:has(input[type="number"]) p.small { padding:10px 12px; border-left:3px solid #3981c5; border-radius:4px; background:#f1f6fc; color:#5c7590; line-height:1.5; }
+@media (max-width:650px) {
+ .gestion-main > .screen .stat.sold { align-items:flex-start; flex-direction:column; gap:7px; padding:15px; }
+ .gestion-main > .screen .chips .chip { min-width:0; }
+ .gestion-main > .screen .list-row .btn.small { min-width:76px; }
+}
