@@ -580,7 +580,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const rec = sum(s.pays.filter((p) => +new Date(p.iso) >= t0).map((p) => p.amount));
   const dep = sum(s.exps.filter((p) => +new Date(p.iso) >= t0).map((p) => p.amount));
   const unpaid = s.orders.filter((o) => o.status !== "annulee" && o.pay !== "confirme").length;
-  const waiting = s.orders.filter((o) => o.pay === "non_confirme").length;
+  const waiting = s.orders.filter((o) => o.priceFinalized && o.pay === "non_confirme").length;
   const running = s.orders.filter((o) => o.status === "en_cours").length;
   const toProcess = s.orders.filter((o) => o.pay === "confirme" && !o.hasDeliverable && o.status !== "annulee").length;
   const detail = s.orders.find((o) => o.id === open);
@@ -623,7 +623,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <h2>Résumé de la commande</h2>
           <div className="row between"><span>Paiement</span><span className={`badge ${detail.pay}`}>{PAYLABEL[detail.pay]}</span></div>
           <div className="row between"><span>Livraison</span><b>{detail.hasDeliverable ? "Document final envoyé" : "Document final non envoyé"}</b></div>
-          <div className="row between"><span>Montant</span><b>{fcfa(detail.total)}</b></div>
+          <div className="row between"><span>Montant</span><b>{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</b></div>
         </div>
         {detail.status === "annulee" && <button className="btn danger" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par CYBER.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Retirer cette commande de ma liste</button>}
 
@@ -711,7 +711,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           </section>
           <section className="dashboard-panel dashboard-orders">
             <div className="dashboard-panel-title"><h2>Commandes récentes</h2><button className="dashboard-link" onClick={() => go(1)}>Afficher tout ›</button></div>
-            {recentOrders.length === 0 ? <p className="dashboard-empty">Aucune commande pour le moment.</p> : recentOrders.map((o) => <button className="dashboard-order-row" key={o.id} onClick={() => setOpen(o.id)}><span><b>{o.client}</b><small>Commande {short(o.num)} · {o.date}</small></span><span className="dashboard-order-right"><b>{fcfa(o.total)}</b><Badge k={o.status} /></span></button>)}
+            {recentOrders.length === 0 ? <p className="dashboard-empty">Aucune commande pour le moment.</p> : recentOrders.map((o) => <button className="dashboard-order-row" key={o.id} onClick={() => setOpen(o.id)}><span><b>{o.client}</b><small>Commande {short(o.num)} · {o.date}</small></span><span className="dashboard-order-right"><b>{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</b><Badge k={o.status} /></span></button>)}
           </section>
           <div className="dashboard-shortcuts">
             <button onClick={() => go(1)}>＋ Nouvelle commande</button>
@@ -746,7 +746,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               <option value="a_traiter">À traiter ({toProcess})</option>
               <option value="a_payer">À payer ({s.orders.filter((o) => o.status !== "annulee" && o.pay !== "confirme").length})</option>
               <option value="payees">Payées ({s.orders.filter((o) => o.pay === "confirme").length})</option>
-              <option value="paiement_attente">Paiement à vérifier ({s.orders.filter((o) => o.pay === "non_confirme").length})</option>
+              <option value="paiement_attente">Paiement à vérifier ({s.orders.filter((o) => o.priceFinalized && o.pay === "non_confirme").length})</option>
               <option value="paiement_refuse">Paiement refusé ({s.orders.filter((o) => o.pay === "refuse").length})</option>
               <option value="nouvelle_demande">Nouvelles ({s.orders.filter((o) => o.status === "nouvelle_demande").length})</option>
               <option value="en_cours">En cours ({s.orders.filter((o) => o.status === "en_cours").length})</option>
@@ -760,7 +760,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.id} className="list-row" onClick={() => setOpen(o.id)}>
               <div className="grow"><div className="bold">Commande {short(o.num)}</div><div className="muted small">{o.client} · {o.phone || "Téléphone non renseigné"}</div><div className="muted small">{o.date}</div></div>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /><span className={`badge ${o.pay}`}>{PAYLABEL[o.pay]}</span></div><span className="chev">›</span></button>))}</div>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}><div className="price">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</div><Badge k={o.status} /><span className={`badge ${o.pay}`}>{PAYLABEL[o.pay]}</span></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
@@ -806,8 +806,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {fin === "p" ? <>
           <h2>Paiements à confirmer ({waiting})</h2>
           {waiting === 0 && <Empty text="Aucun paiement en attente" />}
-          {s.orders.filter((o) => o.pay === "non_confirme").map((o) => (
-            <div key={o.id} className="list-row"><div className="grow"><div className="bold">{o.client} · {short(o.num)}</div><div className="muted small">{fcfa(o.total)} · {o.method}</div></div>
+          {s.orders.filter((o) => o.priceFinalized && o.pay === "non_confirme").map((o) => (
+            <div key={o.id} className="list-row"><div className="grow"><div className="bold">{o.client} · {short(o.num)}</div><div className="muted small">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"} · {o.method}</div></div>
               <button className="btn small" onClick={() => decide(o, "confirme")}>Confirmer</button></div>))}</> : <>
           <div className="card"><h2>Ajouter une dépense</h2>
             <Field label="Description"><input value={exp.label} onChange={(e) => setExp({ ...exp, label: e.target.value })} /></Field>
@@ -1422,7 +1422,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   };
 
   const detail = mine.find((o) => o.num === open);
-  const pendingTotal = sum(mine.filter((o) => o.status === "nouvelle_demande" || o.status === "en_cours").map((o) => o.total));
+  const pendingTotal = sum(mine.filter((o) => o.priceFinalized && (o.status === "nouvelle_demande" || o.status === "en_cours")).map((o) => o.total));
 
   const body = () => {
     if (detail) return (
@@ -1432,7 +1432,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="row between"><span className="muted">{detail.date}</span><Badge k={detail.status} /></div>
         {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && <div className="card"><h2>Annuler ma demande</h2><p className="muted small">Indiquez pourquoi vous souhaitez annuler. Ce motif sera enregistré.</p><Field label="Motif obligatoire"><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Expliquez la raison de l'annulation…" /></Field><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer l'annulation</button></div>}
         <div className="card"><h2>Détails de la demande</h2>
-          <div className="row between"><span>{detail.item}</span><span className="price">{fcfa(detail.total)}</span></div>
+          <div className="row between"><span>{detail.item}</span><span className="price">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</span></div>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
           <p className="small muted">Le prix définitif sera confirmé avant réalisation.</p>
         </div>
@@ -1445,7 +1445,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
             <button className="icon-btn" onClick={() => { if (!msg) return; act.sendMsg(detail.id, msg, "client", user.id).then((r) => r.error && toast(r.error.message)); setMsg(""); }}>➤</button></div></div>
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
-          <div className="price">{fcfa(detail.total)}</div>
+          <div className="price">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</div>
           <Field label="Moyen de paiement"><select value={payMethod} onChange={(e) => setPayMethod(e.target.value)}><option>Orange Money</option><option>Autre</option></select></Field>
           <Field label="Référence (facultatif)"><input value={payRef} onChange={(e) => setPayRef(e.target.value)} placeholder="Ex. OM123456" /></Field>
           <button className="btn second" onClick={() => pick(async (f) => setProof(f), toast, "Preuve jointe", "image/*,application/pdf")}>{proof ? "Preuve : " + proof.name : "Joindre la preuve"}</button>
@@ -1499,7 +1499,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
             <button key={o.num} className="list-row" onClick={() => setOpen(o.num)}>
               <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.date}</div></div>
-              <div><div className="price">{fcfa(o.total)}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+              <div><div className="price">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
         </div>);
     }
 
@@ -1507,7 +1507,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       if (checkout) return (
         <div className="screen">
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
-          <h1>Passer commande</h1><p className="muted">Envoyez vos informations.</p>
+          <h1>Passer commande</h1><p className="muted">Les tarifs affichés sont indicatifs. CYBER confirme le prix définitif avant tout paiement.</p>
           <div className="card">{cartItems.map((c) => <div key={c.id} className="row between"><b>{c.name} × 1</b><span className="price">{fcfa(c.price)}</span></div>)}
             <div className="small muted">Prix indicatif</div></div>
           <h2>Comment voulez-vous l'envoyer ?</h2>
