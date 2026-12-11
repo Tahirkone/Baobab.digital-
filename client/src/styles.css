@@ -3184,3 +3184,49 @@ html[data-cyber-keyboard-open] .support-chat-card .wa-chat {
   max-height: none !important;
   flex: 1 1 0 !important;
 }
+
+
+/* CYBER CLIENT — clavier ouvert : garder une zone de saisie compacte et stable */
+@media (max-width: 700px) {
+  html[data-cyber-keyboard-open] .app {
+    height: var(--cyber-visible-height) !important;
+    max-height: var(--cyber-visible-height) !important;
+  }
+  html[data-cyber-keyboard-open] .tabbar {
+    min-height: 54px !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    transform: translateY(-4px);
+  }
+  html[data-cyber-keyboard-open] .tab {
+    min-height: 42px !important;
+    padding: 2px 0 !important;
+    gap: 1px !important;
+  }
+  html[data-cyber-keyboard-open] .messages-screen {
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+  html[data-cyber-keyboard-open] .messages-screen .wa-chat {
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 7px 8px !important;
+    gap: 7px !important;
+  }
+  html[data-cyber-keyboard-open] .messages-screen .wa-composer {
+    padding: 6px 8px !important;
+    gap: 6px !important;
+  }
+  html[data-cyber-keyboard-open] .messages-screen .wa-composer .field input {
+    min-height: 42px !important;
+    height: 42px !important;
+    padding: 8px 10px !important;
+    font-size: 16px !important;
+  }
+  html[data-cyber-keyboard-open] .messages-screen .wa-composer .icon-btn {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+  }
+}
