@@ -44,6 +44,13 @@ jobs:
       - name: Build CYBER CLIENT
         run: npm run build
 
+      - name: Verify PWA assets in the build output
+        run: |
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          jq -e '.display == "standalone" and .start_url == "/"' dist/manifest.webmanifest
+          echo "CLIENT build contains its installable PWA manifest and service worker."
+
       - name: Verify Cloudflare credentials are configured
         run: |
           if [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$CLOUDFLARE_API_TOKEN" ]; then
@@ -56,19 +63,35 @@ jobs:
 
       - name: Verify the live CLIENT PWA
         run: |
+          set -euo pipefail
           URL="https://cyber-client-live.konetahir10.workers.dev/"
           for attempt in $(seq 1 15); do
-            CODE=$(curl -L -sS -o /tmp/cyber-client.html -w "%{http_code}" --max-time 20 "$URL" || true)
-            if [ "$CODE" = "200" ] && grep -q 'id="root"' /tmp/cyber-client.html; then
-              curl -fsS "$URL/manifest.webmanifest" -o /tmp/cyber-client-manifest.json
-              python3 -c 'import json; from pathlib import Path; manifest=json.loads(Path("/tmp/cyber-client-manifest.json").read_text()); assert manifest.get("display") == "standalone", "Le manifeste CLIENT ne déclare pas display=standalone."'
-              curl -fsS "$URL/sw.js" -o /tmp/cyber-client-sw.js
-              grep -Fq 'self.addEventListener("install"' /tmp/cyber-client-sw.js
+            HTML_CODE=$(curl -L -sS -o /tmp/cyber-client.html -w "%{http_code}" --max-time 20 "$URL" || true)
+            echo "CLIENT homepage HTTP: $HTML_CODE (attempt $attempt/15)"
+            if [ "$HTML_CODE" != "200" ] || ! grep -q 'id="root"' /tmp/cyber-client.html; then
+              sleep 8
+              continue
+            fi
+
+            MANIFEST_CODE=$(curl -L -sS -o /tmp/cyber-client-manifest.json -w "%{http_code}" --max-time 20 "$URL/manifest.webmanifest" || true)
+            echo "CLIENT manifest HTTP: $MANIFEST_CODE"
+            if [ "$MANIFEST_CODE" != "200" ]; then
+              sleep 8
+              continue
+            fi
+            if ! jq -e '.display == "standalone" and .start_url == "/"' /tmp/cyber-client-manifest.json >/dev/null; then
+              echo "::error::CLIENT manifest is reachable but is not a valid installable PWA manifest."
+              cat /tmp/cyber-client-manifest.json
+              exit 1
+            fi
+
+            SW_CODE=$(curl -L -sS -o /tmp/cyber-client-sw.js -w "%{http_code}" --max-time 20 "$URL/sw.js" || true)
+            echo "CLIENT service worker HTTP: $SW_CODE"
+            if [ "$SW_CODE" = "200" ] && [ -s /tmp/cyber-client-sw.js ] && grep -q 'addEventListener' /tmp/cyber-client-sw.js; then
               echo "CYBER CLIENT live PWA, manifest and service worker are reachable."
               exit 0
             fi
-            echo "CLIENT deployment not ready yet (attempt $attempt/15, HTTP $CODE)."
             sleep 8
           done
-          echo "::error::CYBER CLIENT live deployment did not return the expected PWA."
+          echo "::error::CYBER CLIENT live deployment did not return the expected PWA assets."
           exit 1
