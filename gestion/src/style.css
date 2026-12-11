@@ -1368,3 +1368,25 @@ body { overflow: hidden; }
  .gestion-main .gestion-orders-filters .field.full { grid-column:1/-1; }
  .gestion-main .gestion-orders-screen > div:last-child > .list-row { padding:11px; gap:8px; }
 }
+
+
+/* CYBER Gestion — création et fiche commande */
+.gestion-main .gestion-create-order-screen > h1,
+.gestion-main .gestion-order-detail-screen > h2:first-of-type { color:#173f6d; }
+.gestion-main .gestion-create-order-screen > .list-row { margin:7px 0; padding:12px 14px; border:1px solid #e0e9f2; border-radius:9px; background:#fff; text-align:left; }
+.gestion-main .gestion-create-order-screen > .field { margin:14px 0; }
+.gestion-main .gestion-order-detail-screen > .card { margin:12px 0; padding:17px; border:1px solid #dce7f2; border-radius:11px; background:#fff; box-shadow:0 2px 9px rgba(25,65,105,.04); }
+.gestion-main .gestion-order-detail-screen > .card h2 { color:#1d5d98!important; font-size:15px!important; }
+.gestion-main .gestion-order-detail-screen > .card .row.between { gap:12px; padding:8px 0; border-bottom:1px solid #edf2f7; }
+.gestion-main .gestion-order-detail-screen > .card .chips { display:flex; flex-wrap:wrap; gap:7px; }
+.gestion-main .gestion-order-detail-screen > .card .chat { display:flex; flex-direction:column; gap:9px; max-height:360px; overflow:auto; padding:12px; border:1px solid #e4edf5; border-radius:10px; background:#f7fafd; }
+.gestion-main .gestion-order-detail-screen > .card .bubble { max-width:88%; padding:10px 12px; border-radius:10px; line-height:1.45; overflow-wrap:anywhere; }
+.gestion-main .gestion-order-detail-screen > .card .bubble.client { align-self:flex-start; background:#e8f1fa; color:#244b70; }
+.gestion-main .gestion-order-detail-screen > .card .bubble.admin { align-self:flex-end; background:#1f67a8; color:#fff; }
+.gestion-main .gestion-order-detail-screen > .card .bubble.admin .small { color:#e7f2ff; }
+.gestion-main .gestion-order-detail-screen > .btn { margin:7px 0; }
+@media (max-width:650px) {
+ .gestion-main .gestion-order-detail-screen > .card { padding:13px; }
+ .gestion-main .gestion-order-detail-screen > .card .bubble { max-width:95%; }
+ .gestion-main .gestion-order-detail-screen > .card .chips .chip { flex:1 1 100%; }
+}
