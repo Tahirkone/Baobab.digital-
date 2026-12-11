@@ -55,6 +55,26 @@ jobs:
           if [[ -z "$VITE_SUPABASE_URL" || -z "$VITE_SUPABASE_ANON_KEY" ]]; then
             echo "::warning::Supabase GitHub Actions secrets are not fully configured; the CLIENT APK may not connect to the live database."
           fi
+      - name: Prepare official CYBER logo for web and Android
+        working-directory: ${{ matrix.app }}
+        env:
+          OFFICIAL_CYBER_LOGO_URL: https://viqburwdsjdatystlaxf.supabase.co/storage/v1/object/public/vitrine/brand/4d22cda3-6be9-4b12-b3ac-ca5d7c1ea179.jpg
+        run: |
+          python3 -m pip install --quiet pillow
+          curl --fail --location --silent --show-error "$OFFICIAL_CYBER_LOGO_URL" --output /tmp/cyber-official-logo.jpg
+          mkdir -p assets public
+          python3 - <<'PY'
+          from PIL import Image
+          source = Image.open("/tmp/cyber-official-logo.jpg").convert("RGBA")
+          canvas = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
+          source.thumbnail((920, 920), Image.Resampling.LANCZOS)
+          x = (1024 - source.width) // 2
+          y = (1024 - source.height) // 2
+          canvas.alpha_composite(source, (x, y))
+          canvas.convert("RGB").save("assets/icon-only.png", quality=95)
+          canvas.save("public/cyber-logo.png", optimize=True)
+          print("Logo officiel CYBER préparé pour le site et l'application.")
+          PY
       - name: Build CYBER CLIENT web application
         if: matrix.app == 'client'
         working-directory: client
@@ -146,28 +166,9 @@ jobs:
           path.write_text(source)
           print(f"Android versionCode={os.environ['VERSION_CODE']} versionName={os.environ['VERSION_NAME']}")
           PY
-      - name: Generate Android icons from the official CYBER logo
+      - name: Generate Android launcher resources from official CYBER logo
         working-directory: ${{ matrix.app }}
-        env:
-          OFFICIAL_CYBER_LOGO_URL: https://viqburwdsjdatystlaxf.supabase.co/storage/v1/object/public/vitrine/brand/4d22cda3-6be9-4b12-b3ac-ca5d7c1ea179.jpg
-        run: |
-          python3 -m pip install --quiet pillow
-          curl --fail --location --silent --show-error "$OFFICIAL_CYBER_LOGO_URL" --output /tmp/cyber-official-logo.jpg
-          mkdir -p assets public
-          python3 - <<'PY'
-          from pathlib import Path
-          from PIL import Image
-          source = Image.open("/tmp/cyber-official-logo.jpg").convert("RGBA")
-          canvas = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
-          source.thumbnail((920, 920), Image.Resampling.LANCZOS)
-          x = (1024 - source.width) // 2
-          y = (1024 - source.height) // 2
-          canvas.alpha_composite(source, (x, y))
-          canvas.convert("RGB").save("assets/icon-only.png", quality=95)
-          canvas.save("public/cyber-logo.png", optimize=True)
-          print("Logo officiel CYBER téléchargé et préparé en 1024 x 1024.")
-          PY
-          npx --yes @capacitor/assets@4.0.0 generate --android
+        run: npx --yes @capacitor/assets@4.0.0 generate --android
       - name: Use Google-hosted Maven Central mirror
         working-directory: ${{ matrix.app }}/android
         run: |
