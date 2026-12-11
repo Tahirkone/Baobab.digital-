@@ -3,6 +3,21 @@
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS price_finalized boolean NOT NULL DEFAULT true;
 
+-- A final amount must never be negative (including admin edits).
+DO $block$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_constraint
+    WHERE conname = 'orders_total_fcfa_nonnegative'
+      AND conrelid = 'public.orders'::regclass
+  ) THEN
+    ALTER TABLE public.orders
+      ADD CONSTRAINT orders_total_fcfa_nonnegative CHECK (total_fcfa >= 0) NOT VALID;
+  END IF;
+END;
+$block$;
+ALTER TABLE public.orders VALIDATE CONSTRAINT orders_total_fcfa_nonnegative;
+
 -- Legacy client requests still waiting for first review must not be treated
 -- as final-priced. Keep existing pending/confirmed payment flows untouched.
 UPDATE public.orders o
