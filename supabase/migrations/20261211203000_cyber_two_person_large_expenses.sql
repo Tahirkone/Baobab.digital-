@@ -55,10 +55,12 @@ create policy expenses_admin_insert_small
     and amount_fcfa < 25000
   );
 
-create policy expenses_admin_update
+-- Prevent editing a small expense into a large one without the two-PDG workflow.
+-- Existing large entries remain visible but cannot be edited through direct client writes.
+create policy expenses_admin_update_small
   on public.expenses for update to authenticated
-  using ((select public.is_admin()))
-  with check ((select public.is_admin()));
+  using ((select public.is_admin()) and amount_fcfa > 0 and amount_fcfa < 25000)
+  with check ((select public.is_admin()) and amount_fcfa > 0 and amount_fcfa < 25000);
 
 create policy expenses_admin_delete
   on public.expenses for delete to authenticated
