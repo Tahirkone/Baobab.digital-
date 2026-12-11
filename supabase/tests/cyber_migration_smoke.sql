@@ -67,7 +67,7 @@ END;
 $negative_price$;
 
 -- A new client order must be unfinalized, and cannot accept a payment row.
-DO $
+DO $price_gate$
 BEGIN
   IF (SELECT price_finalized FROM public.orders WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'New client orders must start with price_finalized=false';
@@ -81,7 +81,7 @@ BEGIN
     IF SQLERRM NOT LIKE 'Le prix définitif%' THEN RAISE; END IF;
   END;
 END;
-$$;
+$price_gate$;
 
 -- Before finalization/payment, deliverables and products stay hidden, while
 -- client uploads, support attachments and order voice messages remain readable.
