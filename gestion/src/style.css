@@ -1165,3 +1165,27 @@ body { overflow: hidden; }
   .gestion-app { max-width:none; }
   .gestion-main > .screen { max-width:1500px; }
 }
+
+
+/* Palette officielle CYBER : bleu et blanc */
+.gestion-sidebar { background:#123b70; color:#fff; }
+.gestion-sidebar-brand small { color:#c7d8ed; }
+.gestion-sidebar-label { color:#a9c2df; }
+.gestion-side-nav button { color:#e5eef9; }
+.gestion-side-nav button.active { background:#2878d0; color:#fff; box-shadow:0 4px 12px rgba(4,25,54,.22); }
+.gestion-side-nav button:hover:not(.active) { background:rgba(255,255,255,.12); }
+.gestion-side-count { background:#2878d0; color:#fff; }
+.gestion-sidebar-bottom { border-top-color:rgba(255,255,255,.18); }
+.gestion-admin-avatar { background:#e8f1fb; color:#123b70; }
+.gestion-sidebar-bottom small { color:#c7d8ed; }
+.gestion-main > .header .brand { color:#123b70; }
+.gestion-main > .screen h1,.gestion-main > .screen h2 { color:#173b66; }
+.gestion-main .hero { background:#e8f1fb; color:#173b66; border:1px solid #d7e6f7; }
+.gestion-main .stat.in { color:#216fc2; border-color:#d9e7f5; }
+.gestion-main .stat.out { color:#315f91; border-color:#d9e7f5; }
+.gestion-main .stat.sold { color:#173b66; border-color:#d9e7f5; }
+.gestion-main .mini .card b { color:#216fc2; }
+.gestion-main .btn { background:#216fc2; color:#fff; }
+.gestion-main .btn:hover { background:#185b9f; }
+.gestion-main .btn.second { background:#fff; color:#1d5f9f; border-color:#cbdced; }
+.gestion-main .chip.on { background:#216fc2; border-color:#216fc2; color:#fff; }
