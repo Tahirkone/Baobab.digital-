@@ -143,6 +143,108 @@ GRANT SELECT ON public.orders, public.payments, public.order_files, public.messa
 GRANT SELECT, INSERT ON storage.objects TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.wallet_entries, public.expenses TO authenticated;
 
+-- Reproduce the relevant permissive production Storage policies. The migration
+-- must remove the broad policies while preserving the dedicated proof reader.
+CREATE POLICY cyber_order_files_read
+ON storage.objects FOR SELECT TO authenticated
+USING (
+  bucket_id = 'order-files'
+  AND (
+    (SELECT public.is_admin())
+    OR (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    OR EXISTS (
+      SELECT 1 FROM public.orders o
+      WHERE o.id::text = (storage.foldername(storage.objects.name))[1]
+        AND o.client_id = (SELECT auth.uid())
+    )
+  )
+);
+
+CREATE POLICY cyber_order_files_upload
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'order-files'
+  AND (
+    (SELECT public.is_admin())
+    OR (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    OR EXISTS (
+      SELECT 1 FROM public.orders o
+      WHERE o.id::text = (storage.foldername(storage.objects.name))[1]
+        AND o.client_id = (SELECT auth.uid())
+    )
+  )
+);
+
+CREATE POLICY cyber_payment_proofs_read
+ON storage.objects FOR SELECT TO authenticated
+USING (
+  bucket_id = 'proofs'
+  AND (
+    (SELECT public.is_admin())
+    OR EXISTS (
+      SELECT 1 FROM public.orders o
+      WHERE o.id::text = (storage.foldername(storage.objects.name))[1]
+        AND o.client_id = (SELECT auth.uid())
+    )
+  )
+);
+
+CREATE POLICY s_priv_r
+ON storage.objects FOR SELECT TO public
+USING (
+  bucket_id = ANY (ARRAY['order-files'::text, 'proofs'::text])
+  AND (
+    (SELECT public.is_admin())
+    OR (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    OR EXISTS (
+      SELECT 1 FROM public.orders o
+      WHERE o.id::text = (storage.foldername(objects.name))[1]
+        AND o.client_id = (SELECT auth.uid())
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM public.order_files f
+            WHERE f.storage_path = objects.name AND f.kind = 'deliverable'
+          )
+          OR o.total_fcfa = 0
+          OR EXISTS (
+            SELECT 1 FROM public.payments p
+            WHERE p.order_id = o.id AND p.status = 'confirme'
+          )
+        )
+    )
+  )
+);
+
+CREATE POLICY s_priv_w
+ON storage.objects FOR INSERT TO public
+WITH CHECK (
+  bucket_id = ANY (ARRAY['order-files'::text, 'proofs'::text])
+  AND (
+    (SELECT public.is_admin())
+    OR (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    OR EXISTS (
+      SELECT 1 FROM public.orders o
+      WHERE o.id::text = (storage.foldername(objects.name))[1]
+        AND o.client_id = (SELECT auth.uid())
+    )
+  )
+);
+
+CREATE POLICY s_prod_r
+ON storage.objects FOR SELECT TO public
+USING (
+  bucket_id = 'products'
+  AND (
+    (SELECT public.is_admin())
+    OR EXISTS (
+      SELECT 1 FROM public.services s
+      JOIN public.order_items i ON i.service_id = s.id
+      JOIN public.orders o ON o.id = i.order_id
+      WHERE s.file_path = s.name AND o.client_id = (SELECT auth.uid())
+    )
+  )
+);
+
 -- Legacy rows inserted before the new column/trigger exist.
 INSERT INTO public.orders(id, client_id, status, total_fcfa, created_by) VALUES
   ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '11111111-1111-4111-8111-111111111111', 'nouvelle_demande', 2200, 'client'),
