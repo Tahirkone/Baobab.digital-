@@ -161,7 +161,7 @@ RESET ROLE;
 -- large expense without the approval workflow. Small expenses remain immediate.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
-DO $
+DO $block$
 BEGIN
   BEGIN
     INSERT INTO public.wallet_entries(kind, amount_fcfa, note)
@@ -182,7 +182,7 @@ BEGIN
   INSERT INTO public.expenses(description, amount_fcfa, expense_date)
   VALUES ('Petite dépense autorisée', 1000, current_date);
 END;
-$;
+$block$;
 RESET ROLE;
 
 -- Two distinct administrators are required for wallet withdrawals and large expenses.
