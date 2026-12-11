@@ -1,18 +1,42 @@
--- CYBER: remove a permissive Storage SELECT policy that bypasses
--- the payment gate already enforced by s_priv_r.
---
--- PostgreSQL permissive policies are combined with OR. Keeping
--- cyber_order_files_read would therefore let a client read deliverables
--- in their own order before payment, even when s_priv_r denies access.
--- The remaining s_priv_r policy allows admins and clients to read their
--- own order files, while withholding deliverables until a confirmed payment
--- exists (or the order total is zero).
+-- CYBER: close Storage SELECT paths that could bypass the payment gate.
+-- PostgreSQL permissive policies are OR-combined, so every client-readable
+-- policy for order-files must enforce the same ownership/payment conditions.
 
 DROP POLICY IF EXISTS cyber_order_files_read ON storage.objects;
+DROP POLICY IF EXISTS s_priv_r ON storage.objects;
 
--- Fix the private products bucket read policy. The previous condition
--- compared services.file_path with services.name, so legitimate purchased
--- product files could never match the Storage object path.
+-- Client access to order files is based on the authoritative order_files
+-- metadata row, not merely a user-controlled folder prefix. This prevents
+-- a deliverable stored under a client's own folder from bypassing payment.
+CREATE POLICY s_priv_r
+ON storage.objects FOR SELECT TO authenticated
+USING (
+  bucket_id = 'order-files'
+  AND (
+    (SELECT public.is_admin())
+    OR EXISTS (
+      SELECT 1
+      FROM public.order_files f
+      JOIN public.orders o ON o.id = f.order_id
+      WHERE f.storage_path = storage.objects.name
+        AND o.client_id = (SELECT auth.uid())
+        AND (
+          f.kind <> 'deliverable'
+          OR o.total_fcfa = 0
+          OR EXISTS (
+            SELECT 1
+            FROM public.payments p
+            WHERE p.order_id = o.id
+              AND p.status = 'confirme'
+          )
+        )
+    )
+  )
+);
+
+-- Payment proofs keep their dedicated cyber_payment_proofs_read policy.
+-- Fix the private products bucket read policy: the old condition compared
+-- services.file_path with services.name instead of the Storage object path.
 DROP POLICY IF EXISTS s_prod_r ON storage.objects;
 
 CREATE POLICY s_prod_r
