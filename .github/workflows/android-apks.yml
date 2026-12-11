@@ -15,7 +15,8 @@ jobs:
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+      GOOGLE_SERVICES_CLIENT_JSON: ${{ secrets.GOOGLE_SERVICES_CLIENT_JSON }}
+      GOOGLE_SERVICES_GESTION_JSON: ${{ secrets.GOOGLE_SERVICES_GESTION_JSON }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,7 +33,8 @@ jobs:
           [[ -n "$ANDROID_KEY_ALIAS" ]] || missing+=("ANDROID_KEY_ALIAS")
           [[ -n "$ANDROID_KEYSTORE_PASSWORD" ]] || missing+=("ANDROID_KEYSTORE_PASSWORD")
           [[ -n "$ANDROID_KEY_PASSWORD" ]] || missing+=("ANDROID_KEY_PASSWORD")
-          [[ -n "$GOOGLE_SERVICES_JSON" ]] || missing+=("GOOGLE_SERVICES_JSON")
+          [[ -n "$GOOGLE_SERVICES_CLIENT_JSON" ]] || missing+=("GOOGLE_SERVICES_CLIENT_JSON")
+          [[ -n "$GOOGLE_SERVICES_GESTION_JSON" ]] || missing+=("GOOGLE_SERVICES_GESTION_JSON")
           if (( ${#missing[@]} )); then
             printf '::error::Configuration manquante : %s\n' "${missing[*]}"
             exit 1
@@ -82,7 +84,7 @@ jobs:
           VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
           VITE_APP: client
-          VITE_FCM_ENABLED: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
+          VITE_FCM_ENABLED: ${{ secrets.GOOGLE_SERVICES_CLIENT_JSON != '' }}
         run: npm run build
       - name: Build GESTION web application
         if: matrix.app == 'gestion'
@@ -91,7 +93,7 @@ jobs:
           VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
           VITE_APP: gestion
-          VITE_FCM_ENABLED: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
+          VITE_FCM_ENABLED: ${{ secrets.GOOGLE_SERVICES_GESTION_JSON != '' }}
         run: npm run build
       - name: Generate Android project
         working-directory: ${{ matrix.app }}
@@ -117,6 +119,7 @@ jobs:
         working-directory: ${{ matrix.app }}
         env:
           APP_ID: ${{ matrix.app == 'client' && 'bf.cyber.client' || 'bf.cyber.gestion' }}
+          GOOGLE_SERVICES_JSON: ${{ matrix.app == 'client' && secrets.GOOGLE_SERVICES_CLIENT_JSON || secrets.GOOGLE_SERVICES_GESTION_JSON }}
         run: |
           if [[ -z "$GOOGLE_SERVICES_JSON" ]]; then
             echo "::warning::FCM non configuré : ajoutez le secret GitHub GOOGLE_SERVICES_JSON pour activer les notifications Android."
