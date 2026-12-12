@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { sb, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 
-type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "messages" | "audit";
+type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "messages" | "audit" | "reports";
 const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label:string;type?:string;required?:boolean;placeholder?:string}[];display:string[]}[] = [
  {key:"collaborators",title:"Collaborateurs",table:"cyber_collaborators",fields:[{key:"full_name",label:"Nom complet",required:true},{key:"phone",label:"Téléphone burkinabè",required:true,placeholder:"Ex. 70 00 00 00"},{key:"email",label:"E-mail (facultatif)",type:"email"},{key:"specialty",label:"Spécialité"},{key:"access_level",label:"Accès (operator, supervisor, finance_readonly)",placeholder:"operator"}],display:["full_name","phone","specialty","access_level","active"]},
  {key:"partners",title:"Partenaires indépendants",table:"cyber_partners",fields:[{key:"business_name",label:"Nom de l'entreprise",required:true},{key:"contact_name",label:"Personne à contacter"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"service_scope",label:"Services concernés"}],display:["business_name","contact_name","phone","service_scope","status"]},
@@ -13,7 +13,8 @@ const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label
  {key:"goals",title:"Objectifs et performances",table:"cyber_goals",fields:[{key:"title",label:"Objectif",required:true},{key:"description",label:"Description"},{key:"metric",label:"Indicateur",required:true},{key:"target_value",label:"Valeur cible",type:"number",required:true},{key:"current_value",label:"Valeur actuelle",type:"number"},{key:"unit",label:"Unité",placeholder:"FCFA"},{key:"starts_on",label:"Date de début",type:"date"},{key:"ends_on",label:"Date de fin",type:"date"}],display:["title","metric","current_value","target_value","unit","status"]},
  {key:"campaigns",title:"Promotions et campagnes",table:"cyber_campaigns",fields:[{key:"title",label:"Nom de campagne",required:true},{key:"channel",label:"Canal",placeholder:"multi"},{key:"message",label:"Message"},{key:"starts_at",label:"Début",type:"datetime-local"},{key:"ends_at",label:"Fin",type:"datetime-local"},{key:"budget_fcfa",label:"Budget FCFA",type:"number"}],display:["title","channel","budget_fcfa","status","starts_at"]},
  {key:"messages",title:"Messages des collaborateurs",table:"cyber_collaborator_messages",fields:[{key:"collaborator_id",label:"Collaborateur"},{key:"body",label:"Message",required:true}],display:["collaborator_id","sender_user_id","body","created_at"]},
- {key:"audit",title:"Journal des activités sensibles",table:"cyber_audit_logs",fields:[],display:["created_at","actor_id","action","entity_type","entity_id","details"]}
+ {key:"audit",title:"Journal des activités sensibles",table:"cyber_audit_logs",fields:[],display:["created_at","actor_id","action","entity_type","entity_id","details"]},
+ {key:"reports",title:"Rapports de gestion",table:"",fields:[],display:[]}
 ];
 const human=(v:unknown)=>v===null||v===undefined||v===""?"—":typeof v==="object"?JSON.stringify(v):String(v);
 export default function ManagementHub({userId}:{userId:string}) {
@@ -32,9 +33,17 @@ export default function ManagementHub({userId}:{userId:string}) {
  const [reviewNotes,setReviewNotes]=useState<Record<string,string>>({});
  const [agencyPasswords,setAgencyPasswords]=useState<Record<string,string>>({});
  const [provisioningAgency,setProvisioningAgency]=useState<string|null>(null);
+ const [reportSummary,setReportSummary]=useState<Record<string,number>|null>(null);
+ const [reportFrom,setReportFrom]=useState("");
+ const [reportTo,setReportTo]=useState("");
  const current=modules.find(m=>m.key===active)!;
  const load=useCallback(async()=>{
   setLoading(true);setError("");
+  if(current.key==="reports"){
+   const {data,error}=await sb.rpc("cyber_admin_summary",{p_from:reportFrom||null,p_to:reportTo||null});
+   if(error){setError(error.message);setReportSummary(null);}else setReportSummary((data||{}) as Record<string,number>);
+   setRows([]);setLoading(false);return;
+  }
   const {data,error}=await sb.from(current.table).select("*").order("created_at",{ascending:false}).limit(100);
   if(error)setError(error.message);else setRows(data||[]);
   if(current.key==="messages"||current.key==="assignments"){
@@ -50,7 +59,7 @@ export default function ManagementHub({userId}:{userId:string}) {
    if(ordersResult.error)setError(ordersResult.error.message);else setOrderOptions(ordersResult.data||[]);
   }
   setLoading(false);
- },[current.table]);
+ },[current.table,current.key,reportFrom,reportTo]);
  useEffect(()=>{void load();setValues({});setNotice("");},[load]);
  const save=async()=>{
   const payload:Record<string,unknown>={};
@@ -110,6 +119,10 @@ export default function ManagementHub({userId}:{userId:string}) {
   finally{setProvisioning(null);}
  };
  const exportCsv=()=>{
+  if(active==="reports"&&reportSummary){
+   const csv="\\uFEFF"+[["Indicateur","Valeur"],...Object.entries(reportSummary)].map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(";")).join("\\n");
+   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="cyber-rapport-"+new Date().toISOString().slice(0,10)+".csv";link.click();URL.revokeObjectURL(url);return;
+  }
   if(!rows.length){setError("Aucune donnée à exporter.");return;}
   const keys=Array.from(new Set(rows.flatMap(row=>Object.keys(row))));
   const cell=(value:unknown)=>'"'+String(value===null||value===undefined?"":typeof value==="object"?JSON.stringify(value):value).replace(/"/g,'""')+'"';
@@ -132,14 +145,27 @@ export default function ManagementHub({userId}:{userId:string}) {
   <nav className="org-module-nav" aria-label="Modules de gestion">
    {modules.map(m=><button key={m.key} className={"org-module-button "+(active===m.key?"on":"")} onClick={()=>setActive(m.key)}>{m.title}</button>)}
   </nav>
+  {active==="reports"&&<section className="org-form-panel">
+   <h2>Rapport d’activité CYBER</h2>
+   <p className="muted">Les chiffres sont calculés à partir des commandes, paiements confirmés, dépenses et opérations enregistrées dans la base.</p>
+   <div className="row" style={{gap:10,flexWrap:"wrap"}}><div className="field grow"><label>Du</label><input type="date" value={reportFrom} onChange={e=>setReportFrom(e.target.value)}/></div><div className="field grow"><label>Au</label><input type="date" value={reportTo} onChange={e=>setReportTo(e.target.value)}/></div></div>
+   {reportFrom&&reportTo&&reportFrom>reportTo&&<div className="notice" role="alert">La date de début doit précéder la date de fin.</div>}
+   <button className="btn" disabled={loading||!!(reportFrom&&reportTo&&reportFrom>reportTo)} onClick={()=>void load()}>Actualiser le rapport</button>
+   {loading?<p className="muted">Calcul du rapport…</p>:reportSummary&&<div className="org-report-grid">
+    {[["orders_total","Commandes"],["orders_open","Commandes en cours"],["orders_completed","Commandes terminées"],["orders_cancelled","Commandes annulées"],["revenue_confirmed_fcfa","Recettes confirmées (FCFA)"],["expenses_fcfa","Dépenses (FCFA)"],["payments_pending","Paiements à vérifier"],["clients_active","Clients actifs"],["clients_archived","Clients archivés"],["missions_submitted","Missions à examiner"],["missions_approved","Missions approuvées"],["complaints_open","Réclamations ouvertes"],["incidents_open","Incidents ouverts"],["audit_events","Événements journalisés"]].map(([key,label])=><div className="org-record-card" key={key}><div className="muted small">{label}</div><strong>{key.endsWith("_fcfa")?Number(reportSummary[key]||0).toLocaleString("fr-FR")+" FCFA":Number(reportSummary[key]||0).toLocaleString("fr-FR")}</strong></div>)}
+    <div className="org-record-card"><div className="muted small">Solde net de la période</div><strong>{(Number(reportSummary.revenue_confirmed_fcfa||0)-Number(reportSummary.expenses_fcfa||0)).toLocaleString("fr-FR")} FCFA</strong></div>
+   </div>}
+   <p className="small muted">Le rapport respecte les accès administrateur de la base. Les recettes correspondent uniquement aux paiements confirmés.</p>
+  </section>}
   {current.fields.length>0&&<section className="org-form-panel">
    <h2>Ajouter : {current.title}</h2>
    {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"||current.key==="assignments"&&f.key==="collaborator_id"?<select required={current.key==="messages"} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:current.key==="assignments"&&f.key==="official_location_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:current.key==="assignments"&&f.key==="order_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Aucune commande liée</option>{orderOptions.map(order=><option key={order.id} value={order.id}>#{order.number} · {order.status}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
    <button className="btn" disabled={saving||current.fields.some(f=>f.required&&!(values[f.key]||"").trim())} onClick={()=>void save()}>{saving?"Enregistrement…":"Enregistrer"}</button>
   </section>}
-  <div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>
+  {active!=="reports"&&<div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>}
+  {active==="reports"&&<div className="org-list-heading"><h2>Export du rapport</h2><button className="btn small second" onClick={exportCsv} disabled={!reportSummary}>Exporter CSV</button></div>}
   {error&&<div className="notice" role="alert">{error}</div>}{notice&&<div className="uptodate" role="status">{notice}</div>}
-  {loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="org-record-card" key={row.id}>
+  {active!=="reports"&&(loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="org-record-card" key={row.id}>
    {current.display.map(key=><div className="org-data-row" key={key}><span className="muted small">{key.replaceAll("_"," ")}</span><b style={{textAlign:"right",maxWidth:"65%",overflowWrap:"anywhere"}}>{active==="messages"&&key==="collaborator_id"?(collaboratorOptions.find(person=>person.id===row[key])?.full_name||human(row[key])):human(row[key])}</b></div>)}
    {active==="locations"&&<div className="org-account-panel">
     {row.auth_user_id?<p className="small" style={{color:"#16834a",fontWeight:700}}>Compte agence déjà créé</p>:<>
@@ -161,7 +187,7 @@ export default function ManagementHub({userId}:{userId:string}) {
     {active==="assignments"&&["assigned","rejected"].includes(row.status)&&<button className="btn small second" onClick={()=>void updateStatus(row,"in_progress")}>Remettre en cours</button>}
     {active==="assignments"&&["assigned","in_progress","rejected"].includes(row.status)&&<button className="btn small second" onClick={()=>void updateStatus(row,"cancelled")}>Annuler la mission</button>}
     {["complaints","incidents","goals","campaigns"].includes(active)&&<div className="row" style={{flexWrap:"wrap"}}>{(active==="complaints"?["investigating","resolved","closed"]:active==="incidents"?["investigating","resolved","closed"]:active==="goals"?["achieved","paused","cancelled"]:["scheduled","active","completed","cancelled"]).map(st=><button key={st} className="btn small second" onClick={()=>void updateStatus(row,st)}>{st}</button>)}</div>}
-  </article>)}
+  </article>))}
   <p className="small muted">Les données de ce module sont accessibles uniquement aux comptes administrateurs autorisés par les règles de sécurité de la base.</p>
  </div>;
 }
