@@ -36,6 +36,7 @@ export default function ManagementHub({userId}:{userId:string}) {
  const [reportSummary,setReportSummary]=useState<Record<string,number>|null>(null);
  const [reportFrom,setReportFrom]=useState("");
  const [reportTo,setReportTo]=useState("");
+ const [backupBusy,setBackupBusy]=useState(false);
  const current=modules.find(m=>m.key===active)!;
  const load=useCallback(async()=>{
   setLoading(true);setError("");
@@ -129,6 +130,36 @@ export default function ManagementHub({userId}:{userId:string}) {
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   const link=document.createElement("a");link.href=url;link.download="cyber-"+active+"-"+new Date().toISOString().slice(0,10)+".csv";link.click();URL.revokeObjectURL(url);
  };
+ const exportBackup=async()=>{
+  if(!window.confirm("Créer une sauvegarde locale des données CYBER ? Le fichier contiendra des informations confidentielles. Conservez-le dans un emplacement sûr. Les documents, images, audios et comptes de connexion ne sont pas inclus."))return;
+  setBackupBusy(true);setError("");setNotice("");
+  const backupTables:{name:string;columns?:string}[]=[
+   {name:"profiles",columns:"id,role,first_name,last_name,phone,email,created_at,archived_at"},
+   {name:"services"},{name:"orders"},{name:"order_items"},{name:"order_files"},{name:"payments"},{name:"messages"},
+   {name:"news"},{name:"ads"},{name:"promotions"},{name:"expenses"},{name:"expense_approval_requests"},
+   {name:"wallet_entries"},{name:"wallet_withdrawal_requests"},{name:"cyber_collaborators"},
+   {name:"cyber_official_locations"},{name:"cyber_partners"},{name:"cyber_suppliers"},
+   {name:"cyber_work_assignments"},{name:"cyber_complaints"},{name:"cyber_incidents"},
+   {name:"cyber_goals"},{name:"cyber_campaigns"},{name:"cyber_collaborator_messages"},{name:"cyber_audit_logs"},{name:"app_settings"}
+  ];
+  try{
+   const tables:Record<string,unknown[]>={};
+   for(const table of backupTables){
+    const all:unknown[]=[];let offset=0;const pageSize=500;
+    for(;;){
+     const {data,error}=await sb.from(table.name).select(table.columns||"*").range(offset,offset+pageSize-1);
+     if(error)throw new Error("Sauvegarde interrompue sur "+table.name+" : "+error.message);
+     const page=data||[];all.push(...page);if(page.length<pageSize)break;offset+=pageSize;
+    }
+    tables[table.name]=all;
+   }
+   const payload={format:"CYBER_GESTION_BACKUP",version:1,exported_at:new Date().toISOString(),project_ref:SUPABASE_URL.split("//")[1]?.split(".")[0]||"unknown",tables};
+   const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+   const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="cyber-sauvegarde-"+new Date().toISOString().slice(0,10)+".json";link.click();URL.revokeObjectURL(url);
+   setNotice("Sauvegarde des données téléchargée. Vérifiez que le fichier apparaît bien dans vos téléchargements.");
+  }catch(e:any){setError(e?.message||"La sauvegarde n’a pas pu être créée.");}
+  finally{setBackupBusy(false);}
+ };
  const updateStatus=async(row:Record<string,any>,status:string)=>{
   if(active==="assignments"&&["approved","rejected"].includes(status)&&row.status!=="submitted"){setError("La mission doit d’abord être soumise par son destinataire.");return;}
   const reviewNote=(reviewNotes[row.id]||"").trim();
@@ -153,6 +184,7 @@ export default function ManagementHub({userId}:{userId:string}) {
     {[["orders_total","Commandes"],["orders_open","Commandes en cours"],["orders_completed","Commandes terminées"],["orders_cancelled","Commandes annulées"],["revenue_confirmed_fcfa","Recettes confirmées (FCFA)"],["expenses_fcfa","Dépenses (FCFA)"],["payments_pending","Paiements à vérifier"],["clients_active","Clients actifs"],["clients_archived","Clients archivés"],["missions_submitted","Missions à examiner"],["missions_approved","Missions approuvées"],["complaints_open","Réclamations ouvertes"],["incidents_open","Incidents ouverts"],["audit_events","Événements journalisés"]].map(([key,label])=><div className="org-record-card" key={key}><div className="muted small">{label}</div><strong>{key.endsWith("_fcfa")?Number(reportSummary[key]||0).toLocaleString("fr-FR")+" FCFA":Number(reportSummary[key]||0).toLocaleString("fr-FR")}</strong></div>)}
     <div className="org-record-card"><div className="muted small">Solde net de la période</div><strong>{(Number(reportSummary.revenue_confirmed_fcfa||0)-Number(reportSummary.expenses_fcfa||0)).toLocaleString("fr-FR")} FCFA</strong></div>
    </div>}
+   <div className="org-account-panel"><h3>Sauvegarde des données</h3><p className="small muted">Télécharge un fichier JSON des principales données de gestion. Les fichiers joints (documents, images, audios), les comptes de connexion et les secrets techniques ne sont pas inclus : ce fichier est une copie des données, pas une restauration complète.</p><button className="btn second" disabled={backupBusy} onClick={()=>void exportBackup()}>{backupBusy?"Préparation de la sauvegarde…":"Télécharger une sauvegarde JSON"}</button></div>
    <p className="small muted">Le rapport respecte les accès administrateur de la base. Les recettes correspondent uniquement aux paiements confirmés.</p>
   </section>}
   {current.fields.length>0&&<section className="org-form-panel">
