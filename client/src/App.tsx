@@ -1443,6 +1443,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   }, [s.notifications, s.unread]);
   const [q, setQ] = useState("");
   const [catalogCategory, setCatalogCategory] = useState("tout");
+  const [homeSearch, setHomeSearch] = useState("");
   const [dates, setDates] = useState({ from: "", to: "" });
   const adList = [
     ...s.ads.filter((a) => a.active).map((a) => ({ title: a.title, image: a.image })),
@@ -1624,68 +1625,60 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         </div>
       </div>);
 
-    if (tab === 0) return (
-      <div className="screen home-screen">
-        <section className="home-panel home-welcome">
-          <div className="welcome-kicker">BIENVENUE SUR CYBER</div>
-          <div className="welcome-greeting">Bonjour {me.split(" ")[0]} !</div>
-          <p>Votre espace personnel pour commander, suivre vos demandes et échanger avec notre équipe.</p>
-          <button className="welcome-action" onClick={() => setTab(3)}>Découvrir les services <span>›</span></button>
-          <div className="welcome-decoration">CYBER</div>
-        </section>
-        {s.showContact && whatsappHref(s.whatsappPhone, s.whatsappGreeting || "Bonjour, je souhaite contacter CYBER.") && <section className="home-panel" aria-label="Contacter CYBER sur WhatsApp">
-          <div className="home-kicker">BESOIN D’AIDE ?</div>
-          <h2>Contactez {s.whatsappBusinessName || "CYBER"}</h2>
-          <p>{s.whatsappGreeting || "Notre équipe est disponible pour répondre à vos questions."}</p>
-          {s.whatsappHours && <p className="small muted">Disponibilité : {s.whatsappHours}</p>}
-          {s.whatsappAbsenceMessage && <p className="small muted">{s.whatsappAbsenceMessage}</p>}
-          <a className="btn" href={whatsappHref(s.whatsappPhone, s.whatsappGreeting || "Bonjour, je souhaite contacter CYBER.")} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",textDecoration:"none"}}>Contacter CYBER sur WhatsApp</a>
-        </section>}
-        <section className="home-panel home-stats">
-          <div className="home-stats-head"><div><div className="home-kicker">VOTRE ACTIVITÉ</div><h2>Mon tableau de bord</h2></div><span className="stats-symbol">▦</span></div>
-          <div className="dashboard-stats">
-            <button onClick={() => setTab(1)}><b>{mine.length}</b><span>Commandes</span></button>
-            <button onClick={() => setTab(1)}><b>{pendingOrders.length}</b><span>En cours</span></button>
-            <button onClick={() => setTab(1)}><b>{fcfa(pendingTotal)}</b><span>Montant suivi</span></button>
+    if (tab === 0) {
+      const published = s.news.filter((n) => n.status === "publiee");
+      const activeAd = s.ads.find((item) => item.active);
+      const heroTitle = activeAd?.title || published[0]?.t;
+      const heroImage = activeAd?.image || published[0]?.img;
+      const featured = s.services.filter((item) => item.active && (`${item.name} ${item.desc}`).toLowerCase().includes(homeSearch.trim().toLowerCase())).slice(0, 3);
+      const categories = [
+        { value: "tout", label: "Pour vous", icon: "✦" },
+        { value: "secretariat_documents", label: "Documents", icon: "📄" },
+        { value: "graphic_communication", label: "Graphisme", icon: "💗" },
+        { value: "printing_reprography", label: "Impression", icon: "🖨️" },
+        { value: "materiel_informatique", label: "Matériel", icon: "💻" },
+      ];
+      return <div className="screen tech-home">
+        <div className="tech-topbar">
+          <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><span></span><span></span><span></span></button>
+          <div className="tech-brand"><span className="tech-brand-mark">✦</span><div><b>CYBER</b><small>LE NUMÉRIQUE À VOTRE PORTÉE</small></div></div>
+          <div className="tech-top-actions">
+            <button aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications"/>{s.unread > 0 && <i>{s.unread}</i>}</button>
+            <button aria-label="Panier" onClick={() => setSheet("panier")}><TabIcon label="Panier"/>{cart.length > 0 && <i>{cart.length}</i>}</button>
           </div>
-          <div className="dashboard-foot">{recentOrder ? <><span>Dernière commande</span><b>{recentOrder.num}</b><span className="dashboard-status">{recentOrder.pay === "confirme" ? (recentOrder.hasDeliverable ? "Payée · Terminée" : "Payée · En cours") : LABEL[recentOrder.status]}</span></> : <span>Vous n'avez pas encore passé de commande.</span>}</div>
-          <button className="stats-link" onClick={() => setTab(1)}>Voir toutes mes commandes <span>›</span></button>
-        </section>
-        <div className="home-tools-row">
-          <section className="home-qr-card home-install-card" aria-label="Installer CYBER">
-            <div className="qr">{s.appDownloadUrl ? <Suspense fallback={<span className="small muted">QR…</span>}><LazyQRCode value={s.appDownloadUrl} size={88} /></Suspense> : <span className="small muted">QR indisponible</span>}</div>
-            <div className="home-install-actions">
-              <div className="home-qr-heading"><b>Installer CYBER</b><span>Scannez le QR code ou téléchargez l’application.</span></div>
-              {androidApkUrl ? <a className="home-apk-button" href={androidApkUrl} download="CYBER-CLIENT.apk"><span aria-hidden="true">⬇</span> Télécharger l’APK</a> : <button className="home-apk-button is-pending" type="button" disabled aria-disabled="true"><span aria-hidden="true">⬇</span> APK bientôt disponible</button>}
-              <span className="home-apk-note">Android · Sans Play Store</span>
-            </div>
-          </section>
         </div>
-        <section className="home-news-section">
-          <div className="row between">
-            <div><div className="home-kicker">RESTEZ INFORMÉ</div><h2>Actualités et offres</h2></div>
-            <button className="chip" onClick={() => setSheet("news")}>Voir tout ›</button>
-          </div>
-          {s.news.filter((n) => n.status === "publiee").length === 0
-            ? <Empty text="Les actualités et offres publiées apparaîtront ici." />
-            : <HomeNewsCarousel news={s.news.filter((n) => n.status === "publiee")} />}
-          {s.news.filter((n) => n.status === "publiee").length > 1 && <div className="home-news-hint">Défilement automatique · Glissez vers la gauche ou la droite <span>↔</span></div>}
-        </section>
-        <div className="home-quick">
-          <button onClick={() => setSheet("prest")}><span>📄</span>Prestations</button>
-          <button onClick={() => setSheet("panier")}><span>🛒</span>Mon panier{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
+        <div className="tech-search-row">
+          <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher un service, un matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
+          <button className="tech-filter" aria-label="Voir les catégories" onClick={() => setTab(3)}>☷</button>
         </div>
-        <section className="home-guide">
-          <div className="home-guide-title">Comment utiliser CYBER ?</div>
-          <div className="home-guide-steps">
-            <div><span>1</span><b>Choisir</b><small>Une prestation</small></div>
-            <div><span>2</span><b>Envoyer</b><small>Vos informations</small></div>
-            <div><span>3</span><b>Suivre</b><small>Votre commande</small></div>
-          </div>
+        <div className="tech-categories">
+          {categories.map((item) => <button key={item.value} className={catalogCategory === item.value ? "active" : ""} onClick={() => { setCatalogCategory(item.value); if (item.value !== "tout") setTab(3); }}>
+            <span>{item.icon}</span><b>{item.label}</b>
+          </button>)}
+        </div>
+        <section className="tech-hero">
+          {heroImage ? <img src={heroImage} alt="" /> : null}
+          <div className="tech-hero-copy"><small>{heroTitle ? "À LA UNE" : "BIENVENUE"}</small><h1>{heroTitle || "CYBER. VOS SERVICES NUMÉRIQUES."}</h1><p>{published[0]?.b || "Documents, communication, impression et matériel informatique au même endroit."}</p><button onClick={() => { setTab(3); setCatalogCategory("tout"); }}>Découvrir <span>→</span></button></div>
         </section>
+        <div className="tech-section-title"><h2>À découvrir</h2><button onClick={() => setTab(3)}>Voir tout →</button></div>
+        <div className="tech-product-grid">
+          {featured.length ? featured.map((item) => <article className="tech-product" key={item.id}>
+            <div className="tech-product-image"><ServiceIcon value={item.icon}/></div>
+            <b>{item.name}</b><p>{item.desc || serviceCategoryLabel(item.category)}</p>
+            <div className="tech-product-bottom"><strong>{fcfa(discountedPrice(item.price))}</strong><button aria-label={"Ajouter " + item.name + " au panier"} onClick={() => { if (!cart.includes(item.id)) { setCart((items) => [...items, item.id]); setCartQty((current) => ({...current,[item.id]:1})); toast("Ajouté au panier"); } else setSheet("panier"); }}>🛒</button></div>
+          </article>) : <Empty text="Aucun article ne correspond à votre recherche."/>}
+        </div>
+        <section className="tech-offer">
+          <div><small>OFFRE CYBER</small><h2>{published[0]?.t || "Besoin d’un service numérique ?"}</h2><p>{published[0]?.b || "Découvrez nos prestations et nos matériels."}</p><button onClick={() => setSheet("news")}>Voir les offres →</button></div>
+          {published[0]?.img && <img src={published[0].img} alt="" />}
+        </section>
+        <div className="tech-shortcuts">
+          <button onClick={() => setTab(1)}>Mes commandes <span>→</span></button>
+          <button onClick={() => setTab(2)}>Discussions <span>→</span></button>
+        </div>
+      </div>;
+    }
 
-      </div>);
-    
     if (tab === 1) {
       const list = mine.filter((o) => (filter === "tous" || o.status === filter) && (!dates.from || o.iso.slice(0, 10) >= dates.from) && (!dates.to || o.iso.slice(0, 10) <= dates.to));
       return (
@@ -1826,13 +1819,11 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
   return (
     <>
-      {tab !== 2 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<>
-        <button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
-        <button className="icon-btn" aria-label="Mon panier" onClick={() => setTab(3)}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
-        <button className="icon-btn" aria-label="Mon compte" onClick={() => setTab(4)}>{user.avatar_url ? <img src={user.avatar_url} alt="" loading="lazy" decoding="async" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} /> : <TabIcon label="Compte" />}</button></>} />}
+      {tab !== 2 && tab !== 0 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<><button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button></>} />}
       {body()}
-      {tab !== 2 && <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["⌂", "Accueil"], ["▤", "Commandes"], ["▣", "Discussions"], ["＋", "Services"], ["○", "Compte"]]} /> }
-      {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
+      {tab !== 2 && <nav className="tech-tabbar"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span>⌂</span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span>▦</span>Catégories</button><button onClick={() => setSheet("news")}><span>◇</span>Offres</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span>♙</span>Compte</button></nav>}
+      {sheet && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
+        {sheet === "menu" && <div className="tech-menu-list"><button onClick={() => {setSheet(false);setTab(1);}}>▤　Mes commandes <span>›</span></button><button onClick={() => {setSheet(false);setTab(2);}}>▣　Mes discussions <span>›</span></button><button onClick={() => {setSheet(false);setTab(3);}}>▦　Services et matériels <span>›</span></button><button onClick={() => {setSheet(false);setTab(4);}}>♙　Mon compte <span>›</span></button></div>}
         {sheet === "notifications" && <div className="notifications-list">
           {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => {
             const order = n.order_id ? s.orders.find((o) => o.id === n.order_id) : undefined;
