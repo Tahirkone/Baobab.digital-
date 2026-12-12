@@ -16,8 +16,11 @@ DO $$
 DECLARE
   v_count integer;
 BEGIN
+  SELECT count(*) INTO v_count FROM public.get_my_cyber_complaints();
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Client RPC must return only their own complaint'; END IF;
+
   SELECT count(*) INTO v_count FROM public.cyber_complaints;
-  IF v_count <> 1 THEN RAISE EXCEPTION 'Client must see only their own complaint'; END IF;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Client must not read the administrative complaint table directly'; END IF;
 
   BEGIN
     PERFORM public.submit_cyber_complaint(
