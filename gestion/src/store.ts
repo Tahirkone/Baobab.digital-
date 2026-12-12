@@ -313,9 +313,19 @@ export async function verifyPin(userId: string, pin: string, stored: string) {
   return legacy === stored;
 }
 async function insertFile(orderId: string, file: File, kind: "client_upload" | "deliverable", userId: string) {
+  if (kind === "deliverable") {
+    const { data: assignments, error: assignmentError } = await sb.from("cyber_work_assignments").select("id,status").eq("order_id", orderId);
+    if (assignmentError) throw assignmentError;
+    if ((assignments || []).some((assignment) => assignment.status !== "approved")) {
+      throw new Error("Livraison bloquée : la direction doit d’abord approuver toutes les missions liées à cette commande.");
+    }
+  }
   const path = await upload(file, orderId);
   const { error } = await sb.from("order_files").insert({ order_id: orderId, uploader_id: userId, kind, file_name: file.name, mime_type: file.type, size_bytes: file.size, storage_path: path });
-  if (error) throw error;
+  if (error) {
+    await sb.storage.from("order-files").remove([path]);
+    throw error;
+  }
 }
 export const act = {
   logout: () => sb.auth.signOut(),
@@ -421,15 +431,25 @@ export const act = {
     if (error) throw error;
   },
   sendFile: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
-    const path = await upload(file, orderId, "order-files");
     const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
     if (orderError || !order) throw orderError ?? new Error("Commande introuvable");
     const kind = role === "admin" ? "deliverable" : "client_upload";
+    if (kind === "deliverable") {
+      const { data: assignments, error: assignmentError } = await sb.from("cyber_work_assignments").select("id,status").eq("order_id", orderId);
+      if (assignmentError) throw assignmentError;
+      if ((assignments || []).some((assignment) => assignment.status !== "approved")) {
+        throw new Error("Livraison bloquée : la direction doit d’abord approuver toutes les missions liées à cette commande.");
+      }
+    }
+    const path = await upload(file, orderId, "order-files");
     const { error: fileError } = await sb.from("order_files").insert({
       order_id: orderId, uploader_id: userId, kind, file_name: file.name,
       mime_type: file.type, size_bytes: file.size, storage_path: path,
     });
-    if (fileError) throw fileError;
+    if (fileError) {
+      await sb.storage.from("order-files").remove([path]);
+      throw fileError;
+    }
     const { error } = await sb.from("messages").insert({
       order_id: orderId, client_id: order.client_id, body: file.name, attachment_path: path,
       file_name: file.name, sender_role: role, sender_id: userId, thread: "order", kind: "file",
