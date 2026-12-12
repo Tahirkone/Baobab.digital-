@@ -25,7 +25,7 @@ Deno.serve(async(req)=>{
  if(!person.active)return reply({error:"Réactivez le collaborateur avant de créer son accès."},409);
  if(person.auth_user_id)return reply({error:"Un compte est déjà associé à ce collaborateur."},409);
  const email=String(person.email||"").trim().toLowerCase();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return reply({error:"Une adresse e-mail valide est nécessaire."},400);
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Une adresse e-mail valide est nécessaire."},400);
  const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{first_name:person.full_name,phone:person.phone||""},app_metadata:{role:"collaborator"}});
  if(createError||!created.user)return reply({error:createError?.message||"Création du compte impossible."},400);
  const {error:profileWriteError}=await admin.from("profiles").upsert({id:created.user.id,role:"collaborator",first_name:person.full_name,phone:person.phone,email},{onConflict:"id"});
