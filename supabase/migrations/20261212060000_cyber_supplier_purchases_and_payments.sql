@@ -100,3 +100,61 @@ create policy cyber_supplier_documents_admin_update on storage.objects
 drop policy if exists cyber_supplier_documents_admin_delete on storage.objects;
 create policy cyber_supplier_documents_admin_delete on storage.objects
   for delete to authenticated using (bucket_id='supplier-documents' and (select public.is_admin()));
+
+create or replace function public.guard_supplier_payment()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_total integer;
+  v_paid integer;
+begin
+  select total_fcfa into v_total
+  from public.cyber_supplier_purchases
+  where id = new.purchase_id and status <> 'cancelled'
+  for update;
+  if v_total is null then
+    raise exception 'Achat fournisseur introuvable ou annulé.';
+  end if;
+  select coalesce(sum(amount_fcfa),0) into v_paid
+  from public.cyber_supplier_payments
+  where purchase_id = new.purchase_id;
+  if new.amount_fcfa > v_total - v_paid then
+    raise exception 'Le paiement dépasse le montant restant dû.';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.refresh_supplier_purchase_status()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_total integer;
+  v_paid integer;
+begin
+  select total_fcfa into v_total from public.cyber_supplier_purchases where id = new.purchase_id;
+  select coalesce(sum(amount_fcfa),0) into v_paid from public.cyber_supplier_payments where purchase_id = new.purchase_id;
+  update public.cyber_supplier_purchases
+    set status = case when v_paid >= v_total then 'paid' when v_paid > 0 then 'partially_paid' else 'open' end,
+        updated_at = now()
+    where id = new.purchase_id;
+  return new;
+end;
+$$;
+
+drop trigger if exists cyber_supplier_payment_guard on public.cyber_supplier_payments;
+create trigger cyber_supplier_payment_guard
+before insert on public.cyber_supplier_payments
+for each row execute function public.guard_supplier_payment();
+
+drop trigger if exists cyber_supplier_payment_status on public.cyber_supplier_payments;
+create trigger cyber_supplier_payment_status
+after insert on public.cyber_supplier_payments
+for each row execute function public.refresh_supplier_purchase_status();
+
+revoke all on function public.guard_supplier_payment() from public, anon;
+revoke all on function public.refresh_supplier_purchase_status() from public, anon;
