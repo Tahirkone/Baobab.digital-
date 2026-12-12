@@ -1870,3 +1870,27 @@ body { overflow: hidden; }
  .cyber-dashboard .dashboard-quick .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .gestion-main>.tabbar{min-height:64px}
 }
+
+
+/* CYBER Gestion — correction des chevauchements dans Organisation */
+.gestion-main > .screen.management-hub-screen{width:100%;max-width:1180px;padding:clamp(14px,2.5vw,30px);overflow-x:hidden}
+.management-hub-screen,.management-hub-screen *{box-sizing:border-box;min-width:0}
+.management-hub-screen h1{line-height:1.2;margin:0 0 8px;overflow-wrap:anywhere}
+.management-hub-screen h2{line-height:1.3;margin:0 0 12px;overflow-wrap:anywhere}
+.management-hub-screen p{line-height:1.5;overflow-wrap:anywhere}
+.management-hub-screen .chips{display:flex;flex-wrap:wrap;gap:8px;overflow:visible}
+.management-hub-screen .chip{white-space:normal;line-height:1.25;max-width:100%;text-align:left}
+.management-hub-screen .card{display:flex;flex-direction:column;gap:12px;margin:0;padding:16px}
+.management-hub-screen .card>*{margin:0}
+.management-hub-screen .field{display:flex;flex-direction:column;gap:6px;width:100%;margin:0}
+.management-hub-screen .field label{display:block;line-height:1.35;overflow-wrap:anywhere}
+.management-hub-screen .field input,.management-hub-screen .field select,.management-hub-screen .field textarea{display:block;width:100%;max-width:100%;min-height:46px;padding:11px 12px;line-height:1.35}
+.management-hub-screen .row{display:flex;align-items:center;gap:10px;min-width:0}
+.management-hub-screen .row.between{justify-content:space-between;flex-wrap:wrap}
+.management-hub-screen article.card .row{justify-content:space-between;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid #edf1f5}
+.management-hub-screen article.card .row:last-of-type{border-bottom:0}
+.management-hub-screen article.card .row>span{flex:1 1 38%;min-width:90px}
+.management-hub-screen article.card .row>b{flex:1 1 55%;max-width:100%!important;text-align:right;overflow-wrap:anywhere;white-space:normal;line-height:1.4}
+.management-hub-screen .btn{max-width:100%;white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+.management-hub-screen article.card>.btn,.management-hub-screen article.card>.row .btn{flex:1 1 auto}
+@media(max-width:600px){.gestion-main>.screen.management-hub-screen{padding:14px 12px 28px}.management-hub-screen .row{flex-wrap:wrap}.management-hub-screen article.card .row>b{text-align:left}.management-hub-screen .btn.small{padding:9px 11px;font-size:12px}}
