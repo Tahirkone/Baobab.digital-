@@ -28,6 +28,12 @@ const OrderBadge = ({ order }: { order: Order }) => order.pay === "confirme"
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
+const SERVICE_CATEGORIES = [
+  { value: "secretariat_documents", label: "Secrétariat et documents", description: "CV, lettres, saisie, correction, transcription, rapports et mise en page." },
+  { value: "graphic_communication", label: "Graphisme et communication", description: "Logos, affiches, flyers, cartes de visite, étiquettes, menus et catalogues." },
+  { value: "printing_reprography", label: "Impression et reprographie", description: "Impression, photocopie, reliure, plastification et prestations physiques." },
+  { value: "it_assistance", label: "Assistance informatique", description: "Installation de logiciels sous licence, configuration, maintenance, assistance à distance et conseils." },
+] as const;
 
 /* Choisir un fichier sur le téléphone, le valider (10 Mo, formats listés), puis l'envoyer */
 const pick = (cb: (f: File) => Promise<unknown> | void, toast: (t: string) => void, ok = "Fichier envoyé", accept = "*/*") => {
@@ -529,7 +535,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [showArchivedClients, setShowArchivedClients] = useState(false);
   const [nw, setNw] = useState({ t: "", b: "", cat: "infos", file: null as File | null });
   const [prev, setPrev] = useState(false);
-  const [sv, setSv] = useState({ name: "", desc: "", price: "", kind: "prestation" as "prestation" | "produit", file: null as File | null });
+  const [sv, setSv] = useState({ name: "", desc: "", price: "", category: "secretariat_documents", kind: "prestation" as "prestation" | "produit", file: null as File | null });
   const [promo, setPromo] = useState({ label: "", percent: "100" });
   const [withdrawal, setWithdrawal] = useState({ amount: "", note: "" });
   const notificationInit = useRef(false);
@@ -930,24 +936,33 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       </Sheet>}
 
       {tab === 4 && more === "services" && <Sheet title="Services, produits et prix" close={() => setMore(null)}>
-        {s.services.map((x) => <div key={x.id} className="card">
-          <Field label="Nom"><input key={x.name} defaultValue={x.name} onBlur={(e) => svc({ ...x, name: e.target.value }, "Enregistré")} /></Field>
-          <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
-          <Field label="Catégorie"><select value={x.category || "secretariat_documents"} onChange={async (e) => { try { const { error } = await sb.from("services").update({ category: e.target.value }).eq("id", x.id); if (error) throw error; toast("Catégorie mise à jour"); await reload(); } catch (error: any) { toast(error?.message || "Impossible de modifier la catégorie."); } }}><option value="secretariat_documents">Secrétariat et documents</option><option value="graphic_communication">Graphisme et communication</option><option value="printing_reprography">Impression et reprographie</option><option value="it_assistance">Assistance informatique</option></select></Field>
-          <Field label="Prix fixe (FCFA)"><input key={x.price} type="number" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0 }, "Enregistré")} /></Field>
-          <div className="row between"><span className="bold">Actif</span><Switch on={x.active} set={(v) => svc({ ...x, active: v }, "Enregistré")} /></div></div>)}
-        <div className="card"><h2>Ajouter une prestation</h2>
+        {SERVICE_CATEGORIES.map((category) => {
+          const categoryServices = s.services.filter((x) => (x.category || "secretariat_documents") === category.value);
+          return <section className="card" key={category.value}>
+            <div className="row between"><h2>{category.label}</h2><span className="pill">{categoryServices.length}</span></div>
+            <p className="small muted">{category.description}</p>
+            {categoryServices.length === 0 ? <p className="small muted">Aucun service ou produit dans cette catégorie.</p> : categoryServices.map((x) => <div className="card" key={x.id}>
+              <Field label="Nom"><input key={x.name} defaultValue={x.name} onBlur={(e) => svc({ ...x, name: e.target.value }, "Enregistré")} /></Field>
+              <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
+              <Field label="Catégorie"><select value={x.category || "secretariat_documents"} onChange={async (e) => { try { const { error } = await sb.from("services").update({ category: e.target.value }).eq("id", x.id); if (error) throw error; toast("Catégorie mise à jour"); await reload(); } catch (error: any) { toast(error?.message || "Impossible de modifier la catégorie."); } }}>{SERVICE_CATEGORIES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></Field>
+              <Field label="Prix (FCFA)"><input key={x.price} type="number" min="0" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Math.max(0, Number(e.target.value) || 0) }, "Enregistré")} /></Field>
+              <div className="row between"><span className="bold">Actif</span><Switch on={x.active} set={(v) => svc({ ...x, active: v }, "Enregistré")} /></div>
+            </div>)}
+          </section>;
+        })}
+        <div className="card"><h2>Ajouter un service ou produit</h2>
           <Field label="Nom"><input value={sv.name} onChange={(e) => setSv({ ...sv, name: e.target.value })} /></Field>
           <Field label="Description courte"><input value={sv.desc} onChange={(e) => setSv({ ...sv, desc: e.target.value })} /></Field>
-          <Field label="Prix (FCFA)"><input type="number" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
+          <Field label="Prix (FCFA)"><input type="number" min="0" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
+          <Field label="Catégorie"><select value={sv.category} onChange={(e) => setSv({ ...sv, category: e.target.value })}>{SERVICE_CATEGORIES.map((category) => <option key={category.value} value={category.value}>{category.label}</option>)}</select></Field>
           <Field label="Type"><select value={sv.kind} onChange={(e) => setSv({ ...sv, kind: e.target.value as "prestation" | "produit" })}><option value="prestation">Prestation</option><option value="produit">Produit numérique</option></select></Field>
           {sv.kind === "produit" && <button className="btn second" onClick={() => pick(async (file) => setSv({ ...sv, file }), toast, "Fichier prêt")}>{sv.file ? sv.file.name : "Choisir le fichier numérique"}</button>}
           <button className="btn" disabled={!sv.name.trim() || (sv.kind === "produit" && !sv.file)} onClick={async () => {
             try {
-              if (sv.kind === "produit") await act.saveProduct({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, file: sv.file! });
-              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, active: true, kind: "prestation" });
+              if (sv.kind === "produit") await act.saveProduct({ name: sv.name.trim(), desc: sv.desc, price: Math.max(0, Number(sv.price) || 0), file: sv.file!, category: sv.category });
+              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Math.max(0, Number(sv.price) || 0), active: true, kind: "prestation", category: sv.category });
               toast(sv.kind === "produit" ? "Produit numérique ajouté" : "Prestation ajoutée");
-              setSv({ name: "", desc: "", price: "", kind: "prestation", file: null }); await reload();
+              setSv({ name: "", desc: "", price: "", category: "secretariat_documents", kind: "prestation", file: null }); await reload();
             } catch (e: any) { toast(e.message || "Enregistrement impossible"); }
           }}>Ajouter</button></div>
       </Sheet>}
