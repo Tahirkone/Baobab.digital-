@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
-import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell, Home, ShoppingBag, UsersRound, BriefcaseBusiness, Store, MoreHorizontal, Headset, ShoppingCart, Clock3, CircleCheck, Star, FileText, Send, History, LayoutGrid, Search, UserCircle, CalendarDays, Coins, Scale, ArrowRight, ChartNoAxesColumnIncreasing } from "lucide-react";
 import "./style.css";
 import { sb, SUPABASE_URL, SUPABASE_ANON_KEY, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, removePushToken, registerWebPush, hasWebPushSubscription, unregisterWebPush, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
@@ -851,23 +851,23 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
   const withMsgs = s.orders.filter((o) => o.msgs.length > 0);
   const cl = s.clients.find((c) => c.id === cs);
-  const navTabs: [ReactNode, string][] = [["📊", "Tableau"], ["📋", "Commandes"], ["🖼️", "Vitrine"], ["💰", "Finances"], ["⋯", "Plus"]];
+  const navTabs: [ReactNode, string][] = [[<LayoutDashboard size={22}/>, "Tableau"], [<ShoppingBag size={22}/>, "Commandes"], [<Store size={22}/>, "Vitrine"], [<Wallet size={22}/>, "Finances"], [<MoreHorizontal size={22}/>, "Plus"]];
   return (
     <>
       <div className="gestion-layout">
         <aside className="gestion-sidebar">
           <div className="gestion-sidebar-brand"><Logo url={brand.logo} size={42} /><div><b>CYBER</b><small>GESTION</small></div></div>
           <nav className="gestion-side-nav" aria-label="Navigation principale">
-            <button className={tab===0?"active":""} onClick={()=>go(0)}><span>⌂</span>Tableau de bord</button>
-            <button className={tab===1?"active":""} onClick={()=>go(1)}><span>▣</span>Commandes <b className="side-chevron">›</b></button>
-            <button onClick={()=>{setTab(4);setMore("clients");}}><span>♟</span>Clients <b className="side-chevron">›</b></button>
-            <button className={tab===3?"active":""} onClick={()=>go(3)}><span>♙</span>Finances <b className="side-chevron">›</b></button>
-            <button onClick={()=>{setTab(4);setMore("services");}}><span>▤</span>Services <b className="side-chevron">›</b></button>
-            <button className={tab===2?"active":""} onClick={()=>go(2)}><span>▧</span>Vitrine <b className="side-chevron">›</b></button>
-            <button onClick={()=>{setTab(4);setMore("settings");}}><span>⚙</span>Paramètres <b className="side-chevron">›</b></button>
-            <button onClick={()=>{setTab(4);setMore("msgs");}}><span>⌁</span>Plus <b className="side-chevron">›</b></button>
+            <button className={tab===0?"active":""} onClick={()=>go(0)}><span><Home size={25} fill="currentColor"/></span>Tableau de bord</button>
+            <button className={tab===1?"active":""} onClick={()=>go(1)}><span><ShoppingBag size={24}/></span>Commandes <b className="side-chevron">›</b></button>
+            <button onClick={()=>{setTab(4);setMore("clients");}}><span><UsersRound size={25} fill="currentColor"/></span>Clients <b className="side-chevron">›</b></button>
+            <button className={tab===3?"active":""} onClick={()=>go(3)}><span><Wallet size={25}/></span>Finances <b className="side-chevron">›</b></button>
+            <button onClick={()=>{setTab(4);setMore("services");}}><span><BriefcaseBusiness size={25}/></span>Services <b className="side-chevron">›</b></button>
+            <button className={tab===2?"active":""} onClick={()=>go(2)}><span><Store size={25}/></span>Vitrine <b className="side-chevron">›</b></button>
+            <button onClick={()=>{setTab(4);setMore("settings");}}><span><Settings size={25}/></span>Paramètres <b className="side-chevron">›</b></button>
+            <button onClick={()=>{setTab(4);setMore("msgs");}}><span><MoreHorizontal size={25}/></span>Plus <b className="side-chevron">›</b></button>
           </nav>
-          <div className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("msgs");}} role="button" tabIndex={0}><span>◉</span><b>Support<br/>CYBER</b></div>
+          <button className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("msgs");}}><Headset size={36}/><b>Support<br/>CYBER</b></button>
           <div className="gestion-sidebar-tagline">Ensemble, développons<br/>votre activité.</div>
         </aside>
         <main className="gestion-main">
