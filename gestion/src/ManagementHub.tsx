@@ -50,6 +50,14 @@ export default function ManagementHub({userId}:{userId:string}) {
   }
   setSaving(false);
  };
+ const exportCsv=()=>{
+  if(!rows.length){setError("Aucune donnée à exporter.");return;}
+  const keys=Array.from(new Set(rows.flatMap(row=>Object.keys(row))));
+  const cell=(value:unknown)=>'"'+String(value===null||value===undefined?"":typeof value==="object"?JSON.stringify(value):value).replace(/"/g,'""')+'"';
+  const csv="\\uFEFF"+[keys.map(cell).join(";"),...rows.map(row=>keys.map(key=>cell(row[key])).join(";"))].join("\\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  const link=document.createElement("a");link.href=url;link.download="cyber-"+active+"-"+new Date().toISOString().slice(0,10)+".csv";link.click();URL.revokeObjectURL(url);
+ };
  const updateStatus=async(row:Record<string,any>,status:string)=>{
   const {error}=await sb.from(current.table).update({status,updated_at:new Date().toISOString()}).eq("id",row.id);
   if(error)setError(error.message);else{
@@ -67,7 +75,7 @@ export default function ManagementHub({userId}:{userId:string}) {
    {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label><input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/></div>)}
    <button className="btn" disabled={saving||current.fields.some(f=>f.required&&!(values[f.key]||"").trim())} onClick={()=>void save()}>{saving?"Enregistrement…":"Enregistrer"}</button>
   </section>}
-  <div className="row between"><h2>{current.title}</h2><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div>
+  <div className="row between" style={{flexWrap:"wrap"}}><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>
   {error&&<div className="notice" role="alert">{error}</div>}{notice&&<div className="uptodate" role="status">{notice}</div>}
   {loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="card" key={row.id}>
    {current.display.map(key=><div className="row between" key={key}><span className="muted small">{key.replaceAll("_"," ")}</span><b style={{textAlign:"right",maxWidth:"65%",overflowWrap:"anywhere"}}>{human(row[key])}</b></div>)}
