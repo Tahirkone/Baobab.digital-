@@ -143,6 +143,12 @@ const TechIcon = ({ name }: { name: string }) => {
   };
   return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name] || paths.spark}</svg>;
 };
+const TechTemplateArt = ({ name }: { name: string }) => {
+  if (name === "doc") return <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="24" y="7" width="56" height="74" rx="6" fill="#fff" stroke="#b9c9e8" strokeWidth="2"/><rect x="34" y="18" width="35" height="6" rx="2" fill="#1554e8"/><rect x="34" y="31" width="36" height="3" rx="1.5" fill="#aab8d5"/><rect x="34" y="39" width="30" height="3" rx="1.5" fill="#aab8d5"/><rect x="34" y="47" width="35" height="3" rx="1.5" fill="#aab8d5"/><rect x="34" y="55" width="23" height="3" rx="1.5" fill="#aab8d5"/><rect x="72" y="47" width="34" height="29" rx="5" fill="#dce9ff" stroke="#9db9f5"/><path d="M78 68l8-9 6 6 5-5 5 8" fill="none" stroke="#1554e8" strokeWidth="2"/></svg>;
+  if (name === "video") return <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="34" y="4" width="52" height="82" rx="9" fill="#fff" stroke="#c6cfe3" strokeWidth="2"/><rect x="39" y="12" width="42" height="64" rx="5" fill="#ff6483"/><path d="M39 57 53 38l10 12 8-9 10 16v19H39Z" fill="#7b3fe4"/><circle cx="60" cy="35" r="12" fill="#fff" opacity=".9"/><path d="m57 29 10 6-10 6Z" fill="#ef4770"/><rect x="50" y="80" width="20" height="2.5" rx="1" fill="#b4bfd4"/></svg>;
+  if (name === "instagram") return <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="25" y="6" width="70" height="78" rx="7" fill="#fff" stroke="#c5cee3" strokeWidth="2"/><rect x="32" y="13" width="56" height="7" rx="3" fill="#e8edf8"/><circle cx="38" cy="16.5" r="2" fill="#ef4d7a"/><rect x="32" y="25" width="56" height="43" rx="3" fill="#f7c94d"/><circle cx="73" cy="38" r="10" fill="#fff" opacity=".85"/><path d="M35 61 51 44l11 11 8-8 15 17H35Z" fill="#18b8b1"/><rect x="35" y="73" width="25" height="3" rx="1.5" fill="#aab8d5"/><rect x="64" y="73" width="18" height="3" rx="1.5" fill="#aab8d5"/></svg>;
+  return <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="35" y="13" width="50" height="64" rx="12" fill="#fff" stroke="#c6d2ee" strokeWidth="2"/><path d="M60 32v26M47 45h26" stroke="#1554e8" strokeWidth="5" strokeLinecap="round"/></svg>;
+};
 const Photo = ({ url, h }: { url: string | null; h?: number }) => (
   <div className="photo" style={{ ...(h ? { height: h } : {}), ...(url ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center", fontSize: 0 } : {}) }}>👩🏾‍💼</div>
 );
@@ -866,7 +872,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="tech-section-title"><h2>Vous pourriez essayer…</h2><button onClick={() => openCategory("tout")}>Tout voir →</button></div>
         <div className="tech-template-grid">
           {templates.map((item) => <button className="tech-template" key={item.label} onClick={() => openCategory(item.category)}>
-            <span className="tech-template-art"><TechIcon name={item.icon}/></span><b>{item.label}</b><small>{item.hint}</small>
+            <span className="tech-template-art"><TechTemplateArt name={item.icon}/></span><b>{item.label}</b><small>{item.hint}</small>
           </button>)}
         </div>
         <div className="tech-section-title"><h2>Matériels informatiques</h2><button onClick={() => openCategory("materiel_informatique")}>Voir tout →</button></div>
