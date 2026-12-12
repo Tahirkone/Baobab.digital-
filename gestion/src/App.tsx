@@ -418,11 +418,14 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<{ author: string; text: string } | null>(null);
   const [search, setSearch] = useState("");
+  const [mobileThreadOpen, setMobileThreadOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const threadEndRef = useRef<HTMLDivElement | null>(null);
   const refresh = async () => {
     try {
       const data = await act.loadSupportInbox();
       setRows(data);
+      if (selected) setThreadRows(await act.loadSupportMessages(selected));
       if (!selected) setSelected(data[0]?.client_id || s.clients[0]?.id || "");
     } catch (error: any) { toast(error?.message || "Impossible de charger les demandes de support."); }
   };
@@ -459,6 +462,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
   });
   const thread = threadRows.filter((m) => m.client_id === selected).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const client = s.clients.find((c) => c.id === selected);
+  useEffect(() => { threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [thread.length, selected]);
   const lastMessage = (id: string) => rows.filter((m) => m.client_id === id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const preview = (m?: SupportMessage) => !m ? "Aucun message" : m.kind === "voice" ? "🎤 Message vocal" : m.kind === "file" ? "📎 " + (m.file_name || "Fichier joint") : m.body;
   const stamp = (value?: string) => value ? new Date(value).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
@@ -469,7 +473,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
     catch (error: any) { setDraft(value); toast(error?.message || "Réponse non envoyée."); }
     finally { setBusy(false); }
   };
-  return <section className="support-inbox-page">
+  return <section className={"support-inbox-page " + (mobileThreadOpen ? "mobile-thread-open" : "mobile-inbox-open")}>
     <div className="support-inbox-heading">
       <div><span className="support-eyebrow">MESSAGERIE CLIENTS</span><h2>Support général</h2><p>Retrouve chaque client et échange avec lui dans son espace privé.</p></div>
       <button className="btn small second support-refresh" onClick={refresh}>↻ Actualiser</button>
@@ -484,7 +488,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
               const c = s.clients.find((x) => x.id === id);
               const last = lastMessage(id);
               const name = c?.name || c?.phone || "Client";
-              return <button key={id} className={"support-client-item " + (selected === id ? "active" : "")} onClick={() => { setSelected(id); setDraft(""); setReplyTo(null); }} aria-pressed={selected === id} aria-label={"Ouvrir la conversation de " + name + ", téléphone " + (c?.phone || "non renseigné") + ", référence " + clientRef(id)}>
+              return <button key={id} className={"support-client-item " + (selected === id ? "active" : "")} onClick={() => { setSelected(id); setDraft(""); setReplyTo(null); setMobileThreadOpen(true); }} aria-pressed={selected === id} aria-label={"Ouvrir la conversation de " + name + ", téléphone " + (c?.phone || "non renseigné") + ", référence " + clientRef(id)}>
                 <span className="support-avatar">{name.trim().charAt(0).toUpperCase()}</span>
                 <span className="support-client-copy"><b>{name}</b><small>{c?.phone || "Téléphone non renseigné"}</small><small className="support-client-reference">Réf. client : {clientRef(id)}</small><span className="support-client-preview">{preview(last)}</span></span>
                 <time>{stamp(last?.created_at)}</time>
@@ -495,6 +499,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
       <section className="support-conversation-panel">
         {!selected ? <div className="support-no-selection"><span>👤</span><b>Sélectionne un client</b><p>Choisis un client dans la liste pour ouvrir son espace privé.</p></div> : <>
           <header className="support-conversation-header">
+            <button type="button" className="support-mobile-back" aria-label="Retour aux conversations" onClick={() => setMobileThreadOpen(false)}>‹</button>
             <span className="support-avatar large">{(client?.name || client?.phone || "C").trim().charAt(0).toUpperCase()}</span>
             <div className="grow"><b>{client?.name || "Client sans nom"}</b><small>{client?.phone || "Téléphone non renseigné"} · Réf. client : {clientRef(selected)} · Support général</small></div>
             {whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace CYBER (réf. ${clientRef(selected)}).`) && <a className="btn small second" href={whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace CYBER (réf. ${clientRef(selected)}).`)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
@@ -522,6 +527,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
                 </GestionMessageActions>
               </div>;
             })}
+            <div ref={threadEndRef} />
           </div>
           <footer className="support-composer">
             <div className="support-compose-target">Destinataire : <b>{client?.name || "Client sans nom"}</b> · {client?.phone || "Téléphone non renseigné"} · Réf. {clientRef(selected)}</div>
