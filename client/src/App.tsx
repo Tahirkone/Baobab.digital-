@@ -827,6 +827,45 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {detail.proof && <button className="btn second" onClick={() => openFile(detail.proof!, "proofs")}>Voir la preuve</button>}</div>
       </div>);
 
+    if (tab === 0) {
+      const max = Math.max(...s.months.flatMap((x) => [x.r, x.d]), 1);
+      return (
+        <div className="screen">
+          <div className="hero"><span className="pill-btn">Espace administrateur</span><h1>Bonjour, {name}</h1><p>Voici l'état de votre activité aujourd'hui.</p>
+            <button className="pill-btn" onClick={() => go(2)}>Voir ma vitrine ›</button></div>
+          <h2>Actions rapides</h2>
+          <div className="actions">
+            {([["📋", "Commandes", () => go(1)], ["💳", "Paiement", () => { setFin("p"); go(3); }], ["💸", "Dépense", () => { setFin("d"); go(3); }], ["🛠️", "Services", () => go(4, "services")]] as [string, string, () => void][]).map(([ic, lb, fn]) =>
+              <button key={lb} style={{ color: "var(--text)" }} onClick={fn}><i style={{ background: "var(--soft)" }}>{ic}</i>{lb}</button>)}
+          </div>
+          <SupportInbox s={s} user={user} toast={toast} />
+          <div className="row between"><h2>Mon argent</h2>
+            <div className="field"><select value={period} onChange={(e) => setPeriod(e.target.value)}>{PERIODS.map((p) => <option key={p}>{p}</option>)}</select></div></div>
+          <div className="money">
+            <div className="stat in"><span className="small">Recettes encaissées</span><b>{fcfa(rec)}</b></div>
+            <div className="stat out"><span className="small">Dépenses</span><b>{fcfa(dep)}</b></div>
+            <div className="stat sold full"><span className="small">Solde</span><b>{fcfa(rec - dep)}</b></div>
+          </div>
+          <div className="card"><h2>Évolution financière</h2><p className="muted small">Recettes (bleu) et dépenses (or), 6 derniers mois</p>
+            <div className="bars">{s.months.map((x, i) => <div key={x.m} onClick={() => setBar(bar === i ? null : i)}>
+              {bar === i && <span className="bold" style={{ color: "var(--text)" }}>{fcfa(x.r)}<br />{fcfa(x.d)}</span>}
+              <div className="pair"><i style={{ height: `${(x.r / max) * 100}%` }} /><i style={{ height: `${(x.d / max) * 100}%` }} /></div>{x.m}</div>)}</div></div>
+          <h2>Mon activité</h2>
+          <div className="mini">
+            <button className="card" onClick={() => go(1)}><b>{s.orders.length}</b>Commandes</button>
+            <button className="card" onClick={() => go(4, "clients")}><b>{s.clients.length}</b>Clients</button>
+            <button className="card" onClick={() => go(4, "services")}><b>{s.services.filter((x) => x.active).length}</b>Services actifs</button>
+            <button className="card" onClick={() => { setFin("p"); go(3); }}><b>{s.orders.filter((o) => o.pay === "confirme").length}</b>Paiements confirmés</button>
+          </div>
+          <h2>À surveiller</h2>
+          {unpaid + waiting + running === 0 ? <div className="notice">Tout est à jour</div> : <>
+            <button className={`watch ${unpaid ? "alert" : ""}`} onClick={() => { setF({ ...f, st: "tous" }); go(1); }}>Commandes non payées<span className="n">{unpaid}</span></button>
+            <button className={`watch ${waiting ? "alert" : ""}`} onClick={() => { setFin("p"); go(3); }}>Paiements en attente<span className="n">{waiting}</span></button>
+            <button className="watch" onClick={() => { setF({ ...f, st: "en_cours" }); go(1); }}>Commandes en cours<span className="n">{running}</span></button></>}
+        </div>);
+    }
+
+
     if (tab === 1) {
       const list = s.orders.filter((o) => (f.st === "tous" || o.status === f.st) && (!f.from || o.iso.slice(0, 10) >= f.from) && (!f.to || o.iso.slice(0, 10) <= f.to)
         && `${o.client} ${o.phone} ${o.num}`.toLowerCase().includes(f.q.toLowerCase()));
