@@ -1329,14 +1329,15 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
   const digits = f.phone.replace(/\D/g, "");
   const identifier = f.phone.trim();
   const emailLogin = allowEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
-  const validIdentifier = emailOnly ? emailLogin : allowEmail ? (emailLogin || (digits.length >= 6 && digits.length <= 15)) : (digits.length >= 6 && digits.length <= 15);
+  const validPhone = emailOnly ? (digits.length === 8 || (digits.length === 11 && digits.startsWith("226"))) : (digits.length >= 6 && digits.length <= 15);
+  const validIdentifier = emailOnly ? (emailLogin || validPhone) : allowEmail ? (emailLogin || validPhone) : validPhone;
   const valid = up && allowEmail
     ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.signupEmail.trim()) && f.signupPhone.replace(/\D/g, "").length >= 6 && f.signupPhone.replace(/\D/g, "").length <= 15 && f.password.length >= 8 && f.first.trim().length > 0 && f.last.trim().length > 0
     : validIdentifier && f.password.length >= 6 && (!up || (f.first.trim().length > 0 && f.last.trim().length > 0));
   const go = async () => {
     setFormError("");
     if (!valid) {
-      setFormError(up ? "Remplissez le prénom, le nom, un numéro valide et un mot de passe d'au moins 6 caractères." : allowEmail ? "Saisissez un e-mail ou un numéro valide et votre mot de passe." : "Vérifiez votre numéro et votre mot de passe.");
+      setFormError(up ? "Remplissez le prénom, le nom, un numéro valide et un mot de passe d'au moins 6 caractères." : emailOnly ? "Saisissez l'e-mail du PDG ou le numéro burkinabè du collaborateur, puis le mot de passe." : allowEmail ? "Saisissez un e-mail ou un numéro valide et votre mot de passe." : "Vérifiez votre numéro et votre mot de passe.");
       return;
     }
     setBusy(true);
@@ -1392,12 +1393,12 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : seuls les comptes autorisés peuvent entrer dans Gestion.</div>}{up && allowEmail && <div className="notice">Phase provisoire : tout compte créé peut accéder à Gestion avec son e-mail et son mot de passe.</div>}
       {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
-      {up && allowEmail ? <><Field label="Adresse e-mail"><input type="email" autoComplete="email" value={f.signupEmail} onChange={on("signupEmail")} placeholder="exemple@gmail.com" /></Field><Field label="Numéro de téléphone"><input type="tel" autoComplete="tel" value={f.signupPhone} onChange={on("signupPhone")} placeholder="Ex. 70 00 00 00" /></Field></> : <Field label={emailOnly ? "Adresse e-mail" : allowEmail ? "Adresse e-mail ou numéro de téléphone" : "Numéro de téléphone"}><input inputMode={emailOnly || allowEmail ? "email" : "tel"} autoComplete="username" value={f.phone} onChange={on("phone")} placeholder={emailOnly ? "Votre adresse e-mail" : allowEmail ? "E-mail ou numéro de téléphone" : "Ex. 70 00 00 00"} /></Field>}
+      {up && allowEmail ? <><Field label="Adresse e-mail"><input type="email" autoComplete="email" value={f.signupEmail} onChange={on("signupEmail")} placeholder="exemple@gmail.com" /></Field><Field label="Numéro de téléphone"><input type="tel" autoComplete="tel" value={f.signupPhone} onChange={on("signupPhone")} placeholder="Ex. 70 00 00 00" /></Field></> : <Field label={emailOnly ? "E-mail du PDG ou téléphone du collaborateur" : allowEmail ? "Adresse e-mail ou numéro de téléphone" : "Numéro de téléphone"}><input inputMode={emailOnly ? "text" : allowEmail ? "email" : "tel"} autoComplete="username" value={f.phone} onChange={on("phone")} placeholder={emailOnly ? "E-mail du PDG ou ex. 70 00 00 00" : allowEmail ? "E-mail ou numéro de téléphone" : "Ex. 70 00 00 00"} /></Field>}
       <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder={up && allowEmail ? "8 caractères minimum" : "6 caractères minimum"} />
         <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
       {formError && <div className="form-error" role="alert">{formError}</div>}
       <button className="btn" disabled={busy || !valid} onClick={go}>{busy ? "Veuillez patienter…" : up ? "Créer mon compte" : "Se connecter"}</button>
-      {allowEmail && !up && <button type="button" className="back" disabled={busy} onClick={forgotPassword}>Mot de passe oublié ?</button>}
+      {allowEmail && !up && emailLogin && <button type="button" className="back" disabled={busy} onClick={forgotPassword}>Mot de passe oublié ?</button>}
       {allowSignup && <button type="button" className="back" onClick={() => { setUp(!up); setFormError(""); }}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
     </div>
   );
