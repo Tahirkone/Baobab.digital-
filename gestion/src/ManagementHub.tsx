@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { sb } from "./supabase";
+import { sb, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 
 type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "audit";
 const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label:string;type?:string;required?:boolean;placeholder?:string}[];display:string[]}[] = [
@@ -12,6 +12,7 @@ const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label
  {key:"incidents",title:"Incidents",table:"cyber_incidents",fields:[{key:"title",label:"Titre",required:true},{key:"details",label:"Description",required:true},{key:"severity",label:"Gravité (low, medium, high, critical)",placeholder:"medium"},{key:"impact",label:"Impact"},{key:"corrective_action",label:"Action corrective"}],display:["title","severity","status","created_at"]},
  {key:"goals",title:"Objectifs et performances",table:"cyber_goals",fields:[{key:"title",label:"Objectif",required:true},{key:"description",label:"Description"},{key:"metric",label:"Indicateur",required:true},{key:"target_value",label:"Valeur cible",type:"number",required:true},{key:"current_value",label:"Valeur actuelle",type:"number"},{key:"unit",label:"Unité",placeholder:"FCFA"},{key:"starts_on",label:"Date de début",type:"date"},{key:"ends_on",label:"Date de fin",type:"date"}],display:["title","metric","current_value","target_value","unit","status"]},
  {key:"campaigns",title:"Promotions et campagnes",table:"cyber_campaigns",fields:[{key:"title",label:"Nom de campagne",required:true},{key:"channel",label:"Canal",placeholder:"multi"},{key:"message",label:"Message"},{key:"starts_at",label:"Début",type:"datetime-local"},{key:"ends_at",label:"Fin",type:"datetime-local"},{key:"budget_fcfa",label:"Budget FCFA",type:"number"}],display:["title","channel","budget_fcfa","status","starts_at"]},
+ {key:"messages",title:"Messages des collaborateurs",table:"cyber_collaborator_messages",fields:[{key:"collaborator_id",label:"ID du collaborateur"},{key:"body",label:"Message",required:true}],display:["collaborator_id","sender_user_id","body","created_at"]},
  {key:"audit",title:"Journal des activités sensibles",table:"cyber_audit_logs",fields:[],display:["created_at","actor_id","action","entity_type","entity_id","details"]}
 ];
 const human=(v:unknown)=>v===null||v===undefined||v===""?"—":typeof v==="object"?JSON.stringify(v):String(v);
@@ -23,6 +24,8 @@ export default function ManagementHub({userId}:{userId:string}) {
  const [saving,setSaving]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
+ const [accountPasswords,setAccountPasswords]=useState<Record<string,string>>({});
+ const [provisioning,setProvisioning]=useState<string|null>(null);
  const current=modules.find(m=>m.key===active)!;
  const load=useCallback(async()=>{
   setLoading(true);setError("");
@@ -41,7 +44,7 @@ export default function ManagementHub({userId}:{userId:string}) {
   if(current.key==="assignments"&&!payload.collaborator_id&&!payload.partner_id){setError("Indiquez un collaborateur ou un partenaire.");return;}
   if(current.key==="assignments"&&payload.collaborator_id&&payload.partner_id){setError("Une mission est attribuée soit à un collaborateur, soit à un partenaire.");return;}
   if(current.key==="partners")payload.is_official_branch=false;
-  payload.created_by=userId;
+  if(current.key==="messages")payload.sender_user_id=userId;else payload.created_by=userId;
   setSaving(true);setError("");setNotice("");
   const {data,error}=await sb.from(current.table).insert(payload).select("id").single();
   if(error)setError(error.message);else{
@@ -49,6 +52,22 @@ export default function ManagementHub({userId}:{userId:string}) {
    setNotice("Enregistrement effectué.");setValues({});await load();
   }
   setSaving(false);
+ };
+ const createCollaboratorAccess=async(row:Record<string,any>)=>{
+  const password=accountPasswords[row.id]||"";
+  if(!row.email){setError("Ajoutez d’abord une adresse e-mail à cette fiche collaborateur.");return;}
+  if(password.length<10){setError("Le mot de passe provisoire doit contenir au moins 10 caractères.");return;}
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session?.access_token){setError("Session administrateur expirée. Reconnectez-vous.");return;}
+  setProvisioning(row.id);setError("");setNotice("");
+  try{
+   const response=await fetch(SUPABASE_URL+"/functions/v1/collaborator-provision",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({collaborator_id:row.id,password})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||"Impossible de créer le compte collaborateur.");
+   setNotice("Compte collaborateur créé. Communiquez-lui son e-mail et son mot de passe provisoire en privé.");
+   setAccountPasswords(v=>({...v,[row.id]:""}));await load();
+  }catch(e:any){setError(e.message||"Erreur lors de la création du compte.");}
+  finally{setProvisioning(null);}
  };
  const exportCsv=()=>{
   if(!rows.length){setError("Aucune donnée à exporter.");return;}
@@ -79,6 +98,13 @@ export default function ManagementHub({userId}:{userId:string}) {
   {error&&<div className="notice" role="alert">{error}</div>}{notice&&<div className="uptodate" role="status">{notice}</div>}
   {loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="card" key={row.id}>
    {current.display.map(key=><div className="row between" key={key}><span className="muted small">{key.replaceAll("_"," ")}</span><b style={{textAlign:"right",maxWidth:"65%",overflowWrap:"anywhere"}}>{human(row[key])}</b></div>)}
+   {active==="collaborators"&&<div className="card" style={{background:"#f7fafc",gap:8}}>
+    {row.auth_user_id?<p className="small" style={{color:"#16834a",fontWeight:700}}>Compte de connexion déjà créé</p>:<>
+     <label className="small">Mot de passe provisoire (10 caractères minimum)</label>
+     <input type="password" autoComplete="new-password" value={accountPasswords[row.id]||""} onChange={e=>setAccountPasswords(v=>({...v,[row.id]:e.target.value}))} placeholder="Mot de passe provisoire" />
+     <button className="btn small" disabled={provisioning===row.id||row.active===false} onClick={()=>void createCollaboratorAccess(row)}>{provisioning===row.id?"Création du compte…":"Créer son compte de connexion"}</button>
+    </>}
+   </div>}
    {["collaborators","locations","suppliers"].includes(active)&&<button className="btn small second" onClick={async()=>{const next=row.active===false;const {error}=await sb.from(current.table).update({active:next,updated_at:new Date().toISOString()}).eq("id",row.id);if(error)setError(error.message);else{await sb.from("cyber_audit_logs").insert({actor_id:userId,action:next?"reactivate":"deactivate",entity_type:current.table,entity_id:String(row.id),details:{active:next}});setNotice(next?"Enregistrement réactivé.":"Enregistrement désactivé.");await load();}}}>{row.active===false?"Réactiver":"Désactiver"}</button>}
    {["partners"].includes(active)&&<button className="btn small second" onClick={()=>void updateStatus(row,row.status==="active"?"paused":"active")}>{row.status==="active"?"Suspendre":"Réactiver"}</button>}
    {["assignments","complaints","incidents","goals","campaigns"].includes(active)&&<div className="row" style={{flexWrap:"wrap"}}>{(active==="assignments"?["in_progress","submitted","approved","rejected","cancelled"]:active==="complaints"?["investigating","resolved","closed"]:active==="incidents"?["investigating","resolved","closed"]:active==="goals"?["achieved","paused","cancelled"]:["scheduled","active","completed","cancelled"]).map(st=><button key={st} className="btn small second" onClick={()=>void updateStatus(row,st)}>{st}</button>)}</div>}
