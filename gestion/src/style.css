@@ -1778,3 +1778,95 @@ body { overflow: hidden; }
  .cyber-dashboard .dashboard-bottom .dashboard-panel-title h2{font-size:15px!important}
  .cyber-dashboard .dashboard-quick .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* === Corrections structurelles desktop + mobile pour la maquette CYBER === */
+/* Le tableau de bord est une grille indépendante : ne pas lui appliquer
+   les espacements génériques des autres écrans de gestion. */
+.gestion-main>.screen.cyber-dashboard{max-width:none;width:100%;margin:0;padding:24px 29px 28px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;background:#f3f6fc}
+.gestion-main>.screen.cyber-dashboard>*+*{margin-top:0}
+.gestion-main>.screen.cyber-dashboard .dashboard-heading{margin-bottom:13px}
+.gestion-main>.screen.cyber-dashboard .dashboard-kpis{margin-bottom:17px}
+.gestion-main>.screen.cyber-dashboard .dashboard-middle{margin-bottom:17px}
+.gestion-main>.screen.cyber-dashboard .dashboard-bottom{margin-bottom:0}
+.gestion-main>.tabbar{display:none}
+.gestion-layout{height:100dvh;min-height:700px;grid-template-columns:287px minmax(0,1fr)}
+.gestion-sidebar{min-height:0;overflow-y:auto}
+.gestion-main{height:100dvh;min-height:0;overflow:hidden}
+.gestion-main>.header{flex:0 0 90px}
+@media(min-width:1200px){
+ .gestion-layout{grid-template-columns:287px minmax(0,1fr)}
+ .gestion-main>.screen.cyber-dashboard{padding:24px 29px 28px}
+ .cyber-dashboard .dashboard-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .cyber-dashboard .dashboard-middle{grid-template-columns:minmax(0,1.75fr) minmax(360px,1fr)}
+ .cyber-dashboard .dashboard-bottom{grid-template-columns:minmax(280px,.9fr) minmax(480px,1.55fr) minmax(210px,.62fr)}
+ .cyber-dashboard .dashboard-quick{grid-column:auto}
+}
+@media(min-width:851px) and (max-width:1199px){
+ .gestion-layout{grid-template-columns:245px minmax(0,1fr)}
+ .gestion-main>.screen.cyber-dashboard{padding:20px 18px 24px}
+ .cyber-dashboard .dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cyber-dashboard .dashboard-middle{grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}
+ .cyber-dashboard .dashboard-bottom{grid-template-columns:minmax(240px,1fr) minmax(400px,1.5fr)}
+ .cyber-dashboard .dashboard-quick{grid-column:1/-1}
+ .cyber-dashboard .dashboard-quick .quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:850px){
+ .gestion-layout{display:flex;flex-direction:column;height:100dvh;min-height:0;grid-template-columns:none}
+ .gestion-sidebar{display:none!important}
+ .gestion-main{display:flex;flex:1 1 auto;width:100%;height:100%;min-height:0;overflow:hidden}
+ .gestion-main>.header{height:66px;min-height:66px;flex:0 0 66px;padding:8px 14px}
+ .gestion-main>.header .icons{gap:10px}
+ .gestion-main>.screen.cyber-dashboard{flex:1 1 auto;min-height:0;max-width:none;width:100%;margin:0;padding:18px 14px 24px;overflow-y:auto}
+ .gestion-main>.screen.cyber-dashboard>*+*{margin-top:0}
+ .gestion-main>.tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:0 0 auto;min-height:66px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d6e1f0;box-shadow:0 -3px 12px #17365b10}
+ .gestion-main>.tabbar .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;color:#8192aa;font-size:10px;font-weight:700}
+ .gestion-main>.tabbar .tab.on{color:#096bd8}
+ .gestion-main>.tabbar .tab-icon svg{width:23px;height:23px;stroke-width:2.2}
+ .cyber-dashboard .dashboard-middle{grid-template-columns:minmax(0,1fr)}
+ .cyber-dashboard .dashboard-bottom{grid-template-columns:minmax(0,1fr)}
+ .cyber-dashboard .dashboard-quick{grid-column:auto}
+ .cyber-dashboard .dashboard-finance-card{min-height:0}
+}
+@media(max-width:650px){
+ .gestion-main>.header{height:62px;min-height:62px;flex-basis:62px;padding:7px 10px}
+ .gestion-main>.header .gestion-search{width:auto;min-width:0;flex:1;height:42px;padding:0 11px;gap:8px}
+ .gestion-main>.header .gestion-search input{font-size:12px}
+ .gestion-main>.header .icon-btn{width:36px;height:36px}
+ .gestion-main>.header .header-separator{height:30px}
+ .gestion-main>.header .gestion-admin-menu{gap:5px;font-size:12px}
+ .gestion-main>.header .gestion-header-avatar{width:32px;height:32px}
+ .gestion-main>.header .gestion-header-avatar svg{width:26px;height:26px}
+ .gestion-main>.screen.cyber-dashboard{padding:14px 11px 20px}
+ .cyber-dashboard .dashboard-heading{align-items:flex-start;gap:8px;margin-bottom:12px}
+ .cyber-dashboard .dashboard-title-wrap{gap:8px}
+ .cyber-dashboard .dashboard-title-icon svg{width:28px;height:28px}
+ .cyber-dashboard .dashboard-heading h1{font-size:21px!important}
+ .cyber-dashboard .dashboard-heading p{font-size:11px}
+ .cyber-dashboard .dashboard-period{min-height:34px;padding:6px 7px;font-size:10px;gap:4px}
+ .cyber-dashboard .dashboard-period svg{width:15px;height:15px}
+ .cyber-dashboard .dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+ .cyber-dashboard .dashboard-kpi{min-height:118px;padding:10px 7px 10px 53px}
+ .cyber-dashboard .dashboard-kpi .kpi-icon{left:7px;top:15px;width:39px;height:39px}
+ .cyber-dashboard .dashboard-kpi .kpi-icon svg{width:35px;height:35px}
+ .cyber-dashboard .dashboard-kpi .kpi-number{font-size:21px}
+ .cyber-dashboard .dashboard-kpi .kpi-money{font-size:15px;white-space:normal;overflow-wrap:anywhere}
+ .cyber-dashboard .dashboard-kpi .kpi-label{font-size:11px}
+ .cyber-dashboard .dashboard-kpi .kpi-trend{font-size:9px;margin-top:7px}
+ .cyber-dashboard .dashboard-middle{gap:12px;margin-bottom:12px}
+ .cyber-dashboard .dashboard-activity{min-height:0;padding:13px 11px}
+ .cyber-dashboard .dashboard-panel-title h2{font-size:15px!important}
+ .cyber-dashboard .dashboard-select{font-size:11px;padding:7px 8px}
+ .cyber-dashboard .dashboard-chart-legend{font-size:11px;gap:13px}
+ .cyber-dashboard .orders-line-chart{height:175px}
+ .cyber-dashboard .dashboard-finance-card{padding:17px 16px}
+ .cyber-dashboard .finance-total{font-size:27px}
+ .cyber-dashboard .dashboard-bottom{gap:11px}
+ .cyber-dashboard .dashboard-bottom>.dashboard-panel{min-height:0;padding:13px 11px}
+ .cyber-dashboard .dashboard-bottom .dashboard-panel-title h2{font-size:14px!important;white-space:normal}
+ .cyber-dashboard .orders-table-wrap{max-width:100%;overflow-x:auto}
+ .cyber-dashboard .orders-table{min-width:560px;font-size:11px}
+ .cyber-dashboard .orders-table th,.cyber-dashboard .orders-table td{font-size:10px;padding:9px 6px}
+ .cyber-dashboard .dashboard-quick .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gestion-main>.tabbar{min-height:64px}
+}
