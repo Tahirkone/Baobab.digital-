@@ -526,6 +526,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [cr, setCr] = useState({ client: "", desc: "", ids: [] as number[], total: "" });
   const [cq, setCq] = useState("");
   const [cs, setCs] = useState<string | null>(null);
+  const [showArchivedClients, setShowArchivedClients] = useState(false);
   const [nw, setNw] = useState({ t: "", b: "", cat: "infos", file: null as File | null });
   const [prev, setPrev] = useState(false);
   const [sv, setSv] = useState({ name: "", desc: "", price: "", kind: "prestation" as "prestation" | "produit", file: null as File | null });
@@ -601,7 +602,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="screen gestion-create-order-screen">
           <button className="back" onClick={() => setMore(null)}>‹ Retour</button>
           <h1>Créer une commande</h1>
-          <Field label="Client"><select value={cr.client} onChange={(e) => setCr({ ...cr, client: e.target.value })}><option value="">Choisir un client</option>{s.clients.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}</select></Field>
+          <Field label="Client"><select value={cr.client} onChange={(e) => setCr({ ...cr, client: e.target.value })}><option value="">Choisir un client</option>{s.clients.filter((c) => !c.archivedAt).map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}</select></Field>
           <Field label="Message ou consigne (facultatif)"><textarea value={cr.desc} onChange={(e) => setCr({ ...cr, desc: e.target.value })} /></Field>
           <div>{s.services.filter((x) => x.active).map((x) => (
             <button key={x.id} className="list-row" onClick={() => setCr({ ...cr, ids: cr.ids.includes(x.id) ? cr.ids.filter((i) => i !== x.id) : [...cr.ids, x.id], total: "" })}>
@@ -889,10 +890,14 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div className="grow"><div className="bold">{o.client}</div><div className="muted small">{o.msgs[o.msgs.length - 1].text}</div></div><span className="chev">›</span></button>)}</Sheet>}
 
       {tab === 4 && more === "clients" && <Sheet title={cl ? cl.name : "Clients"} close={() => { setMore(null); setCs(null); }}>
-        {!cl ? <><div className="field"><input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Rechercher un client…" /></div>
-          {s.clients.filter((c) => `${c.name} ${c.phone}`.toLowerCase().includes(cq.toLowerCase())).map((c) => <button key={c.id} className="list-row" onClick={() => setCs(c.id)}>
-            <div className="ico">{c.name[0]}</div><div className="grow"><div className="bold">{c.name}</div><div className="muted small">{c.phone}</div></div><span className="chev">›</span></button>)}
-          {s.clients.length === 0 && <Empty text="Aucun client" />}</> : <>
+        {!cl ? <><div className="row" style={{alignItems:"end",gap:8}}><div className="field grow"><input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Rechercher un client…" /></div>
+          <button className="btn small second" onClick={() => setShowArchivedClients(v => !v)}>{showArchivedClients ? "Voir actifs" : "Voir archivés"}</button></div>
+          {s.clients.filter((c) => (!!c.archivedAt) === showArchivedClients && `${c.name} ${c.phone}`.toLowerCase().includes(cq.toLowerCase())).map((c) => <div key={c.id} className="list-row">
+            <button className="grow row" style={{textAlign:"left",background:"transparent",border:0,padding:0}} onClick={() => setCs(c.id)}>
+              <div className="ico">{c.name[0]}</div><div className="grow"><div className="bold">{c.name}</div><div className="muted small">{c.phone}</div></div><span className="chev">›</span></button>
+            <button className="btn small second" onClick={async () => {const action=c.archivedAt?"réactiver":"archiver";if(!window.confirm(`Voulez-vous ${action} ce client ? Son historique de commandes sera conservé.`))return;const {error}=await sb.from("profiles").update({archived_at:c.archivedAt?null:new Date().toISOString()}).eq("id",c.id);if(error)toast(error.message||"Modification impossible.");else{toast(c.archivedAt?"Client réactivé.":"Client archivé.");void reload();}}}>{c.archivedAt?"Réactiver":"Archiver"}</button>
+          </div>)}
+          {s.clients.filter((c) => (!!c.archivedAt) === showArchivedClients).length === 0 && <Empty text={showArchivedClients?"Aucun client archivé":"Aucun client actif"} />}</> : <>
           <p className="muted">Téléphone : {cl.phone}</p>
           <h2>Commandes</h2>
           {s.orders.filter((o) => o.clientId === cl.id).map((o) => <button key={o.id} className="list-row" onClick={() => { setCs(null); go(1); setOpen(o.id); }}>
