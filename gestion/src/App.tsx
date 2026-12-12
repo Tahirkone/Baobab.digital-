@@ -26,11 +26,11 @@ const OrderBadge = ({ order }: { order: Order }) => order.pay === "confirme"
   ? <span className="badge confirme">Payée · {order.hasDeliverable ? "Terminée" : "En cours"}</span>
   : <Badge k={order.status} />;
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
-const normalizeGlobalSearch = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().trim();
+const normalizeGlobalSearch = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim();
 const expandGlobalSearch = (query: string) => {
   const normalized = normalizeGlobalSearch(query);
   const terms = [normalized];
-  if (/(^|\\s)cv($|\\s)|curriculum|vitae/.test(normalized)) {
+  if (/(^|\s)cv($|\s)|curriculum|vitae/.test(normalized)) {
     terms.push("cv", "curriculum vitae", "curriculum", "vitae", "lettre de motivation", "lettre de candidature", "demande d'emploi", "demande de stage", "profil professionnel", "candidature", "emploi", "stage");
   }
   return Array.from(new Set(terms.map(normalizeGlobalSearch).filter(Boolean)));
