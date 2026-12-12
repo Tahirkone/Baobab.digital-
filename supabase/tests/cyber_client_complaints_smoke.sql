@@ -55,5 +55,27 @@ BEGIN
 END;
 $$;
 RESET ROLE;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
+UPDATE public.cyber_complaints
+SET status = 'resolved', resolution = 'Votre demande a été traitée.'
+WHERE client_id = '11111111-1111-4111-8111-111111111111';
+RESET ROLE;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+DO $
+DECLARE
+  v_resolution text;
+BEGIN
+  SELECT c.resolution INTO v_resolution
+  FROM public.get_my_cyber_complaints() c
+  LIMIT 1;
+  IF v_resolution <> 'Votre demande a été traitée.' THEN
+    RAISE EXCEPTION 'Client must see the resolution of their own complaint';
+  END IF;
+END;
+$;
+RESET ROLE;
 
 SELECT 'CYBER client complaint smoke tests passed' AS result;
