@@ -3,6 +3,7 @@ import { sb, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 import SupplierManagement from "./SupplierManagement";
 import LoyaltyManagement from "./LoyaltyManagement";
 import PartnerManagement from "./PartnerManagement";
+import DeliveryManagement from "./DeliveryManagement";
 
 type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "messages" | "agencyMessages" | "loyalty" | "audit" | "reports";
 const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label:string;type?:string;required?:boolean;placeholder?:string}[];display:string[]}[] = [
@@ -201,6 +202,7 @@ export default function ManagementHub({userId}:{userId:string}) {
   {active==="suppliers"&&<SupplierManagement userId={userId}/>}
   {active==="partners"&&<PartnerManagement userId={userId}/>}
   {active==="loyalty"&&<LoyaltyManagement userId={userId}/>}
+  {active==="delivery"&&<DeliveryManagement userId={userId}/>}
   {active==="reports"&&<section className="org-form-panel">
    <h2>Rapport d’activité CYBER</h2>
    <p className="muted">Les chiffres sont calculés à partir des commandes, paiements confirmés, dépenses et opérations enregistrées dans la base.</p>
@@ -219,10 +221,10 @@ export default function ManagementHub({userId}:{userId:string}) {
    {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"||current.key==="assignments"&&f.key==="collaborator_id"?<select required={current.key==="messages"} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:current.key==="agencyMessages"&&f.key==="official_location_id"?<select required value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:current.key==="assignments"&&f.key==="official_location_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:current.key==="assignments"&&f.key==="order_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Aucune commande liée</option>{orderOptions.map(order=><option key={order.id} value={order.id}>#{order.number} · {order.status}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
    <button className="btn" disabled={saving||current.fields.some(f=>f.required&&!(values[f.key]||"").trim())} onClick={()=>void save()}>{saving?"Enregistrement…":"Enregistrer"}</button>
   </section>}
-  {active!=="reports"&&active!=="suppliers"&&active!=="partners"&&active!=="loyalty"&&<div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>}
+  {active!=="reports"&&active!=="suppliers"&&active!=="partners"&&active!=="loyalty"&&active!=="delivery"&&<div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>}
   {active==="reports"&&<div className="org-list-heading"><h2>Export du rapport</h2><button className="btn small second" onClick={exportCsv} disabled={!reportSummary}>Exporter CSV</button></div>}
   {error&&<div className="notice" role="alert">{error}</div>}{notice&&<div className="uptodate" role="status">{notice}</div>}
-  {active!=="reports"&&active!=="suppliers"&&active!=="partners"&&active!=="loyalty"&&(loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="org-record-card" key={row.id}>
+  {active!=="reports"&&active!=="suppliers"&&active!=="partners"&&active!=="loyalty"&&active!=="delivery"&&(loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="org-record-card" key={row.id}>
    {current.display.map(key=><div className="org-data-row" key={key}><span className="muted small">{key.replaceAll("_"," ")}</span><b style={{textAlign:"right",maxWidth:"65%",overflowWrap:"anywhere"}}>{active==="messages"&&key==="collaborator_id"?(collaboratorOptions.find(person=>person.id===row[key])?.full_name||human(row[key])):human(row[key])}</b></div>)}
    {active==="locations"&&<div className="org-account-panel">
     {row.auth_user_id?<p className="small" style={{color:"#16834a",fontWeight:700}}>Compte agence déjà créé</p>:<>
