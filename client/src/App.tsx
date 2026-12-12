@@ -281,7 +281,7 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
       const first = el?.querySelector<HTMLElement>(".home-news-slide");
       if (!el || !first) return;
       el.scrollBy({ left: first.getBoundingClientRect().width + 12, behavior: "smooth" });
-    }, 5000);
+    }, 2000);
     return () => window.clearInterval(timer);
   }, [publishedNews.length, selectedNews]);
 
