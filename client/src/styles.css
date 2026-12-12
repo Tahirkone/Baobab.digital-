@@ -3409,3 +3409,79 @@ body { overflow: hidden; }
   min-height:36px;
   padding:8px 13px;
 }
+
+
+/* CYBER CLIENT — storefront inspiré de la référence TechHub */
+.tech-home { padding: max(8px,env(safe-area-inset-top)) 14px calc(92px + env(safe-area-inset-bottom)); gap: 14px; background: linear-gradient(180deg,#f2f5ff 0%,#fff 42%,#f7f8fc 100%); }
+.tech-home > * + * { margin-top: 0 !important; }
+.tech-topbar { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:56px; }
+.tech-menu { width:38px; min-width:38px; display:flex; flex-direction:column; gap:5px; background:transparent; padding:6px; }
+.tech-menu span { display:block; height:2.5px; width:25px; border-radius:4px; background:#101b45; }
+.tech-brand { display:flex; align-items:center; gap:7px; color:#101b45; }
+.tech-brand-mark { font-size:37px; line-height:1; color:#1554e8; }
+.tech-brand b { display:block; font-size:24px; letter-spacing:1px; line-height:1; }
+.tech-brand small { display:block; margin-top:4px; font-size:8px; font-weight:800; letter-spacing:2px; }
+.tech-top-actions { display:flex; align-items:center; gap:8px; }
+.tech-top-actions button { position:relative; width:39px; height:42px; display:grid; place-items:center; background:transparent; color:#101b45; }
+.tech-top-actions svg { width:26px; height:26px; }
+.tech-top-actions i { position:absolute; top:0; right:0; min-width:18px; height:18px; padding:0 4px; border-radius:20px; display:grid; place-items:center; background:#1554e8; color:white; font-size:10px; font-style:normal; font-weight:800; }
+.tech-search-row { display:flex; gap:9px; align-items:center; }
+.tech-search { display:flex; align-items:center; gap:11px; flex:1; min-width:0; height:52px; padding:0 15px; border:1px solid #dce3f4; border-radius:18px; background:#fff; box-shadow:0 5px 18px rgba(25,45,100,.09); }
+.tech-search > span { font-size:29px; line-height:1; color:#111b45; }
+.tech-search input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:#111b45; font-size:14px; }
+.tech-search button { background:transparent; color:#64708e; font-size:21px; }
+.tech-filter { width:52px; height:52px; border-radius:17px; background:#fff; border:1px solid #dce3f4; color:#101b45; font-size:26px; box-shadow:0 5px 18px rgba(25,45,100,.08); }
+.tech-categories { display:flex; justify-content:space-between; gap:8px; overflow-x:auto; padding:0 0 3px; scrollbar-width:none; }
+.tech-categories::-webkit-scrollbar { display:none; }
+.tech-categories button { min-width:63px; display:flex; flex-direction:column; align-items:center; gap:6px; background:transparent; color:#101b45; font-size:11px; white-space:nowrap; }
+.tech-categories button span { width:54px; height:54px; border-radius:50%; display:grid; place-items:center; background:#fff; box-shadow:0 4px 14px rgba(25,45,100,.10); font-size:25px; }
+.tech-categories button.active span { background:#1554e8; color:#fff; }
+.tech-categories button.active b { color:#1554e8; }
+.tech-hero { min-height:196px; position:relative; display:flex; align-items:center; overflow:hidden; border-radius:22px; padding:20px; color:#fff; background:linear-gradient(110deg,#07123e 0%,#092b78 68%,#0753d6 100%); box-shadow:0 8px 20px rgba(10,40,120,.15); }
+.tech-hero::after { content:""; position:absolute; width:230px; height:230px; right:-50px; bottom:-130px; border:2px solid rgba(46,158,255,.65); border-radius:50%; box-shadow:0 0 0 14px rgba(46,158,255,.09),0 0 0 28px rgba(46,158,255,.07); }
+.tech-hero > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.48; }
+.tech-hero-copy { position:relative; z-index:1; max-width:75%; }
+.tech-hero-copy small,.tech-offer small { color:#49b4ff; font-weight:900; letter-spacing:.8px; }
+.tech-hero-copy h1 { margin:6px 0; color:#fff; font-size:clamp(22px,6vw,29px); line-height:1.08; text-transform:uppercase; }
+.tech-hero-copy p { margin:7px 0 12px; color:#e1eaff; font-size:12px; line-height:1.4; }
+.tech-hero-copy button { padding:9px 14px; border-radius:999px; background:#fff; color:#092c83; font-weight:800; }
+.tech-hero-copy button span { margin-left:8px; }
+.tech-section-title { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:2px 3px 0 !important; }
+.tech-section-title h2 { color:#111b45; font-size:18px; }
+.tech-section-title button { background:transparent; color:#1554e8; font-size:13px; font-weight:800; white-space:nowrap; }
+.tech-product-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.tech-product { min-width:0; display:flex; flex-direction:column; padding:9px 8px; border:1px solid #dce3f4; border-radius:17px; background:#fff; box-shadow:0 3px 10px rgba(25,45,100,.06); }
+.tech-product-image { height:88px; display:grid; place-items:center; margin-bottom:7px; background:linear-gradient(145deg,#f2f4fc,#e5e9f7); border-radius:12px; overflow:hidden; }
+.tech-product-image .service-icon { width:100%; height:100%; background:transparent; font-size:38px; }
+.tech-product-image .service-icon img { width:100%; height:100%; object-fit:contain; }
+.tech-product > b { min-height:32px; color:#101b45; font-size:11px; line-height:1.25; }
+.tech-product > p { min-height:28px; margin:4px 0; color:#66708b; font-size:9px; line-height:1.25; }
+.tech-product-bottom { display:flex; align-items:center; justify-content:space-between; gap:3px; margin-top:auto; }
+.tech-product-bottom strong { color:#101b45; font-size:12px; line-height:1.2; }
+.tech-product-bottom button { flex:0 0 31px; width:31px; height:31px; border-radius:50%; background:#1554e8; color:#fff; font-size:15px; }
+.tech-offer { min-height:116px; position:relative; display:flex; align-items:center; overflow:hidden; padding:15px; border-radius:20px; color:#fff; background:linear-gradient(110deg,#07123e,#073a9c); }
+.tech-offer > div { position:relative; z-index:1; max-width:72%; }
+.tech-offer h2 { margin:4px 0; color:#fff; font-size:17px; line-height:1.15; }
+.tech-offer p { margin:3px 0 8px; color:#e1eaff; font-size:11px; }
+.tech-offer button { padding:7px 12px; border-radius:999px; background:#1554e8; color:#fff; font-size:11px; font-weight:800; }
+.tech-offer > img { position:absolute; right:0; bottom:0; width:37%; height:100%; object-fit:contain; }
+.tech-shortcuts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tech-shortcuts button { display:flex; justify-content:space-between; padding:12px; border:1px solid #dce3f4; border-radius:13px; background:#fff; color:#15204b; font-size:12px; font-weight:700; }
+.tech-tabbar { position:fixed; z-index:12; left:50%; bottom:0; transform:translateX(-50%); width:min(100%,520px); display:grid; grid-template-columns:repeat(4,1fr); padding:8px 10px calc(8px + env(safe-area-inset-bottom)); border-radius:25px 25px 0 0; background:rgba(255,255,255,.97); box-shadow:0 -5px 22px rgba(15,35,90,.10); }
+.tech-tabbar button { min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 2px; background:transparent; color:#111b45; font-size:11px; font-weight:600; }
+.tech-tabbar button span { font-size:24px; line-height:1.2; }
+.tech-tabbar button.active { color:#1554e8; }
+.tech-tabbar button.active span { font-weight:900; }
+.tech-menu-list { display:grid; gap:8px; }
+.tech-menu-list button { display:flex; justify-content:space-between; align-items:center; padding:15px; border-radius:14px; background:#f2f5ff; color:#111b45; text-align:left; font-weight:700; }
+@media (min-width:521px) {
+  .tech-home { max-width:520px; margin:0 auto; }
+}
+@media (max-width:370px) {
+  .tech-product-grid { gap:5px; }
+  .tech-product { padding:7px 6px; }
+  .tech-product-image { height:74px; }
+  .tech-product-bottom strong { font-size:10px; }
+  .tech-categories button { min-width:57px; }
+  .tech-categories button span { width:48px; height:48px; }
+}
