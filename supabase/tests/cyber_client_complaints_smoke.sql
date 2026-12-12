@@ -1,12 +1,7 @@
 -- Client complaint intake: ownership, validation, and admin access.
-INSERT INTO public.profiles(id, role) VALUES
-  ('11111111-1111-4111-8111-111111111111', 'client'),
-  ('22222222-2222-4222-8222-222222222222', 'client'),
-  ('33333333-3333-4333-8333-333333333333', 'admin');
+-- Reuse the two client profiles, two administrator profiles and orders
+-- already seeded by cyber_migration_smoke.sql. No duplicate test identities.
 
-INSERT INTO public.orders(id, client_id, status, total_fcfa) VALUES
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'nouvelle_demande', 1000),
-  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '22222222-2222-4222-8222-222222222222', 'nouvelle_demande', 2000);
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
@@ -14,7 +9,7 @@ SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111
 SELECT public.submit_cyber_complaint(
   'Problème de commande',
   'Je souhaite signaler un problème sur ma commande.',
-  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 );
 
 DO $$
@@ -28,7 +23,7 @@ BEGIN
     PERFORM public.submit_cyber_complaint(
       'Commande étrangère',
       'Cette commande appartient à un autre client.',
-      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+      '99999999-9999-4999-8999-999999999999'
     );
     RAISE EXCEPTION 'TEST_FAILURE: client submitted a complaint for another client order';
   EXCEPTION WHEN raise_exception THEN
