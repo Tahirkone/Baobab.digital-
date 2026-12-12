@@ -3553,3 +3553,37 @@ body { overflow: hidden; }
 
 .tech-template-art { overflow:hidden; padding:4px; box-sizing:border-box; }
 .tech-template-art svg { width:100% !important; height:100% !important; max-width:120px; max-height:90px; }
+
+
+/* Accueil CYBER : deux bandes d'actualités cliquables, comme la référence */
+.home-news-primary .home-news-carousel { margin:0; padding:0; overflow:hidden; border-radius:22px; }
+.home-news-primary .home-news-slide {
+  position:relative; flex-basis:100%; min-height:224px; max-height:250px;
+  border:0; border-radius:22px; background:#07143d; box-shadow:0 8px 20px rgba(10,40,120,.15);
+}
+.home-news-primary .home-news-banner-image,
+.home-news-primary .home-news-banner-mark {
+  position:absolute; inset:0; width:100%; min-width:100%; height:100%; min-height:100%;
+  max-height:none; object-fit:cover; opacity:.72;
+}
+.home-news-primary .home-news-banner-copy {
+  position:relative; z-index:1; align-items:flex-start; justify-content:center;
+  width:100%; padding:22px; color:#fff; background:linear-gradient(90deg,rgba(3,12,43,.88),rgba(3,12,43,.35) 75%,transparent);
+}
+.home-news-primary .home-news-banner-meta { color:#49b4ff; font-size:11px; }
+.home-news-primary .home-news-banner-copy h3 { color:#fff; font-size:clamp(22px,6vw,30px); text-transform:uppercase; }
+.home-news-primary .home-news-banner-copy p { color:#e5edff; font-size:12px; max-width:75%; }
+.home-news-primary .home-news-open-hint { color:#fff; font-weight:800; margin-top:8px; }
+.home-news-secondary { margin-top:2px; }
+.home-news-secondary .tech-section-title { margin-bottom:8px !important; }
+.home-news-secondary .home-news-carousel { margin:0; padding:0; }
+.home-news-secondary .home-news-slide { min-height:118px; max-height:138px; border-radius:18px; }
+.home-news-secondary .home-news-banner-image,
+.home-news-secondary .home-news-banner-mark { min-height:118px; max-height:138px; }
+.home-news-secondary .home-news-banner-copy { padding:9px 11px; }
+.home-news-secondary .home-news-banner-copy h3 { font-size:13px; }
+.home-news-secondary .home-news-banner-copy p { -webkit-line-clamp:2; }
+.home-news-secondary .home-news-open-hint { color:#1554e8; font-size:10px; margin-top:4px; }
+.tech-tabbar button span { display:grid; place-items:center; width:28px; height:28px; font-size:22px; line-height:1; }
+.tech-tabbar button span svg { display:block; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.tech-home { padding-bottom:calc(92px + env(safe-area-inset-bottom)); }
