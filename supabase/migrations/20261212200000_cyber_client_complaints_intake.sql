@@ -19,7 +19,7 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $get_complaints$
 DECLARE
   v_uid uuid := auth.uid();
 BEGIN
@@ -37,7 +37,7 @@ BEGIN
   ORDER BY c.created_at DESC
   LIMIT 50;
 END;
-$;
+$get_complaints$;
 
 REVOKE ALL ON FUNCTION public.get_my_cyber_complaints() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_my_cyber_complaints() TO authenticated;
