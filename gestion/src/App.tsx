@@ -26,6 +26,15 @@ const OrderBadge = ({ order }: { order: Order }) => order.pay === "confirme"
   ? <span className="badge confirme">Payée · {order.hasDeliverable ? "Terminée" : "En cours"}</span>
   : <Badge k={order.status} />;
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
+const normalizeGlobalSearch = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().trim();
+const expandGlobalSearch = (query: string) => {
+  const normalized = normalizeGlobalSearch(query);
+  const terms = [normalized];
+  if (/(^|\\s)cv($|\\s)|curriculum|vitae/.test(normalized)) {
+    terms.push("cv", "curriculum vitae", "curriculum", "vitae", "lettre de motivation", "lettre de candidature", "demande d'emploi", "demande de stage", "profil professionnel", "candidature", "emploi", "stage");
+  }
+  return Array.from(new Set(terms.map(normalizeGlobalSearch).filter(Boolean)));
+};
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
 const whatsappHref = (phone: string, message: string) => {
@@ -538,6 +547,37 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [bar, setBar] = useState<number | null>(null);
   const [exp, setExp] = useState({ label: "", amount: "", date: today() });
   const [f, setF] = useState({ q: "", st: "tous", from: "", to: "" });
+  const [globalSearch, setGlobalSearch] = useState("");
+  const globalSearchResults: { id: string; kind: string; title: string; subtitle: string; target: string }[] = [];
+  const searchTerms = expandGlobalSearch(globalSearch);
+  const addGlobalResult = (id: string, kind: string, title: string, subtitle: string, content: unknown, target: string) => {
+    const haystack = normalizeGlobalSearch([title, subtitle, content].join(" "));
+    if (searchTerms.some((term) => haystack.includes(term))) globalSearchResults.push({ id, kind, title, subtitle, target });
+  };
+  if (searchTerms.length) {
+    s.clients.forEach((client) => addGlobalResult("client:" + client.id, "Client", client.name || "Client", client.phone || "Téléphone non renseigné", [client.id, client.archivedAt], "client:" + client.id));
+    s.services.forEach((service) => addGlobalResult("service:" + service.id, "Service / produit", service.name, service.desc + " · " + (service.category || ""), [service.price, service.kind, service.active ? "actif" : "inactif"], "service:" + service.id));
+    s.orders.forEach((order) => addGlobalResult("order:" + order.id, "Commande", "Commande " + order.num + " · " + order.client, order.item + " · " + order.date, [order.phone, order.desc, order.total, order.pay, order.method, order.deliveryMethod, order.deliveryStatus, order.deliveryCity, order.deliveryAddress, order.files.map((file) => file.name).join(" "), order.msgs.map((message) => message.text).join(" "), order.products.map((product) => product.name).join(" ")], "order:" + order.id));
+    s.expenses.forEach((expense) => addGlobalResult("expense:" + expense.id, "Dépense", expense.label, expense.date + " · " + fcfa(expense.amount), expense.amount, "expense:" + expense.id));
+    s.expenseRequests.forEach((expense) => addGlobalResult("expense-request:" + expense.id, "Validation de dépense", expense.description, expense.expense_date + " · " + fcfa(expense.amount), expense.status, "expense:" + expense.id));
+    s.withdrawalRequests.forEach((request) => addGlobalResult("withdrawal:" + request.id, "Retrait du portefeuille", request.note || "Demande de retrait", fcfa(request.amount) + " · " + request.status, request.created_at, "wallet"));
+    s.wallet.forEach((entry) => addGlobalResult("wallet:" + entry.id, "Mouvement portefeuille", entry.note || (entry.kind === "credit" ? "Crédit" : "Retrait"), fcfa(entry.amount), entry.created_at, "wallet"));
+    s.promotions.forEach((promotion) => addGlobalResult("promotion:" + promotion.id, "Promotion", promotion.label, promotion.percent + " % · " + (promotion.active ? "Active" : "Inactive"), [promotion.starts_at, promotion.ends_at], "promotions"));
+    s.news.forEach((news) => addGlobalResult("news:" + news.id, "Actualité", news.t, news.b, [news.cat, news.status], "news"));
+    s.ads.forEach((ad) => addGlobalResult("ad:" + ad.id, "Publicité", ad.title, ad.active ? "Active" : "Inactive", "", "news"));
+    s.notifications.forEach((notification) => addGlobalResult("notification:" + notification.id, "Notification", notification.title, notification.body, notification.created_at, "notifications"));
+  }
+  const openGlobalSearchResult = (target: string) => {
+    setGlobalSearch("");
+    if (target.startsWith("order:")) { setTab(1); setMore(null); setOpen(target.slice(6)); return; }
+    if (target.startsWith("client:")) { setTab(4); setMore("clients"); setCs(target.slice(7)); return; }
+    if (target.startsWith("service:")) { setTab(4); setMore("services"); return; }
+    if (target.startsWith("expense:")) { setTab(3); setFin("d"); setMore(null); return; }
+    if (target === "wallet") { setTab(4); setMore("wallet"); return; }
+    if (target === "promotions") { setTab(4); setMore("promotions"); return; }
+    if (target === "news") { setTab(2); setMore(null); return; }
+    if (target === "notifications") { setTab(4); setMore("notifications"); }
+  };
   const [gmsg, setGmsg] = useState("");
   const [cr, setCr] = useState({ client: "", desc: "", ids: [] as number[], total: "" });
   const [cq, setCq] = useState("");
@@ -896,7 +936,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div className="gestion-sidebar-tagline">Ensemble, développons<br/>votre activité.</div>
         </aside>
         <main className="gestion-main">
-          <Header sub="Espace de gestion" right={<><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher une commande ou un client" placeholder="Rechercher une commande, un client..." onKeyDown={(e)=>{if(e.key==="Enter"){setTab(1);setF({...f,q:(e.currentTarget as HTMLInputElement).value});}}}/></div><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
+          <Header sub="Espace de gestion" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans CYBER GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
           {body()}
           <TabBar on={tab} set={(i) => go(i)} tabs={navTabs} />
         </main>
