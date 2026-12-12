@@ -7,7 +7,7 @@ const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label
  {key:"partners",title:"Partenaires indépendants",table:"cyber_partners",fields:[{key:"business_name",label:"Nom de l'entreprise",required:true},{key:"contact_name",label:"Personne à contacter"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"service_scope",label:"Services concernés"}],display:["business_name","contact_name","phone","service_scope","status"]},
  {key:"locations",title:"Agences officielles CYBER",table:"cyber_official_locations",fields:[{key:"name",label:"Nom de l'agence",required:true},{key:"address",label:"Adresse",required:true},{key:"phone",label:"Téléphone burkinabè",required:true,placeholder:"Ex. 70 00 00 00"},{key:"opening_hours",label:"Horaires"}],display:["name","address","phone","opening_hours","active"]},
  {key:"suppliers",title:"Fournisseurs",table:"cyber_suppliers",fields:[{key:"name",label:"Nom du fournisseur",required:true},{key:"contact_name",label:"Contact"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"supplied_items",label:"Produits ou services fournis"}],display:["name","contact_name","phone","supplied_items","active"]},
- {key:"assignments",title:"Missions et tâches",table:"cyber_work_assignments",fields:[{key:"task_title",label:"Titre de la mission",required:true},{key:"instructions",label:"Instructions"},{key:"order_id",label:"ID commande (facultatif)"},{key:"collaborator_id",label:"ID collaborateur (ou laisser vide)"},{key:"partner_id",label:"ID partenaire (ou laisser vide)"},{key:"official_location_id",label:"Agence officielle (facultatif)"},{key:"due_at",label:"Échéance",type:"datetime-local"}],display:["task_title","status","order_id","official_location_id","due_at"]},
+ {key:"assignments",title:"Missions et tâches",table:"cyber_work_assignments",fields:[{key:"task_title",label:"Titre de la mission",required:true},{key:"instructions",label:"Instructions"},{key:"order_id",label:"ID commande (facultatif)"},{key:"collaborator_id",label:"ID collaborateur (ou laisser vide)"},{key:"partner_id",label:"ID partenaire (ou laisser vide)"},{key:"official_location_id",label:"Agence officielle (facultatif)"},{key:"due_at",label:"Échéance",type:"datetime-local"}],display:["task_title","status","order_id","official_location_id","due_at","submission_note","review_note","submitted_at","reviewed_at"]},
  {key:"complaints",title:"Réclamations clients",table:"cyber_complaints",fields:[{key:"subject",label:"Objet",required:true},{key:"details",label:"Détails",required:true},{key:"order_id",label:"ID commande (facultatif)"},{key:"priority",label:"Priorité (low, normal, high, urgent)",placeholder:"normal"}],display:["subject","priority","status","created_at"]},
  {key:"incidents",title:"Incidents",table:"cyber_incidents",fields:[{key:"title",label:"Titre",required:true},{key:"details",label:"Description",required:true},{key:"severity",label:"Gravité (low, medium, high, critical)",placeholder:"medium"},{key:"impact",label:"Impact"},{key:"corrective_action",label:"Action corrective"}],display:["title","severity","status","created_at"]},
  {key:"goals",title:"Objectifs et performances",table:"cyber_goals",fields:[{key:"title",label:"Objectif",required:true},{key:"description",label:"Description"},{key:"metric",label:"Indicateur",required:true},{key:"target_value",label:"Valeur cible",type:"number",required:true},{key:"current_value",label:"Valeur actuelle",type:"number"},{key:"unit",label:"Unité",placeholder:"FCFA"},{key:"starts_on",label:"Date de début",type:"date"},{key:"ends_on",label:"Date de fin",type:"date"}],display:["title","metric","current_value","target_value","unit","status"]},
@@ -28,6 +28,8 @@ export default function ManagementHub({userId}:{userId:string}) {
  const [provisioning,setProvisioning]=useState<string|null>(null);
  const [collaboratorOptions,setCollaboratorOptions]=useState<{id:string;full_name:string}[]>([]);
  const [agencyOptions,setAgencyOptions]=useState<{id:string;name:string}[]>([]);
+ const [orderOptions,setOrderOptions]=useState<{id:string;number:string;status:string}[]>([]);
+ const [reviewNotes,setReviewNotes]=useState<Record<string,string>>({});
  const [agencyPasswords,setAgencyPasswords]=useState<Record<string,string>>({});
  const [provisioningAgency,setProvisioningAgency]=useState<string|null>(null);
  const current=modules.find(m=>m.key===active)!;
@@ -40,8 +42,12 @@ export default function ManagementHub({userId}:{userId:string}) {
    if(peopleError)setError(peopleError.message);else setCollaboratorOptions(people||[]);
   }
   if(current.key==="assignments"){
-   const {data:agencies,error:agencyError}=await sb.from("cyber_official_locations").select("id,name").eq("active",true).order("name");
-   if(agencyError)setError(agencyError.message);else setAgencyOptions(agencies||[]);
+   const [agenciesResult,ordersResult]=await Promise.all([
+    sb.from("cyber_official_locations").select("id,name").eq("active",true).order("name"),
+    sb.from("orders").select("id,number,status").order("created_at",{ascending:false}).limit(100)
+   ]);
+   if(agenciesResult.error)setError(agenciesResult.error.message);else setAgencyOptions(agenciesResult.data||[]);
+   if(ordersResult.error)setError(ordersResult.error.message);else setOrderOptions(ordersResult.data||[]);
   }
   setLoading(false);
  },[current.table]);
@@ -60,7 +66,9 @@ export default function ManagementHub({userId}:{userId:string}) {
    payload.phone="+226"+digits.slice(-8);
   }
   if(current.key==="partners")payload.is_official_branch=false;
-  if(current.key==="messages")payload.sender_user_id=userId;else payload.created_by=userId;
+  if(current.key==="messages")payload.sender_user_id=userId;
+  else if(current.key==="assignments")payload.assigned_by=userId;
+  else payload.created_by=userId;
   setSaving(true);setError("");setNotice("");
   const {data,error}=await sb.from(current.table).insert(payload).select("id").single();
   if(error)setError(error.message);else{
@@ -110,7 +118,10 @@ export default function ManagementHub({userId}:{userId:string}) {
   const link=document.createElement("a");link.href=url;link.download="cyber-"+active+"-"+new Date().toISOString().slice(0,10)+".csv";link.click();URL.revokeObjectURL(url);
  };
  const updateStatus=async(row:Record<string,any>,status:string)=>{
-  const stamp=new Date().toISOString();const patch:Record<string,unknown>={status,updated_at:stamp};if(active==="assignments"&&status==="approved"){patch.approved_by=userId;patch.approved_at=stamp;}const {error}=await sb.from(current.table).update(patch).eq("id",row.id);
+  if(active==="assignments"&&["approved","rejected"].includes(status)&&row.status!=="submitted"){setError("La mission doit d’abord être soumise par son destinataire.");return;}
+  const reviewNote=(reviewNotes[row.id]||"").trim();
+  if(active==="assignments"&&status==="rejected"&&reviewNote.length<3){setError("Indiquez un motif de refus d’au moins 3 caractères.");return;}
+  const stamp=new Date().toISOString();const patch:Record<string,unknown>={status,updated_at:stamp};if(active==="assignments"&&status==="approved"){patch.approved_by=userId;patch.approved_at=stamp;patch.review_note=reviewNote||null;}if(active==="assignments"&&status==="rejected"){patch.approved_by=null;patch.approved_at=null;patch.review_note=reviewNote;}const {error}=await sb.from(current.table).update(patch).eq("id",row.id);
   if(error)setError(error.message);else{
    await sb.from("cyber_audit_logs").insert({actor_id:userId,action:"status_change",entity_type:current.table,entity_id:String(row.id),details:{status}});
    setNotice("Statut mis à jour.");await load();
@@ -123,7 +134,7 @@ export default function ManagementHub({userId}:{userId:string}) {
   </nav>
   {current.fields.length>0&&<section className="org-form-panel">
    <h2>Ajouter : {current.title}</h2>
-   {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"||current.key==="assignments"&&f.key==="collaborator_id"?<select required={current.key==="messages"} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:current.key==="assignments"&&f.key==="official_location_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
+   {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"||current.key==="assignments"&&f.key==="collaborator_id"?<select required={current.key==="messages"} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:current.key==="assignments"&&f.key==="official_location_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:current.key==="assignments"&&f.key==="order_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Aucune commande liée</option>{orderOptions.map(order=><option key={order.id} value={order.id}>#{order.number} · {order.status}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
    <button className="btn" disabled={saving||current.fields.some(f=>f.required&&!(values[f.key]||"").trim())} onClick={()=>void save()}>{saving?"Enregistrement…":"Enregistrer"}</button>
   </section>}
   <div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>
@@ -146,7 +157,10 @@ export default function ManagementHub({userId}:{userId:string}) {
    </div>}
    {["collaborators","locations","suppliers"].includes(active)&&<button className="btn small second" onClick={async()=>{const next=row.active===false;setError("");setNotice("");try{const {data:{session}}=await sb.auth.getSession();if(!session?.access_token)throw new Error("Session administrateur expirée. Reconnectez-vous.");const response=await fetch(SUPABASE_URL+"/functions/v1/official-access-toggle",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({record_type:active==="collaborators"?"collaborator":active==="locations"?"agency":"supplier",record_id:row.id,active:next})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Impossible de modifier cet accès.");setNotice(next?"Accès réactivé. La personne peut de nouveau se connecter.":"Compte désactivé : la connexion est bloquée.");await load();}catch(e:any){setError(e.message||"Erreur lors de la modification de l’accès.");}}}>{row.active===false?"Réactiver":"Désactiver"}</button>}
    {["partners"].includes(active)&&<button className="btn small second" onClick={()=>void updateStatus(row,row.status==="active"?"paused":"active")}>{row.status==="active"?"Suspendre":"Réactiver"}</button>}
-   {["assignments","complaints","incidents","goals","campaigns"].includes(active)&&<div className="row" style={{flexWrap:"wrap"}}>{(active==="assignments"?["in_progress","submitted","approved","rejected","cancelled"]:active==="complaints"?["investigating","resolved","closed"]:active==="incidents"?["investigating","resolved","closed"]:active==="goals"?["achieved","paused","cancelled"]:["scheduled","active","completed","cancelled"]).map(st=><button key={st} className="btn small second" onClick={()=>void updateStatus(row,st)}>{st}</button>)}</div>}
+   {active==="assignments"&&row.status==="submitted"&&<div className="org-account-panel"><label className="small">Retour de la direction (obligatoire en cas de refus)</label><textarea rows={2} value={reviewNotes[row.id]||""} onChange={e=>setReviewNotes(v=>({...v,[row.id]:e.target.value}))} placeholder="Votre commentaire après vérification…"/><div className="row"><button className="btn small" onClick={()=>void updateStatus(row,"approved")}>Approuver la mission</button><button className="btn small second" onClick={()=>void updateStatus(row,"rejected")}>Demander une correction</button></div></div>}
+    {active==="assignments"&&["assigned","rejected"].includes(row.status)&&<button className="btn small second" onClick={()=>void updateStatus(row,"in_progress")}>Remettre en cours</button>}
+    {active==="assignments"&&["assigned","in_progress","rejected"].includes(row.status)&&<button className="btn small second" onClick={()=>void updateStatus(row,"cancelled")}>Annuler la mission</button>}
+    {["complaints","incidents","goals","campaigns"].includes(active)&&<div className="row" style={{flexWrap:"wrap"}}>{(active==="complaints"?["investigating","resolved","closed"]:active==="incidents"?["investigating","resolved","closed"]:active==="goals"?["achieved","paused","cancelled"]:["scheduled","active","completed","cancelled"]).map(st=><button key={st} className="btn small second" onClick={()=>void updateStatus(row,st)}>{st}</button>)}</div>}
   </article>)}
   <p className="small muted">Les données de ce module sont accessibles uniquement aux comptes administrateurs autorisés par les règles de sécurité de la base.</p>
  </div>;
