@@ -7,7 +7,7 @@ const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label
  {key:"partners",title:"Partenaires indépendants",table:"cyber_partners",fields:[{key:"business_name",label:"Nom de l'entreprise",required:true},{key:"contact_name",label:"Personne à contacter"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"service_scope",label:"Services concernés"}],display:["business_name","contact_name","phone","service_scope","status"]},
  {key:"locations",title:"Agences officielles CYBER",table:"cyber_official_locations",fields:[{key:"name",label:"Nom de l'agence",required:true},{key:"address",label:"Adresse",required:true},{key:"phone",label:"Téléphone"},{key:"opening_hours",label:"Horaires"}],display:["name","address","phone","opening_hours","active"]},
  {key:"suppliers",title:"Fournisseurs",table:"cyber_suppliers",fields:[{key:"name",label:"Nom du fournisseur",required:true},{key:"contact_name",label:"Contact"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"supplied_items",label:"Produits ou services fournis"}],display:["name","contact_name","phone","supplied_items","active"]},
- {key:"assignments",title:"Missions et tâches",table:"cyber_work_assignments",fields:[{key:"task_title",label:"Titre de la mission",required:true},{key:"instructions",label:"Instructions"},{key:"order_id",label:"ID commande (facultatif)"},{key:"collaborator_id",label:"ID collaborateur (ou laisser vide)"},{key:"partner_id",label:"ID partenaire (ou laisser vide)"},{key:"due_at",label:"Échéance",type:"datetime-local"}],display:["task_title","status","order_id","due_at"]},
+ {key:"assignments",title:"Missions et tâches",table:"cyber_work_assignments",fields:[{key:"task_title",label:"Titre de la mission",required:true},{key:"instructions",label:"Instructions"},{key:"order_id",label:"ID commande (facultatif)"},{key:"collaborator_id",label:"Attribuer à un collaborateur (facultatif)"},{key:"partner_id",label:"Ou attribuer à un partenaire (facultatif)"},{key:"due_at",label:"Échéance",type:"datetime-local"}],display:["task_title","status","order_id","due_at"]},
  {key:"complaints",title:"Réclamations clients",table:"cyber_complaints",fields:[{key:"subject",label:"Objet",required:true},{key:"details",label:"Détails",required:true},{key:"order_id",label:"ID commande (facultatif)"},{key:"priority",label:"Priorité (low, normal, high, urgent)",placeholder:"normal"}],display:["subject","priority","status","created_at"]},
  {key:"incidents",title:"Incidents",table:"cyber_incidents",fields:[{key:"title",label:"Titre",required:true},{key:"details",label:"Description",required:true},{key:"severity",label:"Gravité (low, medium, high, critical)",placeholder:"medium"},{key:"impact",label:"Impact"},{key:"corrective_action",label:"Action corrective"}],display:["title","severity","status","created_at"]},
  {key:"goals",title:"Objectifs et performances",table:"cyber_goals",fields:[{key:"title",label:"Objectif",required:true},{key:"description",label:"Description"},{key:"metric",label:"Indicateur",required:true},{key:"target_value",label:"Valeur cible",type:"number",required:true},{key:"current_value",label:"Valeur actuelle",type:"number"},{key:"unit",label:"Unité",placeholder:"FCFA"},{key:"starts_on",label:"Date de début",type:"date"},{key:"ends_on",label:"Date de fin",type:"date"}],display:["title","metric","current_value","target_value","unit","status"]},
@@ -27,14 +27,19 @@ export default function ManagementHub({userId}:{userId:string}) {
  const [accountPasswords,setAccountPasswords]=useState<Record<string,string>>({});
  const [provisioning,setProvisioning]=useState<string|null>(null);
  const [collaboratorOptions,setCollaboratorOptions]=useState<{id:string;full_name:string}[]>([]);
+ const [partnerOptions,setPartnerOptions]=useState<{id:string;business_name:string}[]>([]);
  const current=modules.find(m=>m.key===active)!;
  const load=useCallback(async()=>{
   setLoading(true);setError("");
   const {data,error}=await sb.from(current.table).select("*").order("created_at",{ascending:false}).limit(100);
   if(error)setError(error.message);else setRows(data||[]);
-  if(current.key==="messages"){
-   const {data:people, error:peopleError}=await sb.from("cyber_collaborators").select("id,full_name").order("full_name");
+  if(current.key==="messages"||current.key==="assignments"){
+   const {data:people, error:peopleError}=await sb.from("cyber_collaborators").select("id,full_name").eq("active",true).order("full_name");
    if(peopleError)setError(peopleError.message);else setCollaboratorOptions(people||[]);
+  }
+  if(current.key==="assignments"){
+   const {data:partners, error:partnersError}=await sb.from("cyber_partners").select("id,business_name").eq("active",true).order("business_name");
+   if(partnersError)setError(partnersError.message);else setPartnerOptions(partners||[]);
   }
   setLoading(false);
  },[current.table]);
@@ -96,7 +101,7 @@ export default function ManagementHub({userId}:{userId:string}) {
   </nav>
   {current.fields.length>0&&<section className="org-form-panel">
    <h2>Ajouter : {current.title}</h2>
-   {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"?<select required value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
+   {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{(current.key==="messages"&&f.key==="collaborator_id")||(current.key==="assignments"&&f.key==="collaborator_id")?<select required={current.key==="messages"} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:current.key==="assignments"&&f.key==="partner_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Aucun partenaire</option>{partnerOptions.map(partner=><option key={partner.id} value={partner.id}>{partner.business_name}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
    <button className="btn" disabled={saving||current.fields.some(f=>f.required&&!(values[f.key]||"").trim())} onClick={()=>void save()}>{saving?"Enregistrement…":"Enregistrer"}</button>
   </section>}
   <div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>
