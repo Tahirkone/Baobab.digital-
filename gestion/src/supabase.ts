@@ -14,7 +14,9 @@ const phoneEmailCandidates = (phone: string) => {
     : digits.length === 8
       ? [digits, "226" + digits]
       : [digits];
-  return [...new Set(variants)].map((value) => `client-${value}@phone.cyber.invalid`);
+  const collaboratorEmails = variants.map((value) => `collaborator-${value}@phone.cyber.invalid`);
+  const clientEmails = variants.map((value) => `client-${value}@phone.cyber.invalid`);
+  return [...new Set([...collaboratorEmails, ...clientEmails])];
 };
 
 export async function signIn(identifier: string, password: string) {
