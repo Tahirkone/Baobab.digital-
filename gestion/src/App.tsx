@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
-import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell, Home, ShoppingBag, UsersRound, BriefcaseBusiness, Store, MoreHorizontal, Headset, ShoppingCart, Clock3, CircleCheck, Star, FileText, Send, History, LayoutGrid, Search, UserCircle, CalendarDays, Coins, Scale, ArrowRight, ChartNoAxesColumnIncreasing } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell, Home, ShoppingBag, UsersRound, BriefcaseBusiness, Store as StoreIcon, MoreHorizontal, Headset, ShoppingCart, Clock3, CircleCheck, Star, FileText, Send, History, LayoutGrid, Search, UserCircle, CalendarDays, Coins, Scale, ArrowRight, ChartNoAxesColumnIncreasing } from "lucide-react";
 import "./style.css";
 import { sb, SUPABASE_URL, SUPABASE_ANON_KEY, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, removePushToken, registerWebPush, hasWebPushSubscription, unregisterWebPush, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
@@ -851,7 +851,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
   const withMsgs = s.orders.filter((o) => o.msgs.length > 0);
   const cl = s.clients.find((c) => c.id === cs);
-  const navTabs: [ReactNode, string][] = [[<LayoutDashboard size={22}/>, "Tableau"], [<ShoppingBag size={22}/>, "Commandes"], [<Store size={22}/>, "Vitrine"], [<Wallet size={22}/>, "Finances"], [<MoreHorizontal size={22}/>, "Plus"]];
+  const navTabs: [ReactNode, string][] = [[<LayoutDashboard size={22}/>, "Tableau"], [<ShoppingBag size={22}/>, "Commandes"], [<StoreIcon size={22}/>, "Vitrine"], [<Wallet size={22}/>, "Finances"], [<MoreHorizontal size={22}/>, "Plus"]];
   return (
     <>
       <div className="gestion-layout">
@@ -863,7 +863,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button onClick={()=>{setTab(4);setMore("clients");}}><span><UsersRound size={25} fill="currentColor"/></span>Clients <b className="side-chevron">›</b></button>
             <button className={tab===3?"active":""} onClick={()=>go(3)}><span><Wallet size={25}/></span>Finances <b className="side-chevron">›</b></button>
             <button onClick={()=>{setTab(4);setMore("services");}}><span><BriefcaseBusiness size={25}/></span>Services <b className="side-chevron">›</b></button>
-            <button className={tab===2?"active":""} onClick={()=>go(2)}><span><Store size={25}/></span>Vitrine <b className="side-chevron">›</b></button>
+            <button className={tab===2?"active":""} onClick={()=>go(2)}><span><StoreIcon size={25}/></span>Vitrine <b className="side-chevron">›</b></button>
             <button onClick={()=>{setTab(4);setMore("settings");}}><span><Settings size={25}/></span>Paramètres <b className="side-chevron">›</b></button>
             <button onClick={()=>{setTab(4);setMore("msgs");}}><span><MoreHorizontal size={25}/></span>Plus <b className="side-chevron">›</b></button>
           </nav>
