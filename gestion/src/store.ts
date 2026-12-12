@@ -4,7 +4,7 @@ import { sb, checkFile } from "./supabase";
 export type Status = "nouvelle_demande" | "en_cours" | "terminee" | "annulee";
 export type Pay = "aucun" | "non_confirme" | "confirme" | "refuse";
 export type Profile = {
-  id: string; role: "client" | "admin"; first_name: string | null; last_name: string | null;
+  id: string; role: "client" | "admin" | "collaborator"; first_name: string | null; last_name: string | null;
   phone: string | null; email: string | null; birth_date?: string | null; sex?: string | null;
   id_document?: string | null; avatar_url?: string | null;
 };
