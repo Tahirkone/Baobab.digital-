@@ -64,7 +64,7 @@ RESET ROLE;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
-DO $
+DO $$
 DECLARE
   v_resolution text;
 BEGIN
@@ -75,7 +75,7 @@ BEGIN
     RAISE EXCEPTION 'Client must see the resolution of their own complaint';
   END IF;
 END;
-$;
+$$;
 RESET ROLE;
 
 SELECT 'CYBER client complaint smoke tests passed' AS result;
