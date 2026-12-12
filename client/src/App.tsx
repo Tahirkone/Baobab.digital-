@@ -1650,10 +1650,6 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       </div>);
 
     if (tab === 0) {
-      const published = s.news.filter((n) => n.status === "publiee");
-      const activeAd = s.ads.find((item) => item.active);
-      const heroTitle = activeAd?.title || published[0]?.t;
-      const heroImage = activeAd?.image || published[0]?.img;
       const hardware = s.services.filter((item) => item.active && item.kind === "materiel" && (`${item.name} ${item.desc}`).toLowerCase().includes(homeSearch.trim().toLowerCase())).slice(0, 3);
       // Les rubriques reprennent exactement les familles de prestations configurées dans CYBER GESTION.
       const categories = [
