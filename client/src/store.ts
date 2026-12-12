@@ -12,10 +12,12 @@ export type OrderFile = { id: string; name: string; path: string; kind: "client_
 export type OrderMessage = { id?: string; text: string; from: "client" | "admin" | "ai"; iso: string; kind?: string; audioPath?: string | null; filePath?: string | null; fileName?: string | null };
 export type AssistantMessage = { id: string; body: string; sender_role: string; created_at: string };
 export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; kind: string; audio_path: string | null; attachment_path?: string | null; file_name?: string | null };
+export type DeliveryMethod = "digital" | "home" | "pickup";
+export type PickupPoint = { id: string; name: string; city: string; address: string; instructions: string | null };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
   pay: Pay; payId?: string; hasDeliverable: boolean; total: number; priceFinalized: boolean; date: string; iso: string; item: string;
-  desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; products: { id: number; name: string; path: string }[];
+  desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; deliveryMethod: DeliveryMethod; deliveryStatus: string; deliveryCity: string | null; deliveryAddress: string | null; deliveryInstructions: string | null; deliveryFee: number; pickupPointId: string | null; products: { id: number; name: string; path: string }[];
 };
 export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; kind?: "prestation" | "produit"; filePath?: string | null };
 export type Store = {
@@ -27,7 +29,7 @@ export type Store = {
   news: { id: string; t: string; b: string; img: string | null; cat: string; status: string; iso: string; likes: number; liked: boolean }[];
   ads: { id: string; title: string; image: string | null; active: boolean }[];
   brand: string; slogan: string; colors: { primary: string; dark: string; accent: string };
-  logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string; payPhone: string; payInstructions: string; appDownloadUrl: string; whatsappPhone: string; whatsappBusinessName: string; whatsappGreeting: string; whatsappHours: string; whatsappAbsenceMessage: string;
+  logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string; payPhone: string; payInstructions: string; appDownloadUrl: string; whatsappPhone: string; whatsappBusinessName: string; whatsappGreeting: string; whatsappHours: string; whatsappAbsenceMessage: string; deliveryDigitalEnabled: boolean; deliveryHomeEnabled: boolean; deliveryHomeCities: string[]; deliveryHomeFee: number; deliveryPickupEnabled: boolean; pickupPoints: PickupPoint[];
   autoplay: boolean; interval: number; showServices: boolean; showHow: boolean; showContact: boolean;
   cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
@@ -36,7 +38,7 @@ const defaults: Store = {
   brand: "Cyber", slogan: "Vos documents, notre expertise digitale.",
   colors: { primary: "#1E5FE6", dark: "#0B2A6F", accent: "#F5A623" },
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
-  welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations", payPhone: "", payInstructions: "Composez le code Orange Money, saisissez le montant et confirmez dans votre application opérateur.", appDownloadUrl: "", whatsappPhone: "", whatsappBusinessName: "CYBER", whatsappGreeting: "Bonjour, bienvenue chez CYBER. Comment pouvons-nous vous aider ?", whatsappHours: "", whatsappAbsenceMessage: "",
+  welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations", payPhone: "", payInstructions: "Composez le code Orange Money, saisissez le montant et confirmez dans votre application opérateur.", appDownloadUrl: "", whatsappPhone: "", whatsappBusinessName: "CYBER", whatsappGreeting: "Bonjour, bienvenue chez CYBER. Comment pouvons-nous vous aider ?", whatsappHours: "", whatsappAbsenceMessage: "", deliveryDigitalEnabled: true, deliveryHomeEnabled: false, deliveryHomeCities: [], deliveryHomeFee: 0, deliveryPickupEnabled: false, pickupPoints: [],
   autoplay: true, interval: 4, showServices: true, showHow: true, showContact: true,
   cardShape: "arrondie", unread: 0, notifications: [], recettes: 0, depenses: 0, months: [],
 };
@@ -81,9 +83,9 @@ const upload = async (source: File, folder: string, bucket = "order-files") => {
 
 async function loadStore(role: string, userId: string): Promise<Store> {
   const admin = role === "admin";
-  const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet] = await Promise.all([
+  const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints] = await Promise.all([
     (admin ? sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order") : sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order").eq("active", true)).order("sort_order").limit(100),
-    admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
+    admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
     admin ? sb.from("profiles").select("id,first_name,last_name,phone").eq("role", "client").limit(300) : Promise.resolve({ data: [], error: null }),
     (admin ? sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count") : sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").eq("status", "publiee")).order("published_at", { ascending: false }).limit(30),
     (admin ? sb.from("ads").select("id,title,image_url,active,sort_order") : sb.from("ads").select("id,title,image_url,active,sort_order").eq("active", true)).order("sort_order").limit(30),
@@ -93,8 +95,9 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     sb.from("notifications").select("id,title,body,type,order_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
     (admin ? sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").order("created_at", { ascending: false }) : sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").eq("active", true)),
     admin ? sb.from("wallet_entries").select("id,kind,amount_fcfa,note,created_at").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
+    admin ? sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active").order("sort_order").order("city") : sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active").eq("active", true).order("sort_order").order("city"),
   ]);
-  for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet]) if (r.error) throw r.error;
+  for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
   const [items, files, messages, likes, clientPayments] = await Promise.all([
     orderIds.length ? sb.from("order_items").select("id,order_id,service_id,name_snapshot").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
@@ -137,7 +140,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
       phone: p?.phone ?? "", status, pay: pay?.status ?? "aucun", payId: pay?.id, hasDeliverable,
       total: Number(o.total_fcfa ?? 0), priceFinalized: o.price_finalized !== false, date: isoDate(o.created_at), iso: o.created_at, proof: pay?.proof_path ?? null,
       item: its.map((x: any) => x.name_snapshot).filter(Boolean).join(", ") || "Prestation",
-      desc: o.description ?? "", method: pay?.method ?? "—",
+      desc: o.description ?? "", method: pay?.method ?? "—", deliveryMethod: o.delivery_method ?? "digital", deliveryStatus: o.delivery_status ?? "non_requise", deliveryCity: o.delivery_city ?? null, deliveryAddress: o.delivery_address ?? null, deliveryInstructions: o.delivery_instructions ?? null, deliveryFee: Number(o.delivery_fee_fcfa ?? 0), pickupPointId: o.pickup_point_id ?? null,
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
       msgs: ms.map((x: any) => ({ id: x.id, text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at, kind: x.kind ?? "text", audioPath: x.audio_path ?? null, filePath: x.attachment_path ?? null, fileName: x.file_name ?? null })),
       products: its.flatMap((x: any) => { const product: any = serviceMap.get(x.service_id); return product?.kind === "produit" && product.file_path ? [{ id: product.id as number, name: (x.name_snapshot ?? product.name) as string, path: product.file_path as string }] : []; }),
@@ -164,7 +167,8 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     logoUrl: st.logo_url ?? null, homePhoto: st.home_photo_url ?? null,
     welcomeTitle: st.welcome_title ?? defaults.welcomeTitle, welcomeText: st.welcome_text ?? defaults.welcomeText,
     welcomeButton: st.welcome_button_label ?? defaults.welcomeButton,
-    payPhone: st.pay_phone ?? "", payInstructions: st.pay_instructions ?? defaults.payInstructions, appDownloadUrl: st.app_download_url ?? "", whatsappPhone: st.whatsapp_phone ?? "", whatsappBusinessName: st.whatsapp_business_name ?? "CYBER", whatsappGreeting: st.whatsapp_greeting ?? defaults.whatsappGreeting, whatsappHours: st.whatsapp_hours ?? "", whatsappAbsenceMessage: st.whatsapp_absence_message ?? "",
+    deliveryDigitalEnabled: st.delivery_digital_enabled ?? true, deliveryHomeEnabled: st.delivery_home_enabled ?? false, deliveryHomeCities: st.delivery_home_cities ?? [], deliveryHomeFee: Number(st.delivery_home_fee_fcfa ?? 0), deliveryPickupEnabled: st.delivery_pickup_enabled ?? false, pickupPoints: (pickupPoints.data ?? []).map((p: any) => ({ id: p.id, name: p.name, city: p.city, address: p.address, instructions: p.instructions ?? null })),
+     payPhone: st.pay_phone ?? "", payInstructions: st.pay_instructions ?? defaults.payInstructions, appDownloadUrl: st.app_download_url ?? "", whatsappPhone: st.whatsapp_phone ?? "", whatsappBusinessName: st.whatsapp_business_name ?? "CYBER", whatsappGreeting: st.whatsapp_greeting ?? defaults.whatsappGreeting, whatsappHours: st.whatsapp_hours ?? "", whatsappAbsenceMessage: st.whatsapp_absence_message ?? "",
     autoplay: st.ads_autoplay ?? true, interval: st.ads_interval_seconds ?? 4,
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
     showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie",
@@ -470,10 +474,10 @@ export const act = {
     if (data?.error) throw new Error(data.error);
     return { paid: data?.paid === true, status: data?.status };
   },
-  placeOrder: async (services: Service[], description: string, userId: string, quantities: Record<number, number> = {}) => {
+  placeOrder: async (services: Service[], description: string, userId: string, quantities: Record<number, number> = {}, delivery: { method: DeliveryMethod; city?: string; address?: string; instructions?: string; pickupPointId?: string } = { method: "digital" }) => {
     if (!services.length) throw new Error("Choisissez au moins une prestation.");
     const p_items = services.map((service) => ({ id: service.id, qty: Math.max(1, Math.floor(quantities[service.id] ?? 1)) }));
-    const { data: orderId, error } = await sb.rpc("place_order", { p_items, p_desc: description });
+    const { data: orderId, error } = await sb.rpc("place_order_with_delivery", { p_items, p_desc: description, p_delivery_method: delivery.method, p_delivery_city: delivery.city ?? null, p_delivery_address: delivery.address ?? null, p_delivery_instructions: delivery.instructions ?? null, p_pickup_point_id: delivery.pickupPointId ?? null });
     if (error) throw error;
     if (!orderId) throw new Error("La commande n'a pas été créée.");
     const { data: created, error: readError } = await sb.from("orders").select("number").eq("id", orderId).single();
