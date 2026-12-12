@@ -1660,7 +1660,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         { label: "Secrétariat", icon: "doc", category: "secretariat_documents" },
         { label: "Graphisme", icon: "social", category: "graphic_communication" },
         { label: "Impression", icon: "print", category: "printing_reprography" },
-        { label: "Matériels", icon: "laptop", category: "materiel_informatique" },
+        { label: "Assistance informatique", icon: "laptop", category: "it_assistance" },
       ];
       const templates = [
         { label: "CV professionnel", icon: "doc", hint: "Création et amélioration de CV", category: "secretariat_documents" },
