@@ -5,7 +5,7 @@ import LoyaltyManagement from "./LoyaltyManagement";
 import PartnerManagement from "./PartnerManagement";
 import DeliveryManagement from "./DeliveryManagement";
 
-type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "messages" | "agencyMessages" | "loyalty" | "audit" | "reports";
+type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "messages" | "agencyMessages" | "loyalty" | "delivery" | "audit" | "reports";
 const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label:string;type?:string;required?:boolean;placeholder?:string}[];display:string[]}[] = [
  {key:"collaborators",title:"Collaborateurs",table:"cyber_collaborators",fields:[{key:"full_name",label:"Nom complet",required:true},{key:"phone",label:"Téléphone burkinabè",required:true,placeholder:"Ex. 70 00 00 00"},{key:"email",label:"E-mail (facultatif)",type:"email"},{key:"specialty",label:"Spécialité"},{key:"access_level",label:"Accès (operator, supervisor, finance_readonly)",placeholder:"operator"},{key:"initial_password",label:"Mot de passe provisoire (10 caractères minimum)",type:"password",required:true}],display:["full_name","phone","specialty","access_level","active"]},
  {key:"partners",title:"Partenaires indépendants",table:"cyber_partners",fields:[{key:"business_name",label:"Nom de l'entreprise",required:true},{key:"contact_name",label:"Personne à contacter"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"service_scope",label:"Services concernés"}],display:["business_name","contact_name","phone","service_scope","status"]},
@@ -20,6 +20,7 @@ const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label
  {key:"agencyMessages",title:"Messages des agences officielles",table:"cyber_official_location_messages",fields:[{key:"official_location_id",label:"Agence officielle"},{key:"body",label:"Message",required:true}],display:["official_location_id","sender_user_id","body","created_at"]},
  {key:"loyalty",title:"Programme de fidélité",table:"",fields:[],display:[]},
  {key:"audit",title:"Journal des activités sensibles",table:"cyber_audit_logs",fields:[],display:["created_at","actor_id","action","entity_type","entity_id","details"]},
+ {key:"delivery",title:"Livraisons",table:"",fields:[],display:[]},
  {key:"reports",title:"Rapports de gestion",table:"",fields:[],display:[]}
 ];
 const human=(v:unknown)=>v===null||v===undefined||v===""?"—":typeof v==="object"?JSON.stringify(v):String(v);
@@ -46,7 +47,7 @@ export default function ManagementHub({userId}:{userId:string}) {
  const current=modules.find(m=>m.key===active)!;
  const load=useCallback(async()=>{
   setLoading(true);setError("");
-  if(current.key==="loyalty"){setRows([]);setLoading(false);return;}
+  if(current.key==="loyalty"||current.key==="delivery"){setRows([]);setLoading(false);return;}
   if(current.key==="reports"){
    const {data,error}=await sb.rpc("cyber_admin_summary",{p_from:reportFrom||null,p_to:reportTo||null});
    if(error){setError(error.message);setReportSummary(null);}else setReportSummary((data||{}) as Record<string,number>);
