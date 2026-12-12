@@ -32,9 +32,21 @@ create table if not exists public.cyber_pickup_points (
 create index if not exists cyber_pickup_points_active_sort_idx
   on public.cyber_pickup_points(active, sort_order, city);
 
-alter table public.orders
-  add constraint orders_pickup_point_id_fkey
-  foreign key (pickup_point_id) references public.cyber_pickup_points(id) on delete set null;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'orders_pickup_point_id_fkey'
+      and conrelid = 'public.orders'::regclass
+  ) then
+    alter table public.orders
+      add constraint orders_pickup_point_id_fkey
+      foreign key (pickup_point_id)
+      references public.cyber_pickup_points(id)
+      on delete set null;
+  end if;
+end
+$$;
 
 alter table public.cyber_pickup_points enable row level security;
 
@@ -45,8 +57,8 @@ create policy cyber_pickup_points_admin_all
 
 drop policy if exists cyber_pickup_points_client_read_active on public.cyber_pickup_points;
 create policy cyber_pickup_points_client_read_active
-  on public.cyber_pickup_points for select to authenticated
-  using (active = true or public.is_admin());
+  on public.cyber_pickup_points for select to anon, authenticated
+  using (active = true);
 
-grant select on public.cyber_pickup_points to authenticated;
+grant select on public.cyber_pickup_points to anon, authenticated;
 grant insert, update, delete on public.cyber_pickup_points to authenticated;
