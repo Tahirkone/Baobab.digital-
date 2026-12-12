@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { sb, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 import SupplierManagement from "./SupplierManagement";
 import LoyaltyManagement from "./LoyaltyManagement";
+import PartnerManagement from "./PartnerManagement";
 
 type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "messages" | "agencyMessages" | "loyalty" | "audit" | "reports";
 const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label:string;type?:string;required?:boolean;placeholder?:string}[];display:string[]}[] = [
@@ -198,6 +199,7 @@ export default function ManagementHub({userId}:{userId:string}) {
    {modules.map(m=><button key={m.key} className={"org-module-button "+(active===m.key?"on":"")} onClick={()=>setActive(m.key)}>{m.title}</button>)}
   </nav>
   {active==="suppliers"&&<SupplierManagement userId={userId}/>}
+  {active==="partners"&&<PartnerManagement userId={userId}/>}
   {active==="loyalty"&&<LoyaltyManagement userId={userId}/>}
   {active==="reports"&&<section className="org-form-panel">
    <h2>Rapport d’activité CYBER</h2>
@@ -212,15 +214,15 @@ export default function ManagementHub({userId}:{userId:string}) {
    <div className="org-account-panel"><h3>Sauvegarde des données</h3><p className="small muted">Télécharge un fichier JSON des principales données de gestion. Les fichiers joints (documents, images, audios), les comptes de connexion et les secrets techniques ne sont pas inclus : ce fichier est une copie des données, pas une restauration complète.</p><button className="btn second" disabled={backupBusy} onClick={()=>void exportBackup()}>{backupBusy?"Préparation de la sauvegarde…":"Télécharger une sauvegarde JSON"}</button></div>
    <p className="small muted">Le rapport respecte les accès administrateur de la base. Les recettes correspondent uniquement aux paiements confirmés.</p>
   </section>}
-  {active!=="suppliers"&&active!=="loyalty"&&current.fields.length>0&&<section className="org-form-panel">
+  {active!=="suppliers"&&active!=="partners"&&active!=="loyalty"&&current.fields.length>0&&<section className="org-form-panel">
    <h2>Ajouter : {current.title}</h2>
    {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"||current.key==="assignments"&&f.key==="collaborator_id"?<select required={current.key==="messages"} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:current.key==="agencyMessages"&&f.key==="official_location_id"?<select required value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:current.key==="assignments"&&f.key==="official_location_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:current.key==="assignments"&&f.key==="order_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Aucune commande liée</option>{orderOptions.map(order=><option key={order.id} value={order.id}>#{order.number} · {order.status}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
    <button className="btn" disabled={saving||current.fields.some(f=>f.required&&!(values[f.key]||"").trim())} onClick={()=>void save()}>{saving?"Enregistrement…":"Enregistrer"}</button>
   </section>}
-  {active!=="reports"&&active!=="suppliers"&&active!=="loyalty"&&<div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>}
+  {active!=="reports"&&active!=="suppliers"&&active!=="partners"&&active!=="loyalty"&&<div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>}
   {active==="reports"&&<div className="org-list-heading"><h2>Export du rapport</h2><button className="btn small second" onClick={exportCsv} disabled={!reportSummary}>Exporter CSV</button></div>}
   {error&&<div className="notice" role="alert">{error}</div>}{notice&&<div className="uptodate" role="status">{notice}</div>}
-  {active!=="reports"&&active!=="suppliers"&&active!=="loyalty"&&(loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="org-record-card" key={row.id}>
+  {active!=="reports"&&active!=="suppliers"&&active!=="partners"&&active!=="loyalty"&&(loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="org-record-card" key={row.id}>
    {current.display.map(key=><div className="org-data-row" key={key}><span className="muted small">{key.replaceAll("_"," ")}</span><b style={{textAlign:"right",maxWidth:"65%",overflowWrap:"anywhere"}}>{active==="messages"&&key==="collaborator_id"?(collaboratorOptions.find(person=>person.id===row[key])?.full_name||human(row[key])):human(row[key])}</b></div>)}
    {active==="locations"&&<div className="org-account-panel">
     {row.auth_user_id?<p className="small" style={{color:"#16834a",fontWeight:700}}>Compte agence déjà créé</p>:<>
