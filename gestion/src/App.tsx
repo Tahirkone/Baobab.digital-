@@ -838,7 +838,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <h2>Dépenses en attente de validation</h2>
           {s.expenseRequests.filter((r) => r.status === "pending").length === 0 ? <Empty text="Aucune dépense en attente" /> : s.expenseRequests.filter((r) => r.status === "pending").map((r) => <div key={r.id} className="list-row"><div className="grow"><div className="bold">{r.description} · {fcfa(r.amount)}</div><div className="muted small">{r.expense_date} · {r.first_approved_by ? "1re validation reçue, attente du second PDG" : "En attente des deux PDG"}</div></div><button className="btn small" onClick={() => ok(act.approveExpense(r.id), "Validation traitée. Consultez le statut actualisé de la demande.")}>Valider</button></div>)}
           <h2>Historique des dépenses</h2>
-          <div>{s.expenses.map((e) => <div key={e.id} className="list-row"><div className="grow"><div className="bold">{e.label}</div><div className="muted small">{e.date}</div></div><span className="neg">− {fcfa(e.amount)}</span></div>)}</div></>}
+          <div>{s.expenses.map((e) => <div key={e.id} className="list-row"><div className="grow"><div className="bold">{e.label}</div><div className="muted small">{e.date} · {fcfa(e.amount)}</div></div><button className="btn small second" onClick={() => { if (window.confirm(`Supprimer définitivement la dépense « ${e.label} » de ${fcfa(e.amount)} ? Cette action sera inscrite au journal d’audit.`)) void ok(act.delExpense(e.id), "Dépense supprimée."); }}>Supprimer</button></div>)}</div></>}
       </div>);
 
     return (
