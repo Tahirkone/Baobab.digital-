@@ -3,7 +3,7 @@ import {sb} from "./supabase";
 import type {Profile} from "./store";
 
 type Collaborator={id:string;full_name:string;specialty:string|null;active:boolean};
-type Assignment={id:string;task_title:string;instructions:string|null;status:string;due_at:string|null;created_at:string};
+type Assignment={id:string;task_title:string;instructions:string|null;status:string;due_at:string|null;created_at:string;submission_note:string|null;review_note:string|null};
 type Message={id:string;sender_user_id:string;body:string;created_at:string};
 export default function CollaboratorPortal({user}:{user:Profile}){
  const [person,setPerson]=useState<Collaborator|null>(null);
@@ -14,13 +14,15 @@ export default function CollaboratorPortal({user}:{user:Profile}){
  const [sending,setSending]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
+ const [submitting,setSubmitting]=useState<string|null>(null);
+ const [submissionNotes,setSubmissionNotes]=useState<Record<string,string>>({});
  const load=useCallback(async()=>{
   setLoading(true);setError("");
   const {data:personData,error:personError}=await sb.from("cyber_collaborators").select("id,full_name,specialty,active").eq("auth_user_id",user.id).eq("active",true).maybeSingle();
   if(personError||!personData){setError(personError?.message||"Votre compte collaborateur est désactivé ou non associé. Contactez la direction CYBER.");setLoading(false);return;}
   setPerson(personData);
   const [taskResult,messageResult]=await Promise.all([
-   sb.from("cyber_work_assignments").select("id,task_title,instructions,status,due_at,created_at").eq("collaborator_id",personData.id).order("created_at",{ascending:false}),
+   sb.from("cyber_work_assignments").select("id,task_title,instructions,status,due_at,created_at,submission_note,review_note").eq("collaborator_id",personData.id).order("created_at",{ascending:false}),
    sb.from("cyber_collaborator_messages").select("id,sender_user_id,body,created_at").eq("collaborator_id",personData.id).order("created_at",{ascending:true}).limit(100)
   ]);
   if(taskResult.error)setError(taskResult.error.message);else setTasks(taskResult.data||[]);
@@ -28,6 +30,8 @@ export default function CollaboratorPortal({user}:{user:Profile}){
   setLoading(false);
  },[user.id]);
  useEffect(()=>{void load();},[load]);
+ const statusLabel=(status:string)=>({assigned:"À réaliser",in_progress:"En cours",submitted:"Soumise à la direction",approved:"Validée par la direction",rejected:"À corriger",cancelled:"Annulée"} as Record<string,string>)[status]||status;
+ const submitTask=async(id:string)=>{const note=(submissionNotes[id]||"").trim();if(note.length<5){setError("Décrivez le travail réalisé en au moins 5 caractères.");return;}setSubmitting(id);setError("");setNotice("");const {error}=await sb.rpc("cyber_submit_work_assignment",{p_assignment_id:id,p_submission_note:note});if(error)setError(error.message);else{setSubmissionNotes(v=>({...v,[id]:""}));setNotice("Compte rendu envoyé. La mission attend la validation de la direction.");await load();}setSubmitting(null);};
  const send=async()=>{
   if(!person||!body.trim())return;
   setSending(true);setError("");setNotice("");
@@ -39,7 +43,7 @@ export default function CollaboratorPortal({user}:{user:Profile}){
   <header className="row between"><div><h1>Mon espace collaborateur</h1><p className="muted">Bonjour {person?.full_name||user.first_name||""}. Retrouvez vos missions et échangez avec la direction.</p></div><button className="btn small second" onClick={()=>void sb.auth.signOut()}>Déconnexion</button></header>
   {error&&<div className="notice" role="alert">{error}</div>}{notice&&<div className="uptodate" role="status">{notice}</div>}
   {loading?<p className="muted">Chargement de votre espace…</p>:person&&<>
-   <section className="card"><h2>Mes missions</h2>{tasks.length===0?<p className="muted">Aucune mission attribuée pour le moment.</p>:tasks.map(task=><article className="card" key={task.id}><h3>{task.task_title}</h3><p>{task.instructions||"Aucune consigne supplémentaire."}</p><div className="row between"><span className="chip">{task.status}</span><span className="small muted">{task.due_at?"Échéance : "+new Date(task.due_at).toLocaleString("fr-FR"):"Sans échéance"}</span></div></article>)}</section>
+   <section className="card"><h2>Mes missions</h2>{tasks.length===0?<p className="muted">Aucune mission attribuée pour le moment.</p>:tasks.map(task=><article className="card" key={task.id}><h3>{task.task_title}</h3><p>{task.instructions||"Aucune consigne supplémentaire."}</p><div className="row between"><span className="chip">{statusLabel(task.status)}</span><span className="small muted">{task.due_at?"Échéance : "+new Date(task.due_at).toLocaleString("fr-FR"):"Sans échéance"}</span></div>{task.submission_note&&<p className="small">Votre compte rendu : {task.submission_note}</p>}{task.review_note&&<p className="notice">Retour de la direction : {task.review_note}</p>}{["assigned","in_progress","rejected"].includes(task.status)&&<div className="field"><label>Compte rendu du travail réalisé</label><textarea rows={3} value={submissionNotes[task.id]||""} onChange={e=>setSubmissionNotes(v=>({...v,[task.id]:e.target.value}))} placeholder="Expliquez ce que vous avez réalisé…"/><button className="btn small" disabled={submitting===task.id||(submissionNotes[task.id]||"").trim().length<5} onClick={()=>void submitTask(task.id)}>{submitting===task.id?"Envoi…":"Soumettre à la direction"}</button></div>}</article>)}</section>
    <section className="card"><h2>Contacter CYBER GESTION</h2><p className="muted">Envoyez votre compte rendu, signalez un blocage ou posez une question à la direction.</p><textarea rows={4} value={body} onChange={e=>setBody(e.target.value)} placeholder="Écrivez votre message ou votre compte rendu…"/><button className="btn" disabled={sending||!body.trim()} onClick={()=>void send()}>{sending?"Envoi…":"Envoyer à la direction"}</button></section>
    <section className="card"><h2>Mes échanges</h2>{messages.length===0?<p className="muted">Aucun message pour le moment.</p>:messages.map(message=><article className="card" key={message.id}><p>{message.body}</p><span className="small muted">{message.sender_user_id===user.id?"Vous":"Direction CYBER"} · {new Date(message.created_at).toLocaleString("fr-FR")}</span></article>)}</section>
   </>}
