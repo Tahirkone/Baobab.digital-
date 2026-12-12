@@ -3390,3 +3390,22 @@ body { overflow: hidden; }
   .messages-fullscreen .message-action-menu button,
   .support-chat-fullscreen .message-action-menu button { min-width:72px; }
 }
+
+
+/* CYBER CLIENT — filtres de catégories synchronisés avec le catalogue GESTION */
+.service-category-filters {
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  padding:3px 1px 10px;
+  margin:2px 0 8px;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
+.service-category-filters .chip {
+  flex:0 0 auto;
+  white-space:nowrap;
+  min-height:36px;
+  padding:8px 13px;
+}
