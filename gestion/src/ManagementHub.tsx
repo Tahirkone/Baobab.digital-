@@ -120,7 +120,7 @@ export default function ManagementHub({userId}:{userId:string}) {
  };
  const exportCsv=()=>{
   if(active==="reports"&&reportSummary){
-   const csv="\\uFEFF"+[["Indicateur","Valeur"],...Object.entries(reportSummary)].map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(";")).join("\\n");
+   const csv="\uFEFF"+[["Indicateur","Valeur"],...Object.entries(reportSummary)].map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(";")).join("\n");
    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="cyber-rapport-"+new Date().toISOString().slice(0,10)+".csv";link.click();URL.revokeObjectURL(url);return;
   }
   if(!rows.length){setError("Aucune donnée à exporter.");return;}
