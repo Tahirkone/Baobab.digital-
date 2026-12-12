@@ -691,14 +691,14 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <select className="dashboard-period" aria-label="Période du tableau de bord" value={period} onChange={(e)=>setPeriod(e.target.value)}><option value="Ce mois">▦ Ce mois-ci</option><option value="Aujourd’hui">Aujourd’hui</option><option value="7 jours">7 derniers jours</option><option value="6 mois">6 derniers mois</option></select>
           </div>
           <div className="dashboard-kpis">
-            <button className="dashboard-kpi kpi-orders" onClick={() => { setF({ ...f, st: "tous" }); go(1); }}><span className="kpi-icon blue">🛒</span><span className="kpi-number">{s.orders.length}</span><span className="kpi-label">Commandes</span><span className="kpi-trend positive">Total enregistré</span></button>
-            <button className="dashboard-kpi kpi-revenue" onClick={() => { setFin("p"); go(3); }}><span className="kpi-icon blue">▣</span><span className="kpi-number kpi-money">{fcfa(rec)}</span><span className="kpi-label">Recettes</span><span className="kpi-trend positive">Paiements confirmés</span></button>
-            <button className="dashboard-kpi kpi-waiting" onClick={() => { setF({ ...f, st: "paiement_attente" }); go(1); }}><span className="kpi-icon amber">◷</span><span className="kpi-number">{waiting}</span><span className="kpi-label">En attente</span><span className="kpi-trend negative">À vérifier</span></button>
-            <button className="dashboard-kpi kpi-completed" onClick={() => { setF({ ...f, st: "terminee" }); go(1); }}><span className="kpi-icon teal">✓</span><span className="kpi-number">{completed}</span><span className="kpi-label">Terminées</span><span className="kpi-trend positive">Travaux terminés</span></button>
+            <button className="dashboard-kpi kpi-orders" onClick={() => { setF({ ...f, st: "tous" }); go(1); }}><span className="kpi-icon blue"><ShoppingCart size={42}/></span><span className="kpi-number">{s.orders.length}</span><span className="kpi-label">Commandes</span><span className="kpi-trend positive">Total enregistré</span></button>
+            <button className="dashboard-kpi kpi-revenue" onClick={() => { setFin("p"); go(3); }}><span className="kpi-icon blue"><Wallet size={42}/></span><span className="kpi-number kpi-money">{fcfa(rec)}</span><span className="kpi-label">Recettes</span><span className="kpi-trend positive">Paiements confirmés</span></button>
+            <button className="dashboard-kpi kpi-waiting" onClick={() => { setF({ ...f, st: "paiement_attente" }); go(1); }}><span className="kpi-icon amber"><Clock3 size={42}/></span><span className="kpi-number">{waiting}</span><span className="kpi-label">En attente</span><span className="kpi-trend negative">À vérifier</span></button>
+            <button className="dashboard-kpi kpi-completed" onClick={() => { setF({ ...f, st: "terminee" }); go(1); }}><span className="kpi-icon teal"><CircleCheck size={42}/></span><span className="kpi-number">{completed}</span><span className="kpi-label">Terminées</span><span className="kpi-trend positive">Travaux terminés</span></button>
           </div>
           <div className="dashboard-middle">
             <section className="dashboard-panel dashboard-activity">
-              <div className="dashboard-panel-title"><h2><span className="panel-title-icon">▥</span> Activité des commandes</h2><button className="dashboard-select" onClick={() => toast("Période affichée : les 6 derniers mois")}>6 derniers mois⌄</button></div>
+              <div className="dashboard-panel-title"><h2><span className="panel-title-icon"><ChartNoAxesColumnIncreasing size={25}/></span> Activité des commandes</h2><button className="dashboard-select" onClick={() => toast("Période affichée : les 6 derniers mois")}>6 derniers mois⌄</button></div>
               <div className="dashboard-chart-legend"><span><i className="legend-orders" /> Commandes</span><span><i className="legend-completed" /> Terminées</span></div>
               <svg className="orders-line-chart" viewBox="0 0 660 205" role="img" aria-label="Évolution mensuelle des commandes et commandes terminées">
                 {[25,67,109,151].map((y,i)=><g key={y}><line x1="38" y1={y} x2="630" y2={y} className="chart-grid"/><text x="24" y={y+4} textAnchor="end" className="chart-axis">{Math.round(maxOrders*(3-i)/3)}</text></g>)}
@@ -709,31 +709,31 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               </svg>
             </section>
             <section className="dashboard-finance-card">
-              <h2><span>▣</span> Résumé financier</h2>
+              <h2><Wallet size={27}/> Résumé financier</h2>
               <div className="finance-total">{fcfa(rec)}</div><div className="finance-caption">Total des recettes</div>
-              <div className="finance-line"><span>🪙 &nbsp; Dépenses</span><b>{fcfa(dep)}</b></div>
-              <div className="finance-line"><span>⚖ &nbsp; Solde actuel</span><b className="finance-balance">{fcfa(rec-dep)}</b></div>
-              <button onClick={() => go(3)}>▥ &nbsp; Voir les détails →</button>
+              <div className="finance-line"><span><Coins size={20}/> &nbsp; Dépenses</span><b>{fcfa(dep)}</b></div>
+              <div className="finance-line"><span><Scale size={20}/> &nbsp; Solde actuel</span><b className="finance-balance">{fcfa(rec-dep)}</b></div>
+              <button onClick={() => go(3)}><ChartNoAxesColumnIncreasing size={18}/> &nbsp; Voir les détails <ArrowRight size={17}/></button>
             </section>
           </div>
           <div className="dashboard-bottom">
             <section className="dashboard-panel dashboard-popular">
-              <div className="dashboard-panel-title"><h2>★ &nbsp; Services les plus demandés</h2></div>
-              {serviceCounts.length===0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x,i)=><div className="popular-service" key={x.name}><span className="popular-service-icon">{i===0?"▣":i===1?"▤":"➤"}</span><div className="popular-service-info"><span>{x.name}</span><div className="popular-track"><i style={{width:(x.count/popularMax*100)+"%"}}/></div></div><b>{Math.round(x.count/Math.max(1,s.orders.length)*100)}%</b></div>)}
+              <div className="dashboard-panel-title"><h2><Star size={24} fill="currentColor"/> &nbsp; Services les plus demandés</h2></div>
+              {serviceCounts.length===0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x,i)=><div className="popular-service" key={x.name}><span className="popular-service-icon">{i===0?<FileText size={29}/>:i===1?<FileText size={29}/>:<Send size={29}/>}</span><div className="popular-service-info"><span>{x.name}</span><div className="popular-track"><i style={{width:(x.count/popularMax*100)+"%"}}/></div></div><b>{Math.round(x.count/Math.max(1,s.orders.length)*100)}%</b></div>)}
             </section>
             <section className="dashboard-panel dashboard-orders">
-              <div className="dashboard-panel-title"><h2>◴ &nbsp; Commandes récentes</h2><button className="dashboard-link" onClick={() => go(1)}>Voir toutes →</button></div>
+              <div className="dashboard-panel-title"><h2><History size={24}/> &nbsp; Commandes récentes</h2><button className="dashboard-link" onClick={() => go(1)}>Voir toutes <ArrowRight size={16}/></button></div>
               <div className="orders-table-wrap"><table className="orders-table"><thead><tr><th>N° Commande</th><th>Client</th><th>Service</th><th>Statut</th><th>Date</th></tr></thead><tbody>
                 {recentOrders.length===0 ? <tr><td colSpan={5}>Aucune commande pour le moment.</td></tr> : recentOrders.map(o=><tr key={o.id} onClick={()=>setOpen(o.id)}><td><b>#{short(o.num)}</b></td><td>{o.client}</td><td>{o.item.split(",")[0].slice(0,16)}</td><td><Badge k={o.status}/></td><td>{o.date}</td></tr>)}
               </tbody></table></div>
             </section>
             <section className="dashboard-panel dashboard-quick">
-              <div className="dashboard-panel-title"><h2>▦ &nbsp; Raccourcis</h2></div>
+              <div className="dashboard-panel-title"><h2><LayoutGrid size={23}/> &nbsp; Raccourcis</h2></div>
               <div className="quick-grid">
-                <button onClick={() => go(1)}>🛒<span>Nouvelle commande</span></button>
-                <button onClick={() => {setTab(4);setMore("clients");}}>👥<span>Gérer clients</span></button>
-                <button onClick={() => {setFin("p");go(3);}}>🪙<span>Voir finances</span></button>
-                <button onClick={() => go(2)}>▧<span>Modifier vitrine</span></button>
+                <button onClick={() => go(1)}><ShoppingCart size={29}/><span>Nouvelle commande</span></button>
+                <button onClick={() => {setTab(4);setMore("clients");}}><UsersRound size={29}/><span>Gérer clients</span></button>
+                <button onClick={() => {setFin("p");go(3);}}><Coins size={29}/><span>Voir finances</span></button>
+                <button onClick={() => go(2)}><ImageIcon size={29}/><span>Modifier vitrine</span></button>
               </div>
             </section>
           </div>
@@ -871,7 +871,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div className="gestion-sidebar-tagline">Ensemble, développons<br/>votre activité.</div>
         </aside>
         <main className="gestion-main">
-          <Header sub="Espace de gestion" right={<><div className="gestion-search"><span>⌕</span><input aria-label="Rechercher une commande ou un client" placeholder="Rechercher une commande, un client..." onKeyDown={(e)=>{if(e.key==="Enter"){setTab(1);setF({...f,q:(e.currentTarget as HTMLInputElement).value});}}}/></div><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}>♧{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar">●</span><b>Admin</b><span>⌄</span></button></>} />
+          <Header sub="Espace de gestion" right={<><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher une commande ou un client" placeholder="Rechercher une commande, un client..." onKeyDown={(e)=>{if(e.key==="Enter"){setTab(1);setF({...f,q:(e.currentTarget as HTMLInputElement).value});}}}/></div><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
           {body()}
           <TabBar on={tab} set={(i) => go(i)} tabs={navTabs} />
         </main>
