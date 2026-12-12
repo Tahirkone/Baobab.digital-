@@ -19,7 +19,7 @@ export type Order = {
   pay: Pay; payId?: string; hasDeliverable: boolean; total: number; priceFinalized: boolean; date: string; iso: string; item: string;
   desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; deliveryMethod: DeliveryMethod; deliveryStatus: string; deliveryCity: string | null; deliveryAddress: string | null; deliveryInstructions: string | null; deliveryFee: number; pickupPointId: string | null; products: { id: number; name: string; path: string }[];
 };
-export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; kind?: "prestation" | "produit"; filePath?: string | null };
+export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit" | "materiel"; filePath?: string | null; stockQuantity?: number | null; condition?: "neuf" | "occasion" | null };
 export type Store = {
   services: Service[]; orders: Order[]; clients: { id: string; name: string; phone: string }[];
   promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
@@ -84,7 +84,7 @@ const upload = async (source: File, folder: string, bucket = "order-files") => {
 async function loadStore(role: string, userId: string): Promise<Store> {
   const admin = role === "admin";
   const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints] = await Promise.all([
-    (admin ? sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order") : sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order").eq("active", true)).order("sort_order").limit(100),
+    (admin ? sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,category,kind,file_path,stock_quantity,condition,sort_order") : sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,kind,file_path,sort_order").eq("active", true)).order("sort_order").limit(100),
     admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
     admin ? sb.from("profiles").select("id,first_name,last_name,phone").eq("role", "client").limit(300) : Promise.resolve({ data: [], error: null }),
     (admin ? sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count") : sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").eq("status", "publiee")).order("published_at", { ascending: false }).limit(30),
@@ -153,7 +153,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
   const ns = (news.data ?? []).map((n: any) => ({ id: n.id, t: n.title, b: n.body ?? "", img: n.image_url, cat: n.category, status: n.status, iso: n.published_at, likes: Number(n.likes_count ?? 0), liked: liked.has(n.id) }));
   return {
     ...defaults,
-    services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: x.icon ?? "📄", active: x.active !== false, kind: x.kind ?? "prestation", filePath: x.file_path ?? null })),
+    services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: x.icon ?? "📄", active: x.active !== false, category: x.category ?? "secretariat_documents", kind: x.kind ?? "prestation", filePath: x.file_path ?? null, stockQuantity: x.stock_quantity ?? null, condition: x.condition ?? null })),
     promotions: (promotions.data ?? []).map((p: any) => ({ id: p.id, label: p.label, percent: Number(p.percent), active: p.active !== false, starts_at: p.starts_at ?? null, ends_at: p.ends_at ?? null })),
     wallet: (wallet.data ?? []).map((w: any) => ({ id: w.id, kind: w.kind, amount: Number(w.amount_fcfa), note: w.note ?? "", created_at: w.created_at })),
     discountPercent: Math.max(0, ...(promotions.data ?? []).filter((p: any) => p.active && (!p.starts_at || new Date(p.starts_at).getTime() <= Date.now()) && (!p.ends_at || new Date(p.ends_at).getTime() >= Date.now())).map((p: any) => Number(p.percent) || 0)),
