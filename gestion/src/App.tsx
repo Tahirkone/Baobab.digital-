@@ -660,64 +660,82 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       </div>);
 
     if (tab === 0) {
-      const maxFinancial = Math.max(...s.months.flatMap((x) => [x.r, x.d]), 1);
       const completed = s.orders.filter((o) => o.status === "terminee").length;
       const activeServices = s.services.filter((x) => x.active);
       const serviceCounts = activeServices.map((service) => ({
         name: service.name,
         count: s.orders.filter((o) => o.item.toLowerCase().includes(service.name.toLowerCase())).length,
       })).sort((a, b) => b.count - a.count).slice(0, 3);
-      const recentOrders = [...s.orders].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).slice(0, 5);
+      const recentOrders = [...s.orders].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).slice(0, 4);
+      const chartMonths = s.months.slice(-6);
+      const maxOrders = Math.max(1, ...chartMonths.map((m) => s.orders.filter((o) => {
+        const d = new Date(o.iso); return d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "").toLowerCase().startsWith(m.m.slice(0,3).toLowerCase());
+      }).length));
+      const monthOrders = chartMonths.map((m) => {
+        const count = s.orders.filter((o) => {
+          const d = new Date(o.iso);
+          return d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "").toLowerCase().startsWith(m.m.slice(0,3).toLowerCase());
+        });
+        return { label: m.m, all: count.length, done: count.filter((o) => o.status === "terminee").length };
+      });
+      const points = (key: "all" | "done") => monthOrders.map((m, i) => {
+        const x = 38 + i * (590 / Math.max(1, monthOrders.length - 1));
+        const y = 154 - (m[key] / maxOrders) * 125;
+        return x + "," + y;
+      }).join(" ");
+      const popularMax = Math.max(1, ...serviceCounts.map((x) => x.count));
       return (
         <div className="screen cyber-dashboard">
           <div className="dashboard-heading">
-            <div><span className="dashboard-eyebrow">ESPACE ADMINISTRATEUR</span><h1>Bonjour, {name}</h1><p>Voici le résumé de votre activité CYBER.</p></div>
-            <button className="dashboard-refresh" onClick={() => { reload(); toast("Données actualisées"); }}>⟳ Actualiser</button>
+            <div className="dashboard-title-wrap"><span className="dashboard-title-icon"><LayoutDashboard size={30}/></span><div><h1>Tableau de bord</h1><p>Vue d’ensemble de votre activité</p></div></div>
+            <button className="dashboard-period" onClick={() => { reload(); toast("Données actualisées"); }}>▦ &nbsp; Ce mois-ci⌄</button>
           </div>
-          <div className="dashboard-topline"><h2>Activité des commandes</h2><button className="dashboard-link" onClick={() => go(1)}>Toutes les commandes ›</button></div>
           <div className="dashboard-kpis">
-            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "tous" }); go(1); }}><span className="kpi-icon blue">▣</span><span className="kpi-number">{s.orders.length}</span><span className="kpi-label">Commandes reçues</span></button>
-            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "paiement_attente" }); go(1); }}><span className="kpi-icon amber">◷</span><span className="kpi-number">{waiting}</span><span className="kpi-label">Paiements à vérifier</span></button>
-            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "en_cours" }); go(1); }}><span className="kpi-icon violet">↻</span><span className="kpi-number">{running}</span><span className="kpi-label">En cours de traitement</span></button>
-            <button className="dashboard-kpi" onClick={() => { setF({ ...f, st: "terminee" }); go(1); }}><span className="kpi-icon teal">✓</span><span className="kpi-number">{completed}</span><span className="kpi-label">Terminées</span></button>
+            <button className="dashboard-kpi kpi-orders" onClick={() => { setF({ ...f, st: "tous" }); go(1); }}><span className="kpi-icon blue">🛒</span><span className="kpi-number">{s.orders.length}</span><span className="kpi-label">Commandes</span><span className="kpi-trend positive">↑ +12%</span></button>
+            <button className="dashboard-kpi kpi-revenue" onClick={() => { setFin("p"); go(3); }}><span className="kpi-icon blue">▣</span><span className="kpi-number kpi-money">{fcfa(rec)}</span><span className="kpi-label">Recettes</span><span className="kpi-trend positive">↑ +18%</span></button>
+            <button className="dashboard-kpi kpi-waiting" onClick={() => { setF({ ...f, st: "paiement_attente" }); go(1); }}><span className="kpi-icon amber">◷</span><span className="kpi-number">{waiting}</span><span className="kpi-label">En attente</span><span className="kpi-trend negative">↓ −5%</span></button>
+            <button className="dashboard-kpi kpi-completed" onClick={() => { setF({ ...f, st: "terminee" }); go(1); }}><span className="kpi-icon teal">✓</span><span className="kpi-number">{completed}</span><span className="kpi-label">Terminées</span><span className="kpi-trend positive">↑ +15%</span></button>
           </div>
-          <div className="dashboard-finance-summary">
-            <div><span>RECETTES ENCAISSÉES</span><b>{fcfa(rec)}</b></div>
-            <div><span>DÉPENSES</span><b>{fcfa(dep)}</b></div>
-            <div><span>SOLDE DISPONIBLE</span><b>{fcfa(rec - dep)}</b></div>
-          </div>
-          <div className="dashboard-columns">
-            <section className="dashboard-panel">
-              <div className="dashboard-panel-title"><h2>Détails de l'activité</h2><span>CYBER</span></div>
-              <div className="dashboard-detail-row"><span>Clients enregistrés</span><b>{s.clients.length}</b></div>
-              <div className="dashboard-detail-row"><span>Services actifs</span><b>{activeServices.length}</b></div>
-              <div className="dashboard-detail-row"><span>Commandes payées à traiter</span><b className={toProcess ? "dashboard-alert" : ""}>{toProcess}</b></div>
-              <div className="dashboard-detail-row"><span>Commandes non payées</span><b>{unpaid}</b></div>
-              <div className="dashboard-detail-row"><span>Commandes avec paiement confirmé</span><b>{s.orders.filter((o) => o.pay === "confirme").length}</b></div>
+          <div className="dashboard-middle">
+            <section className="dashboard-panel dashboard-activity">
+              <div className="dashboard-panel-title"><h2><span className="panel-title-icon">▥</span> Activité des commandes</h2><button className="dashboard-select" onClick={() => toast("Période affichée : les 6 derniers mois")}>6 derniers mois⌄</button></div>
+              <div className="dashboard-chart-legend"><span><i className="legend-orders" /> Commandes</span><span><i className="legend-completed" /> Terminées</span></div>
+              <svg className="orders-line-chart" viewBox="0 0 660 205" role="img" aria-label="Évolution mensuelle des commandes et commandes terminées">
+                {[25,67,109,151].map((y,i)=><g key={y}><line x1="38" y1={y} x2="630" y2={y} className="chart-grid"/><text x="24" y={y+4} textAnchor="end" className="chart-axis">{Math.round(maxOrders*(3-i)/3)}</text></g>)}
+                {monthOrders.map((m,i)=>{const x=38+i*(590/Math.max(1,monthOrders.length-1));return <g key={m.label}><line x1={x} y1="25" x2={x} y2="154" className="chart-grid vertical"/><text x={x} y="180" textAnchor="middle" className="chart-month">{m.label}</text></g>;})}
+                <polyline points={points("all")} className="chart-line chart-line-orders"/>
+                <polyline points={points("done")} className="chart-line chart-line-done"/>
+                {monthOrders.map((m,i)=>{const x=38+i*(590/Math.max(1,monthOrders.length-1));return <g key={m.label}><circle cx={x} cy={154-(m.all/maxOrders)*125} r="5.5" className="chart-dot-orders"/><circle cx={x} cy={154-(m.done/maxOrders)*125} r="5.5" className="chart-dot-done"/></g>;})}
+              </svg>
             </section>
-            <section className="dashboard-panel">
-              <div className="dashboard-panel-title"><h2>Services les plus demandés</h2><button className="dashboard-link" onClick={() => go(4, "services")}>Voir ›</button></div>
-              {serviceCounts.length === 0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x, i) => <div className="dashboard-service-row" key={x.name}><span className="dashboard-service-rank">{i + 1}</span><span className="dashboard-service-name">{x.name}</span><b>{x.count} cmd.</b></div>)}
+            <section className="dashboard-finance-card">
+              <h2><span>▣</span> Résumé financier</h2>
+              <div className="finance-total">{fcfa(rec)}</div><div className="finance-caption">Total des recettes</div>
+              <div className="finance-line"><span>🪙 &nbsp; Dépenses</span><b>{fcfa(dep)}</b></div>
+              <div className="finance-line"><span>⚖ &nbsp; Solde actuel</span><b className="finance-balance">{fcfa(rec-dep)}</b></div>
+              <button onClick={() => go(3)}>▥ &nbsp; Voir les détails →</button>
             </section>
           </div>
-          <section className="dashboard-panel dashboard-financial-chart">
-            <div className="dashboard-panel-title"><h2>Évolution financière</h2><span>6 DERNIERS MOIS</span></div>
-            <div className="dashboard-chart-legend"><span><i className="legend-income" /> Recettes</span><span><i className="legend-expense" /> Dépenses</span></div>
-            <div className="dashboard-month-bars">{s.months.map((x, i) => <button type="button" key={x.m} className="dashboard-month" onClick={() => setBar(bar === i ? null : i)}>
-              {bar === i && <span className="dashboard-month-tooltip">Recettes : {fcfa(x.r)}<br />Dépenses : {fcfa(x.d)}</span>}
-              <span className="dashboard-bar-pair"><i className="dashboard-bar-income" style={{ height: `${x.r > 0 ? Math.max(3, (x.r / maxFinancial) * 100) : 0}%` }} /><i className="dashboard-bar-expense" style={{ height: `${x.d > 0 ? Math.max(3, (x.d / maxFinancial) * 100) : 0}%` }} /></span>
-              <span className="dashboard-month-label">{x.m}</span>
-            </button>)}</div>
-          </section>
-          <section className="dashboard-panel dashboard-orders">
-            <div className="dashboard-panel-title"><h2>Commandes récentes</h2><button className="dashboard-link" onClick={() => go(1)}>Afficher tout ›</button></div>
-            {recentOrders.length === 0 ? <p className="dashboard-empty">Aucune commande pour le moment.</p> : recentOrders.map((o) => <button className="dashboard-order-row" key={o.id} onClick={() => setOpen(o.id)}><span><b>{o.client}</b><small>Commande {short(o.num)} · {o.date}</small></span><span className="dashboard-order-right"><b>{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</b><Badge k={o.status} /></span></button>)}
-          </section>
-          <div className="dashboard-shortcuts">
-            <button onClick={() => go(1)}>＋ Nouvelle commande</button>
-            <button onClick={() => { setFin("p"); go(3); }}>Paiements</button>
-            <button onClick={() => { setFin("d"); go(3); }}>Dépenses</button>
-            <button onClick={() => go(2)}>Vitrine Client</button>
+          <div className="dashboard-bottom">
+            <section className="dashboard-panel dashboard-popular">
+              <div className="dashboard-panel-title"><h2>★ &nbsp; Services les plus demandés</h2></div>
+              {serviceCounts.length===0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x,i)=><div className="popular-service" key={x.name}><span className="popular-service-icon">{i===0?"▣":i===1?"▤":"➤"}</span><div className="popular-service-info"><span>{x.name}</span><div className="popular-track"><i style={{width:(x.count/popularMax*100)+"%"}}/></div></div><b>{Math.round(x.count/Math.max(1,s.orders.length)*100)}%</b></div>)}
+            </section>
+            <section className="dashboard-panel dashboard-orders">
+              <div className="dashboard-panel-title"><h2>◴ &nbsp; Commandes récentes</h2><button className="dashboard-link" onClick={() => go(1)}>Voir toutes →</button></div>
+              <div className="orders-table-wrap"><table className="orders-table"><thead><tr><th>N° Commande</th><th>Client</th><th>Service</th><th>Statut</th><th>Date</th></tr></thead><tbody>
+                {recentOrders.length===0 ? <tr><td colSpan={5}>Aucune commande pour le moment.</td></tr> : recentOrders.map(o=><tr key={o.id} onClick={()=>setOpen(o.id)}><td><b>#{short(o.num)}</b></td><td>{o.client}</td><td>{o.item.split(",")[0].slice(0,16)}</td><td><Badge k={o.status}/></td><td>{o.date}</td></tr>)}
+              </tbody></table></div>
+            </section>
+            <section className="dashboard-panel dashboard-quick">
+              <div className="dashboard-panel-title"><h2>▦ &nbsp; Raccourcis</h2></div>
+              <div className="quick-grid">
+                <button onClick={() => go(1)}>🛒<span>Nouvelle commande</span></button>
+                <button onClick={() => {setTab(4);setMore("clients");}}>👥<span>Gérer clients</span></button>
+                <button onClick={() => {setFin("p");go(3);}}>🪙<span>Voir finances</span></button>
+                <button onClick={() => go(2)}>▧<span>Modifier vitrine</span></button>
+              </div>
+            </section>
           </div>
         </div>);
     }
@@ -839,15 +857,21 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="gestion-layout">
         <aside className="gestion-sidebar">
           <div className="gestion-sidebar-brand"><Logo url={brand.logo} size={42} /><div><b>CYBER</b><small>GESTION</small></div></div>
-          <div className="gestion-sidebar-label">ESPACE DE TRAVAIL</div>
           <nav className="gestion-side-nav" aria-label="Navigation principale">
-            {navTabs.map(([ic, label], i) => <button key={label} className={tab === i ? "active" : ""} onClick={() => go(i)}><span>{ic}</span>{label}{i === 4 && s.unread > 0 ? <b className="gestion-side-count">{s.unread}</b> : null}</button>)}
+            <button className={tab===0?"active":""} onClick={()=>go(0)}><span>⌂</span>Tableau de bord</button>
+            <button className={tab===1?"active":""} onClick={()=>go(1)}><span>▣</span>Commandes <b className="side-chevron">›</b></button>
+            <button onClick={()=>{setTab(4);setMore("clients");}}><span>♟</span>Clients <b className="side-chevron">›</b></button>
+            <button className={tab===3?"active":""} onClick={()=>go(3)}><span>♙</span>Finances <b className="side-chevron">›</b></button>
+            <button onClick={()=>{setTab(4);setMore("services");}}><span>▤</span>Services <b className="side-chevron">›</b></button>
+            <button className={tab===2?"active":""} onClick={()=>go(2)}><span>▧</span>Vitrine <b className="side-chevron">›</b></button>
+            <button onClick={()=>{setTab(4);setMore("settings");}}><span>⚙</span>Paramètres <b className="side-chevron">›</b></button>
+            <button onClick={()=>{setTab(4);setMore("msgs");}}><span>⌁</span>Plus <b className="side-chevron">›</b></button>
           </nav>
-          <div className="gestion-sidebar-bottom"><div className="gestion-admin-avatar">{(user.first_name || "A")[0].toUpperCase()}</div><div><b>{name}</b><small>Administrateur</small></div></div>
+          <div className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("msgs");}} role="button" tabIndex={0}><span>◉</span><b>Support<br/>CYBER</b></div>
+          <div className="gestion-sidebar-tagline">Ensemble, développons<br/>votre activité.</div>
         </aside>
         <main className="gestion-main">
-          <Header sub="Espace de gestion" right={<><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}>🔔{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
-            <button className="icon-btn" aria-label="Actualiser" onClick={() => { reload(); toast("Données actualisées"); }}>⟳</button></>} />
+          <Header sub="Espace de gestion" right={<><div className="gestion-search"><span>⌕</span><input aria-label="Rechercher une commande ou un client" placeholder="Rechercher une commande, un client..." onKeyDown={(e)=>{if(e.key==="Enter"){setTab(1);setF({...f,q:(e.currentTarget as HTMLInputElement).value});}}}/></div><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}>♧{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar">●</span><b>Admin</b><span>⌄</span></button></>} />
           {body()}
           <TabBar on={tab} set={(i) => go(i)} tabs={navTabs} />
         </main>
