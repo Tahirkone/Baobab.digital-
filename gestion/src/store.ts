@@ -349,15 +349,15 @@ export const act = {
   },
   changePassword: async (password: string) => { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; },
   saveService: async (x: Service | Omit<Service, "id">) => {
-    const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, icon: x.icon, active: x.active, kind: x.kind ?? "prestation", file_path: x.filePath ?? null };
+    const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, icon: x.icon, active: x.active, kind: x.kind ?? "prestation", file_path: x.filePath ?? null, category: x.category ?? "secretariat_documents" };
     const q = ("id" in x && x.id) ? sb.from("services").update(row).eq("id", x.id) : sb.from("services").insert(row);
     const { error } = await q; if (error) throw error;
   },
-  saveProduct: async (x: { name: string; desc: string; price: number; file: File }) => {
+  saveProduct: async (x: { name: string; desc: string; price: number; file: File; category?: string }) => {
     const path = await upload(x.file, "products", "products");
     const { error } = await sb.from("services").insert({
       name: x.name, short_description: x.desc, indicative_price_fcfa: x.price,
-      icon: "📦", active: true, kind: "produit", file_path: path,
+      icon: "📦", active: true, kind: "produit", file_path: path, category: x.category ?? "secretariat_documents",
     });
     if (error) throw error;
   },
