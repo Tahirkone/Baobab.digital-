@@ -1622,3 +1622,34 @@ body { overflow: hidden; }
 @media(max-width:1150px){.cyber-dashboard .dashboard-bottom{grid-template-columns:1fr 1.5fr}.dashboard-quick{grid-column:1/-1}.quick-grid{grid-template-columns:repeat(4,1fr)!important}}
 @media(max-width:900px){.gestion-layout{grid-template-columns:220px minmax(0,1fr)}.gestion-main>.screen.cyber-dashboard{padding:20px}.cyber-dashboard .dashboard-middle{grid-template-columns:1fr}.cyber-dashboard .dashboard-bottom{grid-template-columns:1fr}.dashboard-quick{grid-column:auto}.quick-grid{grid-template-columns:repeat(2,1fr)!important}}
 @media(max-width:650px){.gestion-layout{grid-template-columns:1fr}.gestion-sidebar{display:none}.gestion-main>.header{height:64px;min-height:64px;padding:8px 12px}.gestion-search{width:auto;flex:1;padding:0 12px;height:42px}.gestion-search input{font-size:12px}.gestion-admin-menu b{display:none}.gestion-main>.screen.cyber-dashboard{padding:16px 12px 24px}.cyber-dashboard .dashboard-heading h1{font-size:23px!important}.cyber-dashboard .dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cyber-dashboard .dashboard-kpi{min-height:132px;padding:13px 10px;grid-template-columns:42px 1fr;column-gap:8px}.cyber-dashboard .kpi-icon{width:40px;height:40px;font-size:21px}.cyber-dashboard .kpi-number{font-size:22px}.cyber-dashboard .kpi-money{font-size:15px}.cyber-dashboard .kpi-label{font-size:12px}.cyber-dashboard .kpi-trend{font-size:12px}.cyber-dashboard .dashboard-middle{grid-template-columns:1fr}.cyber-dashboard .dashboard-bottom{grid-template-columns:1fr}.orders-line-chart{height:180px}.dashboard-finance-card{padding:16px}.finance-total{font-size:25px}.orders-table{font-size:11px}.dashboard-quick{grid-column:auto}}
+
+
+/* Icônes vectorielles cohérentes avec la maquette CYBER */
+.gestion-side-nav button>span{display:flex;align-items:center;justify-content:center;flex:0 0 30px}
+.gestion-side-nav button>span svg{display:block;flex:none}
+.gestion-sidebar-support{width:calc(100% - 20px);display:flex;align-items:center;gap:15px;font:inherit;text-align:left;background:transparent}
+.gestion-sidebar-support svg{flex:none;color:#b9d5ff}
+.dashboard-kpi .kpi-icon{display:flex;align-items:center;justify-content:center}
+.dashboard-kpi .kpi-icon svg{flex:none}
+.dashboard-panel-title h2{display:flex;align-items:center;gap:7px}
+.dashboard-panel-title h2 svg{flex:none;color:#0869d9}
+.dashboard-finance-card h2{display:flex;align-items:center;gap:12px}
+.finance-line>span{display:flex;align-items:center;gap:5px}
+.finance-line>span svg{flex:none}
+.dashboard-finance-card>button{display:flex;align-items:center;justify-content:center;gap:7px}
+.popular-service-icon svg{display:block}
+.quick-grid button>svg{color:#075fc5;flex:none}
+.dashboard-link{display:flex;align-items:center;gap:6px}
+.gestion-search>svg{flex:none}
+.gestion-header-avatar{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.gestion-header-avatar svg{color:#fff;stroke:#fff;fill:#fff}
+.dashboard-period{display:flex;align-items:center;gap:9px}
+.dashboard-period select{border:0;outline:0;background:transparent;color:inherit;font:inherit;appearance:none}
+.tabbar .tab-icon{display:flex;align-items:center;justify-content:center}
+.tabbar .tab-icon svg{width:23px;height:23px;stroke-width:2.2}
+@media(max-width:760px){
+ .gestion-main .tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;min-height:66px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d6e1f0;box-shadow:0 -3px 12px #17365b10}
+ .gestion-main .tabbar .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;color:#8192aa;font-size:10px;font-weight:700}
+ .gestion-main .tabbar .tab.on{color:#096bd8}
+ .gestion-main .tabbar .tab-icon svg{width:23px;height:23px;stroke-width:2.2}
+}
