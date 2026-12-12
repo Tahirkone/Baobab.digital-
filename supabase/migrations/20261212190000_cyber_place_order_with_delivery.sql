@@ -133,6 +133,18 @@ begin
     and (ends_at is null or ends_at >= now());
   if v_percent < 0 or v_percent > 100 then raise exception 'Promotion invalide'; end if;
 
+  insert into public.orders(
+    client_id, description, total_fcfa, delivery_method, delivery_status,
+    delivery_city, delivery_address, delivery_instructions, pickup_point_id, delivery_fee_fcfa
+  )
+  values (
+    auth.uid(), nullif(left(trim(coalesce(p_desc, '')), 2000), ''),
+    0, p_delivery_method, v_status, v_city, v_address,
+    nullif(trim(coalesce(p_delivery_instructions, '')), ''),
+    case when p_delivery_method = 'pickup' then p_pickup_point_id else null end, v_fee
+  )
+  returning id into v_order_id;
+
   for v_item in
     select s.id, s.name, s.indicative_price_fcfa as base_price,
            coalesce((e.x->>'qty')::integer, 1) as quantity
@@ -147,26 +159,11 @@ begin
     v_total := v_total + (v_unit_price * v_item.quantity);
     if v_total > 2147483647 then raise exception 'Montant total trop élevé'; end if;
     insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
-    values (null, v_item.id, v_item.name, v_unit_price::integer, v_item.quantity);
+    values (v_order_id, v_item.id, v_item.name, v_unit_price::integer, v_item.quantity);
   end loop;
 
-  -- Create the order and attach its items after validation.
-  insert into public.orders(
-    client_id, description, total_fcfa, delivery_method, delivery_status,
-    delivery_city, delivery_address, delivery_instructions, pickup_point_id, delivery_fee_fcfa
-  )
-  values (
-    auth.uid(), nullif(left(trim(coalesce(p_desc, '')), 2000), ''),
-    (v_total + v_fee)::integer, p_delivery_method, v_status,
-    v_city, v_address, nullif(trim(coalesce(p_delivery_instructions, '')), ''),
-    case when p_delivery_method = 'pickup' then p_pickup_point_id else null end, v_fee
-  )
-  returning id into v_order_id;
-
-  -- Reassign the newly inserted order items to this order.
-  update public.order_items set order_id = v_order_id
-  where order_id is null and created_at >= now() - interval '1 minute';
-
+  if v_total + v_fee > 2147483647 then raise exception 'Montant total trop élevé'; end if;
+  update public.orders set total_fcfa = (v_total + v_fee)::integer where id = v_order_id;
   return v_order_id;
 end;
 $function$;
