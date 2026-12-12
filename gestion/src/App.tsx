@@ -817,6 +817,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       const activeServices = s.services.filter((x) => x.active);
       const serviceCounts = activeServices.map((service) => ({
         name: service.name,
+        icon: service.icon,
         count: s.orders.filter((o) => o.item.toLowerCase().includes(service.name.toLowerCase())).length,
       })).sort((a, b) => b.count - a.count).slice(0, 3);
       const recentOrders = [...s.orders].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).slice(0, 4);
@@ -872,7 +873,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div className="dashboard-bottom">
             <section className="dashboard-panel dashboard-popular">
               <div className="dashboard-panel-title"><h2><Star size={24} fill="currentColor"/> &nbsp; Services les plus demandés</h2></div>
-              {serviceCounts.length===0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x,i)=><div className="popular-service" key={x.name}><span className="popular-service-icon">{i===0?<FileText size={29}/>:i===1?<FileText size={29}/>:<Send size={29}/>}</span><div className="popular-service-info"><span>{x.name}</span><div className="popular-track"><i style={{width:(x.count/popularMax*100)+"%"}}/></div></div><b>{Math.round(x.count/Math.max(1,s.orders.length)*100)}%</b></div>)}
+              {serviceCounts.length===0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x,i)=><div className="popular-service" key={x.name}><span className="popular-service-icon">{x.icon && /^(https?:\/\/|data:image\/)/i.test(x.icon) ? <img src={x.icon} alt="" loading="lazy"/> : x.icon && x.icon.length <= 4 ? x.icon : i===0?<FileText size={29}/>:i===1?<BriefcaseBusiness size={29}/>:<Send size={29}/>}</span><div className="popular-service-info"><span>{x.name}</span><div className="popular-track"><i style={{width:(x.count/popularMax*100)+"%"}}/></div></div><b>{Math.round(x.count/Math.max(1,s.orders.length)*100)}%</b></div>)}
             </section>
             <section className="dashboard-panel dashboard-orders">
               <div className="dashboard-panel-title"><h2><History size={24}/> &nbsp; Commandes récentes</h2><button className="dashboard-link" onClick={() => go(1)}>Voir toutes <ArrowRight size={16}/></button></div>
