@@ -2,12 +2,45 @@
 -- Les décisions et mises à jour restent réservées aux administrateurs GESTION.
 GRANT SELECT, INSERT, UPDATE ON TABLE public.cyber_complaints TO authenticated;
 
+-- Keep the underlying complaint table restricted to administrators. Clients
+-- read a deliberately limited projection through get_my_cyber_complaints().
 DROP POLICY IF EXISTS cyber_complaints_client_select_own ON public.cyber_complaints;
-CREATE POLICY cyber_complaints_client_select_own
-  ON public.cyber_complaints
-  FOR SELECT
-  TO authenticated
-  USING (client_id = (SELECT auth.uid()));
+
+CREATE OR REPLACE FUNCTION public.get_my_cyber_complaints()
+RETURNS TABLE (
+  id uuid,
+  order_id uuid,
+  subject text,
+  details text,
+  priority text,
+  status text,
+  created_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_uid uuid := auth.uid();
+BEGIN
+  IF v_uid IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = v_uid AND p.role = 'client'
+  ) THEN
+    RAISE EXCEPTION 'Connexion client requise.';
+  END IF;
+
+  RETURN QUERY
+  SELECT c.id, c.order_id, c.subject, c.details, c.priority, c.status, c.created_at
+  FROM public.cyber_complaints c
+  WHERE c.client_id = v_uid
+  ORDER BY c.created_at DESC
+  LIMIT 50;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.get_my_cyber_complaints() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_cyber_complaints() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.submit_cyber_complaint(
   p_subject text,
