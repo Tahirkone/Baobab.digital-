@@ -81,7 +81,6 @@ export default function ManagementHub({userId}:{userId:string}) {
   setSaving(true);setError("");setNotice("");
   const {data,error}=await sb.from(current.table).insert(payload).select("id").single();
   if(error)setError(error.message);else{
-   await sb.from("cyber_audit_logs").insert({actor_id:userId,action:"create",entity_type:current.table,entity_id:String(data.id),details:{fields:Object.keys(payload)}});
    setNotice("Enregistrement effectué.");setValues({});await load();
   }
   setSaving(false);
@@ -136,7 +135,6 @@ export default function ManagementHub({userId}:{userId:string}) {
   if(active==="assignments"&&status==="rejected"&&reviewNote.length<3){setError("Indiquez un motif de refus d’au moins 3 caractères.");return;}
   const stamp=new Date().toISOString();const patch:Record<string,unknown>={status,updated_at:stamp};if(active==="assignments"&&status==="approved"){patch.approved_by=userId;patch.approved_at=stamp;patch.review_note=reviewNote||null;}if(active==="assignments"&&status==="rejected"){patch.approved_by=null;patch.approved_at=null;patch.review_note=reviewNote;}const {error}=await sb.from(current.table).update(patch).eq("id",row.id);
   if(error)setError(error.message);else{
-   await sb.from("cyber_audit_logs").insert({actor_id:userId,action:"status_change",entity_type:current.table,entity_id:String(row.id),details:{status}});
    setNotice("Statut mis à jour.");await load();
   }
  };
