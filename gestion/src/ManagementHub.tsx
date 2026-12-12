@@ -59,7 +59,7 @@ export default function ManagementHub({userId}:{userId:string}) {
   const link=document.createElement("a");link.href=url;link.download="cyber-"+active+"-"+new Date().toISOString().slice(0,10)+".csv";link.click();URL.revokeObjectURL(url);
  };
  const updateStatus=async(row:Record<string,any>,status:string)=>{
-  const {error}=await sb.from(current.table).update({status,updated_at:new Date().toISOString()}).eq("id",row.id);
+  const stamp=new Date().toISOString();const patch:Record<string,unknown>={status,updated_at:stamp};if(active==="assignments"&&status==="approved"){patch.approved_by=userId;patch.approved_at=stamp;}const {error}=await sb.from(current.table).update(patch).eq("id",row.id);
   if(error)setError(error.message);else{
    await sb.from("cyber_audit_logs").insert({actor_id:userId,action:"status_change",entity_type:current.table,entity_id:String(row.id),details:{status}});
    setNotice("Statut mis à jour.");await load();
