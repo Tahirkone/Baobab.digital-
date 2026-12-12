@@ -16,11 +16,13 @@ export default function SupplierManagement({userId}:{userId:string}) {
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [tab,setTab]=useState<"suppliers"|"purchases"|"comparison">("suppliers");
- const [supplierForm,setSupplierForm]=useState({name:"",contact_name:"",phone:"",email:"",activity_category:"",address:"",supplied_items:"",rating:"",notes:""});\n const [editingSupplier,setEditingSupplier]=useState<string|null>(null);
+ const [supplierForm,setSupplierForm]=useState({name:"",contact_name:"",phone:"",email:"",activity_category:"",address:"",supplied_items:"",rating:"",notes:""});
+ const [editingSupplier,setEditingSupplier]=useState<string|null>(null);
  const [purchaseForm,setPurchaseForm]=useState({supplier_id:"",purchase_date:today(),due_date:"",invoice_number:"",item_name:"",quantity:"1",unit:"unité",unit_price_fcfa:"",notes:""});
  const [paymentFor,setPaymentFor]=useState<string|null>(null);
  const [paymentForm,setPaymentForm]=useState({amount_fcfa:"",payment_date:today(),method:"orange_money",reference:"",notes:""});
- const [invoiceFile,setInvoiceFile]=useState<File|null>(null);\n const [paymentProofFile,setPaymentProofFile]=useState<File|null>(null);
+ const [invoiceFile,setInvoiceFile]=useState<File|null>(null);
+ const [paymentProofFile,setPaymentProofFile]=useState<File|null>(null);
  const [documentUrls,setDocumentUrls]=useState<Record<string,string>>({});
  const load=useCallback(async()=>{
   setLoading(true);setError("");
@@ -72,7 +74,9 @@ export default function SupplierManagement({userId}:{userId:string}) {
   const amount=Number(paymentForm.amount_fcfa),balance=Number(balances[purchase.id]||0);
   if(!Number.isInteger(amount)||amount<=0||amount>balance){setError("Le paiement doit être positif et ne pas dépasser le montant restant dû.");return;}
   setSaving(true);setError("");setNotice("");
-  let proofPath:string|null=null;\n  if(paymentProofFile){const ext=paymentProofFile.name.split(".").pop()?.toLowerCase()||"bin";proofPath=userId+"/"+purchase.id+"/payment-"+crypto.randomUUID()+"."+ext;const {error:up}=await sb.storage.from("supplier-documents").upload(proofPath,paymentProofFile,{upsert:false,contentType:paymentProofFile.type||"application/octet-stream"});if(up){setError(up.message);setSaving(false);return;}}\n  const {error}=await sb.from("cyber_supplier_payments").insert({purchase_id:purchase.id,amount_fcfa:amount,payment_date:paymentForm.payment_date,method:paymentForm.method,reference:paymentForm.reference||null,proof_path:proofPath,notes:paymentForm.notes||null,created_by:userId});
+  let proofPath:string|null=null;
+  if(paymentProofFile){const ext=paymentProofFile.name.split(".").pop()?.toLowerCase()||"bin";proofPath=userId+"/"+purchase.id+"/payment-"+crypto.randomUUID()+"."+ext;const {error:up}=await sb.storage.from("supplier-documents").upload(proofPath,paymentProofFile,{upsert:false,contentType:paymentProofFile.type||"application/octet-stream"});if(up){setError(up.message);setSaving(false);return;}}
+  const {error}=await sb.from("cyber_supplier_payments").insert({purchase_id:purchase.id,amount_fcfa:amount,payment_date:paymentForm.payment_date,method:paymentForm.method,reference:paymentForm.reference||null,proof_path:proofPath,notes:paymentForm.notes||null,created_by:userId});
   if(error)setError(error.message);else{
    const newPaid=Number(paidByPurchase[purchase.id]||0)+amount;
    await sb.from("cyber_supplier_purchases").update({status:newPaid>=purchase.total_fcfa?"paid":"partially_paid",updated_at:new Date().toISOString()}).eq("id",purchase.id);
