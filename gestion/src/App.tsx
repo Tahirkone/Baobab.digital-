@@ -1322,7 +1322,7 @@ function AdminPinLogin({ toast, onSuccess, onSetup }: { toast: (t: string) => vo
 
 function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLogin }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean; emailOnly?: boolean; onPasswordLogin?: () => void }) {
   const [up, setUp] = useState(false);
-  const [f, setF] = useState({ phone: emailOnly ? "contact.konetahir@gmail.com" : allowEmail ? "contact.konetahir@gmail.com" : "", signupEmail: "", signupPhone: "", password: "", first: "", last: "" });
+  const [f, setF] = useState({ phone: emailOnly ? "" : allowEmail ? "contact.konetahir@gmail.com" : "", signupEmail: "", signupPhone: "", password: "", first: "", last: "" });
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
@@ -1387,7 +1387,7 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
   };
   return (
     <div className="screen login-screen">
-      <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{allowEmail ? "Espace privé d'administration" : "Espace client"}</div></div></div>
+      <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{emailOnly ? "Espace sécurisé CYBER GESTION" : allowEmail ? "Espace privé d'administration" : "Espace client"}</div></div></div>
       <h1>{up ? "Créer mon compte" : "Connexion"}</h1>
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : seuls les comptes autorisés peuvent entrer dans Gestion.</div>}{up && allowEmail && <div className="notice">Phase provisoire : tout compte créé peut accéder à Gestion avec son e-mail et son mot de passe.</div>}
