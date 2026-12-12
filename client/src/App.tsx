@@ -1627,7 +1627,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
     if (tab === 0) {
       const published = s.news.filter((n) => n.status === "publiee");
-      const hero = s.ads.find((item) => item.active) || published[0];
+      const activeAd = s.ads.find((item) => item.active);
+      const heroTitle = activeAd?.title || published[0]?.t;
+      const heroImage = activeAd?.image || published[0]?.img;
       const featured = s.services.filter((item) => item.active && (`${item.name} ${item.desc}`).toLowerCase().includes(homeSearch.trim().toLowerCase())).slice(0, 3);
       const categories = [
         { value: "tout", label: "Pour vous", icon: "✦" },
@@ -1655,8 +1657,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           </button>)}
         </div>
         <section className="tech-hero">
-          {hero && hero.image ? <img src={hero.image} alt="" /> : null}
-          <div className="tech-hero-copy"><small>{hero ? "À LA UNE" : "BIENVENUE"}</small><h1>{hero?.title || "CYBER. VOS SERVICES NUMÉRIQUES."}</h1><p>{published[0]?.b || "Documents, communication, impression et matériel informatique au même endroit."}</p><button onClick={() => { setTab(3); setCatalogCategory("tout"); }}>Découvrir <span>→</span></button></div>
+          {heroImage ? <img src={heroImage} alt="" /> : null}
+          <div className="tech-hero-copy"><small>{heroTitle ? "À LA UNE" : "BIENVENUE"}</small><h1>{heroTitle || "CYBER. VOS SERVICES NUMÉRIQUES."}</h1><p>{published[0]?.b || "Documents, communication, impression et matériel informatique au même endroit."}</p><button onClick={() => { setTab(3); setCatalogCategory("tout"); }}>Découvrir <span>→</span></button></div>
         </section>
         <div className="tech-section-title"><h2>À découvrir</h2><button onClick={() => setTab(3)}>Voir tout →</button></div>
         <div className="tech-product-grid">
