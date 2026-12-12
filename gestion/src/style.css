@@ -1548,7 +1548,16 @@ body { overflow: hidden; }
 .gestion-main>.header{height:88px;min-height:88px;padding:12px 30px;background:linear-gradient(100deg,#f9fbff,#edf2ff);border-bottom:1px solid #d7e1f1}
 .gestion-main>.header>.logo,.gestion-main>.header>div:nth-child(2){display:none}
 .gestion-main>.header .icons{width:100%;display:flex;align-items:center;justify-content:flex-end;gap:18px}
-.gestion-search{margin-right:auto;width:min(530px,55%);height:48px;display:flex;align-items:center;gap:14px;padding:0 20px;border:1px solid #cbd8eb;border-radius:28px;background:#fff;color:#0a316a}
+.gestion-search-wrap{position:relative;margin-right:auto;width:min(530px,55%);min-width:180px;z-index:80}
+.gestion-search{width:100%;height:48px;display:flex;align-items:center;gap:14px;padding:0 20px;border:1px solid #cbd8eb;border-radius:28px;background:#fff;color:#0a316a}
+.gestion-search-results{position:absolute;top:calc(100% + 8px);left:0;right:0;max-height:min(65vh,520px);overflow:auto;padding:8px;background:#fff;border:1px solid #dce3ef;border-radius:14px;box-shadow:0 16px 40px rgba(16,38,76,.18);z-index:150}
+.gestion-search-count{padding:8px 10px;color:#65738b;font-size:12px;font-weight:700}
+.gestion-search-empty{padding:18px 12px;color:#65738b;font-size:13px}
+.gestion-search-result{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;padding:10px 12px;border-radius:9px;background:transparent;color:#17335f;text-align:left}
+.gestion-search-result:hover,.gestion-search-result:focus-visible{background:#f0f5fc;outline:none}
+.gestion-search-result b{font-size:13px}
+.gestion-search-result small{color:#65738b;font-size:12px}
+.gestion-search-kind{color:#2874d7;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
 .gestion-search>span{font-size:28px;line-height:1}
 .gestion-search input{width:100%;border:0!important;outline:0!important;background:transparent!important;color:#17335f;font-size:15px}
 .gestion-search input::placeholder{color:#63718a}
@@ -2065,4 +2074,15 @@ body { overflow: hidden; }
   .gestion-main > .screen:not(.cyber-dashboard) .list-row {
     overflow-wrap: anywhere;
   }
+}
+
+@media(max-width:900px){
+  .gestion-search-wrap{width:min(46vw,420px);min-width:140px}
+  .gestion-search{padding:0 12px;gap:8px}
+  .gestion-search input{font-size:13px}
+}
+@media(max-width:640px){
+  .gestion-search-wrap{width:min(42vw,260px);min-width:118px}
+  .gestion-search{height:42px;padding:0 9px;gap:6px}
+  .gestion-search-results{position:fixed;top:118px;left:12px;right:12px;max-height:60vh}
 }
