@@ -1701,7 +1701,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="tech-product-grid">
           {hardware.length ? hardware.map((item) => <article className="tech-product" key={item.id}>
             <div className="tech-product-image"><ServiceIcon value={item.icon}/></div>
-            <b>{item.name}</b><p>{item.condition === "occasion" ? "Occasion" : item.condition === "neuf" ? "Neuf" : "Matériel informatique"}</p>
+            <b>{item.name}</b><p>{item.condition === "occasion" ? "Occasion" : item.condition === "neuf" ? "Neuf" : "Matériel informatique"}{item.stockQuantity != null ? " · Stock : " + item.stockQuantity : ""}</p>
             <div className="tech-product-bottom"><strong>{fcfa(discountedPrice(item.price))}</strong><button aria-label={"Ajouter " + item.name + " au panier"} onClick={() => { if (!cart.includes(item.id)) { setCart((items) => [...items, item.id]); setCartQty((current) => ({...current,[item.id]:1})); toast("Ajouté au panier"); } else setSheet("panier"); }}>🛒</button></div>
           </article>) : <div className="tech-empty-hardware">Les matériels disponibles apparaîtront ici.</div>}
         </div>
