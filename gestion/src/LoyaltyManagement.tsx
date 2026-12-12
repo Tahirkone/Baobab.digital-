@@ -28,12 +28,13 @@ export default function LoyaltyManagement({userId}:{userId:string}){
    sb.from("cyber_loyalty_rewards").select("*").order("created_at",{ascending:false}),
    sb.from("cyber_loyalty_ledger").select("*").order("created_at",{ascending:false}).limit(200),
    sb.from("profiles").select("id,first_name,last_name,phone").eq("role","client").is("archived_at",null).order("created_at",{ascending:false}).limit(500),
-   sb.from("cyber_loyalty_balances").select("client_id,points_balance")
+   sb.from("cyber_loyalty_balances").select("client_id,points_balance"),
+   sb.from("cyber_loyalty_redemption_requests").select("*").order("created_at",{ascending:false}).limit(100)
   ]);
   const err=cfg.error||rw.error||lg.error||cl.error||bl.error||rr.error;
   if(err)setError(err.message);
   if(cfg.data)setSettings({enabled:cfg.data.enabled,points_per_1000:cfg.data.points_per_1000,minimum_order_fcfa:cfg.data.minimum_order_fcfa});
-  setRewards(rw.data||[]);setEntries(lg.data||[]);setClients(cl.data||[]);setRequests(rr.data||[]);
+  setRewards(rw.data||[]);setEntries(lg.data||[]);setClients(cl.data||[]);setRequests(rr.data||[]);setRequests(rr.data||[]);
   const sums:Record<string,number>={};(bl.data||[]).forEach((e:any)=>sums[e.client_id]=Number(e.points_balance||0));
   setBalances(sums);setLoading(false);
  },[]);
