@@ -194,7 +194,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), m: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
   };
 }
-const storeCacheKey = (role: string, userId: string) => "cyber_store_cache_v1_" + role + "_" + userId;
+const storeCacheKey = (role: string, userId: string) => "cyber_store_cache_v2_" + role + "_" + userId;
 function readStoreCache(role: string, userId: string): Store | null {
   try {
     const raw = localStorage.getItem(storeCacheKey(role, userId));
