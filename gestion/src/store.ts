@@ -15,7 +15,7 @@ export type SupportMessage = { id: string; client_id: string; body: string; send
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
   pay: Pay; payId?: string; hasDeliverable: boolean; total: number; priceFinalized: boolean; date: string; iso: string; item: string;
-  desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; products: { id: number; name: string; path: string }[];
+  desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; deliveryMethod: "digital" | "home" | "pickup"; deliveryStatus: string; deliveryCity: string | null; deliveryAddress: string | null; deliveryInstructions: string | null; deliveryFee: number; pickupPointId: string | null; products: { id: number; name: string; path: string }[];
 };
 export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit"; filePath?: string | null };
 export type Store = {
@@ -99,7 +99,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
   const admin = role === "admin";
   const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, withdrawalRequests, expenseRequests] = await Promise.all([
     (admin ? sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,category,kind,file_path,sort_order") : sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,category,kind,file_path,sort_order").eq("active", true)).order("sort_order").limit(100),
-    admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
+    admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
     admin ? loadAllClientProfiles() : Promise.resolve({ data: [], error: null }),
     (admin ? sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count") : sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").eq("status", "publiee")).order("published_at", { ascending: false }).limit(30),
     (admin ? sb.from("ads").select("id,title,image_url,active,sort_order") : sb.from("ads").select("id,title,image_url,active,sort_order").eq("active", true)).order("sort_order").limit(30),
@@ -155,7 +155,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
       phone: p?.phone ?? "", status, pay: pay?.status ?? "aucun", payId: pay?.id, hasDeliverable,
       total: Number(o.total_fcfa ?? 0), priceFinalized: o.price_finalized !== false, date: isoDate(o.created_at), iso: o.created_at, proof: pay?.proof_path ?? null,
       item: its.map((x: any) => x.name_snapshot).filter(Boolean).join(", ") || "Prestation",
-      desc: o.description ?? "", method: pay?.method ?? "—",
+      desc: o.description ?? "", method: pay?.method ?? "—", deliveryMethod: o.delivery_method ?? "digital", deliveryStatus: o.delivery_status ?? "non_requise", deliveryCity: o.delivery_city ?? null, deliveryAddress: o.delivery_address ?? null, deliveryInstructions: o.delivery_instructions ?? null, deliveryFee: Number(o.delivery_fee_fcfa ?? 0), pickupPointId: o.pickup_point_id ?? null,
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
       msgs: ms.map((x: any) => ({ id: x.id, text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at, kind: x.kind ?? "text", audioPath: x.audio_path ?? null, filePath: x.attachment_path ?? null, fileName: x.file_name ?? null })),
       products: its.flatMap((x: any) => { const product: any = serviceMap.get(x.service_id); return product?.kind === "produit" && product.file_path ? [{ id: product.id as number, name: (x.name_snapshot ?? product.name) as string, path: product.file_path as string }] : []; }),
@@ -194,7 +194,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), m: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
   };
 }
-const storeCacheKey = (role: string, userId: string) => "cyber_store_cache_v1_" + role + "_" + userId;
+const storeCacheKey = (role: string, userId: string) => "cyber_store_cache_v2_" + role + "_" + userId;
 function readStoreCache(role: string, userId: string): Store | null {
   try {
     const raw = localStorage.getItem(storeCacheKey(role, userId));
@@ -381,6 +381,7 @@ export const act = {
     if (error) throw error;
   },
   setStatus: (orderId: string, status: Status) => sb.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", orderId),
+  setDeliveryStatus: (orderId: string, deliveryStatus: string) => sb.from("orders").update({ delivery_status: deliveryStatus, updated_at: new Date().toISOString() }).eq("id", orderId),
   setPrice: (orderId: string, total: number) => sb.from("orders").update({ total_fcfa: total, price_finalized: true, updated_at: new Date().toISOString() }).eq("id", orderId),
   addFile: insertFile,
   sendVoice: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
