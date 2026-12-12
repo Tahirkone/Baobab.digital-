@@ -19,7 +19,7 @@ export type Order = {
 };
 export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit"; filePath?: string | null };
 export type Store = {
-  services: Service[]; orders: Order[]; clients: { id: string; name: string; phone: string }[];
+  services: Service[]; orders: Order[]; clients: { id: string; name: string; phone: string; archivedAt: string | null }[];
   promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
   wallet: { id: string; kind: "credit" | "retrait"; amount: number; note: string; created_at: string }[];
   withdrawalRequests: { id: string; amount: number; note: string; status: "pending" | "approved"; first_approved_by: string | null; requested_by: string; created_at: string }[];
@@ -85,7 +85,7 @@ async function loadAllClientProfiles() {
   const all: any[] = [];
   const pageSize = 500;
   for (let from = 0; ; from += pageSize) {
-    const { data, error } = await sb.from("profiles").select("id,first_name,last_name,phone")
+    const { data, error } = await sb.from("profiles").select("id,first_name,last_name,phone,archived_at")
       .eq("role", "client").order("id", { ascending: true }).range(from, from + pageSize - 1);
     if (error) return { data: null, error };
     const page = data ?? [];
@@ -175,7 +175,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     expenseRequests: (expenseRequests.data ?? []).map((e: any) => ({ id: e.id, description: e.description, amount: Number(e.amount_fcfa), expense_date: e.expense_date, status: e.status, first_approved_by: e.first_approved_by ?? null, requested_by: e.requested_by, created_at: e.created_at })),
     discountPercent: Math.max(0, ...(promotions.data ?? []).filter((p: any) => p.active && (!p.starts_at || new Date(p.starts_at).getTime() <= Date.now()) && (!p.ends_at || new Date(p.ends_at).getTime() >= Date.now())).map((p: any) => Number(p.percent) || 0)),
     orders: mappedOrders,
-    clients: (profiles.data ?? []).map((p: any) => ({ id: p.id, name: [p.first_name,p.last_name].filter(Boolean).join(" ") || p.phone || "Client", phone: p.phone ?? "" })),
+    clients: (profiles.data ?? []).map((p: any) => ({ id: p.id, name: [p.first_name,p.last_name].filter(Boolean).join(" ") || p.phone || "Client", phone: p.phone ?? "", archivedAt: p.archived_at ?? null })),
     pays: ps, exps: ex, expenses: ex,
     news: ns,
     ads: (ads.data ?? []).map((x: any) => ({ id: x.id, title: x.title ?? "Publicité", image: x.image_url, active: x.active !== false })),
