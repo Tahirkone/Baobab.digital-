@@ -1689,9 +1689,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         </div>
         <section className="tech-hero">
           {heroImage ? <img src={heroImage} alt="" /> : <div className="tech-hero-art"><TechIcon name="laptop"/><TechIcon name="printer"/></div>}
-          <div className="tech-hero-copy"><small>{heroTitle ? "NOUVEAUTÉS" : "BIENVENUE CHEZ CYBER"}</small><h1>{heroTitle || "LE NUMÉRIQUE, PLUS SIMPLE."}</h1><p>{published[0]?.b || "Services numériques, créations graphiques et matériel informatique."}</p><button onClick={() => openCategory("tout")}>Découvrir <span>→</span></button></div>
+          <div className="tech-hero-copy"><small>{heroTitle ? "NOUVEAUTÉS" : "BIENVENUE CHEZ CYBER"}</small><h1>{heroTitle || "VOS SERVICES NUMÉRIQUES, EN UN SEUL ENDROIT."}</h1><p>{published[0]?.b || "CV, lettres, saisie, graphisme, impression et assistance informatique."}</p><button onClick={() => openCategory("tout")}>Voir les prestations <span>→</span></button></div>
         </section>
-        <div className="tech-section-title"><h2>Vous pourriez essayer…</h2><button onClick={() => openCategory("tout")}>Tout voir →</button></div>
+        <div className="tech-section-title"><h2>Prestations populaires</h2><button onClick={() => openCategory("tout")}>Toutes les prestations →</button></div>
         <div className="tech-template-grid">
           {templates.map((item) => <button className="tech-template" key={item.label} onClick={() => openCategory(item.category)}>
             <span className="tech-template-art"><TechTemplateArt name={item.icon}/></span><b>{item.label}</b><small>{item.hint}</small>
@@ -1706,7 +1706,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           </article>) : <div className="tech-empty-hardware">Les matériels disponibles apparaîtront ici.</div>}
         </div>
         <section className="tech-offer">
-          <div><small>OFFRE SPÉCIALE</small><h2>{published[0]?.t || "Améliorez votre quotidien numérique"}</h2><p>{published[0]?.b || "Découvrez les services et équipements proposés par CYBER."}</p><button onClick={() => setSheet("news")}>Voir les offres →</button></div>
+          <div><small>À LA UNE CHEZ CYBER</small><h2>{published[0]?.t || "Un service adapté à vos besoins"}</h2><p>{published[0]?.b || "Découvrez nos prestations et nos matériels informatiques disponibles."}</p><button onClick={() => setSheet("news")}>Voir les actualités →</button></div>
           {published[0]?.img && <img src={published[0].img} alt="" />}
         </section>
       </div>;
