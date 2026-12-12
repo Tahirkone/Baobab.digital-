@@ -4,7 +4,7 @@ import { APP_VERSION } from "./version";
 const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
 import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
-import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage } from "./store";
+import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage, type DeliveryMethod } from "./store";
 
 /* ============================================================================
    CYBER : App.tsx (fichier unique) : Cyber Client + Cyber Gestion
@@ -1268,6 +1268,11 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [sentOrderNum, setSentOrderNum] = useState<string | null>(null);
   const [filter, setFilter] = useState<"tous" | Status>("tous");
   const [desc, setDesc] = useState("");
+  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>("digital");
+  const [deliveryCity, setDeliveryCity] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [deliveryInstructions, setDeliveryInstructions] = useState("");
+  const [pickupPointId, setPickupPointId] = useState("");
   const [msg, setMsg] = useState("");
   const [orderReplyTo, setOrderReplyTo] = useState<{ author: string; text: string } | null>(null);
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
@@ -1392,6 +1397,13 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   useEffect(() => { const t = setInterval(() => s.autoplay && setAd((a) => (a + 1) % (adList.length || 1)), (s.interval || 4) * 1000); return () => clearInterval(t); }, [adList.length]);
 
   const cartItems = s.services.filter((x) => cart.includes(x.id));
+  const deliveryFeeEstimate = deliveryMethod === "home" ? s.deliveryHomeFee : 0;
+  useEffect(() => {
+    const available: DeliveryMethod[] = [ ...(s.deliveryDigitalEnabled ? ["digital" as const] : []), ...(s.deliveryHomeEnabled ? ["home" as const] : []), ...(s.deliveryPickupEnabled ? ["pickup" as const] : []) ];
+    if (!available.includes(deliveryMethod)) setDeliveryMethod(available[0] ?? "digital");
+    if (!s.deliveryHomeCities.includes(deliveryCity)) setDeliveryCity(s.deliveryHomeCities[0] ?? "");
+    if (!s.pickupPoints.some(point => point.id === pickupPointId)) setPickupPointId(s.pickupPoints[0]?.id ?? "");
+  }, [s.deliveryDigitalEnabled, s.deliveryHomeEnabled, s.deliveryPickupEnabled, s.deliveryHomeCities, s.pickupPoints]);
   const discountedPrice = (price: number) => Math.floor(price * (100 - s.discountPercent) / 100);
   const toggleCart = (id: number) => {
     const alreadySelected = cart.includes(id);
@@ -1407,8 +1419,14 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
   const send = async () => {
     try {
-      const orderNum = await act.placeOrder(cartItems, desc, user.id, cartQty);
-      setCart([]); setCartQty({}); setCheckout(false); setDesc(""); setSentOrderNum(orderNum); setTab(1); toast("Demande envoyée"); await reload();
+      if (deliveryMethod === "home" && (!deliveryCity || deliveryAddress.trim().length < 5)) { toast("Choisissez une ville et indiquez votre adresse complète."); return; }
+      if (deliveryMethod === "pickup" && !pickupPointId) { toast("Choisissez un point de retrait disponible."); return; }
+      const orderNum = await act.placeOrder(cartItems, desc, user.id, cartQty, {
+        method: deliveryMethod,
+        ...(deliveryMethod === "home" ? { city: deliveryCity, address: deliveryAddress.trim(), instructions: deliveryInstructions.trim() } : {}),
+        ...(deliveryMethod === "pickup" ? { pickupPointId, instructions: deliveryInstructions.trim() } : {})
+      });
+      setCart([]); setCartQty({}); setCheckout(false); setDesc(""); setDeliveryAddress(""); setDeliveryInstructions(""); setSentOrderNum(orderNum); setTab(1); toast("Demande envoyée"); await reload();
     } catch (e: any) { toast(e.message || "Erreur"); }
   };
 
@@ -1629,8 +1647,29 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div className="row between"><b>Estimation indicative</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
             <div className="small muted"></div></div>
           <p className="small muted">Vous pourrez joindre vos fichiers directement dans la conversation après l’envoi de la commande.</p>
+          <h2>Mode de livraison</h2>
+          <div className="card">
+            {s.deliveryDigitalEnabled && <label className="list-row"><input type="radio" name="delivery-method" checked={deliveryMethod === "digital"} onChange={() => setDeliveryMethod("digital")} /><span className="grow"><b>Livraison numérique</b><span className="small muted" style={{display:"block"}}>Recevoir le document dans votre espace CYBER.</span></span></label>}
+            {s.deliveryHomeEnabled && <label className="list-row"><input type="radio" name="delivery-method" checked={deliveryMethod === "home"} onChange={() => setDeliveryMethod("home")} /><span className="grow"><b>Livraison à domicile</b><span className="small muted" style={{display:"block"}}>Frais : {fcfa(s.deliveryHomeFee)}</span></span></label>}
+            {s.deliveryPickupEnabled && <label className="list-row"><input type="radio" name="delivery-method" checked={deliveryMethod === "pickup"} onChange={() => setDeliveryMethod("pickup")} /><span className="grow"><b>Retrait dans un point officiel CYBER</b><span className="small muted" style={{display:"block"}}>Choisissez le lieu de retrait.</span></span></label>}
+            {!s.deliveryDigitalEnabled && !s.deliveryHomeEnabled && !s.deliveryPickupEnabled && <p className="notice">Aucun mode de livraison n’est disponible pour le moment. Contactez CYBER.</p>}
+            {deliveryMethod === "home" && s.deliveryHomeEnabled && <>
+              <Field label="Ville desservie"><select value={deliveryCity} onChange={e=>setDeliveryCity(e.target.value)}><option value="">Choisir une ville</option>{s.deliveryHomeCities.map(city=><option key={city} value={city}>{city}</option>)}</select></Field>
+              {s.deliveryHomeCities.length===0 && <p className="small muted">Les villes de livraison ne sont pas encore configurées.</p>}
+              <Field label="Adresse complète"><textarea rows={2} value={deliveryAddress} onChange={e=>setDeliveryAddress(e.target.value)} placeholder="Quartier, rue, repère et détails de l’adresse" /></Field>
+              <Field label="Consignes complémentaires (facultatif)"><textarea rows={2} value={deliveryInstructions} onChange={e=>setDeliveryInstructions(e.target.value)} placeholder="Précisions pour trouver votre adresse" /></Field>
+              <div className="row between"><span className="small muted">Frais de livraison configurés</span><b>{fcfa(s.deliveryHomeFee)}</b></div>
+            </>}
+            {deliveryMethod === "pickup" && s.deliveryPickupEnabled && <>
+              <Field label="Point de retrait"><select value={pickupPointId} onChange={e=>setPickupPointId(e.target.value)}><option value="">Choisir un point</option>{s.pickupPoints.map(point=><option key={point.id} value={point.id}>{point.name} · {point.city}</option>)}</select></Field>
+              {s.pickupPoints.length===0 && <p className="small muted">Aucun point de retrait actif n’est encore disponible.</p>}
+              {s.pickupPoints.find(point=>point.id===pickupPointId) && <div className="notice">{s.pickupPoints.find(point=>point.id===pickupPointId)?.address}</div>}
+              <Field label="Consignes complémentaires (facultatif)"><textarea rows={2} value={deliveryInstructions} onChange={e=>setDeliveryInstructions(e.target.value)} placeholder="Précisions utiles" /></Field>
+            </>}
+          </div>
           <Field label="Description"><textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ex. je veux un CV" /></Field>
-          <button className="btn" onClick={send}>Envoyer la demande</button>
+          <div className="row between"><span className="small muted">Estimation avec livraison</span><b>{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))) + deliveryFeeEstimate)}</b></div>
+          <button className="btn" disabled={(!s.deliveryDigitalEnabled && !s.deliveryHomeEnabled && !s.deliveryPickupEnabled) || (deliveryMethod === "home" && (!s.deliveryHomeCities.length || !deliveryCity || deliveryAddress.trim().length < 5)) || (deliveryMethod === "pickup" && !pickupPointId)} onClick={send}>Envoyer la demande</button>
         </div>);
       return (
         <div className="screen">
