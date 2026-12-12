@@ -55,7 +55,7 @@ jobs:
             supabase/migrations/20261211194500_cyber_enforce_paid_deliverable_storage.sql \
             supabase/migrations/20261211200000_cyber_two_person_wallet_withdrawals.sql \
             supabase/migrations/20261211203000_cyber_two_person_large_expenses.sql \
-            supabase/migrations/20261212200000_cyber_client_complaints_intake.sql
+            supabase/migrations/20261212201215_cyber_client_complaints_intake.sql
           do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
