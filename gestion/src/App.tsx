@@ -4,6 +4,7 @@ import { APP_VERSION } from "./version";
 import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell, Home, ShoppingBag, UsersRound, BriefcaseBusiness, Store as StoreIcon, MoreHorizontal, Headset, ShoppingCart, Clock3, CircleCheck, Star, FileText, Send, History, LayoutGrid, Search, UserCircle, CalendarDays, Coins, Scale, ArrowRight, ChartNoAxesColumnIncreasing } from "lucide-react";
 import "./style.css";
 import ManagementHub from "./ManagementHub";
+import CollaboratorPortal from "./CollaboratorPortal";
 import { sb, SUPABASE_URL, SUPABASE_ANON_KEY, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, removePushToken, registerWebPush, hasWebPushSubscription, unregisterWebPush, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
 
@@ -1765,7 +1766,7 @@ export default function App() {
     return () => { window.removeEventListener("offline", off); window.removeEventListener("online", on); };
   }, []);
 
-  const denied = user !== null && user !== undefined && mode === "gestion" && user.role !== "admin";
+  const denied = user !== null && user !== undefined && mode === "gestion" && user.role === "client";
   return (
     <div className={mode === "gestion" ? "app gestion-app" : "app"}>
 
@@ -1773,6 +1774,7 @@ export default function App() {
         : user === undefined ? <div className="empty"><span>⏳</span>Chargement…</div>
         : user === null ? <Login toast={toast} allowSignup={false} allowEmail={true} emailOnly={true} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
+        : mode === "gestion" && user.role === "collaborator" ? <CollaboratorPortal user={user} />
         : mode === "gestion" ? (!unlocked ? <PinGate user={user} title="CYBER Gestion" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} /> : <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} />)
         : !unlocked ? <PinGate user={user} title="Cyber" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
