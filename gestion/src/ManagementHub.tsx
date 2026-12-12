@@ -3,7 +3,7 @@ import { sb, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 
 type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "messages" | "audit";
 const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label:string;type?:string;required?:boolean;placeholder?:string}[];display:string[]}[] = [
- {key:"collaborators",title:"Collaborateurs",table:"cyber_collaborators",fields:[{key:"full_name",label:"Nom complet",required:true},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"specialty",label:"Spécialité"},{key:"access_level",label:"Accès (operator, supervisor, finance_readonly)",placeholder:"operator"}],display:["full_name","phone","specialty","access_level","active"]},
+ {key:"collaborators",title:"Collaborateurs",table:"cyber_collaborators",fields:[{key:"full_name",label:"Nom complet",required:true},{key:"phone",label:"Téléphone burkinabè",required:true,placeholder:"Ex. 70 00 00 00"},{key:"email",label:"E-mail (facultatif)",type:"email"},{key:"specialty",label:"Spécialité"},{key:"access_level",label:"Accès (operator, supervisor, finance_readonly)",placeholder:"operator"}],display:["full_name","phone","specialty","access_level","active"]},
  {key:"partners",title:"Partenaires indépendants",table:"cyber_partners",fields:[{key:"business_name",label:"Nom de l'entreprise",required:true},{key:"contact_name",label:"Personne à contacter"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"service_scope",label:"Services concernés"}],display:["business_name","contact_name","phone","service_scope","status"]},
  {key:"locations",title:"Agences officielles CYBER",table:"cyber_official_locations",fields:[{key:"name",label:"Nom de l'agence",required:true},{key:"address",label:"Adresse",required:true},{key:"phone",label:"Téléphone"},{key:"opening_hours",label:"Horaires"}],display:["name","address","phone","opening_hours","active"]},
  {key:"suppliers",title:"Fournisseurs",table:"cyber_suppliers",fields:[{key:"name",label:"Nom du fournisseur",required:true},{key:"contact_name",label:"Contact"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"supplied_items",label:"Produits ou services fournis"}],display:["name","contact_name","phone","supplied_items","active"]},
@@ -48,6 +48,11 @@ export default function ManagementHub({userId}:{userId:string}) {
   });
   if(current.key==="assignments"&&!payload.collaborator_id&&!payload.partner_id){setError("Indiquez un collaborateur ou un partenaire.");return;}
   if(current.key==="assignments"&&payload.collaborator_id&&payload.partner_id){setError("Une mission est attribuée soit à un collaborateur, soit à un partenaire.");return;}
+  if(current.key==="collaborators"){
+   const digits=String(payload.phone||"").replace(/\D/g,"");
+   if(digits.length!==8&&!(digits.length===11&&digits.startsWith("226"))){setError("Saisissez un numéro burkinabè valide : 8 chiffres, ou +226 suivi des 8 chiffres.");return;}
+   payload.phone="+226"+digits.slice(-8);
+  }
   if(current.key==="partners")payload.is_official_branch=false;
   if(current.key==="messages")payload.sender_user_id=userId;else payload.created_by=userId;
   setSaving(true);setError("");setNotice("");
@@ -60,7 +65,7 @@ export default function ManagementHub({userId}:{userId:string}) {
  };
  const createCollaboratorAccess=async(row:Record<string,any>)=>{
   const password=accountPasswords[row.id]||"";
-  if(!row.email){setError("Ajoutez d’abord une adresse e-mail à cette fiche collaborateur.");return;}
+  if(!row.phone){setError("Ajoutez d’abord le numéro de téléphone du collaborateur.");return;}
   if(password.length<10){setError("Le mot de passe provisoire doit contenir au moins 10 caractères.");return;}
   const {data:{session}}=await sb.auth.getSession();
   if(!session?.access_token){setError("Session administrateur expirée. Reconnectez-vous.");return;}
@@ -69,7 +74,7 @@ export default function ManagementHub({userId}:{userId:string}) {
    const response=await fetch(SUPABASE_URL+"/functions/v1/collaborator-provision",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({collaborator_id:row.id,password})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(result.error||"Impossible de créer le compte collaborateur.");
-   setNotice("Compte collaborateur créé. Communiquez-lui son e-mail et son mot de passe provisoire en privé.");
+   setNotice("Compte collaborateur créé. Communiquez-lui son numéro et son mot de passe provisoire en privé.");
    setAccountPasswords(v=>({...v,[row.id]:""}));await load();
   }catch(e:any){setError(e.message||"Erreur lors de la création du compte.");}
   finally{setProvisioning(null);}
@@ -107,7 +112,7 @@ export default function ManagementHub({userId}:{userId:string}) {
     {row.auth_user_id?<p className="small" style={{color:"#16834a",fontWeight:700}}>Compte de connexion déjà créé</p>:<>
      <label className="small">Mot de passe provisoire (10 caractères minimum)</label>
      <input type="password" autoComplete="new-password" value={accountPasswords[row.id]||""} onChange={e=>setAccountPasswords(v=>({...v,[row.id]:e.target.value}))} placeholder="Mot de passe provisoire" />
-     <button className="btn small" disabled={provisioning===row.id||row.active===false} onClick={()=>void createCollaboratorAccess(row)}>{provisioning===row.id?"Création du compte…":"Créer son compte de connexion"}</button>
+     <button className="btn small" disabled={provisioning===row.id||row.active===false} onClick={()=>void createCollaboratorAccess(row)}>{provisioning===row.id?"Création du compte…":"Créer son accès avec son téléphone"}</button>
     </>}
    </div>}
    {["collaborators","locations","suppliers"].includes(active)&&<button className="btn small second" onClick={async()=>{const next=row.active===false;const {error}=await sb.from(current.table).update({active:next,updated_at:new Date().toISOString()}).eq("id",row.id);if(error)setError(error.message);else{await sb.from("cyber_audit_logs").insert({actor_id:userId,action:next?"reactivate":"deactivate",entity_type:current.table,entity_id:String(row.id),details:{active:next}});setNotice(next?"Enregistrement réactivé.":"Enregistrement désactivé.");await load();}}}>{row.active===false?"Réactiver":"Désactiver"}</button>}
