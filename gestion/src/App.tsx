@@ -935,6 +935,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {s.services.map((x) => <div key={x.id} className="card">
           <Field label="Nom"><input key={x.name} defaultValue={x.name} onBlur={(e) => svc({ ...x, name: e.target.value }, "Enregistré")} /></Field>
           <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
+          <Field label="Catégorie"><select value={x.category || "secretariat_documents"} onChange={async (e) => { try { const { error } = await sb.from("services").update({ category: e.target.value }).eq("id", x.id); if (error) throw error; toast("Catégorie mise à jour"); await reload(); } catch (error: any) { toast(error?.message || "Impossible de modifier la catégorie."); } }}><option value="secretariat_documents">Secrétariat et documents</option><option value="graphic_communication">Graphisme et communication</option><option value="printing_reprography">Impression et reprographie</option><option value="it_assistance">Assistance informatique</option></select></Field>
           <Field label="Prix fixe (FCFA)"><input key={x.price} type="number" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0 }, "Enregistré")} /></Field>
           <div className="row between"><span className="bold">Actif</span><Switch on={x.active} set={(v) => svc({ ...x, active: v }, "Enregistré")} /></div></div>)}
         <div className="card"><h2>Ajouter une prestation</h2>
