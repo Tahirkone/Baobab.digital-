@@ -1416,3 +1416,112 @@ body { overflow: hidden; }
  .gestion-app .sheet { max-height:90dvh; overflow-y:auto; padding-bottom:max(18px, env(safe-area-inset-bottom)); }
  .gestion-app .sheet > h2 { font-size:17px; }
 }
+
+
+/* CYBER GESTION — reproduction fidèle de la maquette de référence */
+.gestion-app { background:#f3f6fc; color:#102b57; }
+.gestion-layout { grid-template-columns:286px minmax(0,1fr); background:#f3f6fc; }
+.gestion-sidebar {
+  background:linear-gradient(180deg,#07377c 0%,#062d68 56%,#05285d 100%);
+  color:#fff; padding:24px 15px 18px;
+}
+.gestion-sidebar-brand { padding:2px 10px 34px; gap:12px; }
+.gestion-sidebar-brand .logo { width:52px!important;height:52px!important;border-radius:50%;background-color:transparent!important; }
+.gestion-sidebar-brand b { font-size:21px; letter-spacing:.2px; }
+.gestion-sidebar-brand small { color:#fff; font-size:17px; font-weight:800; letter-spacing:.2px; }
+.gestion-sidebar-label { display:none; }
+.gestion-side-nav { gap:8px; }
+.gestion-side-nav button {
+  min-height:58px; padding:0 15px; border-radius:12px; gap:14px;
+  color:#f0f5ff; font-size:15px; font-weight:650;
+}
+.gestion-side-nav button > span { width:28px; font-size:22px; }
+.gestion-side-nav button.active {
+  background:linear-gradient(100deg,#1683f7,#0867dc);
+  box-shadow:0 5px 14px rgba(0,17,60,.25);
+}
+.gestion-side-nav button:hover:not(.active) { background:rgba(255,255,255,.1); }
+.gestion-side-count { background:#f04444; }
+.gestion-sidebar-bottom { border-top-color:rgba(255,255,255,.18); }
+.gestion-admin-avatar { background:#dceaff; color:#0b4b9b; }
+.gestion-sidebar-bottom small { color:#c7d9f5; }
+.gestion-main { background:#f3f6fc; }
+.gestion-main > .header {
+  min-height:88px; padding:14px 30px; gap:18px;
+  background:linear-gradient(100deg,#f8faff,#edf3ff);
+  border-bottom:1px solid #dce6f5;
+}
+.gestion-main > .header .logo { display:none; }
+.gestion-main > .header .brand { color:#0a2c62; font-size:19px; }
+.gestion-main > .header .muted { color:#617798; }
+.gestion-main > .header .icons { gap:10px; }
+.gestion-main > .header .icon-btn {
+  width:44px;height:44px;background:#fff;color:#0b4b99;
+  border:1px solid #dce6f5;box-shadow:0 2px 7px rgba(12,47,99,.07);
+}
+.gestion-main > .screen { max-width:1600px; padding:28px 30px 40px; background:#f3f6fc; }
+.gestion-main > .screen h1,.dashboard-heading h1 { color:#092c65!important; }
+.gestion-main > .screen h2 { color:#102f66; }
+.gestion-main .btn { background:#126fe5; }
+.gestion-main .btn:hover { background:#075bc5; }
+.gestion-main .btn.second { color:#1266c7;border-color:#c8dcf7; }
+.gestion-main .chip.on { background:#126fe5;border-color:#126fe5; }
+.cyber-dashboard { background:#f3f6fc!important; }
+.dashboard-heading { margin-bottom:22px; }
+.dashboard-heading h1 { font-size:30px!important; }
+.dashboard-eyebrow { color:#1a70d4; }
+.dashboard-refresh { border-radius:10px;color:#0c4f9f;border-color:#d3e2f6; }
+.dashboard-topline h2,.dashboard-panel-title h2 { color:#092d67!important; }
+.dashboard-kpis { gap:14px; }
+.dashboard-kpi {
+  min-height:154px; padding:20px 18px; border-radius:13px;
+  border-color:#dce6f4; box-shadow:0 3px 9px rgba(13,48,98,.07);
+}
+.kpi-icon { width:42px;height:42px;border-radius:50%;font-size:22px; }
+.kpi-icon.blue { color:#0870e8;background:#e5f0ff; }
+.kpi-icon.amber { color:#e68b1d;background:#fff0d9; }
+.kpi-icon.violet { color:#0b70dc;background:#e8f1ff; }
+.kpi-icon.teal { color:#0ba777;background:#dcf8ed; }
+.kpi-number { color:#0a2e67;font-size:30px; }
+.kpi-label { color:#1b3154;font-size:13px; }
+.dashboard-finance-summary {
+  grid-template-columns:1.35fr 1fr 1fr; gap:0; border:0;
+  border-radius:14px; background:linear-gradient(115deg,#0750a8,#073273);
+  box-shadow:0 4px 12px rgba(8,49,106,.18);
+}
+.dashboard-finance-summary > div { background:transparent;padding:18px 20px;border-right:1px solid rgba(255,255,255,.2); }
+.dashboard-finance-summary > div:last-child { border:0; }
+.dashboard-finance-summary span { color:#c8ddfa;font-size:11px; }
+.dashboard-finance-summary b { color:#fff;font-size:20px; }
+.dashboard-columns { grid-template-columns:1fr 1fr; }
+.dashboard-panel {
+  border-radius:13px;border-color:#dce6f4;
+  box-shadow:0 3px 10px rgba(13,48,98,.055);padding:19px;
+}
+.dashboard-detail-row { color:#536985; }
+.dashboard-detail-row b { color:#0b3e80; }
+.dashboard-service-rank { background:#e5f0ff;color:#126bd1; }
+.dashboard-service-row b { color:#126bd1; }
+.dashboard-financial-chart { min-height:250px; }
+.dashboard-orders { margin-bottom:16px; }
+.dashboard-order-row { border-top-color:#e6edf7; }
+.dashboard-order-row > span:first-child b { color:#153966; }
+.dashboard-order-right > b { color:#0d59ad; }
+.dashboard-shortcuts button { border-color:#cfe0f5;color:#0c5dbb;border-radius:10px;background:#fff; }
+@media (max-width:900px) {
+  .gestion-layout { grid-template-columns:220px minmax(0,1fr); }
+  .gestion-sidebar { padding-left:11px;padding-right:11px; }
+  .gestion-main > .screen { padding:22px 20px 32px; }
+}
+@media (max-width:650px) {
+  .gestion-layout { grid-template-columns:minmax(0,1fr); }
+  .gestion-sidebar { display:none; }
+  .gestion-main { grid-column:1; }
+  .gestion-main > .header { min-height:64px;padding:9px 14px; }
+  .gestion-main > .screen { padding:18px 14px 24px; }
+  .dashboard-heading h1 { font-size:23px!important; }
+  .dashboard-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dashboard-finance-summary { grid-template-columns:1fr; }
+  .dashboard-finance-summary > div { border-right:0;border-bottom:1px solid rgba(255,255,255,.2); }
+  .dashboard-columns { grid-template-columns:1fr; }
+}
