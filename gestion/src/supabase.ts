@@ -66,7 +66,7 @@ export async function me() {
 
   return {
     id: user.id,
-    role: profile?.role === "admin" ? "admin" : "client",
+    role: profile?.role === "admin" ? "admin" : profile?.role === "collaborator" ? "collaborator" : "client",
     email: user.email ?? null,
     phone: user.user_metadata?.phone ?? null,
     first_name: user.user_metadata?.first_name ?? null,
