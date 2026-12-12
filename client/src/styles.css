@@ -3587,3 +3587,49 @@ body { overflow: hidden; }
 .tech-tabbar button span { display:grid; place-items:center; width:28px; height:28px; font-size:22px; line-height:1; }
 .tech-tabbar button span svg { display:block; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .tech-home { padding-bottom:calc(92px + env(safe-area-inset-bottom)); }
+
+
+/* CYBER CLIENT — icons administrables et interface plus vivante */
+.managed-client-icon { display:inline-grid; place-items:center; width:100%; height:100%; object-fit:contain; }
+.tech-menu { min-height:42px; min-width:42px; align-items:center; justify-content:center; border-radius:13px; transition:background .2s,transform .2s; }
+.tech-menu:active { background:#e8efff; transform:scale(.94); }
+.tech-menu > .managed-client-icon { width:27px; height:27px; }
+.tech-menu > .managed-client-icon svg { width:27px; height:27px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.tech-top-actions .managed-client-icon { display:grid; width:26px; height:26px; }
+.tech-top-actions .managed-client-icon img { width:26px; height:26px; object-fit:contain; }
+.tech-filter .managed-client-icon { display:grid; width:25px; height:25px; margin:auto; }
+.tech-filter .managed-client-icon img { width:25px; height:25px; object-fit:contain; }
+.tech-categories button { transition:transform .22s ease; }
+.tech-categories button:active { transform:translateY(-3px) scale(.96); }
+.tech-categories button span { transition:box-shadow .25s ease, transform .25s ease, background .25s ease; }
+.tech-categories button:active span { transform:scale(1.08); box-shadow:0 8px 20px rgba(21,84,232,.22); }
+.tech-categories button span .managed-client-icon { width:31px; height:31px; }
+.tech-categories button span .managed-client-icon img { width:34px; height:34px; object-fit:contain; }
+.tech-template { transition:transform .22s ease, filter .22s ease; }
+.tech-template:active { transform:translateY(-4px) scale(.97); filter:saturate(1.15); }
+.tech-template-art { overflow:hidden; position:relative; box-shadow:0 5px 16px rgba(25,45,100,.09); transition:box-shadow .25s ease,transform .25s ease; }
+.tech-template-art .managed-client-icon { width:100%; height:100%; padding:14px; }
+.tech-template-art .managed-client-icon img { width:100%; height:100%; object-fit:contain; }
+.tech-template-art svg { filter:drop-shadow(0 4px 5px rgba(20,45,100,.12)); }
+.tech-template:active .tech-template-art { box-shadow:0 10px 22px rgba(21,84,232,.16); transform:translateY(-2px); }
+.tech-product { transition:transform .22s ease,box-shadow .22s ease; }
+.tech-product:active { transform:translateY(-3px); box-shadow:0 10px 22px rgba(21,84,232,.13); }
+.tech-product-image { position:relative; }
+.tech-product-image::after { content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(135deg,rgba(255,255,255,.3),transparent 55%); pointer-events:none; }
+.tech-news-primary .home-news-slide,.home-news-primary .home-news-slide,.home-news-secondary .home-news-slide { transition:transform .25s ease,box-shadow .25s ease; }
+.home-news-primary .home-news-slide:active,.home-news-secondary .home-news-slide:active { transform:scale(.985); }
+.tech-menu-list button { display:grid !important; grid-template-columns:38px 1fr auto; align-items:center; gap:12px; min-height:62px; border:1px solid #e0e7fb; background:linear-gradient(135deg,#fff,#f2f5ff); box-shadow:0 4px 14px rgba(17,38,92,.055); transition:transform .2s,box-shadow .2s; }
+.tech-menu-list button:active { transform:translateX(3px); box-shadow:0 7px 18px rgba(21,84,232,.12); }
+.tech-menu-list button > .managed-client-icon { width:34px; height:34px; padding:7px; border-radius:11px; background:#e6edff; color:#1554e8; }
+.tech-menu-list button > .managed-client-icon img { width:25px; height:25px; object-fit:contain; }
+.tech-menu-list button > .managed-client-icon svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.tech-menu-list button b { font-size:13px; text-align:left; }
+.tech-tabbar button > span .managed-client-icon { display:grid; place-items:center; width:27px; height:27px; }
+.tech-tabbar button > span .managed-client-icon img { width:26px; height:26px; object-fit:contain; }
+.tech-tabbar button > span .managed-client-icon svg { width:24px; height:24px; }
+@keyframes cyberSoftFloat { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-3px) } }
+.tech-categories button.active span { animation:cyberSoftFloat 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .tech-categories button.active span { animation:none; }
+  .tech-menu,.tech-categories button,.tech-template,.tech-template-art,.tech-product,.tech-menu-list button { transition:none; }
+}
