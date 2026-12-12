@@ -12,7 +12,7 @@ const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label
  {key:"incidents",title:"Incidents",table:"cyber_incidents",fields:[{key:"title",label:"Titre",required:true},{key:"details",label:"Description",required:true},{key:"severity",label:"Gravité (low, medium, high, critical)",placeholder:"medium"},{key:"impact",label:"Impact"},{key:"corrective_action",label:"Action corrective"}],display:["title","severity","status","created_at"]},
  {key:"goals",title:"Objectifs et performances",table:"cyber_goals",fields:[{key:"title",label:"Objectif",required:true},{key:"description",label:"Description"},{key:"metric",label:"Indicateur",required:true},{key:"target_value",label:"Valeur cible",type:"number",required:true},{key:"current_value",label:"Valeur actuelle",type:"number"},{key:"unit",label:"Unité",placeholder:"FCFA"},{key:"starts_on",label:"Date de début",type:"date"},{key:"ends_on",label:"Date de fin",type:"date"}],display:["title","metric","current_value","target_value","unit","status"]},
  {key:"campaigns",title:"Promotions et campagnes",table:"cyber_campaigns",fields:[{key:"title",label:"Nom de campagne",required:true},{key:"channel",label:"Canal",placeholder:"multi"},{key:"message",label:"Message"},{key:"starts_at",label:"Début",type:"datetime-local"},{key:"ends_at",label:"Fin",type:"datetime-local"},{key:"budget_fcfa",label:"Budget FCFA",type:"number"}],display:["title","channel","budget_fcfa","status","starts_at"]},
- {key:"messages",title:"Messages des collaborateurs",table:"cyber_collaborator_messages",fields:[{key:"collaborator_id",label:"ID du collaborateur"},{key:"body",label:"Message",required:true}],display:["collaborator_id","sender_user_id","body","created_at"]},
+ {key:"messages",title:"Messages des collaborateurs",table:"cyber_collaborator_messages",fields:[{key:"collaborator_id",label:"Collaborateur"},{key:"body",label:"Message",required:true}],display:["collaborator_id","sender_user_id","body","created_at"]},
  {key:"audit",title:"Journal des activités sensibles",table:"cyber_audit_logs",fields:[],display:["created_at","actor_id","action","entity_type","entity_id","details"]}
 ];
 const human=(v:unknown)=>v===null||v===undefined||v===""?"—":typeof v==="object"?JSON.stringify(v):String(v);
@@ -26,11 +26,16 @@ export default function ManagementHub({userId}:{userId:string}) {
  const [notice,setNotice]=useState("");
  const [accountPasswords,setAccountPasswords]=useState<Record<string,string>>({});
  const [provisioning,setProvisioning]=useState<string|null>(null);
+ const [collaboratorOptions,setCollaboratorOptions]=useState<{id:string;full_name:string}[]>([]);
  const current=modules.find(m=>m.key===active)!;
  const load=useCallback(async()=>{
   setLoading(true);setError("");
   const {data,error}=await sb.from(current.table).select("*").order("created_at",{ascending:false}).limit(100);
   if(error)setError(error.message);else setRows(data||[]);
+  if(current.key==="messages"){
+   const {data:people, error:peopleError}=await sb.from("cyber_collaborators").select("id,full_name").order("full_name");
+   if(peopleError)setError(peopleError.message);else setCollaboratorOptions(people||[]);
+  }
   setLoading(false);
  },[current.table]);
  useEffect(()=>{void load();setValues({});setNotice("");},[load]);
@@ -91,13 +96,13 @@ export default function ManagementHub({userId}:{userId:string}) {
   </div>
   {current.fields.length>0&&<section className="card">
    <h2>Ajouter : {current.title}</h2>
-   {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label><input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/></div>)}
+   {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"?<select required value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
    <button className="btn" disabled={saving||current.fields.some(f=>f.required&&!(values[f.key]||"").trim())} onClick={()=>void save()}>{saving?"Enregistrement…":"Enregistrer"}</button>
   </section>}
   <div className="row between" style={{flexWrap:"wrap"}}><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>
   {error&&<div className="notice" role="alert">{error}</div>}{notice&&<div className="uptodate" role="status">{notice}</div>}
   {loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="card" key={row.id}>
-   {current.display.map(key=><div className="row between" key={key}><span className="muted small">{key.replaceAll("_"," ")}</span><b style={{textAlign:"right",maxWidth:"65%",overflowWrap:"anywhere"}}>{human(row[key])}</b></div>)}
+   {current.display.map(key=><div className="row between" key={key}><span className="muted small">{key.replaceAll("_"," ")}</span><b style={{textAlign:"right",maxWidth:"65%",overflowWrap:"anywhere"}}>{active==="messages"&&key==="collaborator_id"?(collaboratorOptions.find(person=>person.id===row[key])?.full_name||human(row[key])):human(row[key])}</b></div>)}
    {active==="collaborators"&&<div className="card" style={{background:"#f7fafc",gap:8}}>
     {row.auth_user_id?<p className="small" style={{color:"#16834a",fontWeight:700}}>Compte de connexion déjà créé</p>:<>
      <label className="small">Mot de passe provisoire (10 caractères minimum)</label>
