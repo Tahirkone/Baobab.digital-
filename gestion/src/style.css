@@ -1525,3 +1525,100 @@ body { overflow: hidden; }
   .dashboard-finance-summary > div { border-right:0;border-bottom:1px solid rgba(255,255,255,.2); }
   .dashboard-columns { grid-template-columns:1fr; }
 }
+
+
+/* CYBER GESTION — composition alignée sur la référence visuelle */
+.gestion-app{background:#f2f5fd!important;color:#102957}
+.gestion-layout{grid-template-columns:286px minmax(0,1fr);background:#f2f5fd}
+.gestion-sidebar{background:linear-gradient(180deg,#062f70 0%,#062b64 100%);padding:26px 15px 18px}
+.gestion-sidebar-brand{padding:4px 10px 36px;gap:12px}
+.gestion-sidebar-brand .logo{width:56px!important;height:56px!important}
+.gestion-sidebar-brand b{font-size:22px;line-height:1.05}
+.gestion-sidebar-brand small{font-size:19px;line-height:1.05;letter-spacing:0}
+.gestion-side-nav{gap:8px}
+.gestion-side-nav button{height:59px;min-height:59px;padding:0 15px;border-radius:12px;font-size:15px;color:#f5f8ff;gap:14px}
+.gestion-side-nav button>span{width:30px;font-size:23px}
+.gestion-side-nav button.active{background:linear-gradient(100deg,#1382f5,#0864d5);box-shadow:0 4px 12px #001b4b55}
+.gestion-side-nav .side-chevron{margin-left:auto;font-size:23px;font-weight:400}
+.gestion-sidebar-support{display:flex;align-items:center;gap:15px;margin: auto 10px 24px;padding:14px 17px;border:1px solid #3b6eb0;border-radius:13px;color:#fff;font-size:16px;cursor:pointer}
+.gestion-sidebar-support>span{font-size:34px;color:#b9d5ff}
+.gestion-sidebar-tagline{padding:0 10px 10px;text-align:center;color:#fff;font-style:italic;font-size:16px;line-height:1.5}
+.gestion-sidebar-bottom{display:none}
+.gestion-main{background:#f2f5fd;min-width:0}
+.gestion-main>.header{height:88px;min-height:88px;padding:12px 30px;background:linear-gradient(100deg,#f9fbff,#edf2ff);border-bottom:1px solid #d7e1f1}
+.gestion-main>.header>.logo,.gestion-main>.header>div:nth-child(2){display:none}
+.gestion-main>.header .icons{width:100%;display:flex;align-items:center;justify-content:flex-end;gap:18px}
+.gestion-search{margin-right:auto;width:min(530px,55%);height:48px;display:flex;align-items:center;gap:14px;padding:0 20px;border:1px solid #cbd8eb;border-radius:28px;background:#fff;color:#0a316a}
+.gestion-search>span{font-size:28px;line-height:1}
+.gestion-search input{width:100%;border:0!important;outline:0!important;background:transparent!important;color:#17335f;font-size:15px}
+.gestion-search input::placeholder{color:#63718a}
+.gestion-main>.header .icon-btn{width:44px;height:44px;border:0;background:transparent;color:#082f69;box-shadow:none;font-size:23px;position:relative}
+.gestion-main>.header .count{position:absolute;right:1px;top:-2px;background:#e94343;color:#fff;border-radius:50%;font-size:11px;padding:3px 6px}
+.header-separator{height:40px;width:1px;background:#cbd7e8}
+.gestion-admin-menu{display:flex;align-items:center;gap:10px;background:transparent;color:#102c5b;font-size:16px}
+.gestion-header-avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#0a397c;color:white;font-size:24px}
+.gestion-main>.screen.cyber-dashboard{max-width:none;padding:24px 30px 30px;background:#f2f5fd!important}
+.cyber-dashboard .dashboard-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px}
+.dashboard-title-wrap{display:flex;align-items:center;gap:17px}
+.dashboard-title-icon{color:#0869d9;display:flex}
+.cyber-dashboard .dashboard-heading h1{font-size:30px!important;margin:0;color:#0b2d66!important}
+.cyber-dashboard .dashboard-heading p{font-size:16px;margin:2px 0 0;color:#294a7c}
+.dashboard-period,.dashboard-select{padding:10px 15px;border:1px solid #cfdbec;border-radius:10px;background:#fff;color:#17345f;font-size:14px}
+.cyber-dashboard .dashboard-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:17px}
+.cyber-dashboard .dashboard-kpi{position:relative;overflow:hidden;display:grid;grid-template-columns:58px 1fr;grid-template-rows:auto auto auto;align-content:center;column-gap:15px;min-height:160px;padding:20px 18px;border:1px solid #d6e0f0;border-radius:13px;background:#fff;box-shadow:0 3px 9px #183d7010}
+.cyber-dashboard .dashboard-kpi:after{content:"";position:absolute;left:-5%;right:-5%;bottom:-28px;height:68px;border-radius:50% 50% 0 0;background:linear-gradient(180deg,#d9eaff88,#b9d8ff55);transform:rotate(-3deg)}
+.cyber-dashboard .kpi-icon{grid-column:1;grid-row:1/3;width:54px;height:54px;font-size:29px;border-radius:50%;background:#e7f1ff;color:#0870e8;z-index:1}
+.cyber-dashboard .kpi-number{grid-column:2;grid-row:1;font-size:30px;color:#0b2e68;z-index:1;align-self:end}
+.cyber-dashboard .kpi-money{font-size:23px;white-space:nowrap}
+.cyber-dashboard .kpi-label{grid-column:2;grid-row:2;font-size:16px;color:#152b50;z-index:1}
+.cyber-dashboard .kpi-trend{grid-column:2;grid-row:3;margin-top:12px;font-weight:800;font-size:15px;z-index:1}
+.cyber-dashboard .kpi-trend.positive{color:#159c70}
+.cyber-dashboard .kpi-trend.negative{color:#e14c3c}
+.cyber-dashboard .kpi-waiting .kpi-icon{background:#fff0dc;color:#ed8d25}
+.cyber-dashboard .kpi-completed .kpi-icon{background:#d8f7eb;color:#0ba879}
+.cyber-dashboard .dashboard-middle{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(330px,1fr);gap:17px;margin-bottom:17px}
+.cyber-dashboard .dashboard-panel{padding:16px 18px;border:1px solid #d5e0f0;border-radius:13px;background:#fff;box-shadow:0 3px 10px #153b700c}
+.cyber-dashboard .dashboard-panel-title{display:flex;align-items:center;justify-content:space-between;margin:0 0 13px}
+.cyber-dashboard .dashboard-panel-title h2{margin:0;font-size:19px!important;color:#0b2e67!important}
+.panel-title-icon{color:#086cdb;font-size:24px}
+.cyber-dashboard .dashboard-chart-legend{display:flex;justify-content:center;gap:25px;margin:3px 0 0;color:#172e54;font-size:13px}
+.dashboard-chart-legend span{display:flex;align-items:center;gap:7px}
+.dashboard-chart-legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.legend-orders{background:#0969dc}.legend-completed{background:#82b9f1}
+.orders-line-chart{display:block;width:100%;height:225px;overflow:visible}
+.chart-grid{stroke:#dce4ef;stroke-width:1}.chart-grid.vertical{opacity:.8}
+.chart-axis,.chart-month{fill:#142c55;font-size:14px}
+.chart-line{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.chart-line-orders{stroke:#0869d8}.chart-line-done{stroke:#82b9f1}
+.chart-dot-orders{fill:#0869d8}.chart-dot-done{fill:#82b9f1}
+.dashboard-finance-card{padding:19px 23px;border:1px solid #0b5ab6;border-radius:13px;background:linear-gradient(125deg,#064ba2,#052e70);color:#fff;box-shadow:0 4px 12px #0c397733}
+.dashboard-finance-card h2{margin:0 0 21px;font-size:19px;color:#fff}
+.dashboard-finance-card h2 span{margin-right:12px}
+.finance-total{font-size:32px;font-weight:850;white-space:nowrap}
+.finance-caption{margin:2px 0 15px;font-size:15px;color:#e4edff}
+.finance-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #ffffff40;font-size:14px}
+.finance-line b{white-space:nowrap}
+.finance-balance{padding:9px 12px;border-radius:9px;background:#0872e7;color:#fff}
+.dashboard-finance-card>button{display:block;margin:12px auto 0;padding:10px 18px;border-radius:10px;background:#fff;color:#0b3470;font-weight:800}
+.cyber-dashboard .dashboard-bottom{display:grid;grid-template-columns:minmax(245px,.9fr) minmax(420px,1.55fr) minmax(190px,.62fr);gap:13px;align-items:stretch}
+.dashboard-popular .dashboard-panel-title,.dashboard-orders .dashboard-panel-title,.dashboard-quick .dashboard-panel-title{min-height:35px}
+.popular-service{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #edf1f7}
+.popular-service-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:9px;background:#e8f2ff;color:#0870dd;font-size:22px}
+.popular-service-info{flex:1;min-width:0;color:#122b53;font-size:14px}
+.popular-service-info>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
+.popular-track{height:8px;border-radius:9px;background:#edf2f9;overflow:hidden}
+.popular-track i{display:block;height:100%;border-radius:9px;background:#1477e8}
+.popular-service>b{font-size:14px;color:#112e5e}
+.orders-table-wrap{overflow-x:auto}
+.orders-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.orders-table th{padding:10px 8px;background:#f0f4fc;color:#18355f;text-align:left;font-weight:800}
+.orders-table td{padding:11px 8px;border-top:1px solid #e6edf6;color:#142b4f}
+.orders-table tbody tr{cursor:pointer}
+.orders-table tbody tr:hover{background:#f5f9ff}
+.orders-table td .badge{padding:4px 9px;border-radius:14px;font-size:11px}
+.dashboard-quick .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.quick-grid button{display:flex;min-height:94px;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:11px;background:#e8f1ff;color:#075fc5;font-size:25px}
+.quick-grid button span{max-width:90px;color:#15335d;font-size:12px;font-weight:700;text-align:center}
+@media(max-width:1150px){.cyber-dashboard .dashboard-bottom{grid-template-columns:1fr 1.5fr}.dashboard-quick{grid-column:1/-1}.quick-grid{grid-template-columns:repeat(4,1fr)!important}}
+@media(max-width:900px){.gestion-layout{grid-template-columns:220px minmax(0,1fr)}.gestion-main>.screen.cyber-dashboard{padding:20px}.cyber-dashboard .dashboard-middle{grid-template-columns:1fr}.cyber-dashboard .dashboard-bottom{grid-template-columns:1fr}.dashboard-quick{grid-column:auto}.quick-grid{grid-template-columns:repeat(2,1fr)!important}}
+@media(max-width:650px){.gestion-layout{grid-template-columns:1fr}.gestion-sidebar{display:none}.gestion-main>.header{height:64px;min-height:64px;padding:8px 12px}.gestion-search{width:auto;flex:1;padding:0 12px;height:42px}.gestion-search input{font-size:12px}.gestion-admin-menu b{display:none}.gestion-main>.screen.cyber-dashboard{padding:16px 12px 24px}.cyber-dashboard .dashboard-heading h1{font-size:23px!important}.cyber-dashboard .dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cyber-dashboard .dashboard-kpi{min-height:132px;padding:13px 10px;grid-template-columns:42px 1fr;column-gap:8px}.cyber-dashboard .kpi-icon{width:40px;height:40px;font-size:21px}.cyber-dashboard .kpi-number{font-size:22px}.cyber-dashboard .kpi-money{font-size:15px}.cyber-dashboard .kpi-label{font-size:12px}.cyber-dashboard .kpi-trend{font-size:12px}.cyber-dashboard .dashboard-middle{grid-template-columns:1fr}.cyber-dashboard .dashboard-bottom{grid-template-columns:1fr}.orders-line-chart{height:180px}.dashboard-finance-card{padding:16px}.finance-total{font-size:25px}.orders-table{font-size:11px}.dashboard-quick{grid-column:auto}}
