@@ -26,6 +26,14 @@ const whatsappHref = (phone: string, message: string) => {
   const digits = (phone || "").replace(/\D/g, "");
   return digits.length >= 8 && digits.length <= 15 ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}` : "";
 };
+const SERVICE_CATEGORIES = [
+  { value: "secretariat_documents", label: "Secrétariat et documents" },
+  { value: "graphic_communication", label: "Graphisme et communication" },
+  { value: "printing_reprography", label: "Impression et reprographie" },
+  { value: "it_assistance", label: "Assistance informatique" },
+  { value: "materiel_informatique", label: "Matériels informatiques" },
+] as const;
+const serviceCategoryLabel = (value?: string) => SERVICE_CATEGORIES.find((item) => item.value === value)?.label || "Autres services";
 const androidApkUrl = (import.meta.env.VITE_ANDROID_APK_URL as string | undefined) || "";
 
 /* Choisir un fichier sur le téléphone, le valider (10 Mo, formats listés), puis l'envoyer */
@@ -310,6 +318,11 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
   const [loyaltyInfo,setLoyaltyInfo]=useState<{enabled:boolean;balance:number;rewards:{id:string;title:string;description:string|null;points_cost:number}[];entries:{id:string;entry_type:string;points_delta:number;note:string|null;created_at:string}[];requests:{reward_id:string;status:string}[]}>({enabled:false,balance:0,rewards:[],entries:[],requests:[]});
   const [loyaltyLoading,setLoyaltyLoading]=useState(false);
+  const [complaints,setComplaints]=useState<{id:string;order_id:string|null;subject:string;details:string;priority:string;status:string;resolution:string|null;created_at:string}[]>([]);
+  const [complaintLoading,setComplaintLoading]=useState(false);
+  const [complaintSaving,setComplaintSaving]=useState(false);
+  const [complaintForm,setComplaintForm]=useState({subject:"",details:"",order_id:""});
+  useEffect(()=>{if(sub!=="Mes réclamations")return;let alive=true;setComplaintLoading(true);void (async()=>{const {data,error}=await sb.rpc("get_my_cyber_complaints");if(!alive)return;if(error)toast(error.message);setComplaints(data||[]);setComplaintLoading(false);})();return()=>{alive=false;};},[sub,user.id]);
   useEffect(()=>{if(sub!=="Mes points et récompenses")return;let alive=true;setLoyaltyLoading(true);void (async()=>{const [cfg,balance,rewards,entries,requests]=await Promise.all([sb.from("cyber_loyalty_settings").select("enabled").eq("singleton",true).maybeSingle(),sb.from("cyber_loyalty_balances").select("points_balance").eq("client_id",user.id).maybeSingle(),sb.from("cyber_loyalty_rewards").select("id,title,description,points_cost").eq("active",true).order("points_cost"),sb.from("cyber_loyalty_ledger").select("id,entry_type,points_delta,note,created_at").eq("client_id",user.id).order("created_at",{ascending:false}).limit(30),sb.from("cyber_loyalty_redemption_requests").select("reward_id,status").eq("client_id",user.id).eq("status","pending")]);if(!alive)return;const err=cfg.error||balance.error||rewards.error||entries.error||requests.error;if(err)toast(err.message);setLoyaltyInfo({enabled:!!cfg.data?.enabled,balance:Number(balance.data?.points_balance||0),rewards:rewards.data||[],entries:entries.data||[],requests:requests.data||[]});setLoyaltyLoading(false);})();return()=>{alive=false;};},[sub,user.id]);
 
   useEffect(() => {
@@ -424,6 +437,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
     ["Compte", ["Photo de profil", "Informations personnelles", "Changer mon mot de passe"]],
     ["Sécurité", ["Code PIN"]],
     ["Fidélité", ["Mes points et récompenses"]],
+    ["Assistance", ["Mes réclamations"]],
     ["Préférences", ["Notifications", "Fond d'écran de l'accueil"]],
     ["À propos", ["Mise à jour de l'application"]],
   ];
@@ -448,6 +462,24 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <button className="btn second" onClick={() => setEdit(true)}>Modifier</button>
       <button className="btn" disabled={!edit} onClick={guard(async () => { await act.saveProfile(user.id, { last_name: pf.last, first_name: pf.first, birth_date: pf.birth || null, sex: pf.sex || null, id_document: pf.idDoc || null, email: pf.email || null }); setEdit(false); }, "Informations enregistrées")}>Enregistrer</button></>;
     else if (sub === "Mes points et récompenses") content = <><h2>Mes points de fidélité</h2>{loyaltyLoading?<p className="muted">Chargement de vos points…</p>:!loyaltyInfo.enabled?<div className="notice">Le programme de fidélité n’est pas encore activé par CYBER.</div>:<><div className="card"><div className="muted small">Votre solde disponible</div><div className="price" style={{fontSize:30}}>{loyaltyInfo.balance} points</div><p className="small muted">Les points sont ajoutés après confirmation du paiement intégral d’une commande éligible.</p></div><h3>Récompenses disponibles</h3>{loyaltyInfo.rewards.length===0?<Empty text="Aucune récompense disponible pour le moment."/>:loyaltyInfo.rewards.map(r=><div className="card" key={r.id}><b>{r.title}</b><div className="row between"><span className="muted small">{r.description||"Avantage CYBER"}</span><b>{r.points_cost} points</b></div>{loyaltyInfo.balance>=r.points_cost?(loyaltyInfo.requests.some(x=>x.reward_id===r.id)?<span className="badge">Demande en attente</span>:<button className="btn small" onClick={async()=>{const {error}=await sb.from("cyber_loyalty_redemption_requests").insert({client_id:user.id,reward_id:r.id,points_cost:r.points_cost});if(error)toast(error.message);else{toast("Demande de récompense envoyée à CYBER.");setLoyaltyInfo(v=>({...v,requests:[...v.requests,{reward_id:r.id,status:"pending"}]}));}}}>Demander cette récompense</button>):<span className="muted small">Il vous manque {r.points_cost-loyaltyInfo.balance} points</span>}</div>)}<h3>Historique des points</h3>{loyaltyInfo.entries.length===0?<Empty text="Aucun mouvement de points."/>:loyaltyInfo.entries.map(e=><div className="list-row" key={e.id}><div className="grow"><b>{e.points_delta>0?"+":""}{e.points_delta} points</b><div className="muted small">{e.note||e.entry_type}</div></div><span className="small muted">{new Date(e.created_at).toLocaleDateString("fr-FR")}</span></div>)}</>}</>;
+    else if (sub === "Mes réclamations") content = <>
+      <h2>Mes réclamations</h2>
+      <p className="muted small">Signalez un problème lié à CYBER ou à l’une de vos commandes. Votre réclamation sera visible par l’équipe dans CYBER GESTION.</p>
+      <div className="card">
+        <Field label="Commande concernée (facultatif)"><select value={complaintForm.order_id} onChange={(e)=>setComplaintForm(v=>({...v,order_id:e.target.value}))}><option value="">Aucune commande précise</option>{s.orders.map(o=><option key={o.id} value={o.id}>{o.num}</option>)}</select></Field>
+        <Field label="Objet de la réclamation"><input maxLength={180} value={complaintForm.subject} onChange={(e)=>setComplaintForm(v=>({...v,subject:e.target.value}))} placeholder="Ex. Problème avec ma commande" /></Field>
+        <Field label="Expliquez le problème"><textarea rows={4} maxLength={5000} value={complaintForm.details} onChange={(e)=>setComplaintForm(v=>({...v,details:e.target.value}))} placeholder="Décrivez clairement ce qui s’est passé et ce que vous attendez de CYBER." /></Field>
+        <button className="btn" disabled={complaintSaving||complaintForm.subject.trim().length<3||complaintForm.details.trim().length<10} onClick={async()=>{setComplaintSaving(true);try{const {error}=await sb.rpc("submit_cyber_complaint",{p_subject:complaintForm.subject.trim(),p_details:complaintForm.details.trim(),p_order_id:complaintForm.order_id||null});if(error)throw error;setComplaintForm({subject:"",details:"",order_id:""});const {data, error:loadError}=await sb.rpc("get_my_cyber_complaints");if(loadError)throw loadError;setComplaints(data||[]);toast("Réclamation envoyée à l’équipe CYBER.");}catch(error:any){toast(error?.message||"Impossible d’envoyer la réclamation.");}finally{setComplaintSaving(false);}}}>{complaintSaving?"Envoi…":"Envoyer ma réclamation"}</button>
+      </div>
+      <h3>Suivi de mes réclamations</h3>
+      {complaintLoading?<p className="muted">Chargement…</p>:complaints.length===0?<Empty text="Vous n’avez pas encore déposé de réclamation."/>:complaints.map(c=><article className="card" key={c.id}>
+        <div className="row between"><b>{c.subject}</b><span className="badge">{c.status==="open"?"Reçue":c.status==="investigating"?"En cours d’examen":c.status==="resolved"?"Résolue":c.status==="closed"?"Clôturée":c.status}</span></div>
+        <p className="small muted">{c.details}</p>
+        {c.resolution&&<div className="notice"><b>Réponse de CYBER</b><p className="small">{c.resolution}</p></div>}
+        {c.order_id&&<p className="small muted">Commande : {s.orders.find(o=>o.id===c.order_id)?.num||"Commande associée"}</p>}
+        <p className="small muted">{new Date(c.created_at).toLocaleString("fr-FR")}</p>
+      </article>)}
+    </>;
     else if (sub === "Changer mon mot de passe") content = <>
       <Field label="Nouveau mot de passe"><div className="row"><input type={eye ? "text" : "password"} value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} /><button className="icon-btn" onClick={() => setEye(!eye)}>👁</button></div></Field>
       <Field label="Confirmation"><input type={eye ? "text" : "password"} value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} /></Field>
@@ -1410,6 +1442,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     }
   }, [s.notifications, s.unread]);
   const [q, setQ] = useState("");
+  const [catalogCategory, setCatalogCategory] = useState("tout");
   const [dates, setDates] = useState({ from: "", to: "" });
   const adList = [
     ...s.ads.filter((a) => a.active).map((a) => ({ title: a.title, image: a.image })),
@@ -1418,6 +1451,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   useEffect(() => { const t = setInterval(() => s.autoplay && setAd((a) => (a + 1) % (adList.length || 1)), (s.interval || 4) * 1000); return () => clearInterval(t); }, [adList.length]);
 
   const cartItems = s.services.filter((x) => cart.includes(x.id));
+  const catalogServices = s.services.filter((x) => x.active && (catalogCategory === "tout" || x.category === catalogCategory) && `${x.name} ${x.desc}`.toLowerCase().includes(q.trim().toLowerCase()));
   const deliveryFeeEstimate = deliveryMethod === "home" ? s.deliveryHomeFee : 0;
   useEffect(() => {
     const available: DeliveryMethod[] = [ ...(s.deliveryDigitalEnabled ? ["digital" as const] : []), ...(s.deliveryHomeEnabled ? ["home" as const] : []), ...(s.deliveryPickupEnabled ? ["pickup" as const] : []) ];
@@ -1674,9 +1708,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       if (checkout) return (
         <div className="screen">
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
-          <h1>Passer commande</h1><p className="muted">Les tarifs affichés sont indicatifs. CYBER confirme le prix définitif avant tout paiement.</p>
+          <h1>Passer commande</h1><p className="muted">Le montant définitif sera fixé par l’équipe CYBER après examen de votre demande. Aucun paiement n’est demandé avant sa confirmation.</p>
           <div className="card"><h2>Mon panier</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name}</b><div className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</div><div className="row"><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.max(1, (q[c.id] ?? 1) - 1) }))}>−</button><b>{cartQty[c.id] ?? 1}</b><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.min(99, (q[c.id] ?? 1) + 1) }))}>＋</button></div></div><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); if (cartItems.length === 1) setCheckout(false); }}>Retirer</button></div>)}
-            <div className="row between"><b>Estimation indicative</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
+            <div className="row between"><b>Total du catalogue</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
             <div className="small muted"></div></div>
           <p className="small muted">Vous pourrez joindre vos fichiers directement dans la conversation après l’envoi de la commande.</p>
           <h2>Mode de livraison</h2>
@@ -1700,21 +1734,25 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             </>}
           </div>
           <Field label="Description"><textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ex. je veux un CV" /></Field>
-          <div className="row between"><span className="small muted">Estimation avec livraison</span><b>{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))) + deliveryFeeEstimate)}</b></div>
+          <div className="row between"><span className="small muted">Total du catalogue avec livraison</span><b>{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))) + deliveryFeeEstimate)}</b></div>
           <button className="btn" disabled={(!s.deliveryDigitalEnabled && !s.deliveryHomeEnabled && !s.deliveryPickupEnabled) || (deliveryMethod === "home" && (!s.deliveryHomeCities.length || !deliveryCity || deliveryAddress.trim().length < 5)) || (deliveryMethod === "pickup" && !pickupPointId)} onClick={send}>Envoyer la demande</button>
         </div>);
       return (
         <div className="screen">
-          <h1>Services et produits</h1><p className="muted small">Les prix affichés sont indicatifs. Le montant définitif sera confirmé par CYBER avant paiement.</p>
+          <h1>Services et produits</h1><p className="muted small">Choisissez ce dont vous avez besoin. L’équipe CYBER examine votre demande et confirme le montant définitif avant tout paiement.</p>
           {s.discountPercent > 0 && <div className="notice">Offre active : −{s.discountPercent}% sur les articles éligibles</div>}
-          <div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une prestation…" /></div></div>
-          <div>{s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).map((x) => (
+          <div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un service, produit ou matériel…" /></div></div>
+          <div className="service-category-filters" role="group" aria-label="Filtrer le catalogue par catégorie">
+            <button type="button" className={catalogCategory === "tout" ? "chip on" : "chip"} onClick={() => setCatalogCategory("tout")}>Tout</button>
+            {SERVICE_CATEGORIES.map((category) => <button type="button" key={category.value} className={catalogCategory === category.value ? "chip on" : "chip"} onClick={() => setCatalogCategory(category.value)}>{category.label}</button>)}
+          </div>
+          <div>{catalogServices.map((x) => (
             <div key={x.id} className="list-row service-select-row" role="button" tabIndex={0} aria-pressed={cart.includes(x.id)} onClick={() => toggleCart(x.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleCart(x.id); } }}>
               <ServiceIcon value={x.icon} />
-              <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div><div className="small muted">{x.kind === "produit" ? "Produit numérique" : x.kind === "materiel" ? "Matériel informatique" : "Prestation"}{x.kind === "materiel" && x.condition ? " · " + (x.condition === "neuf" ? "Neuf" : "Occasion") : ""}{x.kind === "materiel" && x.stockQuantity != null ? " · Stock : " + x.stockQuantity : ""}</div></div>
+              <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div><div className="small muted">{serviceCategoryLabel(x.category)} · {x.kind === "produit" ? "Produit numérique" : x.kind === "materiel" ? "Matériel informatique" : "Prestation"}{x.kind === "materiel" && x.condition ? " · " + (x.condition === "neuf" ? "Neuf" : "Occasion") : ""}{x.kind === "materiel" && x.stockQuantity != null ? " · Stock : " + x.stockQuantity : ""}</div></div>
               <span className="price">{fcfa(discountedPrice(x.price))}</span>
               <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={(event) => { event.stopPropagation(); toggleCart(x.id); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
-            {s.services.filter((x) => x.active && `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase())).length === 0 && <Empty text="Aucune prestation trouvée" />}</div>
+            {catalogServices.length === 0 && <Empty text="Aucun service ou article dans cette catégorie." />}</div>
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => discountedPrice(c.price) * (cartQty[c.id] ?? 1))))}</span></div>
             <p className="small muted"></p>
             <button className="btn" onClick={() => setCheckout(true)}>Continuer</button></div>}

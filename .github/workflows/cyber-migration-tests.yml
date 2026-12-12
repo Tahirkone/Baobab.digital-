@@ -54,10 +54,14 @@ jobs:
             supabase/migrations/20261211193000_cyber_finalize_order_pricing.sql \
             supabase/migrations/20261211194500_cyber_enforce_paid_deliverable_storage.sql \
             supabase/migrations/20261211200000_cyber_two_person_wallet_withdrawals.sql \
-            supabase/migrations/20261211203000_cyber_two_person_large_expenses.sql
+            supabase/migrations/20261211203000_cyber_two_person_large_expenses.sql \
+            supabase/migrations/20261212201215_cyber_client_complaints_intake.sql \
+            supabase/migrations/20261212210000_cyber_client_complaint_resolution_visibility.sql
           do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
       - name: Test price, payment, Storage and two-PDG controls
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_migration_smoke.sql
+      - name: Test client complaint ownership and admin isolation
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_client_complaints_smoke.sql
