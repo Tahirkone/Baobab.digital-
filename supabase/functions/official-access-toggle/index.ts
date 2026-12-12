@@ -19,7 +19,7 @@ Deno.serve(async(req)=>{
  const type=String(body.record_type||""),id=String(body.record_id||""),active=body.active;
  if(!["collaborator","agency","supplier"].includes(type)||!/^([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(id)||typeof active!=="boolean")return reply({error:"Paramètres invalides."},400);
  const table=type==="collaborator"?"cyber_collaborators":type==="agency"?"cyber_official_locations":"cyber_suppliers";
- const {data:record,error:readError}=await admin.from(table).select("id,active,auth_user_id").eq("id",id).maybeSingle();
+ const {data:record,error:readError}=await admin.from(table).select(type==="supplier"?"id,active":"id,active,auth_user_id").eq("id",id).maybeSingle();
  if(readError||!record)return reply({error:"Enregistrement introuvable."},404);
  const {error:updateError}=await admin.from(table).update({active,updated_at:new Date().toISOString()}).eq("id",id);
  if(updateError)return reply({error:"Impossible de modifier le statut."},500);
