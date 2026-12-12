@@ -550,6 +550,7 @@ export const act = {
   addExpense: (description: string, amount: number, date: string) => amount >= 25000
     ? sb.rpc("request_expense_approval", { p_description: description, p_amount_fcfa: amount, p_expense_date: date })
     : sb.from("expenses").insert({ description, amount_fcfa: amount, expense_date: date }),
+  delExpense: (id: string) => sb.from("expenses").delete().eq("id", id),
   approveExpense: (requestId: string) => sb.rpc("approve_expense_request", { p_request_id: requestId }),
   addPromotion: (label: string, percent: number) => sb.from("promotions").insert({ label, percent, active: true }),
   setPromotion: (id: number, active: boolean) => sb.from("promotions").update({ active }).eq("id", id),
