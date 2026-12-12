@@ -182,6 +182,7 @@ const TabIcon = ({ label }: { label: string }) => {
   const key = label.toLowerCase();
   if (key.includes("notification")) return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>;
   if (key.includes("panier")) return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.5L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>;
+  if (key.includes("catégorie")) return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>;
   if (key.includes("accueil") || key.includes("tableau")) return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg>;
   if (key.includes("commande")) return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>;
   if (key.includes("message")) return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>;
@@ -1687,10 +1688,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <span><TechIcon name={item.icon}/></span><b>{item.label}</b>
           </button>)}
         </div>
-        <section className="tech-hero">
-          {heroImage ? <img src={heroImage} alt="" /> : <div className="tech-hero-art"><TechIcon name="laptop"/><TechIcon name="printer"/></div>}
-          <div className="tech-hero-copy"><small>{heroTitle ? "NOUVEAUTÉS" : "BIENVENUE CHEZ CYBER"}</small><h1>{heroTitle || "VOS SERVICES NUMÉRIQUES, EN UN SEUL ENDROIT."}</h1><p>{published[0]?.b || "CV, lettres, saisie, graphisme, impression et assistance informatique."}</p><button onClick={() => openCategory("tout")}>Voir les prestations <span>→</span></button></div>
-        </section>
+        <div className="home-news-primary" aria-label="Actualités CYBER"><HomeNewsCarousel news={s.news} /></div>
         <div className="tech-section-title"><h2>Prestations populaires</h2><button onClick={() => openCategory("tout")}>Toutes les prestations →</button></div>
         <div className="tech-template-grid">
           {templates.map((item) => <button className="tech-template" key={item.label} onClick={() => openCategory(item.category)}>
@@ -1705,10 +1703,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div className="tech-product-bottom"><strong>{fcfa(discountedPrice(item.price))}</strong><button aria-label={"Ajouter " + item.name + " au panier"} onClick={() => { if (!cart.includes(item.id)) { setCart((items) => [...items, item.id]); setCartQty((current) => ({...current,[item.id]:1})); toast("Ajouté au panier"); } else setSheet("panier"); }}>🛒</button></div>
           </article>) : <div className="tech-empty-hardware">Les matériels disponibles apparaîtront ici.</div>}
         </div>
-        <section className="tech-offer">
-          <div><small>À LA UNE CHEZ CYBER</small><h2>{published[0]?.t || "Un service adapté à vos besoins"}</h2><p>{published[0]?.b || "Découvrez nos prestations et nos matériels informatiques disponibles."}</p><button onClick={() => setSheet("news")}>Voir les actualités →</button></div>
-          {published[0]?.img && <img src={published[0].img} alt="" />}
-        </section>
+        <section className="home-news-secondary"><div className="tech-section-title"><h2>À la une chez CYBER</h2><span>Actualités</span></div><HomeNewsCarousel news={s.news} /></section>
       </div>;
     }
 
@@ -1854,7 +1849,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     <>
       {tab !== 2 && tab !== 0 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<><button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button></>} />}
       {body()}
-      {tab !== 2 && <nav className="tech-tabbar"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><TabIcon label="Accueil"/></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><TechIcon name="doc"/></span>Catégories</button><button onClick={() => setSheet("news")}><span><TechIcon name="star"/></span>Offres</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><TabIcon label="Compte"/></span>Compte</button></nav>}
+      <nav className="tech-tabbar" aria-label="Navigation principale"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><TabIcon label="Accueil"/></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><TabIcon label="Catégories"/></span>Catégories</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><TabIcon label="Messagerie"/></span>Messagerie</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><TabIcon label="Compte"/></span>Compte</button></nav>
       {sheet && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
         {sheet === "menu" && <div className="tech-menu-list"><button onClick={() => {setSheet(false);setTab(1);}}>▤　Mes commandes <span>›</span></button><button onClick={() => {setSheet(false);setTab(2);}}>▣　Mes discussions <span>›</span></button><button onClick={() => {setSheet(false);setTab(3);}}>▦　Services et matériels <span>›</span></button><button onClick={() => {setSheet(false);setTab(4);}}>♙　Mon compte <span>›</span></button></div>}
         {sheet === "notifications" && <div className="notifications-list">
