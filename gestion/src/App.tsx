@@ -688,7 +688,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="screen cyber-dashboard">
           <div className="dashboard-heading">
             <div className="dashboard-title-wrap"><span className="dashboard-title-icon"><LayoutDashboard size={30}/></span><div><h1>Tableau de bord</h1><p>Vue d’ensemble de votre activité</p></div></div>
-            <select className="dashboard-period" aria-label="Période du tableau de bord" value={period} onChange={(e)=>setPeriod(e.target.value)}><option value="Ce mois">▦ Ce mois-ci</option><option value="Aujourd’hui">Aujourd’hui</option><option value="Cette semaine">Cette semaine</option><option value="Cette année">Cette année</option><option value="Tout">Depuis le début</option></select>
+            <select className="dashboard-period" aria-label="Période du tableau de bord" value={period} onChange={(e)=>setPeriod(e.target.value)}><option value="Ce mois">▦ Ce mois-ci</option><option value="Aujourd’hui">Aujourd’hui</option><option value="7 jours">7 derniers jours</option><option value="6 mois">6 derniers mois</option></select>
           </div>
           <div className="dashboard-kpis">
             <button className="dashboard-kpi kpi-orders" onClick={() => { setF({ ...f, st: "tous" }); go(1); }}><span className="kpi-icon blue">🛒</span><span className="kpi-number">{s.orders.length}</span><span className="kpi-label">Commandes</span><span className="kpi-trend positive">Total enregistré</span></button>
