@@ -545,6 +545,78 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
   </section>;
 }
 
+
+function ComplaintsInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
+  type Complaint = { id: string; order_id: string | null; client_id: string | null; subject: string; details: string; priority: string; status: string; resolution: string | null; created_at: string; updated_at: string };
+  type Draft = { status: string; priority: string; resolution: string };
+  const [rows, setRows] = useState<Complaint[]>([]);
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [filter, setFilter] = useState("open");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState("");
+  const load = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await sb.from("cyber_complaints")
+        .select("id,order_id,client_id,subject,details,priority,status,resolution,created_at,updated_at")
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      const next = (data || []) as Complaint[];
+      setRows(next);
+      setDrafts(Object.fromEntries(next.map((item) => [item.id, {
+        status: item.status, priority: item.priority, resolution: item.resolution || ""
+      }])));
+    } catch (error: any) {
+      toast(error?.message || "Impossible de charger les réclamations.");
+    } finally { setLoading(false); }
+  };
+  useEffect(() => { void load(); }, []);
+  const visible = rows.filter((item) => filter === "all" || (filter === "open" ? !["resolved", "closed"].includes(item.status) : ["resolved", "closed"].includes(item.status)));
+  const statusLabel = (value: string) => ({ open: "Nouvelle", investigating: "En cours", resolved: "Résolue", closed: "Clôturée" } as Record<string, string>)[value] || value;
+  const priorityLabel = (value: string) => ({ low: "Faible", normal: "Normale", high: "Élevée", urgent: "Urgente" } as Record<string, string>)[value] || value;
+  const save = async (item: Complaint) => {
+    const draft = drafts[item.id] || { status: item.status, priority: item.priority, resolution: item.resolution || "" };
+    setSaving(item.id);
+    try {
+      const closed = ["resolved", "closed"].includes(draft.status);
+      const { error } = await sb.from("cyber_complaints").update({
+        status: draft.status, priority: draft.priority, resolution: draft.resolution.trim() || null,
+        resolved_by: closed ? user.id : null, resolved_at: closed ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString()
+      }).eq("id", item.id);
+      if (error) throw error;
+      toast("Réclamation mise à jour.");
+      await load();
+    } catch (error: any) { toast(error?.message || "Impossible d’enregistrer cette réclamation."); }
+    finally { setSaving(""); }
+  };
+  return <section className="screen">
+    <div className="row between"><div><h1>Réclamations clients</h1><p className="muted small">Consultez les demandes reçues dans CYBER CLIENT et enregistrez leur traitement.</p></div><button className="btn small second" onClick={() => void load()}>↻ Actualiser</button></div>
+    <div className="row" style={{gap:8,flexWrap:"wrap",margin:"12px 0 18px"}}>
+      <button className={filter === "open" ? "chip on" : "chip"} onClick={() => setFilter("open")}>À traiter</button>
+      <button className={filter === "closed" ? "chip on" : "chip"} onClick={() => setFilter("closed")}>Traitées</button>
+      <button className={filter === "all" ? "chip on" : "chip"} onClick={() => setFilter("all")}>Toutes ({rows.length})</button>
+    </div>
+    {loading ? <p className="muted">Chargement des réclamations…</p> : visible.length === 0 ? <Empty text={filter === "open" ? "Aucune réclamation à traiter." : "Aucune réclamation dans cette liste."} /> : visible.map((item) => {
+      const client = s.clients.find((entry) => entry.id === item.client_id);
+      const order = item.order_id ? s.orders.find((entry) => entry.id === item.order_id) : undefined;
+      const draft = drafts[item.id] || { status: item.status, priority: item.priority, resolution: item.resolution || "" };
+      return <article className="card" key={item.id} style={{marginBottom:14}}>
+        <div className="row between"><span className="badge">{statusLabel(item.status)}</span><span className="small muted">{new Date(item.created_at).toLocaleString("fr-FR")}</span></div>
+        <h2 style={{margin:"10px 0 4px"}}>{item.subject}</h2>
+        <p className="small muted">{client?.name || "Client"} · {client?.phone || "Téléphone non renseigné"}{order ? " · Commande " + order.num : " · Demande générale"}</p>
+        <p style={{whiteSpace:"pre-wrap"}}>{item.details}</p>
+        <div className="row" style={{gap:10,flexWrap:"wrap"}}>
+          <div className="field grow"><label>Priorité</label><select value={draft.priority} onChange={(e) => setDrafts((all) => ({...all,[item.id]:{...draft,priority:e.target.value}}))}><option value="low">Faible</option><option value="normal">Normale</option><option value="high">Élevée</option><option value="urgent">Urgente</option></select></div>
+          <div className="field grow"><label>État</label><select value={draft.status} onChange={(e) => setDrafts((all) => ({...all,[item.id]:{...draft,status:e.target.value}}))}><option value="open">Nouvelle</option><option value="investigating">En cours</option><option value="resolved">Résolue</option><option value="closed">Clôturée</option></select></div>
+        </div>
+        <div className="field"><label>Réponse / résolution à communiquer</label><textarea rows={3} value={draft.resolution} onChange={(e) => setDrafts((all) => ({...all,[item.id]:{...draft,resolution:e.target.value}}))} placeholder="Notez la solution ou les suites données à cette réclamation." /></div>
+        <div className="row between"><span className="small muted">Priorité actuelle : {priorityLabel(item.priority)}</span><button className="btn small" disabled={saving === item.id} onClick={() => void save(item)}>{saving === item.id ? "Enregistrement…" : "Enregistrer le traitement"}</button></div>
+      </article>;
+    })}
+  </section>;
+}
+
 function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; openClient: () => void }) {
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
@@ -915,7 +987,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <h1>Plus</h1>
         <div className="hero"><div className="row"><div className="avatar">{name[0].toUpperCase()}</div><div><b>{name}</b><div className="small">Administrateur · {brand.name}</div></div></div></div>
-        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
+        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
           <button key={r} className="list-row" onClick={fn}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
         <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
       </div>);
@@ -933,6 +1005,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className={tab===0?"active":""} onClick={()=>go(0)}><span><Home size={25} fill="currentColor"/></span>Tableau de bord</button>
             <button className={tab===1?"active":""} onClick={()=>go(1)}><span><ShoppingBag size={24}/></span>Commandes <b className="side-chevron">›</b></button>
             <button onClick={()=>{setTab(4);setMore("clients");}}><span><UsersRound size={25} fill="currentColor"/></span>Clients <b className="side-chevron">›</b></button>
+            <button onClick={()=>{setTab(4);setMore("complaints");}}><span><ClipboardList size={25}/></span>Réclamations <b className="side-chevron">›</b></button>
             <button className={tab===3?"active":""} onClick={()=>go(3)}><span><Wallet size={25}/></span>Finances <b className="side-chevron">›</b></button>
             <button onClick={()=>{setTab(4);setMore("services");}}><span><BriefcaseBusiness size={25}/></span>Services <b className="side-chevron">›</b></button>
             <button className={tab===2?"active":""} onClick={()=>go(2)}><span><StoreIcon size={25}/></span>Vitrine <b className="side-chevron">›</b></button>
@@ -980,6 +1053,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <div className="grow bold">{short(o.num)}</div><Badge k={o.status} /></button>)}
           <button className="btn" onClick={() => { const o = s.orders.filter((x) => x.clientId === cl.id)[0]; if (o) { setCs(null); go(1); setOpen(o.id); } else toast("Aucune commande : créez-en une d'abord"); }}>Écrire</button></>}
       </Sheet>}
+
+      {tab === 4 && more === "complaints" && <Sheet title="Réclamations clients" close={() => setMore(null)}><ComplaintsInbox s={s} user={user} toast={toast} /></Sheet>}
 
       {tab === 4 && more === "promotions" && <Sheet title="Promotions" close={() => setMore(null)}>
         <p className="muted small">La promotion active la plus élevée est appliquée automatiquement par le serveur au moment de la commande.</p>
