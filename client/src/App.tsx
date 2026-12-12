@@ -827,69 +827,6 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {detail.proof && <button className="btn second" onClick={() => openFile(detail.proof!, "proofs")}>Voir la preuve</button>}</div>
       </div>);
 
-    if (tab === 0) {
-      const published = s.news.filter((n) => n.status === "publiee");
-      const activeAd = s.ads.find((item) => item.active);
-      const heroTitle = activeAd?.title || published[0]?.t;
-      const heroImage = activeAd?.image || published[0]?.img;
-      const hardware = s.services.filter((item) => item.active && item.kind === "materiel" && (`${item.name} ${item.desc}`).toLowerCase().includes(homeSearch.trim().toLowerCase())).slice(0, 3);
-      const categories = [
-        { label: "Pour vous", icon: "spark", category: "tout" },
-        { label: "Réseaux sociaux", icon: "social", category: "graphic_communication" },
-        { label: "Vidéos", icon: "video", category: "graphic_communication" },
-        { label: "Présentations", icon: "star", category: "secretariat_documents" },
-        { label: "Impressions", icon: "print", category: "printing_reprography" },
-      ];
-      const templates = [
-        { label: "Document", icon: "doc", hint: "CV, lettres et dossiers", category: "secretariat_documents" },
-        { label: "Vidéo mobile", icon: "video", hint: "Montage et formats vidéo", category: "graphic_communication" },
-        { label: "Publication Instagram", icon: "instagram", hint: "Visuels pour réseaux sociaux", category: "graphic_communication" },
-        { label: "Créer plus", icon: "plus", hint: "Voir toutes les prestations", category: "tout" },
-      ];
-      const openCategory = (category: string) => { setCatalogCategory(category); setTab(3); setOpen(null); };
-      return <div className="screen tech-home">
-        <div className="tech-topbar">
-          <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><span></span><span></span><span></span></button>
-          <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
-          <div className="tech-top-actions">
-            <button aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications"/>{s.unread > 0 && <i>{s.unread}</i>}</button>
-            <button aria-label="Panier" onClick={() => setSheet("panier")}><TabIcon label="Panier"/>{cart.length > 0 && <i>{cart.length}</i>}</button>
-          </div>
-        </div>
-        <div className="tech-search-row">
-          <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
-          <button className="tech-filter" aria-label="Voir les catégories" onClick={() => setTab(3)}>☷</button>
-        </div>
-        <div className="tech-categories">
-          {categories.map((item) => <button key={item.label} onClick={() => openCategory(item.category)}>
-            <span><TechIcon name={item.icon}/></span><b>{item.label}</b>
-          </button>)}
-        </div>
-        <section className="tech-hero">
-          {heroImage ? <img src={heroImage} alt="" /> : <div className="tech-hero-art"><TechIcon name="laptop"/><TechIcon name="printer"/></div>}
-          <div className="tech-hero-copy"><small>{heroTitle ? "NOUVEAUTÉS" : "BIENVENUE CHEZ CYBER"}</small><h1>{heroTitle || "LE NUMÉRIQUE, PLUS SIMPLE."}</h1><p>{published[0]?.b || "Services numériques, créations graphiques et matériel informatique."}</p><button onClick={() => openCategory("tout")}>Découvrir <span>→</span></button></div>
-        </section>
-        <div className="tech-section-title"><h2>Vous pourriez essayer…</h2><button onClick={() => openCategory("tout")}>Tout voir →</button></div>
-        <div className="tech-template-grid">
-          {templates.map((item) => <button className="tech-template" key={item.label} onClick={() => openCategory(item.category)}>
-            <span className="tech-template-art"><TechTemplateArt name={item.icon}/></span><b>{item.label}</b><small>{item.hint}</small>
-          </button>)}
-        </div>
-        <div className="tech-section-title"><h2>Matériels informatiques</h2><button onClick={() => openCategory("materiel_informatique")}>Voir tout →</button></div>
-        <div className="tech-product-grid">
-          {hardware.length ? hardware.map((item) => <article className="tech-product" key={item.id}>
-            <div className="tech-product-image"><ServiceIcon value={item.icon}/></div>
-            <b>{item.name}</b><p>{item.condition === "occasion" ? "Occasion" : item.condition === "neuf" ? "Neuf" : "Matériel informatique"}</p>
-            <div className="tech-product-bottom"><strong>{fcfa(discountedPrice(item.price))}</strong><button aria-label={"Ajouter " + item.name + " au panier"} onClick={() => { if (!cart.includes(item.id)) { setCart((items) => [...items, item.id]); setCartQty((current) => ({...current,[item.id]:1})); toast("Ajouté au panier"); } else setSheet("panier"); }}>🛒</button></div>
-          </article>) : <div className="tech-empty-hardware">Les matériels disponibles apparaîtront ici.</div>}
-        </div>
-        <section className="tech-offer">
-          <div><small>OFFRE SPÉCIALE</small><h2>{published[0]?.t || "Améliorez votre quotidien numérique"}</h2><p>{published[0]?.b || "Découvrez les services et équipements proposés par CYBER."}</p><button onClick={() => setSheet("news")}>Voir les offres →</button></div>
-          {published[0]?.img && <img src={published[0].img} alt="" />}
-        </section>
-      </div>;
-    }
-
     if (tab === 1) {
       const list = s.orders.filter((o) => (f.st === "tous" || o.status === f.st) && (!f.from || o.iso.slice(0, 10) >= f.from) && (!f.to || o.iso.slice(0, 10) <= f.to)
         && `${o.client} ${o.phone} ${o.num}`.toLowerCase().includes(f.q.toLowerCase()));
@@ -1676,52 +1613,61 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       const activeAd = s.ads.find((item) => item.active);
       const heroTitle = activeAd?.title || published[0]?.t;
       const heroImage = activeAd?.image || published[0]?.img;
-      const featured = s.services.filter((item) => item.active && (`${item.name} ${item.desc}`).toLowerCase().includes(homeSearch.trim().toLowerCase())).slice(0, 3);
+      const hardware = s.services.filter((item) => item.active && item.kind === "materiel" && (`${item.name} ${item.desc}`).toLowerCase().includes(homeSearch.trim().toLowerCase())).slice(0, 3);
       const categories = [
-        { value: "tout", label: "Pour vous", icon: "✦" },
-        { value: "secretariat_documents", label: "Documents", icon: "📄" },
-        { value: "graphic_communication", label: "Graphisme", icon: "💗" },
-        { value: "printing_reprography", label: "Impression", icon: "🖨️" },
-        { value: "materiel_informatique", label: "Matériel", icon: "💻" },
+        { label: "Pour vous", icon: "spark", category: "tout" },
+        { label: "Réseaux sociaux", icon: "social", category: "graphic_communication" },
+        { label: "Vidéos", icon: "video", category: "graphic_communication" },
+        { label: "Présentations", icon: "star", category: "secretariat_documents" },
+        { label: "Impressions", icon: "print", category: "printing_reprography" },
       ];
+      const templates = [
+        { label: "Document", icon: "doc", hint: "CV, lettres et dossiers", category: "secretariat_documents" },
+        { label: "Vidéo mobile", icon: "video", hint: "Montage et formats vidéo", category: "graphic_communication" },
+        { label: "Publication Instagram", icon: "instagram", hint: "Visuels pour réseaux sociaux", category: "graphic_communication" },
+        { label: "Créer plus", icon: "plus", hint: "Voir toutes les prestations", category: "tout" },
+      ];
+      const openCategory = (category: string) => { setCatalogCategory(category); setTab(3); setOpen(null); };
       return <div className="screen tech-home">
         <div className="tech-topbar">
           <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><span></span><span></span><span></span></button>
-          <div className="tech-brand"><span className="tech-brand-mark">✦</span><div><b>CYBER</b><small>LE NUMÉRIQUE À VOTRE PORTÉE</small></div></div>
+          <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
           <div className="tech-top-actions">
             <button aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications"/>{s.unread > 0 && <i>{s.unread}</i>}</button>
             <button aria-label="Panier" onClick={() => setSheet("panier")}><TabIcon label="Panier"/>{cart.length > 0 && <i>{cart.length}</i>}</button>
           </div>
         </div>
         <div className="tech-search-row">
-          <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher un service, un matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
+          <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
           <button className="tech-filter" aria-label="Voir les catégories" onClick={() => setTab(3)}>☷</button>
         </div>
         <div className="tech-categories">
-          {categories.map((item) => <button key={item.value} className={catalogCategory === item.value ? "active" : ""} onClick={() => { setCatalogCategory(item.value); if (item.value !== "tout") setTab(3); }}>
-            <span>{item.icon}</span><b>{item.label}</b>
+          {categories.map((item) => <button key={item.label} onClick={() => openCategory(item.category)}>
+            <span><TechIcon name={item.icon}/></span><b>{item.label}</b>
           </button>)}
         </div>
         <section className="tech-hero">
-          {heroImage ? <img src={heroImage} alt="" /> : null}
-          <div className="tech-hero-copy"><small>{heroTitle ? "À LA UNE" : "BIENVENUE"}</small><h1>{heroTitle || "CYBER. VOS SERVICES NUMÉRIQUES."}</h1><p>{published[0]?.b || "Documents, communication, impression et matériel informatique au même endroit."}</p><button onClick={() => { setTab(3); setCatalogCategory("tout"); }}>Découvrir <span>→</span></button></div>
+          {heroImage ? <img src={heroImage} alt="" /> : <div className="tech-hero-art"><TechIcon name="laptop"/><TechIcon name="printer"/></div>}
+          <div className="tech-hero-copy"><small>{heroTitle ? "NOUVEAUTÉS" : "BIENVENUE CHEZ CYBER"}</small><h1>{heroTitle || "LE NUMÉRIQUE, PLUS SIMPLE."}</h1><p>{published[0]?.b || "Services numériques, créations graphiques et matériel informatique."}</p><button onClick={() => openCategory("tout")}>Découvrir <span>→</span></button></div>
         </section>
-        <div className="tech-section-title"><h2>À découvrir</h2><button onClick={() => setTab(3)}>Voir tout →</button></div>
+        <div className="tech-section-title"><h2>Vous pourriez essayer…</h2><button onClick={() => openCategory("tout")}>Tout voir →</button></div>
+        <div className="tech-template-grid">
+          {templates.map((item) => <button className="tech-template" key={item.label} onClick={() => openCategory(item.category)}>
+            <span className="tech-template-art"><TechTemplateArt name={item.icon}/></span><b>{item.label}</b><small>{item.hint}</small>
+          </button>)}
+        </div>
+        <div className="tech-section-title"><h2>Matériels informatiques</h2><button onClick={() => openCategory("materiel_informatique")}>Voir tout →</button></div>
         <div className="tech-product-grid">
-          {featured.length ? featured.map((item) => <article className="tech-product" key={item.id}>
+          {hardware.length ? hardware.map((item) => <article className="tech-product" key={item.id}>
             <div className="tech-product-image"><ServiceIcon value={item.icon}/></div>
-            <b>{item.name}</b><p>{item.desc || serviceCategoryLabel(item.category)}</p>
+            <b>{item.name}</b><p>{item.condition === "occasion" ? "Occasion" : item.condition === "neuf" ? "Neuf" : "Matériel informatique"}</p>
             <div className="tech-product-bottom"><strong>{fcfa(discountedPrice(item.price))}</strong><button aria-label={"Ajouter " + item.name + " au panier"} onClick={() => { if (!cart.includes(item.id)) { setCart((items) => [...items, item.id]); setCartQty((current) => ({...current,[item.id]:1})); toast("Ajouté au panier"); } else setSheet("panier"); }}>🛒</button></div>
-          </article>) : <Empty text="Aucun article ne correspond à votre recherche."/>}
+          </article>) : <div className="tech-empty-hardware">Les matériels disponibles apparaîtront ici.</div>}
         </div>
         <section className="tech-offer">
-          <div><small>OFFRE CYBER</small><h2>{published[0]?.t || "Besoin d’un service numérique ?"}</h2><p>{published[0]?.b || "Découvrez nos prestations et nos matériels."}</p><button onClick={() => setSheet("news")}>Voir les offres →</button></div>
+          <div><small>OFFRE SPÉCIALE</small><h2>{published[0]?.t || "Améliorez votre quotidien numérique"}</h2><p>{published[0]?.b || "Découvrez les services et équipements proposés par CYBER."}</p><button onClick={() => setSheet("news")}>Voir les offres →</button></div>
           {published[0]?.img && <img src={published[0].img} alt="" />}
         </section>
-        <div className="tech-shortcuts">
-          <button onClick={() => setTab(1)}>Mes commandes <span>→</span></button>
-          <button onClick={() => setTab(2)}>Discussions <span>→</span></button>
-        </div>
       </div>;
     }
 
