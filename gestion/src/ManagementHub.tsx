@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { sb, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 
-type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "messages" | "audit" | "reports";
+type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "messages" | "agencyMessages" | "audit" | "reports";
 const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label:string;type?:string;required?:boolean;placeholder?:string}[];display:string[]}[] = [
- {key:"collaborators",title:"Collaborateurs",table:"cyber_collaborators",fields:[{key:"full_name",label:"Nom complet",required:true},{key:"phone",label:"Téléphone burkinabè",required:true,placeholder:"Ex. 70 00 00 00"},{key:"email",label:"E-mail (facultatif)",type:"email"},{key:"specialty",label:"Spécialité"},{key:"access_level",label:"Accès (operator, supervisor, finance_readonly)",placeholder:"operator"}],display:["full_name","phone","specialty","access_level","active"]},
+ {key:"collaborators",title:"Collaborateurs",table:"cyber_collaborators",fields:[{key:"full_name",label:"Nom complet",required:true},{key:"phone",label:"Téléphone burkinabè",required:true,placeholder:"Ex. 70 00 00 00"},{key:"email",label:"E-mail (facultatif)",type:"email"},{key:"specialty",label:"Spécialité"},{key:"access_level",label:"Accès (operator, supervisor, finance_readonly)",placeholder:"operator"},{key:"initial_password",label:"Mot de passe provisoire (10 caractères minimum)",type:"password",required:true}],display:["full_name","phone","specialty","access_level","active"]},
  {key:"partners",title:"Partenaires indépendants",table:"cyber_partners",fields:[{key:"business_name",label:"Nom de l'entreprise",required:true},{key:"contact_name",label:"Personne à contacter"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"service_scope",label:"Services concernés"}],display:["business_name","contact_name","phone","service_scope","status"]},
- {key:"locations",title:"Agences officielles CYBER",table:"cyber_official_locations",fields:[{key:"name",label:"Nom de l'agence",required:true},{key:"address",label:"Adresse",required:true},{key:"phone",label:"Téléphone burkinabè",required:true,placeholder:"Ex. 70 00 00 00"},{key:"opening_hours",label:"Horaires"}],display:["name","address","phone","opening_hours","active"]},
+ {key:"locations",title:"Agences officielles CYBER",table:"cyber_official_locations",fields:[{key:"name",label:"Nom de l'agence",required:true},{key:"address",label:"Adresse",required:true},{key:"phone",label:"Téléphone burkinabè",required:true,placeholder:"Ex. 70 00 00 00"},{key:"opening_hours",label:"Horaires"},{key:"initial_password",label:"Mot de passe provisoire (10 caractères minimum)",type:"password",required:true}],display:["name","address","phone","opening_hours","active"]},
  {key:"suppliers",title:"Fournisseurs",table:"cyber_suppliers",fields:[{key:"name",label:"Nom du fournisseur",required:true},{key:"contact_name",label:"Contact"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"supplied_items",label:"Produits ou services fournis"}],display:["name","contact_name","phone","supplied_items","active"]},
  {key:"assignments",title:"Missions et tâches",table:"cyber_work_assignments",fields:[{key:"task_title",label:"Titre de la mission",required:true},{key:"instructions",label:"Instructions"},{key:"order_id",label:"ID commande (facultatif)"},{key:"collaborator_id",label:"ID collaborateur (ou laisser vide)"},{key:"partner_id",label:"ID partenaire (ou laisser vide)"},{key:"official_location_id",label:"Agence officielle (facultatif)"},{key:"due_at",label:"Échéance",type:"datetime-local"}],display:["task_title","status","order_id","official_location_id","due_at","submission_note","review_note","submitted_at","reviewed_at"]},
  {key:"complaints",title:"Réclamations clients",table:"cyber_complaints",fields:[{key:"subject",label:"Objet",required:true},{key:"details",label:"Détails",required:true},{key:"order_id",label:"ID commande (facultatif)"},{key:"priority",label:"Priorité (low, normal, high, urgent)",placeholder:"normal"}],display:["subject","priority","status","created_at"]},
@@ -13,6 +13,7 @@ const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label
  {key:"goals",title:"Objectifs et performances",table:"cyber_goals",fields:[{key:"title",label:"Objectif",required:true},{key:"description",label:"Description"},{key:"metric",label:"Indicateur",required:true},{key:"target_value",label:"Valeur cible",type:"number",required:true},{key:"current_value",label:"Valeur actuelle",type:"number"},{key:"unit",label:"Unité",placeholder:"FCFA"},{key:"starts_on",label:"Date de début",type:"date"},{key:"ends_on",label:"Date de fin",type:"date"}],display:["title","metric","current_value","target_value","unit","status"]},
  {key:"campaigns",title:"Promotions et campagnes",table:"cyber_campaigns",fields:[{key:"title",label:"Nom de campagne",required:true},{key:"channel",label:"Canal",placeholder:"multi"},{key:"message",label:"Message"},{key:"starts_at",label:"Début",type:"datetime-local"},{key:"ends_at",label:"Fin",type:"datetime-local"},{key:"budget_fcfa",label:"Budget FCFA",type:"number"}],display:["title","channel","budget_fcfa","status","starts_at"]},
  {key:"messages",title:"Messages des collaborateurs",table:"cyber_collaborator_messages",fields:[{key:"collaborator_id",label:"Collaborateur"},{key:"body",label:"Message",required:true}],display:["collaborator_id","sender_user_id","body","created_at"]},
+ {key:"agencyMessages",title:"Messages des agences officielles",table:"cyber_official_location_messages",fields:[{key:"official_location_id",label:"Agence officielle"},{key:"body",label:"Message",required:true}],display:["official_location_id","sender_user_id","body","created_at"]},
  {key:"audit",title:"Journal des activités sensibles",table:"cyber_audit_logs",fields:[],display:["created_at","actor_id","action","entity_type","entity_id","details"]},
  {key:"reports",title:"Rapports de gestion",table:"",fields:[],display:[]}
 ];
@@ -47,9 +48,13 @@ export default function ManagementHub({userId}:{userId:string}) {
   }
   const {data,error}=await sb.from(current.table).select("*").order("created_at",{ascending:false}).limit(100);
   if(error)setError(error.message);else setRows(data||[]);
-  if(current.key==="messages"||current.key==="assignments"){
+  if(current.key==="messages"||current.key==="assignments"||current.key==="agencyMessages"){
    const {data:people, error:peopleError}=await sb.from("cyber_collaborators").select("id,full_name").order("full_name");
    if(peopleError)setError(peopleError.message);else setCollaboratorOptions(people||[]);
+  }
+  if(current.key==="agencyMessages"){
+   const {data:agencyPeople,error:agencyPeopleError}=await sb.from("cyber_official_locations").select("id,name").eq("active",true).order("name");
+   if(agencyPeopleError)setError(agencyPeopleError.message);else setAgencyOptions(agencyPeople||[]);
   }
   if(current.key==="assignments"){
    const [agenciesResult,ordersResult]=await Promise.all([
@@ -64,7 +69,7 @@ export default function ManagementHub({userId}:{userId:string}) {
  useEffect(()=>{void load();setValues({});setNotice("");},[load]);
  const save=async()=>{
   const payload:Record<string,unknown>={};
-  current.fields.forEach(f=>{const raw=(values[f.key]??"").trim();if(!raw)return;
+  current.fields.forEach(f=>{if(f.key==="initial_password")return;const raw=(values[f.key]??"").trim();if(!raw)return;
    if(["target_value","current_value","budget_fcfa"].includes(f.key))payload[f.key]=Number(raw);
    else if(["due_at","starts_at","ends_at"].includes(f.key))payload[f.key]=new Date(raw).toISOString();
    else payload[f.key]=raw;
@@ -76,13 +81,27 @@ export default function ManagementHub({userId}:{userId:string}) {
    payload.phone="+226"+digits.slice(-8);
   }
   if(current.key==="partners")payload.is_official_branch=false;
-  if(current.key==="messages")payload.sender_user_id=userId;
+  if(current.key==="messages"||current.key==="agencyMessages")payload.sender_user_id=userId;
   else if(current.key==="assignments")payload.assigned_by=userId;
   else payload.created_by=userId;
   setSaving(true);setError("");setNotice("");
   const {data,error}=await sb.from(current.table).insert(payload).select("id").single();
   if(error)setError(error.message);else{
-   setNotice("Enregistrement effectué.");setValues({});await load();
+   const initialPassword=values.initial_password||"";
+   if((current.key==="collaborators"||current.key==="locations")&&initialPassword){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session?.access_token)setError("Fiche enregistrée, mais session expirée. Reconnectez-vous pour créer l’accès.");
+    else{
+     const isAgency=current.key==="locations";
+     const endpoint=isAgency?"official-agency-provision":"collaborator-provision";
+     const body=isAgency?{location_id:data.id,password:initialPassword}:{collaborator_id:data.id,password:initialPassword};
+     const response=await fetch(SUPABASE_URL+"/functions/v1/"+endpoint,{method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok)setError("Fiche enregistrée, mais compte non créé : "+(result.error||"réessayez depuis la fiche."));
+     else setNotice("Fiche et compte créés. Communiquez le téléphone et le mot de passe provisoire en privé.");
+    }
+   }else setNotice("Enregistrement effectué.");
+   setValues({});await load();
   }
   setSaving(false);
  };
@@ -189,7 +208,7 @@ export default function ManagementHub({userId}:{userId:string}) {
   </section>}
   {current.fields.length>0&&<section className="org-form-panel">
    <h2>Ajouter : {current.title}</h2>
-   {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"||current.key==="assignments"&&f.key==="collaborator_id"?<select required={current.key==="messages"} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:current.key==="assignments"&&f.key==="official_location_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:current.key==="assignments"&&f.key==="order_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Aucune commande liée</option>{orderOptions.map(order=><option key={order.id} value={order.id}>#{order.number} · {order.status}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
+   {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"||current.key==="assignments"&&f.key==="collaborator_id"?<select required={current.key==="messages"} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:current.key==="agencyMessages"&&f.key==="official_location_id"?<select required value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:current.key==="assignments"&&f.key==="official_location_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:current.key==="assignments"&&f.key==="order_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Aucune commande liée</option>{orderOptions.map(order=><option key={order.id} value={order.id}>#{order.number} · {order.status}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
    <button className="btn" disabled={saving||current.fields.some(f=>f.required&&!(values[f.key]||"").trim())} onClick={()=>void save()}>{saving?"Enregistrement…":"Enregistrer"}</button>
   </section>}
   {active!=="reports"&&<div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>}
