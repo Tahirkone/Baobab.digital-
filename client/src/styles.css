@@ -3485,3 +3485,5 @@ body { overflow: hidden; }
   .tech-categories button { min-width:57px; }
   .tech-categories button span { width:48px; height:48px; }
 }
+
+.tech-home { display:flex; flex-direction:column; }
