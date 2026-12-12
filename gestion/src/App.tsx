@@ -653,7 +653,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             {detail.deliveryAddress && <p className="small">Adresse / point : {detail.deliveryAddress}</p>}
             {detail.deliveryFee > 0 && <p className="small">Frais enregistrés : {fcfa(detail.deliveryFee)}</p>}
             {detail.deliveryInstructions && <p className="small muted">Consignes : {detail.deliveryInstructions}</p>}
-            <Field label="État de la livraison"><select value={detail.deliveryStatus} onChange={e=>ok(act.setDeliveryStatus(detail.id,e.target.value),"Suivi de livraison mis à jour · client informé")}>
+            <Field label="État de la livraison"><select value={detail.deliveryStatus} onChange={e=>ok(act.setDeliveryStatus(detail.id,e.target.value),"Suivi de livraison mis à jour")}>
               <option value="a_preparer">À préparer</option><option value="en_preparation">En préparation</option><option value="prete">Prête</option><option value="en_livraison">En livraison</option><option value="livree">Livrée</option><option value="disponible_retrait">Disponible au retrait</option><option value="retiree">Retirée</option><option value="echec">Incident de livraison</option>
             </select></Field>
           </>}
