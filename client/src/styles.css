@@ -3175,7 +3175,8 @@ body { overflow: hidden; }
   min-height: 76px; flex: 0 0 auto; display:flex; align-items:center; justify-content:space-between;
   padding: max(14px, env(safe-area-inset-top, 0px)) 18px 12px; background:#fff; border-bottom:1px solid #e8edf2;
 }
-.messages-inbox-title > div { display:flex; flex-direction:column; gap:4px; }
+.messages-inbox-title > div { display:flex; flex-direction:column; gap:4px; flex:1; }
+.messages-inbox-back { width:40px; height:40px; flex:0 0 40px; margin-right:12px; border:0; border-radius:50%; background:#edf3f0; color:#183d34; font-size:30px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; }
 .messages-inbox-title b { font-size:23px; color:#172b3a; }
 .messages-inbox-title span { color:#718096; font-size:12px; }
 .messages-inbox-title .messages-inbox-mark { font-size:12px; font-weight:900; letter-spacing:.08em; color:#16856d; }

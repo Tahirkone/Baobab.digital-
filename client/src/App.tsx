@@ -1267,6 +1267,12 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     if (fromPayment) sessionStorage.removeItem("cyber_open_orders_after_payment");
     return fromPayment ? 1 : 0;
   });
+  const discussionReturnTab = useRef(0);
+  const previousTab = useRef(tab);
+  useEffect(() => {
+    if (tab === 2 && previousTab.current !== 2) discussionReturnTab.current = previousTab.current;
+    previousTab.current = tab;
+  }, [tab]);
   const [open, setOpen] = useState<string | null>(() => {
     const orderId = sessionStorage.getItem("cyber_payment_order_id");
     if (orderId) sessionStorage.removeItem("cyber_payment_order_id");
@@ -1720,7 +1726,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       const selected = mine.find((o) => o.num === messageOrderNum);
       if (supportOpen) return <SupportChat user={user} toast={toast} onBack={() => setSupportOpen(false)} />;
       if (!selected) return <div className="screen messages-inbox-full">
-        <div className="messages-inbox-title"><div><b>Messages</b><span>Vos conversations avec CYBER</span></div><span className="messages-inbox-mark">CYBER</span></div>
+        <div className="messages-inbox-title"><button type="button" className="messages-inbox-back" aria-label="Retour à l’onglet précédent" title="Retour" onClick={() => { setMessageOrderNum(null); setSupportOpen(false); setMsg(""); setOrderReplyTo(null); setTab(discussionReturnTab.current); }}>‹</button><div><b>Messages</b><span>Vos conversations avec CYBER</span></div><span className="messages-inbox-mark">CYBER</span></div>
         <button type="button" className="messages-thread-row" onClick={() => setSupportOpen(true)}>
           <div className="wa-avatar">C</div><div className="messages-thread-copy"><b>Équipe CYBER</b><span>Assistance et renseignements</span></div><span className="messages-thread-arrow">›</span>
         </button>
