@@ -91,19 +91,19 @@ export default function ManagementHub({userId}:{userId:string}) {
  };
  return <div className="screen management-hub-screen">
   <h1>Gestion de l'organisation</h1><p className="muted">Collaborateurs, partenaires, opérations et suivi interne. Les partenaires restent indépendants et ne sont jamais des agences officielles CYBER.</p>
-  <div className="chips" style={{display:"flex",flexWrap:"wrap",gap:8}}>
-   {modules.map(m=><button key={m.key} className={"chip "+(active===m.key?"on":"")} onClick={()=>setActive(m.key)}>{m.title}</button>)}
-  </div>
-  {current.fields.length>0&&<section className="card">
+  <nav className="org-module-nav" aria-label="Modules de gestion">
+   {modules.map(m=><button key={m.key} className={"org-module-button "+(active===m.key?"on":"")} onClick={()=>setActive(m.key)}>{m.title}</button>)}
+  </nav>
+  {current.fields.length>0&&<section className="org-form-panel">
    <h2>Ajouter : {current.title}</h2>
    {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"?<select required value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
    <button className="btn" disabled={saving||current.fields.some(f=>f.required&&!(values[f.key]||"").trim())} onClick={()=>void save()}>{saving?"Enregistrement…":"Enregistrer"}</button>
   </section>}
-  <div className="row between" style={{flexWrap:"wrap"}}><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>
+  <div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>
   {error&&<div className="notice" role="alert">{error}</div>}{notice&&<div className="uptodate" role="status">{notice}</div>}
-  {loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="card" key={row.id}>
-   {current.display.map(key=><div className="row between" key={key}><span className="muted small">{key.replaceAll("_"," ")}</span><b style={{textAlign:"right",maxWidth:"65%",overflowWrap:"anywhere"}}>{active==="messages"&&key==="collaborator_id"?(collaboratorOptions.find(person=>person.id===row[key])?.full_name||human(row[key])):human(row[key])}</b></div>)}
-   {active==="collaborators"&&<div className="card" style={{background:"#f7fafc",gap:8}}>
+  {loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="org-record-card" key={row.id}>
+   {current.display.map(key=><div className="org-data-row" key={key}><span className="muted small">{key.replaceAll("_"," ")}</span><b style={{textAlign:"right",maxWidth:"65%",overflowWrap:"anywhere"}}>{active==="messages"&&key==="collaborator_id"?(collaboratorOptions.find(person=>person.id===row[key])?.full_name||human(row[key])):human(row[key])}</b></div>)}
+   {active==="collaborators"&&<div className="org-account-panel">
     {row.auth_user_id?<p className="small" style={{color:"#16834a",fontWeight:700}}>Compte de connexion déjà créé</p>:<>
      <label className="small">Mot de passe provisoire (10 caractères minimum)</label>
      <input type="password" autoComplete="new-password" value={accountPasswords[row.id]||""} onChange={e=>setAccountPasswords(v=>({...v,[row.id]:e.target.value}))} placeholder="Mot de passe provisoire" />
