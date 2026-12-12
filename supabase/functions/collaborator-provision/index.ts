@@ -24,14 +24,20 @@ Deno.serve(async(req)=>{
  if(personError||!person)return reply({error:"Fiche collaborateur introuvable."},404);
  if(!person.active)return reply({error:"Réactivez le collaborateur avant de créer son accès."},409);
  if(person.auth_user_id)return reply({error:"Un compte est déjà associé à ce collaborateur."},409);
- const email=String(person.email||"").trim().toLowerCase();
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Une adresse e-mail valide est nécessaire."},400);
- const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{first_name:person.full_name,phone:person.phone||""},app_metadata:{role:"collaborator"}});
+ const digits=String(person.phone||"").replace(/\D/g,"");
+ const normalizedPhone=digits.length===8?"+226"+digits:digits.length===11&&digits.startsWith("226")?"+"+digits:"";
+ if(!normalizedPhone)return reply({error:"Ajoutez un numéro burkinabè valide à cette fiche (8 chiffres, ou +226 suivi des 8 chiffres)."},400);
+ const {data:otherPeople,error:peopleError}=await admin.from("cyber_collaborators").select("id,phone").not("phone","is",null);
+ if(peopleError)return reply({error:"Impossible de vérifier l’unicité du numéro."},500);
+ const duplicate=(otherPeople||[]).some((other)=>other.id!==person.id&&String(other.phone||"").replace(/\D/g,"").slice(-8)===normalizedPhone.slice(-8));
+ if(duplicate)return reply({error:"Ce numéro est déjà associé à un autre collaborateur."},409);
+ const email="collaborator-"+normalizedPhone.slice(1)+"@phone.cyber.invalid";
+ const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{first_name:person.full_name,phone:normalizedPhone,role:"collaborator"},app_metadata:{role:"collaborator"}});
  if(createError||!created.user)return reply({error:createError?.message||"Création du compte impossible."},400);
- const {error:profileWriteError}=await admin.from("profiles").upsert({id:created.user.id,role:"collaborator",first_name:person.full_name,phone:person.phone,email},{onConflict:"id"});
+ const {error:profileWriteError}=await admin.from("profiles").upsert({id:created.user.id,role:"collaborator",first_name:person.full_name,phone:normalizedPhone,email:null},{onConflict:"id"});
  if(profileWriteError){await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Le profil collaborateur n’a pas pu être créé."},500);}
- const {error:linkError}=await admin.from("cyber_collaborators").update({auth_user_id:created.user.id,updated_at:new Date().toISOString()}).eq("id",person.id).is("auth_user_id",null);
+ const {error:linkError}=await admin.from("cyber_collaborators").update({phone:normalizedPhone,auth_user_id:created.user.id,updated_at:new Date().toISOString()}).eq("id",person.id).is("auth_user_id",null);
  if(linkError){await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Le compte a été créé mais son association a échoué. Réessayez."},500);}
- await admin.from("cyber_audit_logs").insert({actor_id:caller.id,action:"collaborator_account_created",entity_type:"cyber_collaborators",entity_id:person.id,details:{auth_user_id:created.user.id,email}});
- return reply({success:true,email});
+ await admin.from("cyber_audit_logs").insert({actor_id:caller.id,action:"collaborator_account_created",entity_type:"cyber_collaborators",entity_id:person.id,details:{auth_user_id:created.user.id,phone:normalizedPhone}});
+ return reply({success:true,phone:normalizedPhone});
 });
