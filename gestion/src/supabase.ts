@@ -15,8 +15,9 @@ const phoneEmailCandidates = (phone: string) => {
       ? [digits, "226" + digits]
       : [digits];
   const collaboratorEmails = variants.map((value) => `collaborator-${value}@phone.cyber.invalid`);
+  const agencyEmails = variants.map((value) => `agency-${value}@phone.cyber.invalid`);
   const clientEmails = variants.map((value) => `client-${value}@phone.cyber.invalid`);
-  return [...new Set([...collaboratorEmails, ...clientEmails])];
+  return [...new Set([...collaboratorEmails, ...agencyEmails, ...clientEmails])];
 };
 
 export async function signIn(identifier: string, password: string) {
@@ -68,7 +69,7 @@ export async function me() {
 
   return {
     id: user.id,
-    role: profile?.role === "admin" ? "admin" : profile?.role === "collaborator" ? "collaborator" : "client",
+    role: profile?.role === "admin" ? "admin" : profile?.role === "collaborator" ? "collaborator" : profile?.role === "agency" ? "agency" : "client",
     email: user.email ?? null,
     phone: user.user_metadata?.phone ?? null,
     first_name: user.user_metadata?.first_name ?? null,
