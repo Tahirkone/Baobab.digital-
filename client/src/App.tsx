@@ -145,8 +145,9 @@ const TechIcon = ({ name }: { name: string }) => {
 };
 const TechTemplateArt = ({ name }: { name: string }) => {
   if (name === "doc") return <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="24" y="7" width="56" height="74" rx="6" fill="#fff" stroke="#b9c9e8" strokeWidth="2"/><rect x="34" y="18" width="35" height="6" rx="2" fill="#1554e8"/><rect x="34" y="31" width="36" height="3" rx="1.5" fill="#aab8d5"/><rect x="34" y="39" width="30" height="3" rx="1.5" fill="#aab8d5"/><rect x="34" y="47" width="35" height="3" rx="1.5" fill="#aab8d5"/><rect x="34" y="55" width="23" height="3" rx="1.5" fill="#aab8d5"/><rect x="72" y="47" width="34" height="29" rx="5" fill="#dce9ff" stroke="#9db9f5"/><path d="M78 68l8-9 6 6 5-5 5 8" fill="none" stroke="#1554e8" strokeWidth="2"/></svg>;
-  if (name === "video") return <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="34" y="4" width="52" height="82" rx="9" fill="#fff" stroke="#c6cfe3" strokeWidth="2"/><rect x="39" y="12" width="42" height="64" rx="5" fill="#ff6483"/><path d="M39 57 53 38l10 12 8-9 10 16v19H39Z" fill="#7b3fe4"/><circle cx="60" cy="35" r="12" fill="#fff" opacity=".9"/><path d="m57 29 10 6-10 6Z" fill="#ef4770"/><rect x="50" y="80" width="20" height="2.5" rx="1" fill="#b4bfd4"/></svg>;
-  if (name === "instagram") return <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="25" y="6" width="70" height="78" rx="7" fill="#fff" stroke="#c5cee3" strokeWidth="2"/><rect x="32" y="13" width="56" height="7" rx="3" fill="#e8edf8"/><circle cx="38" cy="16.5" r="2" fill="#ef4d7a"/><rect x="32" y="25" width="56" height="43" rx="3" fill="#f7c94d"/><circle cx="73" cy="38" r="10" fill="#fff" opacity=".85"/><path d="M35 61 51 44l11 11 8-8 15 17H35Z" fill="#18b8b1"/><rect x="35" y="73" width="25" height="3" rx="1.5" fill="#aab8d5"/><rect x="64" y="73" width="18" height="3" rx="1.5" fill="#aab8d5"/></svg>;
+  if (name === "letter") return <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="22" y="10" width="76" height="70" rx="7" fill="#fff" stroke="#c6cfe3" strokeWidth="2"/><path d="M34 28h50M34 38h42M34 48h50M34 58h32" stroke="#aab8d5" strokeWidth="3" strokeLinecap="round"/><path d="m69 67 8-8 9 9" fill="none" stroke="#1554e8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M73 63v12" stroke="#1554e8" strokeWidth="3" strokeLinecap="round"/></svg>;
+  if (name === "typing") return <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="12" y="18" width="96" height="55" rx="8" fill="#fff" stroke="#c6cfe3" strokeWidth="2"/><g fill="#dce6fb" stroke="#aab8d5"><rect x="22" y="28" width="12" height="9" rx="2"/><rect x="38" y="28" width="12" height="9" rx="2"/><rect x="54" y="28" width="12" height="9" rx="2"/><rect x="70" y="28" width="12" height="9" rx="2"/><rect x="86" y="28" width="12" height="9" rx="2"/><rect x="22" y="42" width="12" height="9" rx="2"/><rect x="38" y="42" width="12" height="9" rx="2"/><rect x="54" y="42" width="12" height="9" rx="2"/><rect x="70" y="42" width="12" height="9" rx="2"/><rect x="86" y="42" width="12" height="9" rx="2"/><rect x="38" y="56" width="44" height="8" rx="3"/></g></svg>;
+  if (name === "print") return <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="34" y="7" width="52" height="25" rx="4" fill="#fff" stroke="#c6cfe3" strokeWidth="2"/><rect x="23" y="31" width="74" height="38" rx="8" fill="#dce6fb" stroke="#aab8d5" strokeWidth="2"/><rect x="37" y="52" width="46" height="29" rx="3" fill="#fff" stroke="#aab8d5" strokeWidth="2"/><path d="M45 61h30M45 68h30" stroke="#1554e8" strokeWidth="2.5" strokeLinecap="round"/><circle cx="84" cy="42" r="3" fill="#1554e8"/></svg>;
   return <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="35" y="13" width="50" height="64" rx="12" fill="#fff" stroke="#c6d2ee" strokeWidth="2"/><path d="M60 32v26M47 45h26" stroke="#1554e8" strokeWidth="5" strokeLinecap="round"/></svg>;
 };
 const Photo = ({ url, h }: { url: string | null; h?: number }) => (
@@ -1653,18 +1654,19 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       const heroTitle = activeAd?.title || published[0]?.t;
       const heroImage = activeAd?.image || published[0]?.img;
       const hardware = s.services.filter((item) => item.active && item.kind === "materiel" && (`${item.name} ${item.desc}`).toLowerCase().includes(homeSearch.trim().toLowerCase())).slice(0, 3);
+      // Les rubriques reprennent exactement les familles de prestations configurées dans CYBER GESTION.
       const categories = [
         { label: "Pour vous", icon: "spark", category: "tout" },
-        { label: "Réseaux sociaux", icon: "social", category: "graphic_communication" },
-        { label: "Vidéos", icon: "video", category: "graphic_communication" },
-        { label: "Présentations", icon: "star", category: "secretariat_documents" },
-        { label: "Impressions", icon: "print", category: "printing_reprography" },
+        { label: "Secrétariat", icon: "doc", category: "secretariat_documents" },
+        { label: "Graphisme", icon: "social", category: "graphic_communication" },
+        { label: "Impression", icon: "print", category: "printing_reprography" },
+        { label: "Assistance informatique", icon: "laptop", category: "it_assistance" },
       ];
       const templates = [
-        { label: "Document", icon: "doc", hint: "CV, lettres et dossiers", category: "secretariat_documents" },
-        { label: "Vidéo mobile", icon: "video", hint: "Montage et formats vidéo", category: "graphic_communication" },
-        { label: "Publication Instagram", icon: "instagram", hint: "Visuels pour réseaux sociaux", category: "graphic_communication" },
-        { label: "Créer plus", icon: "plus", hint: "Voir toutes les prestations", category: "tout" },
+        { label: "CV professionnel", icon: "doc", hint: "Création et amélioration de CV", category: "secretariat_documents" },
+        { label: "Lettres", icon: "letter", hint: "Motivation, stage et emploi", category: "secretariat_documents" },
+        { label: "Saisie & mise en page", icon: "typing", hint: "Documents, rapports et exposés", category: "secretariat_documents" },
+        { label: "Impression", icon: "print", hint: "Impression et reprographie", category: "printing_reprography" },
       ];
       const openCategory = (category: string) => { setCatalogCategory(category); setTab(3); setOpen(null); };
       return <div className="screen tech-home">
