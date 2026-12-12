@@ -3550,3 +3550,6 @@ body { overflow: hidden; }
  .tech-product-image { height:76px; }
  .tech-product-bottom strong { font-size:9px; }
 }
+
+.tech-template-art { overflow:hidden; padding:4px; box-sizing:border-box; }
+.tech-template-art svg { width:100% !important; height:100% !important; max-width:120px; max-height:90px; }
