@@ -1028,7 +1028,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <button className="btn" disabled={!sv.name.trim() || (sv.kind === "produit" && !sv.file)} onClick={async () => {
             try {
               if (sv.kind === "produit") await act.saveProduct({ name: sv.name.trim(), desc: sv.desc, price: Math.max(0, Number(sv.price) || 0), file: sv.file!, category: sv.category });
-              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Math.max(0, Number(sv.price) || 0), active: true, kind: sv.kind, category: sv.category, stockQuantity: sv.stock === "" ? null : Math.max(0, Number(sv.stock)), condition: sv.condition || null, icon: sv.icon || (sv.kind === "materiel" ? "💻" : "📄") });
+              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Math.max(0, Number(sv.price) || 0), active: true, kind: sv.kind, category: sv.category, stockQuantity: sv.stock === "" ? null : Math.max(0, Number(sv.stock)), condition: (sv.condition || null) as "neuf" | "occasion" | null, icon: sv.icon || (sv.kind === "materiel" ? "💻" : "📄") });
               toast(sv.kind === "produit" ? "Produit numérique ajouté" : sv.kind === "materiel" ? "Matériel ajouté" : "Prestation ajoutée");
               setSv({ name: "", desc: "", price: "", category: "secretariat_documents", kind: "prestation", stock: "", condition: "", icon: "", file: null }); await reload();
             } catch (e: any) { toast(e.message || "Enregistrement impossible"); }
