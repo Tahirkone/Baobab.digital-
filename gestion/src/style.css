@@ -1985,3 +1985,84 @@ body { overflow: hidden; }
 .org-report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}
 .org-report-grid .org-record-card{margin:0;min-width:0}
 .org-report-grid strong{display:block;margin-top:8px;font-size:1.2rem;overflow-wrap:anywhere}
+
+
+/* CYBER GESTION — finition ordinateur uniquement.
+   Les règles ci-dessous ne s'appliquent jamais aux écrans mobiles. */
+@media (min-width: 851px) {
+  .gestion-app {
+    width: 100%;
+    max-width: none;
+    min-height: 100dvh;
+    height: 100dvh;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  /* Connexion, récupération du mot de passe et écran PIN */
+  .gestion-app > .login-screen {
+    width: min(520px, calc(100% - 48px));
+    max-width: 520px;
+    min-height: 0;
+    flex: 0 1 auto;
+    align-self: center;
+    justify-content: center;
+    margin: auto;
+    padding: 34px;
+    border: 1px solid #dce5ef;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 14px 42px rgba(22, 48, 82, .09);
+  }
+
+  .gestion-app > .pin {
+    width: min(560px, calc(100% - 48px));
+    min-height: 0;
+    flex: 0 1 auto;
+    align-self: center;
+    justify-content: center;
+    margin: auto;
+    padding: 34px 40px;
+    border: 1px solid #dce5ef;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 14px 42px rgba(22, 48, 82, .09);
+  }
+
+  .gestion-app > .pin .pad {
+    grid-template-columns: repeat(3, 68px);
+    gap: 12px;
+  }
+
+  .gestion-app > .pin .pad button {
+    width: 68px;
+    height: 68px;
+  }
+
+  .gestion-app > .empty {
+    width: min(520px, calc(100% - 48px));
+    align-self: center;
+    margin: auto;
+    padding: 36px;
+    border: 1px solid #dce5ef;
+    border-radius: 18px;
+    background: #fff;
+  }
+
+  /* Tous les modules utilisent la largeur utile de la zone de travail. */
+  .gestion-main > .screen:not(.cyber-dashboard) {
+    width: 100%;
+    max-width: 1500px;
+    margin-inline: auto;
+    padding: 28px clamp(24px, 2.5vw, 42px) 40px;
+  }
+
+  .gestion-main > .screen:not(.cyber-dashboard) > * {
+    min-width: 0;
+  }
+
+  .gestion-main > .screen:not(.cyber-dashboard) .card,
+  .gestion-main > .screen:not(.cyber-dashboard) .list-row {
+    overflow-wrap: anywhere;
+  }
+}
