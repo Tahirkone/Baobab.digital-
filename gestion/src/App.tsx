@@ -46,6 +46,7 @@ const SERVICE_CATEGORIES = [
   { value: "graphic_communication", label: "Graphisme et communication", description: "Logos, affiches, flyers, cartes de visite, étiquettes, menus et catalogues." },
   { value: "printing_reprography", label: "Impression et reprographie", description: "Impression, photocopie, reliure, plastification et prestations physiques." },
   { value: "it_assistance", label: "Assistance informatique", description: "Installation de logiciels sous licence, configuration, maintenance, assistance à distance et conseils." },
+  { value: "materiel_informatique", label: "Matériels informatiques", description: "Ordinateurs, photocopieurs, imprimantes et accessoires à vendre." },
 ] as const;
 
 /* Choisir un fichier sur le téléphone, le valider (10 Mo, formats listés), puis l'envoyer */
@@ -585,7 +586,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [showArchivedClients, setShowArchivedClients] = useState(false);
   const [nw, setNw] = useState({ t: "", b: "", cat: "infos", file: null as File | null });
   const [prev, setPrev] = useState(false);
-  const [sv, setSv] = useState({ name: "", desc: "", price: "", category: "secretariat_documents", kind: "prestation" as "prestation" | "produit", file: null as File | null });
+  const [sv, setSv] = useState({ name: "", desc: "", price: "", category: "secretariat_documents", kind: "prestation" as "prestation" | "produit" | "materiel", stock: "", condition: "", icon: "", file: null as File | null });
   const [promo, setPromo] = useState({ label: "", percent: "100" });
   const [withdrawal, setWithdrawal] = useState({ amount: "", note: "" });
   const notificationInit = useRef(false);
@@ -1009,6 +1010,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
               <Field label="Catégorie"><select value={x.category || "secretariat_documents"} onChange={async (e) => { try { const { error } = await sb.from("services").update({ category: e.target.value }).eq("id", x.id); if (error) throw error; toast("Catégorie mise à jour"); await reload(); } catch (error: any) { toast(error?.message || "Impossible de modifier la catégorie."); } }}>{SERVICE_CATEGORIES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></Field>
               <Field label="Prix (FCFA)"><input key={x.price} type="number" min="0" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Math.max(0, Number(e.target.value) || 0) }, "Enregistré")} /></Field>
+              {x.kind === "materiel" && <><Field label="Quantité en stock (facultatif)"><input type="number" min="0" placeholder="Non renseignée" defaultValue={x.stockQuantity ?? ""} onBlur={async (e) => { const value = e.target.value === "" ? null : Math.max(0, Number(e.target.value)); try { const { error } = await sb.from("services").update({ stock_quantity: value }).eq("id", x.id); if (error) throw error; await reload(); } catch (error: any) { toast(error?.message || "Stock non enregistré"); } }} /></Field><Field label="État (facultatif)"><select value={x.condition || ""} onChange={async (e) => { try { const { error } = await sb.from("services").update({ condition: e.target.value || null }).eq("id", x.id); if (error) throw error; await reload(); } catch (error: any) { toast(error?.message || "État non enregistré"); } }}><option value="">Non précisé</option><option value="neuf">Neuf</option><option value="occasion">Occasion</option></select></Field></>}
+              <button className="btn second" onClick={() => pick(async (file) => { const icon = await act.uploadServiceIcon(file); await act.saveService({ ...x, icon }); toast("Image / icône mise à jour"); await reload(); }, toast, "Image prête", "image/*")}>{x.icon?.startsWith("http") ? "Changer l’image / icône" : "Ajouter une image / icône"}</button>
               <div className="row between"><span className="bold">Actif</span><Switch on={x.active} set={(v) => svc({ ...x, active: v }, "Enregistré")} /></div>
             </div>)}
           </section>;
@@ -1018,14 +1021,16 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <Field label="Description courte"><input value={sv.desc} onChange={(e) => setSv({ ...sv, desc: e.target.value })} /></Field>
           <Field label="Prix (FCFA)"><input type="number" min="0" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
           <Field label="Catégorie"><select value={sv.category} onChange={(e) => setSv({ ...sv, category: e.target.value })}>{SERVICE_CATEGORIES.map((category) => <option key={category.value} value={category.value}>{category.label}</option>)}</select></Field>
-          <Field label="Type"><select value={sv.kind} onChange={(e) => setSv({ ...sv, kind: e.target.value as "prestation" | "produit" })}><option value="prestation">Prestation</option><option value="produit">Produit numérique</option></select></Field>
+          <Field label="Type"><select value={sv.kind} onChange={(e) => setSv({ ...sv, kind: e.target.value as "prestation" | "produit" | "materiel", category: e.target.value === "materiel" ? "materiel_informatique" : sv.category === "materiel_informatique" ? "secretariat_documents" : sv.category })}><option value="prestation">Prestation</option><option value="produit">Produit numérique</option><option value="materiel">Matériel informatique à vendre</option></select></Field>
           {sv.kind === "produit" && <button className="btn second" onClick={() => pick(async (file) => setSv({ ...sv, file }), toast, "Fichier prêt")}>{sv.file ? sv.file.name : "Choisir le fichier numérique"}</button>}
+          {sv.kind === "materiel" && <><Field label="Quantité disponible en stock (facultatif)"><input type="number" min="0" placeholder="Laisser vide si non renseignée" value={sv.stock} onChange={(e) => setSv({ ...sv, stock: e.target.value })} /></Field><Field label="État (facultatif)"><select value={sv.condition} onChange={(e) => setSv({ ...sv, condition: e.target.value })}><option value="">Ne pas préciser</option><option value="neuf">Neuf</option><option value="occasion">Occasion</option></select></Field></>}
+          {sv.kind !== "produit" && <button className="btn second" onClick={() => pick(async (file) => { const icon = await act.uploadServiceIcon(file); setSv((old) => ({ ...old, icon })); }, toast, "Image prête", "image/*")}>{sv.icon ? "Image / icône sélectionnée" : "Ajouter une image / icône depuis le téléphone"}</button>}
           <button className="btn" disabled={!sv.name.trim() || (sv.kind === "produit" && !sv.file)} onClick={async () => {
             try {
               if (sv.kind === "produit") await act.saveProduct({ name: sv.name.trim(), desc: sv.desc, price: Math.max(0, Number(sv.price) || 0), file: sv.file!, category: sv.category });
-              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Math.max(0, Number(sv.price) || 0), active: true, kind: "prestation", category: sv.category });
-              toast(sv.kind === "produit" ? "Produit numérique ajouté" : "Prestation ajoutée");
-              setSv({ name: "", desc: "", price: "", category: "secretariat_documents", kind: "prestation", file: null }); await reload();
+              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Math.max(0, Number(sv.price) || 0), active: true, kind: sv.kind, category: sv.category, stockQuantity: sv.stock === "" ? null : Math.max(0, Number(sv.stock)), condition: (sv.condition || null) as "neuf" | "occasion" | null, icon: sv.icon || (sv.kind === "materiel" ? "💻" : "📄") });
+              toast(sv.kind === "produit" ? "Produit numérique ajouté" : sv.kind === "materiel" ? "Matériel ajouté" : "Prestation ajoutée");
+              setSv({ name: "", desc: "", price: "", category: "secretariat_documents", kind: "prestation", stock: "", condition: "", icon: "", file: null }); await reload();
             } catch (e: any) { toast(e.message || "Enregistrement impossible"); }
           }}>Ajouter</button></div>
       </Sheet>}
