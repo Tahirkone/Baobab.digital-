@@ -594,12 +594,14 @@ function MessageBody({ text }: { text: string }) {
     <div className="message-reply-body">{match[3]}</div>
   </div>;
 }
-function SupportChat({ user, toast }: { user: Profile; toast: (message: string) => void }) {
+function SupportChat({ user, toast, onBack }: { user: Profile; toast: (message: string) => void; onBack: () => void }) {
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [assistantBusy, setAssistantBusy] = useState(false);
   const [replyTo, setReplyTo] = useState<{ author: string; text: string } | null>(null);
+  const chatEnd = useRef<HTMLDivElement>(null);
+  useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages.length]);
   const refresh = async () => { try { setMessages(await act.loadSupportMessages(user.id)); } catch (error: any) { toast(error?.message || "Impossible de charger le support."); } };
   useEffect(() => { let active = true; act.loadSupportMessages(user.id).then((rows) => { if (active) setMessages(rows); }).catch((error: any) => { if (active) toast(error?.message || "Impossible de charger le support."); }); return () => { active = false; }; }, [user.id]);
   const lastMessage = messages[messages.length - 1];
@@ -627,8 +629,8 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
     catch (error: any) { toast(error?.message || "Le message n'a pas pu être envoyé."); }
     finally { await refresh(); setBusy(false); }
   };
-  return <div className="card support-chat-card"><div className="row between"><h2>Assistance CYBER</h2><button className="btn small second" onClick={refresh}>Actualiser</button></div>
-    <p className="muted small">Cette conversation est indépendante de vos commandes. L’équipe CYBER peut vous répondre et l’assistant IA peut vous orienter sur les questions courantes.</p>
+  return <section className="messages-screen messages-fullscreen support-chat-fullscreen">
+    <div className="wa-header"><button className="back" aria-label="Retour aux discussions" onClick={onBack}>‹</button><div className="wa-avatar">C</div><div className="grow"><b>Équipe CYBER</b><div className="small muted">Assistance · Nous sommes à votre écoute</div></div><button className="icon-btn" aria-label="Actualiser les messages" onClick={refresh}>↻</button></div>
     <div className="chat wa-chat">{messages.map((m) => {
       const author = m.sender_role === "client" ? "Vous" : m.sender_role === "ai" ? "Assistant CYBER" : "Équipe CYBER";
       const content = m.kind === "voice" ? "Message vocal" : m.kind === "file" ? (m.file_name || "Fichier joint") : (m.body || "");
@@ -643,14 +645,14 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
             : <MessageBody text={m.body || ""} />}
           <span className="message-time">{new Date(m.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
         </div></MessageActions></div>;
-    })}</div>
+    })}<div ref={chatEnd} /></div>
     {replyTo && <div className="reply-preview"><div><b>Réponse à {replyTo.author}</b><span>{replyTo.text}</span></div><button type="button" aria-label="Annuler la réponse" onClick={() => setReplyTo(null)}>×</button></div>}
     <div className="row wa-composer"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Écrire un message…" /></div>
       <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(user.id, file, "client", user.id); await refresh(); }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
       <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(user.id, file, "client", user.id); await refresh(); }} />
       <button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}><ComposerIcon name="send" /></button></div>
-    {canAskAssistant && <button className="btn small second" style={{ marginTop: 10 }} disabled={assistantBusy} onClick={askAssistant}>{assistantBusy ? "L’assistant prépare une réponse…" : lastMessage.kind === "voice" ? "Demander à l’assistant de prendre en compte mon vocal" : "Demander une réponse à l’assistant IA"}</button>}
-    </div>;
+    {canAskAssistant && <button className="assistant-inline-action" disabled={assistantBusy} onClick={askAssistant}>{assistantBusy ? "L’assistant prépare une réponse…" : lastMessage.kind === "voice" ? "Demander à l’assistant de prendre en compte mon vocal" : "Demander une réponse à l’assistant IA"}</button>}
+    </section>;
 }
 function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
   const [rows, setRows] = useState<SupportMessage[]>([]); const [selected, setSelected] = useState(""); const [draft, setDraft] = useState(""); const [busy, setBusy] = useState(false);
@@ -1276,6 +1278,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [msg, setMsg] = useState("");
   const [orderReplyTo, setOrderReplyTo] = useState<{ author: string; text: string } | null>(null);
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform() || import.meta.env.VITE_FCM_ENABLED !== "true") return;
@@ -1703,15 +1706,18 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
     if (tab === 2) {
       const selected = mine.find((o) => o.num === messageOrderNum);
-      if (!selected) return <div className="screen">
-        <div className="messages-home"><h1>Messages</h1>
-        <SupportChat user={user} toast={toast} />
-        <h2 className="section-heading">Discussions de mes commandes</h2>
-        {mine.length === 0 ? <Empty text="Vos discussions de commande apparaîtront ici" /> : mine.map((o) => <button key={o.num} className="list-row" style={{ width: "100%", textAlign: "left" }} onClick={() => setMessageOrderNum(o.num)}>
-          <div className="wa-avatar small-avatar">📄</div><div className="grow"><div className="bold">{o.num}</div><div className="muted small">{o.msgs.length ? (o.msgs[o.msgs.length - 1].kind === "file" ? "📎 " + (o.msgs[o.msgs.length - 1].fileName || "Document joint") : o.msgs[o.msgs.length - 1].kind === "voice" ? "🎤 Message vocal" : o.msgs[o.msgs.length - 1].text || "Message") : "Démarrer la discussion"}</div></div><span className="chev">›</span>
-        </button>)}</div>
+      if (supportOpen) return <SupportChat user={user} toast={toast} onBack={() => setSupportOpen(false)} />;
+      if (!selected) return <div className="screen messages-inbox-full">
+        <div className="messages-inbox-title"><div><b>Messages</b><span>Vos conversations avec CYBER</span></div><span className="messages-inbox-mark">CYBER</span></div>
+        <button type="button" className="messages-thread-row" onClick={() => setSupportOpen(true)}>
+          <div className="wa-avatar">C</div><div className="messages-thread-copy"><b>Équipe CYBER</b><span>Assistance et renseignements</span></div><span className="messages-thread-arrow">›</span>
+        </button>
+        <div className="messages-inbox-section">Discussions de commandes</div>
+        {mine.length === 0 ? <Empty text="Vos discussions de commande apparaîtront ici" /> : mine.map((o) => <button key={o.num} className="messages-thread-row" onClick={() => setMessageOrderNum(o.num)}>
+          <div className="wa-avatar">📄</div><div className="messages-thread-copy"><b>{o.num}</b><span>{o.msgs.length ? (o.msgs[o.msgs.length - 1].kind === "file" ? "📎 " + (o.msgs[o.msgs.length - 1].fileName || "Document joint") : o.msgs[o.msgs.length - 1].kind === "voice" ? "🎤 Message vocal" : o.msgs[o.msgs.length - 1].text || "Message") : "Démarrer la discussion"}</span></div><span className="messages-thread-arrow">›</span>
+        </button>)}
       </div>;
-      return <div className="screen messages-screen">
+      return <div className="screen messages-screen messages-fullscreen">
         <div className="wa-header"><button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); setOrderReplyTo(null); }}>‹</button><div className="wa-avatar">C</div><div className="grow"><b>{selected.num}</b><div className="small muted">Conversation de commande</div></div></div>
         <div className="chat wa-chat">{selected.msgs.map((m, i) => {
           const author = m.from === "client" ? "Vous" : "Équipe CYBER";
@@ -1764,12 +1770,12 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
   return (
     <>
-      <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<>
+      {tab !== 2 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<>
         <button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button>
         <button className="icon-btn" aria-label="Mon panier" onClick={() => setTab(3)}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
-        <button className="icon-btn" aria-label="Mon compte" onClick={() => setTab(4)}>{user.avatar_url ? <img src={user.avatar_url} alt="" loading="lazy" decoding="async" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} /> : <TabIcon label="Compte" />}</button></>} />
+        <button className="icon-btn" aria-label="Mon compte" onClick={() => setTab(4)}>{user.avatar_url ? <img src={user.avatar_url} alt="" loading="lazy" decoding="async" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} /> : <TabIcon label="Compte" />}</button></>} />}
       {body()}
-      <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["⌂", "Accueil"], ["▤", "Commandes"], ["▣", "Discussions"], ["＋", "Services"], ["○", "Compte"]]} />
+      {tab !== 2 && <TabBar on={tab} set={(i) => { setTab(i); setOpen(null); setCheckout(false); }} tabs={[["⌂", "Accueil"], ["▤", "Commandes"], ["▣", "Discussions"], ["＋", "Services"], ["○", "Compte"]]} /> }
       {sheet && <Sheet title={({ prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
         {sheet === "notifications" && <div className="notifications-list">
           {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => {
