@@ -44,7 +44,7 @@ export default function ManagementHub({userId}:{userId:string}) {
   if(current.key==="assignments"){
    const [agenciesResult,ordersResult]=await Promise.all([
     sb.from("cyber_official_locations").select("id,name").eq("active",true).order("name"),
-    sb.from("orders").select("id,number,status").order("created_at",{ascending:false}).limit(100)
+    sb.from("orders").select("id,number,status").not("status","in","(terminee,annulee)").order("created_at",{ascending:false}).limit(100)
    ]);
    if(agenciesResult.error)setError(agenciesResult.error.message);else setAgencyOptions(agenciesResult.data||[]);
    if(ordersResult.error)setError(ordersResult.error.message);else setOrderOptions(ordersResult.data||[]);
