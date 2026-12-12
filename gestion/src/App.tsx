@@ -688,13 +688,13 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="screen cyber-dashboard">
           <div className="dashboard-heading">
             <div className="dashboard-title-wrap"><span className="dashboard-title-icon"><LayoutDashboard size={30}/></span><div><h1>Tableau de bord</h1><p>Vue d’ensemble de votre activité</p></div></div>
-            <button className="dashboard-period" onClick={() => { reload(); toast("Données actualisées"); }}>▦ &nbsp; Ce mois-ci⌄</button>
+            <select className="dashboard-period" aria-label="Période du tableau de bord" value={period} onChange={(e)=>setPeriod(e.target.value)}><option value="Ce mois">▦ Ce mois-ci</option><option value="Aujourd’hui">Aujourd’hui</option><option value="Cette semaine">Cette semaine</option><option value="Cette année">Cette année</option><option value="Tout">Depuis le début</option></select>
           </div>
           <div className="dashboard-kpis">
-            <button className="dashboard-kpi kpi-orders" onClick={() => { setF({ ...f, st: "tous" }); go(1); }}><span className="kpi-icon blue">🛒</span><span className="kpi-number">{s.orders.length}</span><span className="kpi-label">Commandes</span><span className="kpi-trend positive">↑ +12%</span></button>
-            <button className="dashboard-kpi kpi-revenue" onClick={() => { setFin("p"); go(3); }}><span className="kpi-icon blue">▣</span><span className="kpi-number kpi-money">{fcfa(rec)}</span><span className="kpi-label">Recettes</span><span className="kpi-trend positive">↑ +18%</span></button>
-            <button className="dashboard-kpi kpi-waiting" onClick={() => { setF({ ...f, st: "paiement_attente" }); go(1); }}><span className="kpi-icon amber">◷</span><span className="kpi-number">{waiting}</span><span className="kpi-label">En attente</span><span className="kpi-trend negative">↓ −5%</span></button>
-            <button className="dashboard-kpi kpi-completed" onClick={() => { setF({ ...f, st: "terminee" }); go(1); }}><span className="kpi-icon teal">✓</span><span className="kpi-number">{completed}</span><span className="kpi-label">Terminées</span><span className="kpi-trend positive">↑ +15%</span></button>
+            <button className="dashboard-kpi kpi-orders" onClick={() => { setF({ ...f, st: "tous" }); go(1); }}><span className="kpi-icon blue">🛒</span><span className="kpi-number">{s.orders.length}</span><span className="kpi-label">Commandes</span><span className="kpi-trend positive">Total enregistré</span></button>
+            <button className="dashboard-kpi kpi-revenue" onClick={() => { setFin("p"); go(3); }}><span className="kpi-icon blue">▣</span><span className="kpi-number kpi-money">{fcfa(rec)}</span><span className="kpi-label">Recettes</span><span className="kpi-trend positive">Paiements confirmés</span></button>
+            <button className="dashboard-kpi kpi-waiting" onClick={() => { setF({ ...f, st: "paiement_attente" }); go(1); }}><span className="kpi-icon amber">◷</span><span className="kpi-number">{waiting}</span><span className="kpi-label">En attente</span><span className="kpi-trend negative">À vérifier</span></button>
+            <button className="dashboard-kpi kpi-completed" onClick={() => { setF({ ...f, st: "terminee" }); go(1); }}><span className="kpi-icon teal">✓</span><span className="kpi-number">{completed}</span><span className="kpi-label">Terminées</span><span className="kpi-trend positive">Travaux terminés</span></button>
           </div>
           <div className="dashboard-middle">
             <section className="dashboard-panel dashboard-activity">
