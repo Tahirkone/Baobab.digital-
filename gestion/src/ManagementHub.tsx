@@ -65,7 +65,7 @@ export default function ManagementHub({userId}:{userId:string}) {
    setNotice("Statut mis à jour.");await load();
   }
  };
- return <div className="screen">
+ return <div className="screen management-hub-screen">
   <h1>Gestion de l'organisation</h1><p className="muted">Collaborateurs, partenaires, opérations et suivi interne. Les partenaires restent indépendants et ne sont jamais des agences officielles CYBER.</p>
   <div className="chips" style={{display:"flex",flexWrap:"wrap",gap:8}}>
    {modules.map(m=><button key={m.key} className={"chip "+(active===m.key?"on":"")} onClick={()=>setActive(m.key)}>{m.title}</button>)}

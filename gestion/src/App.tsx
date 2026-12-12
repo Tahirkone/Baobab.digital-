@@ -786,21 +786,12 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
     if (tab === 2) return (
       <div className="screen gestion-vitrine-screen">
-        <h1>Vitrine</h1><p className="muted">Ce que vos clients voient à l'accueil.</p>
-        <div className="card gestion-vitrine-card"><h2>Photo d'accueil</h2><Photo url={s.homePhoto} h={100} /><button className="btn second" onClick={() => pick(act.setPhoto, toast, "Photo changée", "image/*")}>Changer</button></div>
+        <h1>Vitrine</h1><p className="muted">Gérez le message d’accueil et les actualités utiles aux clients.</p>
         <div className="card gestion-vitrine-card"><h2>Message de bienvenue</h2>
           <Field label="Titre"><input defaultValue={s.welcomeTitle} onBlur={(e) => ok(act.saveSettings({ welcome_title: e.target.value }), "Enregistré")} /></Field>
           <Field label="Texte"><input defaultValue={s.welcomeText} onBlur={(e) => ok(act.saveSettings({ welcome_text: e.target.value }), "Enregistré")} /></Field>
           <Field label="Bouton"><input defaultValue={s.welcomeButton} onBlur={(e) => ok(act.saveSettings({ welcome_button_label: e.target.value }), "Enregistré")} /></Field>
           <p className="small muted">Visible tout de suite dans Cyber Client.</p></div>
-        <div className="card gestion-vitrine-card"><h2>Publicités (ordre d'affichage)</h2>
-          {s.ads.map((a, i) => <div key={a.id} className="row between"><span className="grow">{i + 1}. {a.title}</span>
-            <button className="icon-btn" disabled={i === 0} onClick={() => { const ids = s.ads.map((x) => x.id); [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]]; act.saveAdOrder(ids).then(reload); }}>↑</button>
-            <button className="icon-btn" disabled={i === s.ads.length - 1} onClick={() => { const ids = s.ads.map((x) => x.id); [ids[i + 1], ids[i]] = [ids[i], ids[i + 1]]; act.saveAdOrder(ids).then(reload); }}>↓</button>
-            <button className="icon-btn" onClick={() => ok(act.delAd(a.id), "Pub supprimée")}>🗑️</button></div>)}
-          <button className="btn second" onClick={() => { const t = window.prompt("Titre court de la pub"); if (t) pick((x) => act.addAd(t, x).then(reload), toast, "Pub ajoutée", "image/*"); }}>+ Ajouter une pub</button>
-          <div className="row between"><span className="bold">Défilement automatique</span><Switch on={s.autoplay} set={(v) => ok(act.saveSettings({ ads_autoplay: v }), "Enregistré")} /></div>
-          <Field label="Délai (secondes)"><select value={s.interval} onChange={(e) => ok(act.saveSettings({ ads_interval_seconds: Number(e.target.value) }), "Enregistré")}>{[3, 4, 6, 8].map((n) => <option key={n}>{n}</option>)}</select></Field></div>
         <div className="card gestion-vitrine-card"><h2>Publier une actualité</h2>
           <Field label="Titre court"><input value={nw.t} onChange={(e) => setNw({ ...nw, t: e.target.value })} /></Field>
           <Field label="Texte"><textarea value={nw.b} onChange={(e) => setNw({ ...nw, b: e.target.value })} /></Field>
