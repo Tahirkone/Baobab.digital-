@@ -817,6 +817,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       const activeServices = s.services.filter((x) => x.active);
       const serviceCounts = activeServices.map((service) => ({
         name: service.name,
+        icon: service.icon,
         count: s.orders.filter((o) => o.item.toLowerCase().includes(service.name.toLowerCase())).length,
       })).sort((a, b) => b.count - a.count).slice(0, 3);
       const recentOrders = [...s.orders].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).slice(0, 4);
@@ -872,7 +873,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div className="dashboard-bottom">
             <section className="dashboard-panel dashboard-popular">
               <div className="dashboard-panel-title"><h2><Star size={24} fill="currentColor"/> &nbsp; Services les plus demandés</h2></div>
-              {serviceCounts.length===0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x,i)=><div className="popular-service" key={x.name}><span className="popular-service-icon">{i===0?<FileText size={29}/>:i===1?<FileText size={29}/>:<Send size={29}/>}</span><div className="popular-service-info"><span>{x.name}</span><div className="popular-track"><i style={{width:(x.count/popularMax*100)+"%"}}/></div></div><b>{Math.round(x.count/Math.max(1,s.orders.length)*100)}%</b></div>)}
+              {serviceCounts.length===0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x,i)=><div className="popular-service" key={x.name}><span className="popular-service-icon">{x.icon && /^(https?:\/\/|data:image\/)/i.test(x.icon) ? <img src={x.icon} alt="" loading="lazy"/> : x.icon && x.icon.length <= 4 ? x.icon : i===0?<FileText size={29}/>:i===1?<BriefcaseBusiness size={29}/>:<Send size={29}/>}</span><div className="popular-service-info"><span>{x.name}</span><div className="popular-track"><i style={{width:(x.count/popularMax*100)+"%"}}/></div></div><b>{Math.round(x.count/Math.max(1,s.orders.length)*100)}%</b></div>)}
             </section>
             <section className="dashboard-panel dashboard-orders">
               <div className="dashboard-panel-title"><h2><History size={24}/> &nbsp; Commandes récentes</h2><button className="dashboard-link" onClick={() => go(1)}>Voir toutes <ArrowRight size={16}/></button></div>
@@ -1140,6 +1141,8 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [whatsappHours, setWhatsappHours] = useState(s.whatsappHours);
   const [whatsappAbsenceMessage, setWhatsappAbsenceMessage] = useState(s.whatsappAbsenceMessage);
   const [clientIcon, setClientIcon] = useState<File | null>(null);
+  const [clientIcons, setClientIcons] = useState<Record<string, string>>(s.clientIconConfig ?? {});
+  const [savingClientIcons, setSavingClientIcons] = useState(false);
   const [iconBusy, setIconBusy] = useState(false);
   const [pinChangeOpen, setPinChangeOpen] = useState(false);
   const [pinCurrent, setPinCurrent] = useState("");
@@ -1246,6 +1249,43 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
       await registration?.update();
     } catch { setUpdateStatus("error"); }
   };
+  const clientIconSlots = [
+    ["menu_hamburger", "Menu principal (3 traits)"],
+    ["top_notifications", "Notifications"],
+    ["top_cart", "Panier"],
+    ["search_filter", "Filtre des catégories"],
+    ["category_you", "Catégorie Pour vous"],
+    ["category_secretariat", "Catégorie Secrétariat"],
+    ["category_graphics", "Catégorie Graphisme"],
+    ["category_printing", "Catégorie Impression"],
+    ["category_it", "Catégorie Assistance informatique"],
+    ["shortcut_cv", "Raccourci CV professionnel"],
+    ["shortcut_letters", "Raccourci Lettres"],
+    ["shortcut_typing", "Raccourci Saisie et mise en page"],
+    ["shortcut_printing", "Raccourci Impression"],
+    ["menu_orders", "Menu Mes commandes"],
+    ["menu_messages", "Menu Mes discussions"],
+    ["menu_services", "Menu Services et matériels"],
+    ["menu_account", "Menu Mon compte"],
+    ["nav_home", "Navigation Accueil"],
+    ["nav_categories", "Navigation Catégories"],
+    ["nav_messages", "Navigation Messagerie"],
+    ["nav_account", "Navigation Compte"],
+  ] as const;
+  const chooseClientIcon = (key: string) => pick(async (file) => {
+    const url = await act.uploadServiceIcon(file);
+    setClientIcons((current) => ({ ...current, [key]: url }));
+  }, toast, "Icône chargée. Pense à enregistrer les icônes Client.", "image/*");
+  const saveClientIcons = async () => {
+    setSavingClientIcons(true);
+    try {
+      const { error } = await act.saveClientIconConfig(clientIcons);
+      if (error) throw error;
+      toast("Toutes les icônes de CYBER CLIENT ont été enregistrées.");
+      reload();
+    } catch (error: any) { toast(error?.message || "Impossible d'enregistrer les icônes."); }
+    finally { setSavingClientIcons(false); }
+  };
   const save = async () => {
     try {
       await act.saveBrand({ brand_name: v.name, slogan: v.slogan, color_primary: v.p, color_dark: v.d, color_accent: v.a, show_services: v.sv, show_how_it_works: v.hw, show_contact: v.ct, card_shape: v.shape }, logo);
@@ -1283,6 +1323,18 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <Field label="Slogan"><input value={v.slogan} onChange={(e) => setV({ ...v, slogan: e.target.value })} /></Field>
         <div className="row"><Logo url={logo ? URL.createObjectURL(logo) : s.logoUrl} /><button className="btn small second" onClick={() => pick(async (x) => setLogo(x), toast, "Logo prêt", "image/*")}>Changer le logo</button></div>
         <p className="small muted">Le même logo et le même nom s'affichent dans Cyber Client et Cyber Gestion.</p></div>
+      <div className="card client-icon-settings">
+        <div className="row between"><div><h2>Icônes de CYBER CLIENT</h2><p className="small muted">Remplace les icônes de l’accueil, du menu et de la barre du bas avec des images choisies depuis ton téléphone.</p></div><span className="badge">Personnalisable</span></div>
+        <div className="client-icon-settings-grid">
+          {clientIconSlots.map(([key, label]) => <div className="client-icon-setting" key={key}>
+            <div className="client-icon-preview">{clientIcons[key] ? <img src={clientIcons[key]} alt="" /> : <span>◇</span>}</div>
+            <b>{label}</b>
+            <button type="button" className="btn small second" onClick={() => chooseClientIcon(key)}>{clientIcons[key] ? "Remplacer" : "Choisir une icône"}</button>
+            {clientIcons[key] && <button type="button" className="client-icon-remove" onClick={() => setClientIcons((current) => { const next = { ...current }; delete next[key]; return next; })}>Rétablir l’icône par défaut</button>}
+          </div>)}
+        </div>
+        <button type="button" className="btn" disabled={savingClientIcons} onClick={saveClientIcons}>{savingClientIcons ? "Enregistrement…" : "Enregistrer toutes les icônes Client"}</button>
+      </div>
       <div className="card"><h2>Paiement et téléchargement</h2>
         <p className="small muted">Ce numéro sera affiché aux clients dans Cyber Client. Il ne confirme jamais un paiement automatiquement.</p>
         <Field label="Numéro Orange Money du bénéficiaire"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Ex. 70 00 00 00" /></Field>

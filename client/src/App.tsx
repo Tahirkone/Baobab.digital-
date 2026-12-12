@@ -119,6 +119,10 @@ const AttachmentCard = ({ name, onOpen, label = "Document joint" }: { name: stri
   </button>;
 };
 
+const ManagedClientIcon = ({ src, children, className = "" }: { src?: string; children: ReactNode; className?: string }) => (
+  src ? <img className={"managed-client-icon " + className} src={src} alt="" loading="lazy" decoding="async" /> : <>{children}</>
+);
+
 const ServiceIcon = ({ value }: { value?: string }) => {
   const raw = (value || "📄").trim();
   const isImage = /^(https?:\/\/|data:image\/)/i.test(raw);
@@ -139,6 +143,9 @@ const TechIcon = ({ name }: { name: string }) => {
     instagram: <><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></>,
     plus: <><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></>,
     laptop: <><rect x="4" y="4" width="16" height="12" rx="1.5"/><path d="M2 20h20l-2-4H4z"/></>,
+    messages: <><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></>,
+    catalog: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M3 10h18"/></>,
+    account: <><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2Z"/></>,
     printer: <><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M6 15h12v6H6zM17 12h.01"/></>,
   };
   return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name] || paths.spark}</svg>;
@@ -1653,42 +1660,42 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       const hardware = s.services.filter((item) => item.active && item.kind === "materiel" && (`${item.name} ${item.desc}`).toLowerCase().includes(homeSearch.trim().toLowerCase())).slice(0, 3);
       // Les rubriques reprennent exactement les familles de prestations configurées dans CYBER GESTION.
       const categories = [
-        { label: "Pour vous", icon: "spark", category: "tout" },
-        { label: "Secrétariat", icon: "doc", category: "secretariat_documents" },
-        { label: "Graphisme", icon: "social", category: "graphic_communication" },
-        { label: "Impression", icon: "print", category: "printing_reprography" },
-        { label: "Assistance informatique", icon: "laptop", category: "it_assistance" },
+        { label: "Pour vous", icon: "spark", iconKey: "category_you", category: "tout" },
+        { label: "Secrétariat", icon: "doc", iconKey: "category_secretariat", category: "secretariat_documents" },
+        { label: "Graphisme", icon: "social", iconKey: "category_graphics", category: "graphic_communication" },
+        { label: "Impression", icon: "print", iconKey: "category_printing", category: "printing_reprography" },
+        { label: "Assistance informatique", icon: "laptop", iconKey: "category_it", category: "it_assistance" },
       ];
       const templates = [
-        { label: "CV professionnel", icon: "doc", hint: "Création et amélioration de CV", category: "secretariat_documents" },
-        { label: "Lettres", icon: "letter", hint: "Motivation, stage et emploi", category: "secretariat_documents" },
-        { label: "Saisie & mise en page", icon: "typing", hint: "Documents, rapports et exposés", category: "secretariat_documents" },
-        { label: "Impression", icon: "print", hint: "Impression et reprographie", category: "printing_reprography" },
+        { label: "CV professionnel", icon: "doc", iconKey: "shortcut_cv", hint: "Création et amélioration de CV", category: "secretariat_documents" },
+        { label: "Lettres", icon: "letter", iconKey: "shortcut_letters", hint: "Motivation, stage et emploi", category: "secretariat_documents" },
+        { label: "Saisie & mise en page", icon: "typing", iconKey: "shortcut_typing", hint: "Documents, rapports et exposés", category: "secretariat_documents" },
+        { label: "Impression", icon: "print", iconKey: "shortcut_printing", hint: "Impression et reprographie", category: "printing_reprography" },
       ];
       const openCategory = (category: string) => { setCatalogCategory(category); setTab(3); setOpen(null); };
       return <div className="screen tech-home">
         <div className="tech-topbar">
-          <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><span></span><span></span><span></span></button>
+          <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon></button>
           <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
           <div className="tech-top-actions">
-            <button aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications"/>{s.unread > 0 && <i>{s.unread}</i>}</button>
-            <button aria-label="Panier" onClick={() => setSheet("panier")}><TabIcon label="Panier"/>{cart.length > 0 && <i>{cart.length}</i>}</button>
+            <button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button>
+            <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
           </div>
         </div>
         <div className="tech-search-row">
           <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
-          <button className="tech-filter" aria-label="Voir les catégories" onClick={() => setTab(3)}>☷</button>
+          <button className="tech-filter" aria-label="Voir les catégories" onClick={() => setTab(3)}><ManagedClientIcon src={s.clientIconConfig.search_filter}><TabIcon label="Catégories"/></ManagedClientIcon></button>
         </div>
         <div className="tech-categories">
           {categories.map((item) => <button key={item.label} onClick={() => openCategory(item.category)}>
-            <span><TechIcon name={item.icon}/></span><b>{item.label}</b>
+            <span><ManagedClientIcon src={s.clientIconConfig[item.iconKey]}><TechIcon name={item.icon}/></ManagedClientIcon></span><b>{item.label}</b>
           </button>)}
         </div>
         <div className="home-news-primary" aria-label="Actualités CYBER"><HomeNewsCarousel news={s.news} /></div>
         <div className="tech-section-title"><h2>Prestations populaires</h2><button onClick={() => openCategory("tout")}>Toutes les prestations →</button></div>
         <div className="tech-template-grid">
           {templates.map((item) => <button className="tech-template" key={item.label} onClick={() => openCategory(item.category)}>
-            <span className="tech-template-art"><TechTemplateArt name={item.icon}/></span><b>{item.label}</b><small>{item.hint}</small>
+            <span className="tech-template-art"><ManagedClientIcon src={s.clientIconConfig[item.iconKey]}><TechTemplateArt name={item.icon}/></ManagedClientIcon></span><b>{item.label}</b><small>{item.hint}</small>
           </button>)}
         </div>
         <div className="tech-section-title"><h2>Matériels informatiques</h2><button onClick={() => openCategory("materiel_informatique")}>Voir tout →</button></div>
@@ -1845,9 +1852,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     <>
       {tab !== 2 && tab !== 0 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<><button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button></>} />}
       {body()}
-      <nav className="tech-tabbar" aria-label="Navigation principale"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><TabIcon label="Accueil"/></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><TabIcon label="Catégories"/></span>Catégories</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><TabIcon label="Messagerie"/></span>Messagerie</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><TabIcon label="Compte"/></span>Compte</button></nav>
+      <nav className="tech-tabbar" aria-label="Navigation principale"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_home}><TabIcon label="Accueil"/></ManagedClientIcon></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_categories}><TabIcon label="Catégories"/></ManagedClientIcon></span>Catégories</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_messages}><TabIcon label="Messagerie"/></ManagedClientIcon></span>Messagerie</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_account}><TabIcon label="Compte"/></ManagedClientIcon></span>Compte</button></nav>
       {sheet && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
-        {sheet === "menu" && <div className="tech-menu-list"><button onClick={() => {setSheet(false);setTab(1);}}>▤　Mes commandes <span>›</span></button><button onClick={() => {setSheet(false);setTab(2);}}>▣　Mes discussions <span>›</span></button><button onClick={() => {setSheet(false);setTab(3);}}>▦　Services et matériels <span>›</span></button><button onClick={() => {setSheet(false);setTab(4);}}>♙　Mon compte <span>›</span></button></div>}
+        {sheet === "menu" && <div className="tech-menu-list"><button onClick={() => {setSheet(false);setTab(1);}}><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TechIcon name="doc"/></ManagedClientIcon><b>Mes commandes</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(2);}}><ManagedClientIcon src={s.clientIconConfig.menu_messages}><TechIcon name="messages"/></ManagedClientIcon><b>Mes discussions</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(3);}}><ManagedClientIcon src={s.clientIconConfig.menu_services}><TechIcon name="catalog"/></ManagedClientIcon><b>Services et matériels</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(4);}}><ManagedClientIcon src={s.clientIconConfig.menu_account}><TechIcon name="account"/></ManagedClientIcon><b>Mon compte</b><span>›</span></button></div>}
         {sheet === "notifications" && <div className="notifications-list">
           {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => {
             const order = n.order_id ? s.orders.find((o) => o.id === n.order_id) : undefined;

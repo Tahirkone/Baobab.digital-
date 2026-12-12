@@ -28,14 +28,14 @@ export type Store = {
   expenses: { id: string; label: string; amount: number; date: string }[];
   news: { id: string; t: string; b: string; img: string | null; cat: string; status: string; iso: string; likes: number; liked: boolean }[];
   ads: { id: string; title: string; image: string | null; active: boolean }[];
-  brand: string; slogan: string; colors: { primary: string; dark: string; accent: string };
+  brand: string; slogan: string; colors: { primary: string; dark: string; accent: string }; clientIconConfig: Record<string, string>;
   logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string; payPhone: string; payInstructions: string; appDownloadUrl: string; whatsappPhone: string; whatsappBusinessName: string; whatsappGreeting: string; whatsappHours: string; whatsappAbsenceMessage: string; deliveryDigitalEnabled: boolean; deliveryHomeEnabled: boolean; deliveryHomeCities: string[]; deliveryHomeFee: number; deliveryPickupEnabled: boolean; pickupPoints: PickupPoint[];
   autoplay: boolean; interval: number; showServices: boolean; showHow: boolean; showContact: boolean;
   cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
 const defaults: Store = {
   services: [], orders: [], clients: [], promotions: [], wallet: [], discountPercent: 0, pays: [], exps: [], expenses: [], news: [], ads: [],
-  brand: "Cyber", slogan: "Vos documents, notre expertise digitale.",
+  brand: "Cyber", slogan: "Vos documents, notre expertise digitale.", clientIconConfig: {},
   colors: { primary: "#1E5FE6", dark: "#0B2A6F", accent: "#F5A623" },
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
   welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations", payPhone: "", payInstructions: "Composez le code Orange Money, saisissez le montant et confirmez dans votre application opérateur.", appDownloadUrl: "", whatsappPhone: "", whatsappBusinessName: "CYBER", whatsappGreeting: "Bonjour, bienvenue chez CYBER. Comment pouvons-nous vous aider ?", whatsappHours: "", whatsappAbsenceMessage: "", deliveryDigitalEnabled: true, deliveryHomeEnabled: false, deliveryHomeCities: [], deliveryHomeFee: 0, deliveryPickupEnabled: false, pickupPoints: [],
@@ -162,7 +162,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     pays: ps, exps: ex, expenses: ex,
     news: ns,
     ads: (ads.data ?? []).map((x: any) => ({ id: x.id, title: x.title ?? "Publicité", image: x.image_url, active: x.active !== false })),
-    brand: st.brand_name ?? defaults.brand, slogan: st.slogan ?? defaults.slogan,
+    brand: st.brand_name ?? defaults.brand, slogan: st.slogan ?? defaults.slogan, clientIconConfig: (st.client_icon_config && typeof st.client_icon_config === "object" ? st.client_icon_config : {}) as Record<string, string>,
     colors: { primary: st.color_primary ?? defaults.colors.primary, dark: st.color_dark ?? defaults.colors.dark, accent: st.color_accent ?? defaults.colors.accent },
     logoUrl: st.logo_url ?? null, homePhoto: st.home_photo_url ?? null,
     welcomeTitle: st.welcome_title ?? defaults.welcomeTitle, welcomeText: st.welcome_text ?? defaults.welcomeText,
