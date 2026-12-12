@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { sb, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 import SupplierManagement from "./SupplierManagement";
+import LoyaltyManagement from "./LoyaltyManagement";
 
-type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "messages" | "agencyMessages" | "audit" | "reports";
+type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "assignments" | "complaints" | "incidents" | "goals" | "campaigns" | "messages" | "agencyMessages" | "loyalty" | "audit" | "reports";
 const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label:string;type?:string;required?:boolean;placeholder?:string}[];display:string[]}[] = [
  {key:"collaborators",title:"Collaborateurs",table:"cyber_collaborators",fields:[{key:"full_name",label:"Nom complet",required:true},{key:"phone",label:"Téléphone burkinabè",required:true,placeholder:"Ex. 70 00 00 00"},{key:"email",label:"E-mail (facultatif)",type:"email"},{key:"specialty",label:"Spécialité"},{key:"access_level",label:"Accès (operator, supervisor, finance_readonly)",placeholder:"operator"},{key:"initial_password",label:"Mot de passe provisoire (10 caractères minimum)",type:"password",required:true}],display:["full_name","phone","specialty","access_level","active"]},
  {key:"partners",title:"Partenaires indépendants",table:"cyber_partners",fields:[{key:"business_name",label:"Nom de l'entreprise",required:true},{key:"contact_name",label:"Personne à contacter"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"service_scope",label:"Services concernés"}],display:["business_name","contact_name","phone","service_scope","status"]},
@@ -15,6 +16,7 @@ const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label
  {key:"campaigns",title:"Promotions et campagnes",table:"cyber_campaigns",fields:[{key:"title",label:"Nom de campagne",required:true},{key:"channel",label:"Canal",placeholder:"multi"},{key:"message",label:"Message"},{key:"starts_at",label:"Début",type:"datetime-local"},{key:"ends_at",label:"Fin",type:"datetime-local"},{key:"budget_fcfa",label:"Budget FCFA",type:"number"}],display:["title","channel","budget_fcfa","status","starts_at"]},
  {key:"messages",title:"Messages des collaborateurs",table:"cyber_collaborator_messages",fields:[{key:"collaborator_id",label:"Collaborateur"},{key:"body",label:"Message",required:true}],display:["collaborator_id","sender_user_id","body","created_at"]},
  {key:"agencyMessages",title:"Messages des agences officielles",table:"cyber_official_location_messages",fields:[{key:"official_location_id",label:"Agence officielle"},{key:"body",label:"Message",required:true}],display:["official_location_id","sender_user_id","body","created_at"]},
+ {key:"loyalty",title:"Programme de fidélité",table:"",fields:[],display:[]},
  {key:"audit",title:"Journal des activités sensibles",table:"cyber_audit_logs",fields:[],display:["created_at","actor_id","action","entity_type","entity_id","details"]},
  {key:"reports",title:"Rapports de gestion",table:"",fields:[],display:[]}
 ];
@@ -42,6 +44,7 @@ export default function ManagementHub({userId}:{userId:string}) {
  const current=modules.find(m=>m.key===active)!;
  const load=useCallback(async()=>{
   setLoading(true);setError("");
+  if(current.key==="loyalty"){setRows([]);setLoading(false);return;}
   if(current.key==="reports"){
    const {data,error}=await sb.rpc("cyber_admin_summary",{p_from:reportFrom||null,p_to:reportTo||null});
    if(error){setError(error.message);setReportSummary(null);}else setReportSummary((data||{}) as Record<string,number>);
@@ -195,6 +198,7 @@ export default function ManagementHub({userId}:{userId:string}) {
    {modules.map(m=><button key={m.key} className={"org-module-button "+(active===m.key?"on":"")} onClick={()=>setActive(m.key)}>{m.title}</button>)}
   </nav>
   {active==="suppliers"&&<SupplierManagement userId={userId}/>}
+  {active==="loyalty"&&<LoyaltyManagement userId={userId}/>}
   {active==="reports"&&<section className="org-form-panel">
    <h2>Rapport d’activité CYBER</h2>
    <p className="muted">Les chiffres sont calculés à partir des commandes, paiements confirmés, dépenses et opérations enregistrées dans la base.</p>
@@ -208,15 +212,15 @@ export default function ManagementHub({userId}:{userId:string}) {
    <div className="org-account-panel"><h3>Sauvegarde des données</h3><p className="small muted">Télécharge un fichier JSON des principales données de gestion. Les fichiers joints (documents, images, audios), les comptes de connexion et les secrets techniques ne sont pas inclus : ce fichier est une copie des données, pas une restauration complète.</p><button className="btn second" disabled={backupBusy} onClick={()=>void exportBackup()}>{backupBusy?"Préparation de la sauvegarde…":"Télécharger une sauvegarde JSON"}</button></div>
    <p className="small muted">Le rapport respecte les accès administrateur de la base. Les recettes correspondent uniquement aux paiements confirmés.</p>
   </section>}
-  {active!=="suppliers"&&current.fields.length>0&&<section className="org-form-panel">
+  {active!=="suppliers"&&active!=="loyalty"&&current.fields.length>0&&<section className="org-form-panel">
    <h2>Ajouter : {current.title}</h2>
    {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"||current.key==="assignments"&&f.key==="collaborator_id"?<select required={current.key==="messages"} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:current.key==="agencyMessages"&&f.key==="official_location_id"?<select required value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:current.key==="assignments"&&f.key==="official_location_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:current.key==="assignments"&&f.key==="order_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Aucune commande liée</option>{orderOptions.map(order=><option key={order.id} value={order.id}>#{order.number} · {order.status}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
    <button className="btn" disabled={saving||current.fields.some(f=>f.required&&!(values[f.key]||"").trim())} onClick={()=>void save()}>{saving?"Enregistrement…":"Enregistrer"}</button>
   </section>}
-  {active!=="reports"&&active!=="suppliers"&&<div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>}
+  {active!=="reports"&&active!=="suppliers"&&active!=="loyalty"&&<div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>}
   {active==="reports"&&<div className="org-list-heading"><h2>Export du rapport</h2><button className="btn small second" onClick={exportCsv} disabled={!reportSummary}>Exporter CSV</button></div>}
   {error&&<div className="notice" role="alert">{error}</div>}{notice&&<div className="uptodate" role="status">{notice}</div>}
-  {active!=="reports"&&active!=="suppliers"&&(loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="org-record-card" key={row.id}>
+  {active!=="reports"&&active!=="suppliers"&&active!=="loyalty"&&(loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="org-record-card" key={row.id}>
    {current.display.map(key=><div className="org-data-row" key={key}><span className="muted small">{key.replaceAll("_"," ")}</span><b style={{textAlign:"right",maxWidth:"65%",overflowWrap:"anywhere"}}>{active==="messages"&&key==="collaborator_id"?(collaboratorOptions.find(person=>person.id===row[key])?.full_name||human(row[key])):human(row[key])}</b></div>)}
    {active==="locations"&&<div className="org-account-panel">
     {row.auth_user_id?<p className="small" style={{color:"#16834a",fontWeight:700}}>Compte agence déjà créé</p>:<>
