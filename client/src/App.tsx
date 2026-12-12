@@ -22,6 +22,10 @@ const PAYLABEL: Record<Pay, string> = {
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
+const whatsappHref = (phone: string, message: string) => {
+  const digits = (phone || "").replace(/\D/g, "");
+  return digits.length >= 8 && digits.length <= 15 ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}` : "";
+};
 const androidApkUrl = (import.meta.env.VITE_ANDROID_APK_URL as string | undefined) || "";
 
 /* Choisir un fichier sur le téléphone, le valider (10 Mo, formats listés), puis l'envoyer */
@@ -1419,6 +1423,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
         <h2>{detail.num}</h2>
         <div className="row between"><span className="muted">{detail.date}</span><ClientOrderBadge order={detail} /></div>
+        {whatsappHref(s.whatsappPhone, `Bonjour CYBER, je souhaite des informations concernant ma commande ${detail.num}.`) && <a className="btn second" href={whatsappHref(s.whatsappPhone, `Bonjour CYBER, je souhaite des informations concernant ma commande ${detail.num}.`)} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",textDecoration:"none"}}>Question sur cette commande · WhatsApp</a>}
         {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && <div className="card"><h2>Annuler ma demande</h2><p className="muted small">Indiquez pourquoi vous souhaitez annuler. Ce motif sera enregistré.</p><Field label="Motif obligatoire"><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Expliquez la raison de l'annulation…" /></Field><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer l'annulation</button></div>}
         <div className="card"><h2>Détails de la demande</h2>
           <div className="row between"><span>{detail.item}</span><span className="price">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</span></div>
@@ -1544,6 +1549,14 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <button className="welcome-action" onClick={() => setTab(3)}>Découvrir les services <span>›</span></button>
           <div className="welcome-decoration">CYBER</div>
         </section>
+        {s.showContact && whatsappHref(s.whatsappPhone, s.whatsappGreeting || "Bonjour, je souhaite contacter CYBER.") && <section className="home-panel" aria-label="Contacter CYBER sur WhatsApp">
+          <div className="home-kicker">BESOIN D’AIDE ?</div>
+          <h2>Contactez {s.whatsappBusinessName || "CYBER"}</h2>
+          <p>{s.whatsappGreeting || "Notre équipe est disponible pour répondre à vos questions."}</p>
+          {s.whatsappHours && <p className="small muted">Disponibilité : {s.whatsappHours}</p>}
+          {s.whatsappAbsenceMessage && <p className="small muted">{s.whatsappAbsenceMessage}</p>}
+          <a className="btn" href={whatsappHref(s.whatsappPhone, s.whatsappGreeting || "Bonjour, je souhaite contacter CYBER.")} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",textDecoration:"none"}}>Contacter CYBER sur WhatsApp</a>
+        </section>}
         <section className="home-panel home-stats">
           <div className="home-stats-head"><div><div className="home-kicker">VOTRE ACTIVITÉ</div><h2>Mon tableau de bord</h2></div><span className="stats-symbol">▦</span></div>
           <div className="dashboard-stats">

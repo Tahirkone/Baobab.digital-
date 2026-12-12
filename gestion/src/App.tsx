@@ -28,6 +28,10 @@ const OrderBadge = ({ order }: { order: Order }) => order.pay === "confirme"
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
+const whatsappHref = (phone: string, message: string) => {
+  const digits = (phone || "").replace(/\D/g, "");
+  return digits.length >= 8 && digits.length <= 15 ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}` : "";
+};
 const SERVICE_CATEGORIES = [
   { value: "secretariat_documents", label: "Secrétariat et documents", description: "CV, lettres, saisie, correction, transcription, rapports et mise en page." },
   { value: "graphic_communication", label: "Graphisme et communication", description: "Logos, affiches, flyers, cartes de visite, étiquettes, menus et catalogues." },
@@ -483,6 +487,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
           <header className="support-conversation-header">
             <span className="support-avatar large">{(client?.name || client?.phone || "C").trim().charAt(0).toUpperCase()}</span>
             <div className="grow"><b>{client?.name || "Client sans nom"}</b><small>{client?.phone || "Téléphone non renseigné"} · Réf. client : {clientRef(selected)} · Support général</small></div>
+            {whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace CYBER (réf. ${clientRef(selected)}).`) && <a className="btn small second" href={whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace CYBER (réf. ${clientRef(selected)}).`)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
             <span className="support-status"><i /> Conversation</span>
           </header>
           <div className="support-thread">
@@ -990,6 +995,11 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [logo, setLogo] = useState<File | null>(null);
   const [payPhone, setPayPhone] = useState(s.payPhone);
   const [appDownloadUrl, setAppDownloadUrl] = useState(s.appDownloadUrl);
+  const [whatsappPhone, setWhatsappPhone] = useState(s.whatsappPhone);
+  const [whatsappBusinessName, setWhatsappBusinessName] = useState(s.whatsappBusinessName);
+  const [whatsappGreeting, setWhatsappGreeting] = useState(s.whatsappGreeting);
+  const [whatsappHours, setWhatsappHours] = useState(s.whatsappHours);
+  const [whatsappAbsenceMessage, setWhatsappAbsenceMessage] = useState(s.whatsappAbsenceMessage);
   const [clientIcon, setClientIcon] = useState<File | null>(null);
   const [iconBusy, setIconBusy] = useState(false);
   const [pinChangeOpen, setPinChangeOpen] = useState(false);
@@ -1139,6 +1149,28 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <Field label="Numéro Orange Money du bénéficiaire"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Ex. 70 00 00 00" /></Field>
         <Field label="Lien de téléchargement de CYBER CLIENT"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
         <button className="btn" onClick={async () => { try { const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, app_download_url: appDownloadUrl.trim() || null }); if (error) throw error; toast("Paramètres de paiement et téléchargement enregistrés"); reload(); } catch (e: any) { toast(e?.message || "Impossible d'enregistrer les paramètres."); } }}>Enregistrer</button>
+      </div>
+      <div className="card"><h2>Contact WhatsApp officiel</h2>
+        <p className="small muted">Ce numéro sera visible dans CYBER CLIENT. Utilise le numéro WhatsApp Business officiel de CYBER au format international, par exemple +226 70 00 00 00.</p>
+        <Field label="Numéro WhatsApp officiel"><input inputMode="tel" value={whatsappPhone} onChange={(e) => setWhatsappPhone(e.target.value)} placeholder="+226 XX XX XX XX" /></Field>
+        <Field label="Nom affiché sur WhatsApp"><input value={whatsappBusinessName} onChange={(e) => setWhatsappBusinessName(e.target.value)} placeholder="CYBER" /></Field>
+        <Field label="Message d’accueil"><textarea value={whatsappGreeting} onChange={(e) => setWhatsappGreeting(e.target.value)} rows={2} /></Field>
+        <Field label="Heures de disponibilité"><input value={whatsappHours} onChange={(e) => setWhatsappHours(e.target.value)} placeholder="Ex. Lun–Sam : 8h–18h" /></Field>
+        <Field label="Message en cas d’absence"><textarea value={whatsappAbsenceMessage} onChange={(e) => setWhatsappAbsenceMessage(e.target.value)} rows={2} placeholder="Nous sommes absents pour le moment. Laissez-nous votre message." /></Field>
+        <button className="btn" onClick={async () => {
+          try {
+            const { error } = await act.saveSettings({
+              whatsapp_phone: whatsappPhone.trim(),
+              whatsapp_business_name: whatsappBusinessName.trim() || "CYBER",
+              whatsapp_greeting: whatsappGreeting.trim(),
+              whatsapp_hours: whatsappHours.trim(),
+              whatsapp_absence_message: whatsappAbsenceMessage.trim()
+            });
+            if (error) throw error;
+            toast("Coordonnées WhatsApp enregistrées.");
+            reload();
+          } catch (e: any) { toast(e?.message || "Impossible d'enregistrer WhatsApp."); }
+        }}>Enregistrer le contact WhatsApp</button>
       </div>
       <div className="card"><h2>Icône de Cyber Client</h2>
         <p className="small muted">Choisissez le logo PNG qui apparaîtra comme icône de Cyber Client lors de l'installation. Format PNG, 2 Mo maximum.</p>
