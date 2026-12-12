@@ -318,7 +318,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
   const [loyaltyInfo,setLoyaltyInfo]=useState<{enabled:boolean;balance:number;rewards:{id:string;title:string;description:string|null;points_cost:number}[];entries:{id:string;entry_type:string;points_delta:number;note:string|null;created_at:string}[];requests:{reward_id:string;status:string}[]}>({enabled:false,balance:0,rewards:[],entries:[],requests:[]});
   const [loyaltyLoading,setLoyaltyLoading]=useState(false);
-  const [complaints,setComplaints]=useState<{id:string;order_id:string|null;subject:string;details:string;priority:string;status:string;created_at:string}[]>([]);
+  const [complaints,setComplaints]=useState<{id:string;order_id:string|null;subject:string;details:string;priority:string;status:string;resolution:string|null;created_at:string}[]>([]);
   const [complaintLoading,setComplaintLoading]=useState(false);
   const [complaintSaving,setComplaintSaving]=useState(false);
   const [complaintForm,setComplaintForm]=useState({subject:"",details:"",order_id:""});
@@ -475,6 +475,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       {complaintLoading?<p className="muted">Chargement…</p>:complaints.length===0?<Empty text="Vous n’avez pas encore déposé de réclamation."/>:complaints.map(c=><article className="card" key={c.id}>
         <div className="row between"><b>{c.subject}</b><span className="badge">{c.status==="open"?"Reçue":c.status==="investigating"?"En cours d’examen":c.status==="resolved"?"Résolue":c.status==="closed"?"Clôturée":c.status}</span></div>
         <p className="small muted">{c.details}</p>
+        {c.resolution&&<div className="notice"><b>Réponse de CYBER</b><p className="small">{c.resolution}</p></div>}
         {c.order_id&&<p className="small muted">Commande : {s.orders.find(o=>o.id===c.order_id)?.num||"Commande associée"}</p>}
         <p className="small muted">{new Date(c.created_at).toLocaleString("fr-FR")}</p>
       </article>)}
