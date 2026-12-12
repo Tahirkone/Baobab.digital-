@@ -3148,3 +3148,79 @@ body { overflow: hidden; }
 @media (max-width: 900px) {
   input, select, textarea { font-size: 16px !important; }
 }
+
+
+/* CYBER CLIENT — messagerie plein écran, sans carte ni encadrement */
+.messages-inbox-full,
+.messages-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 40 !important;
+  width: 100% !important;
+  height: var(--cyber-stable-height, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: var(--cyber-stable-height, 100dvh) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #f7f9fc !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+.messages-inbox-full { overflow-y: auto !important; padding-bottom: env(safe-area-inset-bottom, 0px) !important; }
+.messages-inbox-title {
+  min-height: 76px; flex: 0 0 auto; display:flex; align-items:center; justify-content:space-between;
+  padding: max(14px, env(safe-area-inset-top, 0px)) 18px 12px; background:#fff; border-bottom:1px solid #e8edf2;
+}
+.messages-inbox-title > div { display:flex; flex-direction:column; gap:4px; }
+.messages-inbox-title b { font-size:23px; color:#172b3a; }
+.messages-inbox-title span { color:#718096; font-size:12px; }
+.messages-inbox-title .messages-inbox-mark { font-size:12px; font-weight:900; letter-spacing:.08em; color:#16856d; }
+.messages-inbox-section { padding:17px 18px 7px; color:#16856d; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
+.messages-thread-row {
+  display:flex; align-items:center; gap:13px; width:100%; min-height:78px; padding:11px 17px; border:0; border-bottom:1px solid #e9edf1;
+  border-radius:0; background:#fff; color:#1e293b; text-align:left; box-shadow:none;
+}
+.messages-thread-row .wa-avatar { flex:0 0 52px; width:52px; height:52px; border-radius:50%; }
+.messages-thread-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:5px; }
+.messages-thread-copy b { font-size:15px; }
+.messages-thread-copy span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#718096; font-size:13px; }
+.messages-thread-arrow { color:#9aa6b2; font-size:24px; }
+.support-chat-fullscreen { background:#e9eff3 !important; }
+.support-chat-fullscreen .wa-header,
+.messages-fullscreen .wa-header {
+  min-height:64px; flex:0 0 auto; margin:0; padding: max(8px, env(safe-area-inset-top, 0px)) 12px 8px;
+  border:0; border-bottom:1px solid #e2e8ed; border-radius:0; background:#fff; box-shadow:none;
+}
+.support-chat-fullscreen .wa-header .wa-avatar { background:#16856d; color:#fff; }
+.support-chat-fullscreen .wa-chat,
+.messages-fullscreen .wa-chat {
+  flex:1 1 auto !important; width:100% !important; min-height:0 !important; height:auto !important; max-height:none !important;
+  margin:0 !important; padding:14px 12px !important; border:0 !important; border-radius:0 !important; box-shadow:none !important;
+  overflow-y:auto !important; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+  background-color:#e9eff3 !important; background-image:radial-gradient(circle, rgba(87,113,126,.12) .8px, transparent 1px) !important; background-size:18px 18px !important;
+}
+.support-chat-fullscreen .wa-composer,
+.messages-fullscreen .wa-composer {
+  flex:0 0 auto; margin:0; padding:9px 10px max(9px, env(safe-area-inset-bottom, 0px));
+  border:0; border-top:1px solid #e1e7eb; border-radius:0; background:#f5f7f8; box-shadow:none;
+}
+.support-chat-fullscreen .wa-composer .field input,
+.messages-fullscreen .wa-composer .field input { border:0; border-radius:24px; background:#fff; box-shadow:none; }
+.support-chat-fullscreen .bubble.client,
+.messages-fullscreen .bubble.client { background:#d8f5d0 !important; border:0 !important; color:#173d2b !important; }
+.support-chat-fullscreen .bubble.admin,
+.messages-fullscreen .bubble.admin,
+.messages-fullscreen .bubble.ai { background:#fff !important; border:0 !important; color:#263238 !important; }
+.support-chat-fullscreen .message-author,
+.messages-fullscreen .message-author { display:none; }
+.support-chat-fullscreen .message-time,
+.messages-fullscreen .message-time { color:#73818a; }
+.assistant-inline-action { flex:0 0 auto; width:100%; padding:8px 12px; border:0; border-top:1px solid #e3e8ed; background:#fff; color:#16856d; font-size:12px; font-weight:700; }
+@media (max-width:520px) {
+  .messages-inbox-title { padding-left:16px; padding-right:16px; }
+  .messages-fullscreen .wa-header .back { min-width:34px; }
+}
