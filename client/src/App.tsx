@@ -96,12 +96,18 @@ const downloadProduct = async (orderId: string, serviceId: number, name: string)
 };
 const AttachmentCard = ({ name, onOpen, label = "Document joint" }: { name: string; onOpen: () => void; label?: string }) => {
   const ext = (name.split(".").pop() || "FILE").toUpperCase().slice(0, 5);
-  const type = /pdf/i.test(ext) ? "PDF" : /doc|docx|odt/i.test(ext) ? "WORD" : /xls|xlsx|csv/i.test(ext) ? "TABLEUR" : /png|jpe?g|webp|gif/i.test(ext) ? "IMAGE" : "FICHIER";
-  return <button type="button" onClick={onOpen} aria-label={"Ouvrir " + name}
-    style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", maxWidth: 320, padding: 12, marginTop: 6, border: "1px solid var(--line, #e5e7eb)", borderRadius: 14, background: "var(--card, #fff)", color: "var(--text, #18212f)", textAlign: "left" }}>
-    <span style={{ display: "grid", placeItems: "center", flex: "0 0 44px", height: 48, borderRadius: 10, background: "var(--soft, #f1f5f9)", fontSize: 10, fontWeight: 900 }}>{type}</span>
-    <span style={{ minWidth: 0, flex: 1 }}><b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{name || "Fichier joint"}</b><small style={{ opacity: .7 }}>{label}</small></span>
-    <span aria-hidden="true">↗</span>
+  const type = /pdf/i.test(ext) ? "PDF" : /doc|docx|odt/i.test(ext) ? "WORD" : /xls|xlsx|csv/i.test(ext) ? "EXCEL" : /png|jpe?g|webp|gif/i.test(ext) ? "IMAGE" : "FILE";
+  const icon = type === "PDF" ? "pdf" : type === "WORD" ? "word" : type === "EXCEL" ? "excel" : type === "IMAGE" ? "image" : "file";
+  return <button type="button" className={"wa-file-card wa-file-" + icon} onClick={onOpen} aria-label={"Ouvrir " + name}>
+    <span className="wa-file-icon" aria-hidden="true">
+      {icon === "pdf" ? <svg viewBox="0 0 32 36"><path d="M7 2h12l7 7v25H7z" /><path d="M19 2v8h7" /><path d="M9 23h16" /><text x="16" y="20" textAnchor="middle">PDF</text></svg>
+        : icon === "word" ? <svg viewBox="0 0 32 36"><path d="M7 2h12l7 7v25H7z" /><path d="M19 2v8h7" /><text x="16" y="25" textAnchor="middle">W</text></svg>
+        : icon === "excel" ? <svg viewBox="0 0 32 36"><path d="M7 2h12l7 7v25H7z" /><path d="M19 2v8h7" /><text x="16" y="25" textAnchor="middle">X</text></svg>
+        : icon === "image" ? <svg viewBox="0 0 32 36"><rect x="4" y="5" width="24" height="26" rx="3" /><circle cx="12" cy="13" r="3" /><path d="m6 27 8-8 5 5 4-4 4 5" /></svg>
+        : <svg viewBox="0 0 32 36"><path d="M7 2h12l7 7v25H7z" /><path d="M19 2v8h7" /><path d="M11 19h10M11 24h10" /></svg>}
+    </span>
+    <span className="wa-file-info"><b>{name || "Fichier joint"}</b><small>{label} · {type}</small></span>
+    <span className="wa-file-open" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6" /></svg></span>
   </button>;
 };
 
@@ -528,6 +534,12 @@ const short = (n: string) => n.slice(0, 8) + "…" + n.slice(-5);
 
 
 /* Actions de message façon WhatsApp : appui long ou glissement vers la droite. */
+function MessageActionIcon({ name }: { name: "reply" | "copy" | "delete" }) {
+  const common = { width: 19, height: 19, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
+  if (name === "reply") return <svg {...common}><path d="m9 17-5-5 5-5" /><path d="M4 12h9a7 7 0 0 1 7 7v1" /></svg>;
+  if (name === "copy") return <svg {...common}><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></svg>;
+  return <svg {...common}><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>;
+}
 function MessageActions({ children, text, canDelete, alignRight, onReply, onDelete, toast }: {
   children: ReactNode; text: string; canDelete: boolean; alignRight?: boolean; onReply: () => void;
   onDelete: () => void; toast: (message: string) => void;
@@ -558,13 +570,13 @@ function MessageActions({ children, text, canDelete, alignRight, onReply, onDele
     setOpen(false);
   };
   const reply = () => { setOpen(false); onReply(); };
-  return <div ref={wrapRef} className={"message-actions-wrap " + (alignRight ? "mine" : "theirs")}
+  return <div ref={wrapRef} className={"message-actions-wrap " + (alignRight ? "mine" : "theirs") + (open ? " menu-open" : "")}
     onPointerDown={(e) => {
       if ((e.target as HTMLElement).closest(".message-action-menu")) return;
       start.current = { x: e.clientX, y: e.clientY };
       clearHold();
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
-      hold.current = window.setTimeout(() => { setOpen(true); start.current = null; }, 1000);
+      hold.current = window.setTimeout(() => { setOpen(true); start.current = null; }, 650);
     }}
     onPointerMove={(e) => {
       if (!start.current) return;
@@ -576,10 +588,10 @@ function MessageActions({ children, text, canDelete, alignRight, onReply, onDele
     onPointerCancel={() => { clearHold(); start.current = null; }}
     onContextMenu={(e) => { e.preventDefault(); clearHold(); setOpen(true); }}>
     {children}
-    {open && <div className="message-action-menu" role="menu">
-      <button type="button" role="menuitem" onClick={reply}><span aria-hidden="true">↩</span>Répondre</button>
-      <button type="button" role="menuitem" onClick={copy}><span aria-hidden="true">▢</span>Copier</button>
-      {canDelete && <button type="button" role="menuitem" className="danger" onClick={() => { setOpen(false); onDelete(); }}><span aria-hidden="true">⌫</span>Supprimer</button>}
+    {open && <div className={"message-action-menu " + (alignRight ? "align-mine" : "align-theirs")} role="menu">
+      <button type="button" role="menuitem" onClick={reply}><MessageActionIcon name="reply" /><span>Répondre</span></button>
+      <button type="button" role="menuitem" onClick={copy} disabled={!text.trim()}><MessageActionIcon name="copy" /><span>Copier</span></button>
+      {canDelete && <button type="button" role="menuitem" className="danger" onClick={() => { setOpen(false); onDelete(); }}><MessageActionIcon name="delete" /><span>Supprimer</span></button>}
     </div>}
   </div>;
 }
