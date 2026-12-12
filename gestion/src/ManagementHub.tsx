@@ -5,9 +5,9 @@ type ModuleKey = "collaborators" | "partners" | "locations" | "suppliers" | "ass
 const modules: {key:ModuleKey;title:string;table:string;fields:{key:string;label:string;type?:string;required?:boolean;placeholder?:string}[];display:string[]}[] = [
  {key:"collaborators",title:"Collaborateurs",table:"cyber_collaborators",fields:[{key:"full_name",label:"Nom complet",required:true},{key:"phone",label:"Téléphone burkinabè",required:true,placeholder:"Ex. 70 00 00 00"},{key:"email",label:"E-mail (facultatif)",type:"email"},{key:"specialty",label:"Spécialité"},{key:"access_level",label:"Accès (operator, supervisor, finance_readonly)",placeholder:"operator"}],display:["full_name","phone","specialty","access_level","active"]},
  {key:"partners",title:"Partenaires indépendants",table:"cyber_partners",fields:[{key:"business_name",label:"Nom de l'entreprise",required:true},{key:"contact_name",label:"Personne à contacter"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"service_scope",label:"Services concernés"}],display:["business_name","contact_name","phone","service_scope","status"]},
- {key:"locations",title:"Agences officielles CYBER",table:"cyber_official_locations",fields:[{key:"name",label:"Nom de l'agence",required:true},{key:"address",label:"Adresse",required:true},{key:"phone",label:"Téléphone"},{key:"opening_hours",label:"Horaires"}],display:["name","address","phone","opening_hours","active"]},
+ {key:"locations",title:"Agences officielles CYBER",table:"cyber_official_locations",fields:[{key:"name",label:"Nom de l'agence",required:true},{key:"address",label:"Adresse",required:true},{key:"phone",label:"Téléphone burkinabè",required:true,placeholder:"Ex. 70 00 00 00"},{key:"opening_hours",label:"Horaires"}],display:["name","address","phone","opening_hours","active"]},
  {key:"suppliers",title:"Fournisseurs",table:"cyber_suppliers",fields:[{key:"name",label:"Nom du fournisseur",required:true},{key:"contact_name",label:"Contact"},{key:"phone",label:"Téléphone"},{key:"email",label:"E-mail",type:"email"},{key:"supplied_items",label:"Produits ou services fournis"}],display:["name","contact_name","phone","supplied_items","active"]},
- {key:"assignments",title:"Missions et tâches",table:"cyber_work_assignments",fields:[{key:"task_title",label:"Titre de la mission",required:true},{key:"instructions",label:"Instructions"},{key:"order_id",label:"ID commande (facultatif)"},{key:"collaborator_id",label:"ID collaborateur (ou laisser vide)"},{key:"partner_id",label:"ID partenaire (ou laisser vide)"},{key:"due_at",label:"Échéance",type:"datetime-local"}],display:["task_title","status","order_id","due_at"]},
+ {key:"assignments",title:"Missions et tâches",table:"cyber_work_assignments",fields:[{key:"task_title",label:"Titre de la mission",required:true},{key:"instructions",label:"Instructions"},{key:"order_id",label:"ID commande (facultatif)"},{key:"collaborator_id",label:"ID collaborateur (ou laisser vide)"},{key:"partner_id",label:"ID partenaire (ou laisser vide)"},{key:"official_location_id",label:"Agence officielle (facultatif)"},{key:"due_at",label:"Échéance",type:"datetime-local"}],display:["task_title","status","order_id","official_location_id","due_at"]},
  {key:"complaints",title:"Réclamations clients",table:"cyber_complaints",fields:[{key:"subject",label:"Objet",required:true},{key:"details",label:"Détails",required:true},{key:"order_id",label:"ID commande (facultatif)"},{key:"priority",label:"Priorité (low, normal, high, urgent)",placeholder:"normal"}],display:["subject","priority","status","created_at"]},
  {key:"incidents",title:"Incidents",table:"cyber_incidents",fields:[{key:"title",label:"Titre",required:true},{key:"details",label:"Description",required:true},{key:"severity",label:"Gravité (low, medium, high, critical)",placeholder:"medium"},{key:"impact",label:"Impact"},{key:"corrective_action",label:"Action corrective"}],display:["title","severity","status","created_at"]},
  {key:"goals",title:"Objectifs et performances",table:"cyber_goals",fields:[{key:"title",label:"Objectif",required:true},{key:"description",label:"Description"},{key:"metric",label:"Indicateur",required:true},{key:"target_value",label:"Valeur cible",type:"number",required:true},{key:"current_value",label:"Valeur actuelle",type:"number"},{key:"unit",label:"Unité",placeholder:"FCFA"},{key:"starts_on",label:"Date de début",type:"date"},{key:"ends_on",label:"Date de fin",type:"date"}],display:["title","metric","current_value","target_value","unit","status"]},
@@ -27,14 +27,21 @@ export default function ManagementHub({userId}:{userId:string}) {
  const [accountPasswords,setAccountPasswords]=useState<Record<string,string>>({});
  const [provisioning,setProvisioning]=useState<string|null>(null);
  const [collaboratorOptions,setCollaboratorOptions]=useState<{id:string;full_name:string}[]>([]);
+ const [agencyOptions,setAgencyOptions]=useState<{id:string;name:string}[]>([]);
+ const [agencyPasswords,setAgencyPasswords]=useState<Record<string,string>>({});
+ const [provisioningAgency,setProvisioningAgency]=useState<string|null>(null);
  const current=modules.find(m=>m.key===active)!;
  const load=useCallback(async()=>{
   setLoading(true);setError("");
   const {data,error}=await sb.from(current.table).select("*").order("created_at",{ascending:false}).limit(100);
   if(error)setError(error.message);else setRows(data||[]);
-  if(current.key==="messages"){
+  if(current.key==="messages"||current.key==="assignments"){
    const {data:people, error:peopleError}=await sb.from("cyber_collaborators").select("id,full_name").order("full_name");
    if(peopleError)setError(peopleError.message);else setCollaboratorOptions(people||[]);
+  }
+  if(current.key==="assignments"){
+   const {data:agencies,error:agencyError}=await sb.from("cyber_official_locations").select("id,name").eq("active",true).order("name");
+   if(agencyError)setError(agencyError.message);else setAgencyOptions(agencies||[]);
   }
   setLoading(false);
  },[current.table]);
@@ -46,8 +53,7 @@ export default function ManagementHub({userId}:{userId:string}) {
    else if(["due_at","starts_at","ends_at"].includes(f.key))payload[f.key]=new Date(raw).toISOString();
    else payload[f.key]=raw;
   });
-  if(current.key==="assignments"&&!payload.collaborator_id&&!payload.partner_id){setError("Indiquez un collaborateur ou un partenaire.");return;}
-  if(current.key==="assignments"&&payload.collaborator_id&&payload.partner_id){setError("Une mission est attribuée soit à un collaborateur, soit à un partenaire.");return;}
+  if(current.key==="assignments"&&[payload.collaborator_id,payload.partner_id,payload.official_location_id].filter(Boolean).length!==1){setError("Une mission doit être attribuée à un seul destinataire : collaborateur, partenaire ou agence officielle.");return;}
   if(current.key==="collaborators"){
    const digits=String(payload.phone||"").replace(/\D/g,"");
    if(digits.length!==8&&!(digits.length===11&&digits.startsWith("226"))){setError("Saisissez un numéro burkinabè valide : 8 chiffres, ou +226 suivi des 8 chiffres.");return;}
@@ -62,6 +68,22 @@ export default function ManagementHub({userId}:{userId:string}) {
    setNotice("Enregistrement effectué.");setValues({});await load();
   }
   setSaving(false);
+ };
+ const createAgencyAccess=async(row:Record<string,any>)=>{
+  const password=agencyPasswords[row.id]||"";
+  if(!row.phone){setError("Ajoutez d’abord le numéro de téléphone de l’agence.");return;}
+  if(password.length<10){setError("Le mot de passe provisoire doit contenir au moins 10 caractères.");return;}
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session?.access_token){setError("Session administrateur expirée. Reconnectez-vous.");return;}
+  setProvisioningAgency(row.id);setError("");setNotice("");
+  try{
+   const response=await fetch(SUPABASE_URL+"/functions/v1/official-agency-provision",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({location_id:row.id,password})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||"Impossible de créer le compte de l’agence.");
+   setNotice("Accès de l’agence créé. Communiquez son numéro et son mot de passe provisoire en privé.");
+   setAgencyPasswords(v=>({...v,[row.id]:""}));await load();
+  }catch(e:any){setError(e.message||"Erreur lors de la création du compte agence.");}
+  finally{setProvisioningAgency(null);}
  };
  const createCollaboratorAccess=async(row:Record<string,any>)=>{
   const password=accountPasswords[row.id]||"";
@@ -101,13 +123,20 @@ export default function ManagementHub({userId}:{userId:string}) {
   </nav>
   {current.fields.length>0&&<section className="org-form-panel">
    <h2>Ajouter : {current.title}</h2>
-   {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"?<select required value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
+   {current.fields.map(f=><div className="field" key={f.key}><label>{f.label}</label>{current.key==="messages"&&f.key==="collaborator_id"||current.key==="assignments"&&f.key==="collaborator_id"?<select required={current.key==="messages"} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir un collaborateur</option>{collaboratorOptions.map(person=><option key={person.id} value={person.id}>{person.full_name}</option>)}</select>:current.key==="assignments"&&f.key==="official_location_id"?<select value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}><option value="">Choisir une agence officielle</option>{agencyOptions.map(agency=><option key={agency.id} value={agency.id}>{agency.name}</option>)}</select>:<input type={f.type||"text"} required={f.required} placeholder={f.placeholder||""} value={values[f.key]||""} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/>}</div>)}
    <button className="btn" disabled={saving||current.fields.some(f=>f.required&&!(values[f.key]||"").trim())} onClick={()=>void save()}>{saving?"Enregistrement…":"Enregistrer"}</button>
   </section>}
   <div className="org-list-heading"><h2>{current.title}</h2><div className="row"><button className="btn small second" onClick={exportCsv} disabled={!rows.length}>Exporter CSV</button><button className="btn small second" onClick={()=>void load()} disabled={loading}>Actualiser</button></div></div>
   {error&&<div className="notice" role="alert">{error}</div>}{notice&&<div className="uptodate" role="status">{notice}</div>}
   {loading?<p className="muted">Chargement…</p>:rows.length===0?<div className="empty">Aucun enregistrement pour le moment.</div>:rows.map(row=><article className="org-record-card" key={row.id}>
    {current.display.map(key=><div className="org-data-row" key={key}><span className="muted small">{key.replaceAll("_"," ")}</span><b style={{textAlign:"right",maxWidth:"65%",overflowWrap:"anywhere"}}>{active==="messages"&&key==="collaborator_id"?(collaboratorOptions.find(person=>person.id===row[key])?.full_name||human(row[key])):human(row[key])}</b></div>)}
+   {active==="locations"&&<div className="org-account-panel">
+    {row.auth_user_id?<p className="small" style={{color:"#16834a",fontWeight:700}}>Compte agence déjà créé</p>:<>
+     <label className="small">Mot de passe provisoire (10 caractères minimum)</label>
+     <input type="password" autoComplete="new-password" value={agencyPasswords[row.id]||""} onChange={e=>setAgencyPasswords(v=>({...v,[row.id]:e.target.value}))} placeholder="Mot de passe provisoire" />
+     <button className="btn small" disabled={provisioningAgency===row.id||row.active===false} onClick={()=>void createAgencyAccess(row)}>{provisioningAgency===row.id?"Création du compte…":"Créer l’accès de l’agence"}</button>
+    </>}
+   </div>}
    {active==="collaborators"&&<div className="org-account-panel">
     {row.auth_user_id?<p className="small" style={{color:"#16834a",fontWeight:700}}>Compte de connexion déjà créé</p>:<>
      <label className="small">Mot de passe provisoire (10 caractères minimum)</label>

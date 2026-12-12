@@ -5,6 +5,7 @@ import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, C
 import "./style.css";
 import ManagementHub from "./ManagementHub";
 import CollaboratorPortal from "./CollaboratorPortal";
+import AgencyPortal from "./AgencyPortal";
 import { sb, SUPABASE_URL, SUPABASE_ANON_KEY, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, removePushToken, registerWebPush, hasWebPushSubscription, unregisterWebPush, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
 
@@ -1337,7 +1338,7 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
   const go = async () => {
     setFormError("");
     if (!valid) {
-      setFormError(up ? "Remplissez le prénom, le nom, un numéro valide et un mot de passe d'au moins 6 caractères." : emailOnly ? "Saisissez l'e-mail du PDG ou le numéro burkinabè du collaborateur, puis le mot de passe." : allowEmail ? "Saisissez un e-mail ou un numéro valide et votre mot de passe." : "Vérifiez votre numéro et votre mot de passe.");
+      setFormError(up ? "Remplissez le prénom, le nom, un numéro valide et un mot de passe d'au moins 6 caractères." : emailOnly ? "Saisissez l'e-mail du PDG ou le numéro burkinabè du collaborateur ou de l’agence, puis le mot de passe." : allowEmail ? "Saisissez un e-mail ou un numéro valide et votre mot de passe." : "Vérifiez votre numéro et votre mot de passe.");
       return;
     }
     setBusy(true);
@@ -1393,7 +1394,7 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : seuls les comptes autorisés peuvent entrer dans Gestion.</div>}{up && allowEmail && <div className="notice">Phase provisoire : tout compte créé peut accéder à Gestion avec son e-mail et son mot de passe.</div>}
       {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
-      {up && allowEmail ? <><Field label="Adresse e-mail"><input type="email" autoComplete="email" value={f.signupEmail} onChange={on("signupEmail")} placeholder="exemple@gmail.com" /></Field><Field label="Numéro de téléphone"><input type="tel" autoComplete="tel" value={f.signupPhone} onChange={on("signupPhone")} placeholder="Ex. 70 00 00 00" /></Field></> : <Field label={emailOnly ? "E-mail du PDG ou téléphone du collaborateur" : allowEmail ? "Adresse e-mail ou numéro de téléphone" : "Numéro de téléphone"}><input inputMode={emailOnly ? "text" : allowEmail ? "email" : "tel"} autoComplete="username" value={f.phone} onChange={on("phone")} placeholder={emailOnly ? "E-mail du PDG ou ex. 70 00 00 00" : allowEmail ? "E-mail ou numéro de téléphone" : "Ex. 70 00 00 00"} /></Field>}
+      {up && allowEmail ? <><Field label="Adresse e-mail"><input type="email" autoComplete="email" value={f.signupEmail} onChange={on("signupEmail")} placeholder="exemple@gmail.com" /></Field><Field label="Numéro de téléphone"><input type="tel" autoComplete="tel" value={f.signupPhone} onChange={on("signupPhone")} placeholder="Ex. 70 00 00 00" /></Field></> : <Field label={emailOnly ? "E-mail du PDG ou téléphone du collaborateur / agence" : allowEmail ? "Adresse e-mail ou numéro de téléphone" : "Numéro de téléphone"}><input inputMode={emailOnly ? "text" : allowEmail ? "email" : "tel"} autoComplete="username" value={f.phone} onChange={on("phone")} placeholder={emailOnly ? "E-mail du PDG ou téléphone agence / collaborateur" : allowEmail ? "E-mail ou numéro de téléphone" : "Ex. 70 00 00 00"} /></Field>}
       <Field label="Mot de passe"><div className="row"><input autoComplete={up ? "new-password" : "current-password"} type={eye ? "text" : "password"} value={f.password} onChange={on("password")} placeholder={up && allowEmail ? "8 caractères minimum" : "6 caractères minimum"} />
         <button type="button" className="icon-btn" aria-label="Afficher ou masquer le mot de passe" onClick={() => setEye(!eye)}>👁</button></div></Field>
       {formError && <div className="form-error" role="alert">{formError}</div>}
@@ -1776,6 +1777,7 @@ export default function App() {
         : user === null ? <Login toast={toast} allowSignup={false} allowEmail={true} emailOnly={true} />
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : mode === "gestion" && user.role === "collaborator" ? <CollaboratorPortal user={user} />
+        : mode === "gestion" && user.role === "agency" ? <AgencyPortal user={user} />
         : mode === "gestion" ? (!unlocked ? <PinGate user={user} title="CYBER Gestion" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} /> : <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} />)
         : !unlocked ? <PinGate user={user} title="Cyber" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
