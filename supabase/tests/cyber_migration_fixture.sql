@@ -45,6 +45,23 @@ CREATE TABLE public.orders (
   updated_at timestamptz DEFAULT now()
 );
 
+CREATE TABLE public.cyber_complaints (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid REFERENCES public.orders(id) ON DELETE SET NULL,
+  client_id uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  subject text NOT NULL,
+  details text NOT NULL,
+  priority text NOT NULL DEFAULT 'normal' CHECK (priority IN ('low','normal','high','urgent')),
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','investigating','resolved','closed')),
+  resolution text,
+  assigned_to uuid,
+  created_by uuid,
+  resolved_by uuid,
+  resolved_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE public.payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id uuid NOT NULL REFERENCES public.orders(id),
@@ -119,6 +136,7 @@ CREATE TABLE storage.objects (
 
 ALTER TABLE public.wallet_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cyber_complaints ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
 CREATE OR REPLACE FUNCTION public.is_admin()
@@ -138,6 +156,10 @@ GRANT USAGE ON SCHEMA public, auth, storage TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION storage.foldername(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
+CREATE POLICY cyber_complaints_admin_all
+ON public.cyber_complaints FOR ALL TO authenticated
+USING (public.is_admin()) WITH CHECK (public.is_admin());
+GRANT SELECT, INSERT, UPDATE ON public.cyber_complaints TO authenticated;
 GRANT SELECT ON public.orders, public.payments, public.order_files, public.messages,
   public.services, public.order_items TO authenticated;
 GRANT SELECT, INSERT ON storage.objects TO authenticated;
