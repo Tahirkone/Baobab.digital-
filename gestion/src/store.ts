@@ -29,7 +29,7 @@ export type Store = {
   news: { id: string; t: string; b: string; img: string | null; cat: string; status: string; iso: string; likes: number; liked: boolean }[];
   ads: { id: string; title: string; image: string | null; active: boolean }[];
   brand: string; slogan: string; colors: { primary: string; dark: string; accent: string }; clientIconConfig: Record<string, string>;
-  logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string; payPhone: string; payInstructions: string; appDownloadUrl: string; whatsappPhone: string; whatsappBusinessName: string; whatsappGreeting: string; whatsappHours: string; whatsappAbsenceMessage: string;
+  logoUrl: string | null; homePhoto: string | null; welcomeTitle: string; welcomeText: string; welcomeButton: string; catalogEyebrow: string; catalogTitle: string; catalogDescription: string; catalogTrustText: string; payPhone: string; payInstructions: string; appDownloadUrl: string; whatsappPhone: string; whatsappBusinessName: string; whatsappGreeting: string; whatsappHours: string; whatsappAbsenceMessage: string;
   autoplay: boolean; interval: number; showServices: boolean; showHow: boolean; showContact: boolean;
   cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
@@ -38,7 +38,7 @@ const defaults: Store = {
   brand: "Cyber", slogan: "Vos documents, notre expertise digitale.", clientIconConfig: {},
   colors: { primary: "#1E5FE6", dark: "#0B2A6F", accent: "#F5A623" },
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
-  welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations", payPhone: "", payInstructions: "Composez le code Orange Money, saisissez le montant et confirmez dans votre application opérateur.", appDownloadUrl: "", whatsappPhone: "", whatsappBusinessName: "CYBER", whatsappGreeting: "Bonjour, bienvenue chez CYBER. Comment pouvons-nous vous aider ?", whatsappHours: "", whatsappAbsenceMessage: "",
+  welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations", catalogEyebrow: "L’ESPACE CYBER", catalogTitle: "Services & produits", catalogDescription: "Tout ce qu’il vous faut, au même endroit. Choisissez vos articles ou prestations : notre équipe vous accompagne à chaque étape.", catalogTrustText: "Montant définitif confirmé avant paiement", payPhone: "", payInstructions: "Composez le code Orange Money, saisissez le montant et confirmez dans votre application opérateur.", appDownloadUrl: "", whatsappPhone: "", whatsappBusinessName: "CYBER", whatsappGreeting: "Bonjour, bienvenue chez CYBER. Comment pouvons-nous vous aider ?", whatsappHours: "", whatsappAbsenceMessage: "",
   autoplay: true, interval: 4, showServices: true, showHow: true, showContact: true,
   cardShape: "arrondie", unread: 0, notifications: [], recettes: 0, depenses: 0, months: [],
 };
@@ -184,6 +184,10 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     logoUrl: st.logo_url ?? null, homePhoto: st.home_photo_url ?? null,
     welcomeTitle: st.welcome_title ?? defaults.welcomeTitle, welcomeText: st.welcome_text ?? defaults.welcomeText,
     welcomeButton: st.welcome_button_label ?? defaults.welcomeButton,
+    catalogEyebrow: st.catalog_eyebrow ?? defaults.catalogEyebrow,
+    catalogTitle: st.catalog_title ?? defaults.catalogTitle,
+    catalogDescription: st.catalog_description ?? defaults.catalogDescription,
+    catalogTrustText: st.catalog_trust_text ?? defaults.catalogTrustText,
     payPhone: st.pay_phone ?? "", payInstructions: st.pay_instructions ?? defaults.payInstructions, appDownloadUrl: st.app_download_url ?? "", whatsappPhone: st.whatsapp_phone ?? "", whatsappBusinessName: st.whatsapp_business_name ?? "CYBER", whatsappGreeting: st.whatsapp_greeting ?? defaults.whatsappGreeting, whatsappHours: st.whatsapp_hours ?? "", whatsappAbsenceMessage: st.whatsapp_absence_message ?? "",
     autoplay: st.ads_autoplay ?? true, interval: st.ads_interval_seconds ?? 4,
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
