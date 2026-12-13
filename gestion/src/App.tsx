@@ -1569,7 +1569,7 @@ function GuestOrdersAdmin({ toast, back }: { toast: (t: string) => void; back: (
       {row.delivery_address && <p className="small">Adresse : {row.delivery_address}</p>}
       {row.delivery_fee_fcfa > 0 && <p className="small">Frais configurés : {fcfa(row.delivery_fee_fcfa)}</p>}
       {row.delivery_instructions && <p className="small muted">Consignes : {row.delivery_instructions}</p>}
-      {row.files?.length > 0 && <div><h3>Documents et photos</h3>{row.files.map((file) => <button className="list-row" key={file.path} onClick={() => void openFile(file)}><span className="grow">{file.name}</span><span className="small">Ouvrir ›</span></button>)}</div>}
+      {row.files?.length > 0 && <div><h3>Documents, photos et messages vocaux</h3>{row.files.map((file) => <button className="list-row" key={file.path} onClick={() => void openFile(file)}><span className="grow">{file.name}</span><span className="small">Ouvrir ›</span></button>)}</div>}
       {row.admin_note && <div className="notice"><b>Note actuelle</b><p className="small">{row.admin_note}</p></div>}
       <div className="row" style={{flexWrap:"wrap"}}>
         <button className="btn small second" disabled={busyId === row.id} onClick={() => window.open("https://wa.me/" + row.phone.replace(/\D/g,"") + "?text=" + encodeURIComponent("Bonjour " + row.full_name + ", nous vous contactons au sujet de votre demande " + row.reference + " auprès de CYBER."), "_blank", "noopener,noreferrer")}>Contacter WhatsApp</button>
