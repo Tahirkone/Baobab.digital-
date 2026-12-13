@@ -3467,7 +3467,7 @@ body { overflow: hidden; }
 .tech-offer > img { position:absolute; right:0; bottom:0; width:37%; height:100%; object-fit:contain; }
 .tech-shortcuts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .tech-shortcuts button { display:flex; justify-content:space-between; padding:12px; border:1px solid #dce3f4; border-radius:13px; background:#fff; color:#15204b; font-size:12px; font-weight:700; }
-.tech-tabbar { position:fixed; z-index:12; left:50%; bottom:0; transform:translateX(-50%); width:min(100%,520px); display:grid; grid-template-columns:repeat(4,1fr); padding:8px 10px calc(8px + env(safe-area-inset-bottom)); border-radius:25px 25px 0 0; background:rgba(255,255,255,.97); box-shadow:0 -5px 22px rgba(15,35,90,.10); }
+.tech-tabbar { position:fixed; z-index:12; left:50%; bottom:0; transform:translateX(-50%); width:min(100%,520px); display:grid; grid-template-columns:repeat(5,1fr); padding:8px 10px calc(8px + env(safe-area-inset-bottom)); border-radius:25px 25px 0 0; background:rgba(255,255,255,.97); box-shadow:0 -5px 22px rgba(15,35,90,.10); }
 .tech-tabbar button { min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 2px; background:transparent; color:#111b45; font-size:11px; font-weight:600; }
 .tech-tabbar button span { font-size:24px; line-height:1.2; }
 .tech-tabbar button.active { color:#1554e8; }
@@ -3513,7 +3513,7 @@ body { overflow: hidden; }
 .tech-section-title { display:flex !important; align-items:center; justify-content:space-between; width:100%; margin:17px 0 0 !important; gap:6px; }
 .tech-section-title h2 { min-width:0; margin:0; font-size:17px; color:#101b45; }
 .tech-section-title button { flex:0 0 auto; padding:4px 0; font-size:11px; }
-.tech-template-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; width:100%; margin-top:9px !important; }
+.tech-template-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; width:100%; margin-top:9px !important; }
 .tech-template { min-width:0; display:flex; flex-direction:column; align-items:center; gap:5px; padding:7px 4px 8px; border:0; border-radius:15px; background:transparent; color:#101b45; text-align:center; }
 .tech-template-art { width:100%; height:88px; display:grid; place-items:center; border-radius:14px; background:linear-gradient(145deg,#e8edfb,#dfe5f5); color:#1554e8; }
 .tech-template-art svg { width:43px; height:43px; stroke-width:1.5; }
@@ -3532,7 +3532,7 @@ body { overflow: hidden; }
 .tech-product-bottom button { width:29px; height:29px; flex-basis:29px; }
 .tech-empty-hardware { grid-column:1/-1; padding:17px 12px; border:1px dashed #cbd5ed; border-radius:14px; background:#fff; color:#65708b; text-align:center; font-size:12px; }
 .tech-offer { width:100%; min-height:112px; margin-top:16px !important; }
-.tech-tabbar { position:fixed !important; left:50% !important; right:auto !important; bottom:0 !important; transform:translateX(-50%); width:min(100%,520px) !important; min-height:72px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:7px 12px calc(7px + env(safe-area-inset-bottom)) !important; border-radius:24px 24px 0 0; border-top:1px solid #e2e7f5; background:rgba(255,255,255,.98); box-shadow:0 -5px 20px rgba(17,38,92,.09); }
+.tech-tabbar { position:fixed !important; left:50% !important; right:auto !important; bottom:0 !important; transform:translateX(-50%); width:min(100%,520px) !important; min-height:72px; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); padding:7px 12px calc(7px + env(safe-area-inset-bottom)) !important; border-radius:24px 24px 0 0; border-top:1px solid #e2e7f5; background:rgba(255,255,255,.98); box-shadow:0 -5px 20px rgba(17,38,92,.09); }
 .tech-tabbar button { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:3px; background:transparent; color:#111b45; font-size:10px; font-weight:600; }
 .tech-tabbar button > span { display:grid; place-items:center; width:25px; height:25px; font-size:22px; line-height:1; }
 .tech-tabbar button > span svg { width:23px; height:23px; }
@@ -4139,11 +4139,11 @@ body { overflow: hidden; }
   .app.app-client .tech-categories button span { width:clamp(58px,7vw,78px); height:clamp(58px,7vw,78px); }
   .app.app-client .tech-categories button span svg { width:32px; height:32px; }
   .app.app-client .tech-categories button b { font-size:12px; }
-  .app.app-client .tech-template-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+  .app.app-client .tech-template-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; }
   .app.app-client .tech-template { padding:12px; }
   .app.app-client .tech-template-art { height:clamp(112px,13vw,160px); }
   .app.app-client .tech-template b { font-size:13px; }
-  .app.app-client .tech-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+  .app.app-client .tech-product-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; }
   .app.app-client .tech-product { padding:13px; }
   .app.app-client .tech-product-image { height:clamp(120px,14vw,180px); }
   .app.app-client .tech-product > b { font-size:14px; }
@@ -4159,7 +4159,7 @@ body { overflow: hidden; }
 @media (min-width:1100px) {
   .app.app-client .tech-home { padding-left:40px !important; padding-right:40px !important; }
   .app.app-client .tech-product-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
-  .app.app-client .tech-template-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .app.app-client .tech-template-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
 }
 @media (min-width:1400px) {
   .app.app-client .screen:not(.tech-home) { max-width:1200px; }
@@ -4377,7 +4377,7 @@ body { overflow: hidden; }
  .app.app-client .catalog-hero { padding:34px 38px 30px;border-radius:30px; }
  .app.app-client .catalog-hero h1 { font-size:42px; }
  .app.app-client .catalog-hero p { font-size:14px; }
- .app.app-client .catalog-steps { grid-template-columns:repeat(4,minmax(0,1fr)); }
+ .app.app-client .catalog-steps { grid-template-columns:repeat(5,minmax(0,1fr)); }
  .app.app-client .catalog-steps article { min-height:145px;padding:16px; }
 }
 @media (max-width:380px) {
