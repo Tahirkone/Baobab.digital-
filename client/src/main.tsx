@@ -40,12 +40,8 @@ if (rootElement) {
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
-    });
+    // Ne pas recharger la page lors du changement de contrôleur :
+    // skipWaiting/clients.claim suffit à activer la mise à jour sans double ouverture.
     navigator.serviceWorker.register("/sw.js").then((registration) => {
       const update = () => registration.update().catch(() => undefined);
       document.addEventListener("visibilitychange", () => {
