@@ -728,6 +728,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
   const body = () => {
     if (more === "organization") return <ManagementHub userId={user.id} />;
+    if (more === "client-programs") return <ClientProgramsAdmin s={s} user={user} toast={toast} reload={reload} back={() => setMore(null)} />;
     if (more === "settings") return <AppSettings s={s} user={user} toast={toast} reload={reload} back={() => setMore(null)} />;
 
     if (more === "create") {
@@ -994,7 +995,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <h1>Plus</h1>
         <div className="hero"><div className="row"><div className="avatar">{name[0].toUpperCase()}</div><div><b>{name}</b><div className="small">Administrateur · {brand.name}</div></div></div></div>
-        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
+        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Fidélité, parrainage et avis", () => setMore("client-programs")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
           <button key={r} className="list-row" onClick={fn}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
         <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
       </div>);
@@ -1141,6 +1142,10 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [logo, setLogo] = useState<File | null>(null);
   const [payPhone, setPayPhone] = useState(s.payPhone);
   const [appDownloadUrl, setAppDownloadUrl] = useState(s.appDownloadUrl);
+  const [deliveryConfig, setDeliveryConfig] = useState({ digital: true, home: false, cities: "", fee: "0", pickup: false });
+  const [deliveryPoints, setDeliveryPoints] = useState<{id:string;name:string;city:string;address:string;instructions:string|null;active:boolean;sort_order:number}[]>([]);
+  const [deliveryPointForm, setDeliveryPointForm] = useState({ name: "", city: "", address: "", instructions: "" });
+  const [deliveryBusy, setDeliveryBusy] = useState(false);
   const [whatsappPhone, setWhatsappPhone] = useState(s.whatsappPhone);
   const [whatsappBusinessName, setWhatsappBusinessName] = useState(s.whatsappBusinessName);
   const [whatsappGreeting, setWhatsappGreeting] = useState(s.whatsappGreeting);
@@ -1159,6 +1164,72 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [pushEnabled, setPushEnabled] = useState(false);
   const [pushSoundEnabled, setPushSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
 
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      sb.from("app_settings").select("delivery_digital_enabled,delivery_home_enabled,delivery_home_cities,delivery_home_fee_fcfa,delivery_pickup_enabled").eq("id", 1).maybeSingle(),
+      sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active,sort_order").order("sort_order").order("city")
+    ]).then(([settingsResult, pointsResult]) => {
+      if (!active) return;
+      if (settingsResult.error) throw settingsResult.error;
+      if (pointsResult.error) throw pointsResult.error;
+      const settings = settingsResult.data;
+      if (settings) setDeliveryConfig({
+        digital: settings.delivery_digital_enabled !== false,
+        home: settings.delivery_home_enabled === true,
+        cities: (settings.delivery_home_cities || []).join(", "),
+        fee: String(settings.delivery_home_fee_fcfa ?? 0),
+        pickup: settings.delivery_pickup_enabled === true
+      });
+      setDeliveryPoints(pointsResult.data || []);
+    }).catch((error: any) => toast(error?.message || "Impossible de charger les options de livraison."));
+    return () => { active = false; };
+  }, []);
+  const saveDeliveryConfig = async () => {
+    const cities = deliveryConfig.cities.split(/[;,\n]/).map((city) => city.trim()).filter(Boolean);
+    const fee = Number(deliveryConfig.fee);
+    if (!deliveryConfig.digital && !deliveryConfig.home && !deliveryConfig.pickup) { toast("Activez au moins un mode de livraison."); return; }
+    if (deliveryConfig.home && cities.length === 0) { toast("Ajoutez au moins une ville avant d’activer la livraison à domicile."); return; }
+    if (!Number.isInteger(fee) || fee < 0 || fee > 2000000000) { toast("Les frais de livraison sont invalides."); return; }
+    if (deliveryConfig.pickup && !deliveryPoints.some((point) => point.active)) { toast("Ajoutez et activez au moins un point de retrait."); return; }
+    setDeliveryBusy(true);
+    try {
+      const { error } = await sb.from("app_settings").update({
+        delivery_digital_enabled: deliveryConfig.digital,
+        delivery_home_enabled: deliveryConfig.home,
+        delivery_home_cities: cities,
+        delivery_home_fee_fcfa: fee,
+        delivery_pickup_enabled: deliveryConfig.pickup
+      }).eq("id", 1);
+      if (error) throw error;
+      toast("Options de livraison enregistrées.");
+      reload();
+    } catch (error: any) { toast(error?.message || "Impossible d’enregistrer la livraison."); }
+    finally { setDeliveryBusy(false); }
+  };
+  const addDeliveryPoint = async () => {
+    if (deliveryPointForm.name.trim().length < 2 || deliveryPointForm.city.trim().length < 2 || deliveryPointForm.address.trim().length < 3) { toast("Renseignez le nom, la ville et l’adresse du point."); return; }
+    setDeliveryBusy(true);
+    try {
+      const { data, error } = await sb.from("cyber_pickup_points").insert({
+        name: deliveryPointForm.name.trim(), city: deliveryPointForm.city.trim(),
+        address: deliveryPointForm.address.trim(), instructions: deliveryPointForm.instructions.trim() || null,
+        active: true, sort_order: deliveryPoints.length
+      }).select("id,name,city,address,instructions,active,sort_order").single();
+      if (error) throw error;
+      setDeliveryPoints((current) => [...current, data]);
+      setDeliveryPointForm({ name: "", city: "", address: "", instructions: "" });
+      toast("Point de retrait ajouté.");
+    } catch (error: any) { toast(error?.message || "Impossible d’ajouter le point de retrait."); }
+    finally { setDeliveryBusy(false); }
+  };
+  const toggleDeliveryPoint = async (point: typeof deliveryPoints[number], active: boolean) => {
+    try {
+      const { error } = await sb.from("cyber_pickup_points").update({ active }).eq("id", point.id);
+      if (error) throw error;
+      setDeliveryPoints((current) => current.map((item) => item.id === point.id ? { ...item, active } : item));
+    } catch (error: any) { toast(error?.message || "Impossible de modifier ce point."); }
+  };
   useEffect(() => {
     let active = true;
     if (Capacitor.isNativePlatform()) {
@@ -1347,6 +1418,28 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <Field label="Lien de téléchargement de CYBER CLIENT"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
         <button className="btn" onClick={async () => { try { const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, app_download_url: appDownloadUrl.trim() || null }); if (error) throw error; toast("Paramètres de paiement et téléchargement enregistrés"); reload(); } catch (e: any) { toast(e?.message || "Impossible d'enregistrer les paramètres."); } }}>Enregistrer</button>
       </div>
+      <div className="card">
+        <h2>Options de livraison CYBER CLIENT</h2>
+        <p className="small muted">Activez uniquement les modes que CYBER peut réellement assurer. Les villes, frais et points actifs seront proposés aux clients au moment de la commande.</p>
+        <div className="row between"><b>Livraison numérique</b><Switch on={deliveryConfig.digital} set={(value) => setDeliveryConfig((current) => ({ ...current, digital: value }))} /></div>
+        <div className="row between"><b>Livraison à domicile</b><Switch on={deliveryConfig.home} set={(value) => setDeliveryConfig((current) => ({ ...current, home: value }))} /></div>
+        {deliveryConfig.home && <>
+          <Field label="Villes desservies (séparez par des virgules)"><textarea rows={2} value={deliveryConfig.cities} onChange={(event) => setDeliveryConfig((current) => ({ ...current, cities: event.target.value }))} placeholder="Ex. Bobo-Dioulasso, Ouagadougou" /></Field>
+          <Field label="Frais de livraison (FCFA)"><input type="number" min="0" step="1" value={deliveryConfig.fee} onChange={(event) => setDeliveryConfig((current) => ({ ...current, fee: event.target.value }))} /></Field>
+        </>}
+        <div className="row between"><b>Retrait dans un point CYBER</b><Switch on={deliveryConfig.pickup} set={(value) => setDeliveryConfig((current) => ({ ...current, pickup: value }))} /></div>
+        <h3>Points de retrait</h3>
+        {deliveryPoints.length === 0 ? <p className="small muted">Aucun point de retrait configuré.</p> : deliveryPoints.map((point) => <div className="list-row" key={point.id}>
+          <div className="grow"><b>{point.name}</b><div className="small muted">{point.city} · {point.address}</div></div>
+          <Switch on={point.active} set={(value) => void toggleDeliveryPoint(point, value)} />
+        </div>)}
+        <Field label="Nom du point"><input value={deliveryPointForm.name} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ex. Agence CYBER Centre" /></Field>
+        <Field label="Ville"><input value={deliveryPointForm.city} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, city: event.target.value }))} /></Field>
+        <Field label="Adresse complète"><textarea rows={2} value={deliveryPointForm.address} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, address: event.target.value }))} /></Field>
+        <Field label="Consignes (facultatif)"><input value={deliveryPointForm.instructions} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, instructions: event.target.value }))} /></Field>
+        <button type="button" className="btn second" disabled={deliveryBusy} onClick={() => void addDeliveryPoint()}>Ajouter un point de retrait</button>
+        <button type="button" className="btn" disabled={deliveryBusy} onClick={() => void saveDeliveryConfig()}>{deliveryBusy ? "Enregistrement…" : "Enregistrer les modes de livraison"}</button>
+      </div>
       <div className="card"><h2>Contact WhatsApp officiel</h2>
         <p className="small muted">Ce numéro sera visible dans CYBER CLIENT. Utilise le numéro WhatsApp Business officiel de CYBER au format international, par exemple +226 70 00 00 00.</p>
         <Field label="Numéro WhatsApp officiel"><input inputMode="tel" value={whatsappPhone} onChange={(e) => setWhatsappPhone(e.target.value)} placeholder="+226 XX XX XX XX" /></Field>
@@ -1415,6 +1508,140 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
      <button className="btn" onClick={save}>Enregistrer les modifications</button>
     </div>
   );
+}
+
+function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; back: () => void }) {
+  const [loading, setLoading] = useState(true);
+  const [loyalty, setLoyalty] = useState({ enabled: true, points_per_1000: 1, minimum_order_fcfa: 0 });
+  const [referral, setReferral] = useState({ enabled: true, referrer_points: 10, referred_points: 10 });
+  const [rewards, setRewards] = useState<{id:string;title:string;description:string|null;points_cost:number;active:boolean}[]>([]);
+  const [requests, setRequests] = useState<{id:string;client_id:string;reward_id:string;points_cost:number;status:string;admin_note:string|null;created_at:string}[]>([]);
+  const [reviews, setReviews] = useState<{id:string;order_id:string;client_id:string;rating:number;comment:string|null;created_at:string}[]>([]);
+  const [referrals, setReferrals] = useState<{id:string;referrer_id:string;referred_id:string;status:string;created_at:string;rewarded_at:string|null}[]>([]);
+  const [rewardForm, setRewardForm] = useState({ title: "", description: "", points: "10" });
+  const [busy, setBusy] = useState(false);
+  const refresh = async () => {
+    setLoading(true);
+    try {
+      const [loyaltyResult, referralResult, rewardsResult, requestsResult, reviewsResult, referralsResult] = await Promise.all([
+        sb.from("cyber_loyalty_settings").select("enabled,points_per_1000,minimum_order_fcfa").eq("singleton", true).maybeSingle(),
+        sb.from("cyber_referral_settings").select("enabled,referrer_points,referred_points").eq("singleton", true).maybeSingle(),
+        sb.from("cyber_loyalty_rewards").select("id,title,description,points_cost,active").order("points_cost"),
+        sb.from("cyber_loyalty_redemption_requests").select("id,client_id,reward_id,points_cost,status,admin_note,created_at").order("created_at", { ascending: false }).limit(100),
+        sb.from("cyber_order_reviews").select("id,order_id,client_id,rating,comment,created_at").order("created_at", { ascending: false }).limit(100),
+        sb.from("cyber_referrals").select("id,referrer_id,referred_id,status,created_at,rewarded_at").order("created_at", { ascending: false }).limit(100)
+      ]);
+      const failed = [loyaltyResult, referralResult, rewardsResult, requestsResult, reviewsResult, referralsResult].find((result) => result.error);
+      if (failed?.error) throw failed.error;
+      if (loyaltyResult.data) setLoyalty({ enabled: loyaltyResult.data.enabled, points_per_1000: loyaltyResult.data.points_per_1000, minimum_order_fcfa: loyaltyResult.data.minimum_order_fcfa });
+      if (referralResult.data) setReferral({ enabled: referralResult.data.enabled, referrer_points: referralResult.data.referrer_points, referred_points: referralResult.data.referred_points });
+      setRewards(rewardsResult.data || []);
+      setRequests(requestsResult.data || []);
+      setReviews(reviewsResult.data || []);
+      setReferrals(referralsResult.data || []);
+    } catch (error: any) { toast(error?.message || "Impossible de charger les programmes clients."); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { void refresh(); }, []);
+  const savePrograms = async () => {
+    if (!Number.isInteger(Number(loyalty.points_per_1000)) || loyalty.points_per_1000 < 1 || loyalty.points_per_1000 > 1000 ||
+        !Number.isInteger(Number(loyalty.minimum_order_fcfa)) || loyalty.minimum_order_fcfa < 0 ||
+        !Number.isInteger(Number(referral.referrer_points)) || referral.referrer_points < 0 ||
+        !Number.isInteger(Number(referral.referred_points)) || referral.referred_points < 0) {
+      toast("Vérifiez les valeurs de points et les seuils."); return;
+    }
+    setBusy(true);
+    try {
+      const [loyaltyResult, referralResult] = await Promise.all([
+        sb.from("cyber_loyalty_settings").update({ enabled: loyalty.enabled, points_per_1000: loyalty.points_per_1000, minimum_order_fcfa: loyalty.minimum_order_fcfa, updated_by: user.id, updated_at: new Date().toISOString() }).eq("singleton", true),
+        sb.from("cyber_referral_settings").update({ enabled: referral.enabled, referrer_points: referral.referrer_points, referred_points: referral.referred_points, updated_by: user.id, updated_at: new Date().toISOString() }).eq("singleton", true)
+      ]);
+      if (loyaltyResult.error) throw loyaltyResult.error;
+      if (referralResult.error) throw referralResult.error;
+      toast("Paramètres de fidélité et de parrainage enregistrés.");
+      await refresh();
+    } catch (error: any) { toast(error?.message || "Impossible d’enregistrer les programmes."); }
+    finally { setBusy(false); }
+  };
+  const addReward = async () => {
+    if (rewardForm.title.trim().length < 3 || !Number.isInteger(Number(rewardForm.points)) || Number(rewardForm.points) < 1) { toast("Renseignez un nom et un coût en points valide."); return; }
+    setBusy(true);
+    try {
+      const { error } = await sb.from("cyber_loyalty_rewards").insert({ title: rewardForm.title.trim(), description: rewardForm.description.trim() || null, points_cost: Number(rewardForm.points), active: true, created_by: user.id });
+      if (error) throw error;
+      setRewardForm({ title: "", description: "", points: "10" });
+      toast("Récompense ajoutée.");
+      await refresh();
+    } catch (error: any) { toast(error?.message || "Impossible d’ajouter la récompense."); }
+    finally { setBusy(false); }
+  };
+  const processRequest = async (requestId: string, approve: boolean) => {
+    const note = window.prompt(approve ? "Note de validation (facultatif) :" : "Motif du refus (facultatif) :") || "";
+    setBusy(true);
+    try {
+      const { error } = await sb.rpc("process_cyber_loyalty_redemption", { p_request_id: requestId, p_approve: approve, p_note: note });
+      if (error) throw error;
+      toast(approve ? "Récompense approuvée et points débités." : "Demande de récompense refusée.");
+      await refresh();
+      reload();
+    } catch (error: any) { toast(error?.message || "Impossible de traiter cette demande."); }
+    finally { setBusy(false); }
+  };
+  const clientName = (id: string) => s.clients.find((client) => client.id === id)?.name || "Client";
+  return <div className="screen">
+    <button className="back" onClick={back}>‹ Retour</button>
+    <h1>Programmes clients</h1>
+    <p className="muted">Gérez la fidélité, le parrainage et consultez les avis déposés depuis CYBER CLIENT.</p>
+    {loading ? <p className="muted">Chargement…</p> : <>
+      <div className="card">
+        <h2>Programme de fidélité</h2>
+        <div className="row between"><b>Programme activé</b><Switch on={loyalty.enabled} set={(value) => setLoyalty((current) => ({ ...current, enabled: value }))} /></div>
+        <Field label="Points gagnés par tranche de 1 000 FCFA"><input type="number" min="1" max="1000" value={loyalty.points_per_1000} onChange={(event) => setLoyalty((current) => ({ ...current, points_per_1000: Number(event.target.value) }))} /></Field>
+        <Field label="Montant minimum d’une commande éligible (FCFA)"><input type="number" min="0" value={loyalty.minimum_order_fcfa} onChange={(event) => setLoyalty((current) => ({ ...current, minimum_order_fcfa: Number(event.target.value) }))} /></Field>
+        <p className="small muted">Les points sont crédités uniquement après confirmation du paiement intégral.</p>
+      </div>
+      <div className="card">
+        <h2>Programme de parrainage</h2>
+        <div className="row between"><b>Programme activé</b><Switch on={referral.enabled} set={(value) => setReferral((current) => ({ ...current, enabled: value }))} /></div>
+        <Field label="Bonus pour le parrain (points)"><input type="number" min="0" value={referral.referrer_points} onChange={(event) => setReferral((current) => ({ ...current, referrer_points: Number(event.target.value) }))} /></Field>
+        <Field label="Bonus pour le filleul (points)"><input type="number" min="0" value={referral.referred_points} onChange={(event) => setReferral((current) => ({ ...current, referred_points: Number(event.target.value) }))} /></Field>
+        <p className="small muted">Les deux bonus sont attribués une seule fois, après la première commande terminée et intégralement payée du filleul.</p>
+      </div>
+      <button className="btn" disabled={busy} onClick={() => void savePrograms()}>{busy ? "Enregistrement…" : "Enregistrer les programmes"}</button>
+      <div className="card">
+        <h2>Récompenses de fidélité</h2>
+        {rewards.map((reward) => <div className="list-row" key={reward.id}>
+          <div className="grow"><b>{reward.title}</b><div className="small muted">{reward.points_cost} points · {reward.description || "Sans description"}</div></div>
+          <Switch on={reward.active} set={async (active) => { const { error } = await sb.from("cyber_loyalty_rewards").update({ active }).eq("id", reward.id); if (error) toast(error.message); else setRewards((current) => current.map((item) => item.id === reward.id ? { ...item, active } : item)); }} />
+        </div>)}
+        <Field label="Nom de la récompense"><input value={rewardForm.title} onChange={(event) => setRewardForm((current) => ({ ...current, title: event.target.value }))} placeholder="Ex. Bon d’achat de 1 000 FCFA" /></Field>
+        <Field label="Description"><input value={rewardForm.description} onChange={(event) => setRewardForm((current) => ({ ...current, description: event.target.value }))} /></Field>
+        <Field label="Coût en points"><input type="number" min="1" value={rewardForm.points} onChange={(event) => setRewardForm((current) => ({ ...current, points: event.target.value }))} /></Field>
+        <button className="btn second" disabled={busy} onClick={() => void addReward()}>Ajouter une récompense</button>
+      </div>
+      <div className="card">
+        <h2>Demandes de récompense ({requests.filter((request) => request.status === "pending").length})</h2>
+        {requests.filter((request) => request.status === "pending").length === 0 ? <Empty text="Aucune demande en attente." /> : requests.filter((request) => request.status === "pending").map((request) => <div className="list-row" key={request.id}>
+          <div className="grow"><b>{clientName(request.client_id)}</b><div className="small muted">{rewards.find((reward) => reward.id === request.reward_id)?.title || "Récompense"} · {request.points_cost} points</div><div className="small muted">{new Date(request.created_at).toLocaleString("fr-FR")}</div></div>
+          <button className="btn small" disabled={busy} onClick={() => void processRequest(request.id, true)}>Valider</button>
+          <button className="btn small danger" disabled={busy} onClick={() => void processRequest(request.id, false)}>Refuser</button>
+        </div>)}
+      </div>
+      <div className="card">
+        <h2>Avis des clients ({reviews.length})</h2>
+        {reviews.length === 0 ? <Empty text="Aucun avis déposé pour le moment." /> : reviews.map((review) => <article className="list-row" key={review.id}>
+          <div className="grow"><b>{clientName(review.client_id)} · {"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</b><div className="small muted">Commande : {s.orders.find((order) => order.id === review.order_id)?.num || "Commande terminée"}</div>{review.comment && <p className="small">{review.comment}</p>}<div className="small muted">{new Date(review.created_at).toLocaleString("fr-FR")}</div></div>
+        </article>)}
+      </div>
+      <div className="card">
+        <h2>Parrainages ({referrals.length})</h2>
+        {referrals.length === 0 ? <Empty text="Aucun parrainage enregistré." /> : referrals.map((item) => <div className="list-row" key={item.id}>
+          <div className="grow"><b>{clientName(item.referrer_id)} invite {clientName(item.referred_id)}</b><div className="small muted">{item.status === "rewarded" ? "Bonus attribués" : "En attente de la première commande terminée et payée"}</div></div>
+          <Badge k={item.status === "rewarded" ? "confirme" : "non_confirme"} />
+        </div>)}
+      </div>
+    </>}
+  </div>;
 }
 
 /* ================= 4. CONNEXION, PIN, CYBER CLIENT ET APPLICATION ================= */
