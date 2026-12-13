@@ -84,19 +84,19 @@ const upload = async (source: File, folder: string, bucket = "order-files") => {
   return path;
 };
 
-async function loadStore(role: string, userId: string, quick = false): Promise<Store> {
+async function loadStore(role: string, userId: string, quick = false, guest = false): Promise<Store> {
   const admin = role === "admin";
   const [sv, popular, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints] = await Promise.all([
     (admin ? sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,category,kind,file_path,stock_quantity,condition,sort_order") : sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,category,kind,file_path,stock_quantity,condition,sort_order").eq("active", true)).order("sort_order").limit(100),
     sb.from("client_popular_services").select("service_id,order_count,quantity").order("order_count", { ascending: false }).order("quantity", { ascending: false }).limit(4),
-    quick ? Promise.resolve({ data: [], error: null }) : admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
+    (quick || guest) ? Promise.resolve({ data: [], error: null }) : admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
     admin ? sb.from("profiles").select("id,first_name,last_name,phone").eq("role", "client").limit(300) : Promise.resolve({ data: [], error: null }),
     (admin ? sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count") : sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").eq("status", "publiee")).order("published_at", { ascending: false }).limit(30),
     (admin ? sb.from("ads").select("id,title,image_url,active,sort_order") : sb.from("ads").select("id,title,image_url,active,sort_order").eq("active", true)).order("sort_order").limit(30),
     sb.from("app_settings").select("*").eq("id", 1).maybeSingle(),
     admin ? sb.from("expenses").select("id,description,amount_fcfa,expense_date").order("expense_date", { ascending: false }).limit(200) : Promise.resolve({ data: [], error: null }),
     admin ? sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
-    sb.from("notifications").select("id,title,body,type,order_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
+    guest ? Promise.resolve({ data: [], error: null }) : sb.from("notifications").select("id,title,body,type,order_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
     (admin ? sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").order("created_at", { ascending: false }) : sb.from("promotions").select("id,label,percent,active,starts_at,ends_at").eq("active", true)),
     admin ? sb.from("wallet_entries").select("id,kind,amount_fcfa,note,created_at").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
     admin ? sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active").order("sort_order").order("city") : sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active").eq("active", true).order("sort_order").order("city"),
@@ -107,7 +107,7 @@ async function loadStore(role: string, userId: string, quick = false): Promise<S
     !quick && orderIds.length ? sb.from("order_items").select("id,order_id,service_id,name_snapshot").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
     !quick && orderIds.length ? sb.from("order_files").select("id,order_id,file_name,storage_path,kind").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
     !quick && orderIds.length ? sb.from("messages").select("id,order_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name").in("order_id", orderIds).is("deleted_at", null).order("created_at") : Promise.resolve({ data: [], error: null }),
-    (news.data ?? []).length ? sb.from("news_likes").select("news_id").eq("user_id", userId).in("news_id", (news.data ?? []).map((item: any) => item.id)) : Promise.resolve({ data: [], error: null }),
+    !guest && (news.data ?? []).length ? sb.from("news_likes").select("news_id").eq("user_id", userId).in("news_id", (news.data ?? []).map((item: any) => item.id)) : Promise.resolve({ data: [], error: null }),
     !quick && !admin && orderIds.length ? sb.from("payments").select("id,order_id,status,amount_fcfa,confirmed_at,created_at,proof_path,method").in("order_id", orderIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
   ]);
   for (const r of [items, files, messages, likes, clientPayments]) if (r.error) throw r.error;
@@ -225,7 +225,7 @@ async function loadPopularServices(): Promise<Store["popularServices"]> {
     quantity: Number(row.quantity),
   }));
 }
-export function useCyber(role: string, userId: string) {
+export function useCyber(role: string, userId: string, guest = false) {
   // Afficher les dernières données connues immédiatement, puis synchroniser avec Supabase.
   const [initialCache] = useState<Store | null>(() => readStoreCache(role, userId));
   const [s, setS] = useState<Store>(() => initialCache ?? defaults);
@@ -238,7 +238,7 @@ export function useCyber(role: string, userId: string) {
   useEffect(() => { if (hasCache) applyCurrentBrand(s); }, []);
   const reload = useCallback(async () => {
     try {
-      const next = await loadStore(role, userId);
+      const next = await loadStore(role, userId, false, guest);
       writeStoreCache(role, userId, next);
       setS(next); setHasCache(true); setErr(false); applyCurrentBrand(next);
     } catch (e) {
@@ -246,7 +246,7 @@ export function useCyber(role: string, userId: string) {
       // Si une copie locale existe, conserver l'application utilisable pendant une panne réseau.
       setErr(!readStoreCache(role, userId));
     }
-  }, [role, userId]);
+  }, [role, userId, guest]);
   useEffect(() => {
     let active = true;
     const syncStore = async () => {
@@ -254,7 +254,7 @@ export function useCyber(role: string, userId: string) {
         // Une seule synchronisation complète évite le second remplacement visuel
         // qui donnait l'impression que l'application se rechargeait deux fois.
         // Si un cache existe, il reste affiché pendant cette synchronisation.
-        const complete = await loadStore(role, userId);
+        const complete = await loadStore(role, userId, false, guest);
         if (!active) return;
         writeStoreCache(role, userId, complete);
         setS(complete); setHasCache(true); setErr(false); applyCurrentBrand(complete);
@@ -274,7 +274,7 @@ export function useCyber(role: string, userId: string) {
         if (active) void reload();
       }, 350);
     };
-    const tables = ["messages","notifications","orders","order_files","payments","news","ads","services","app_settings","promotions"];
+    const tables = guest ? ["news","ads","services","app_settings"] : ["messages","notifications","orders","order_files","payments","news","ads","services","app_settings","promotions"];
     const clientRealtimeFilters: Record<string, string> = {
       messages: "client_id=eq." + userId,
       notifications: "user_id=eq." + userId,
@@ -297,7 +297,7 @@ export function useCyber(role: string, userId: string) {
       if (refreshTimer) clearTimeout(refreshTimer);
       void sb.removeChannel(channel);
     };
-  }, [role, userId, reload]);
+  }, [role, userId, guest, reload]);
   // Les tendances sont recalculées régulièrement, même lorsqu'une commande vient d'un autre client.
   useEffect(() => {
     const refreshPopularity = async () => {
