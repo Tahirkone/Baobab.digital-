@@ -1141,6 +1141,10 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [logo, setLogo] = useState<File | null>(null);
   const [payPhone, setPayPhone] = useState(s.payPhone);
   const [appDownloadUrl, setAppDownloadUrl] = useState(s.appDownloadUrl);
+  const [deliveryConfig, setDeliveryConfig] = useState({ digital: true, home: false, cities: "", fee: "0", pickup: false });
+  const [deliveryPoints, setDeliveryPoints] = useState<{id:string;name:string;city:string;address:string;instructions:string|null;active:boolean;sort_order:number}[]>([]);
+  const [deliveryPointForm, setDeliveryPointForm] = useState({ name: "", city: "", address: "", instructions: "" });
+  const [deliveryBusy, setDeliveryBusy] = useState(false);
   const [whatsappPhone, setWhatsappPhone] = useState(s.whatsappPhone);
   const [whatsappBusinessName, setWhatsappBusinessName] = useState(s.whatsappBusinessName);
   const [whatsappGreeting, setWhatsappGreeting] = useState(s.whatsappGreeting);
@@ -1159,6 +1163,72 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   const [pushEnabled, setPushEnabled] = useState(false);
   const [pushSoundEnabled, setPushSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
 
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      sb.from("app_settings").select("delivery_digital_enabled,delivery_home_enabled,delivery_home_cities,delivery_home_fee_fcfa,delivery_pickup_enabled").eq("id", 1).maybeSingle(),
+      sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active,sort_order").order("sort_order").order("city")
+    ]).then(([settingsResult, pointsResult]) => {
+      if (!active) return;
+      if (settingsResult.error) throw settingsResult.error;
+      if (pointsResult.error) throw pointsResult.error;
+      const settings = settingsResult.data;
+      if (settings) setDeliveryConfig({
+        digital: settings.delivery_digital_enabled !== false,
+        home: settings.delivery_home_enabled === true,
+        cities: (settings.delivery_home_cities || []).join(", "),
+        fee: String(settings.delivery_home_fee_fcfa ?? 0),
+        pickup: settings.delivery_pickup_enabled === true
+      });
+      setDeliveryPoints(pointsResult.data || []);
+    }).catch((error: any) => toast(error?.message || "Impossible de charger les options de livraison."));
+    return () => { active = false; };
+  }, []);
+  const saveDeliveryConfig = async () => {
+    const cities = deliveryConfig.cities.split(/[;,\n]/).map((city) => city.trim()).filter(Boolean);
+    const fee = Number(deliveryConfig.fee);
+    if (!deliveryConfig.digital && !deliveryConfig.home && !deliveryConfig.pickup) { toast("Activez au moins un mode de livraison."); return; }
+    if (deliveryConfig.home && cities.length === 0) { toast("Ajoutez au moins une ville avant d’activer la livraison à domicile."); return; }
+    if (!Number.isInteger(fee) || fee < 0 || fee > 2000000000) { toast("Les frais de livraison sont invalides."); return; }
+    if (deliveryConfig.pickup && !deliveryPoints.some((point) => point.active)) { toast("Ajoutez et activez au moins un point de retrait."); return; }
+    setDeliveryBusy(true);
+    try {
+      const { error } = await sb.from("app_settings").update({
+        delivery_digital_enabled: deliveryConfig.digital,
+        delivery_home_enabled: deliveryConfig.home,
+        delivery_home_cities: cities,
+        delivery_home_fee_fcfa: fee,
+        delivery_pickup_enabled: deliveryConfig.pickup
+      }).eq("id", 1);
+      if (error) throw error;
+      toast("Options de livraison enregistrées.");
+      reload();
+    } catch (error: any) { toast(error?.message || "Impossible d’enregistrer la livraison."); }
+    finally { setDeliveryBusy(false); }
+  };
+  const addDeliveryPoint = async () => {
+    if (deliveryPointForm.name.trim().length < 2 || deliveryPointForm.city.trim().length < 2 || deliveryPointForm.address.trim().length < 3) { toast("Renseignez le nom, la ville et l’adresse du point."); return; }
+    setDeliveryBusy(true);
+    try {
+      const { data, error } = await sb.from("cyber_pickup_points").insert({
+        name: deliveryPointForm.name.trim(), city: deliveryPointForm.city.trim(),
+        address: deliveryPointForm.address.trim(), instructions: deliveryPointForm.instructions.trim() || null,
+        active: true, sort_order: deliveryPoints.length
+      }).select("id,name,city,address,instructions,active,sort_order").single();
+      if (error) throw error;
+      setDeliveryPoints((current) => [...current, data]);
+      setDeliveryPointForm({ name: "", city: "", address: "", instructions: "" });
+      toast("Point de retrait ajouté.");
+    } catch (error: any) { toast(error?.message || "Impossible d’ajouter le point de retrait."); }
+    finally { setDeliveryBusy(false); }
+  };
+  const toggleDeliveryPoint = async (point: typeof deliveryPoints[number], active: boolean) => {
+    try {
+      const { error } = await sb.from("cyber_pickup_points").update({ active }).eq("id", point.id);
+      if (error) throw error;
+      setDeliveryPoints((current) => current.map((item) => item.id === point.id ? { ...item, active } : item));
+    } catch (error: any) { toast(error?.message || "Impossible de modifier ce point."); }
+  };
   useEffect(() => {
     let active = true;
     if (Capacitor.isNativePlatform()) {
@@ -1346,6 +1416,28 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <Field label="Numéro Orange Money du bénéficiaire"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Ex. 70 00 00 00" /></Field>
         <Field label="Lien de téléchargement de CYBER CLIENT"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
         <button className="btn" onClick={async () => { try { const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, app_download_url: appDownloadUrl.trim() || null }); if (error) throw error; toast("Paramètres de paiement et téléchargement enregistrés"); reload(); } catch (e: any) { toast(e?.message || "Impossible d'enregistrer les paramètres."); } }}>Enregistrer</button>
+      </div>
+      <div className="card">
+        <h2>Options de livraison CYBER CLIENT</h2>
+        <p className="small muted">Activez uniquement les modes que CYBER peut réellement assurer. Les villes, frais et points actifs seront proposés aux clients au moment de la commande.</p>
+        <div className="row between"><b>Livraison numérique</b><Switch on={deliveryConfig.digital} set={(value) => setDeliveryConfig((current) => ({ ...current, digital: value }))} /></div>
+        <div className="row between"><b>Livraison à domicile</b><Switch on={deliveryConfig.home} set={(value) => setDeliveryConfig((current) => ({ ...current, home: value }))} /></div>
+        {deliveryConfig.home && <>
+          <Field label="Villes desservies (séparez par des virgules)"><textarea rows={2} value={deliveryConfig.cities} onChange={(event) => setDeliveryConfig((current) => ({ ...current, cities: event.target.value }))} placeholder="Ex. Bobo-Dioulasso, Ouagadougou" /></Field>
+          <Field label="Frais de livraison (FCFA)"><input type="number" min="0" step="1" value={deliveryConfig.fee} onChange={(event) => setDeliveryConfig((current) => ({ ...current, fee: event.target.value }))} /></Field>
+        </>}
+        <div className="row between"><b>Retrait dans un point CYBER</b><Switch on={deliveryConfig.pickup} set={(value) => setDeliveryConfig((current) => ({ ...current, pickup: value }))} /></div>
+        <h3>Points de retrait</h3>
+        {deliveryPoints.length === 0 ? <p className="small muted">Aucun point de retrait configuré.</p> : deliveryPoints.map((point) => <div className="list-row" key={point.id}>
+          <div className="grow"><b>{point.name}</b><div className="small muted">{point.city} · {point.address}</div></div>
+          <Switch on={point.active} set={(value) => void toggleDeliveryPoint(point, value)} />
+        </div>)}
+        <Field label="Nom du point"><input value={deliveryPointForm.name} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ex. Agence CYBER Centre" /></Field>
+        <Field label="Ville"><input value={deliveryPointForm.city} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, city: event.target.value }))} /></Field>
+        <Field label="Adresse complète"><textarea rows={2} value={deliveryPointForm.address} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, address: event.target.value }))} /></Field>
+        <Field label="Consignes (facultatif)"><input value={deliveryPointForm.instructions} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, instructions: event.target.value }))} /></Field>
+        <button type="button" className="btn second" disabled={deliveryBusy} onClick={() => void addDeliveryPoint()}>Ajouter un point de retrait</button>
+        <button type="button" className="btn" disabled={deliveryBusy} onClick={() => void saveDeliveryConfig()}>{deliveryBusy ? "Enregistrement…" : "Enregistrer les modes de livraison"}</button>
       </div>
       <div className="card"><h2>Contact WhatsApp officiel</h2>
         <p className="small muted">Ce numéro sera visible dans CYBER CLIENT. Utilise le numéro WhatsApp Business officiel de CYBER au format international, par exemple +226 70 00 00 00.</p>
