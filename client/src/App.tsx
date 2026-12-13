@@ -1606,6 +1606,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [orderReplyTo, setOrderReplyTo] = useState<{ author: string; text: string } | null>(null);
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [orderAssistantBusy, setOrderAssistantBusy] = useState(false);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform() || import.meta.env.VITE_FCM_ENABLED !== "true") return;
@@ -2171,7 +2172,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       return <div className="screen messages-screen messages-fullscreen">
         <div className="wa-header"><button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); setOrderReplyTo(null); }}>‹</button><div className="wa-avatar">C</div><div className="grow"><b>{selected.num}</b><div className="small muted">Conversation de commande</div></div></div>
         <div className="chat wa-chat">{selected.msgs.map((m, i) => {
-          const author = m.from === "client" ? "Vous" : "Équipe CYBER";
+          const author = m.from === "client" ? "Vous" : m.from === "ai" ? "Assistant CYBER" : "Équipe CYBER";
           const content = m.kind === "voice" ? "Message vocal" : m.kind === "file" ? (m.fileName || "Fichier joint") : (m.text || "");
           return <div key={m.id || i} className="message-line"><MessageActions text={content} canDelete={m.from === "client" && !!m.id} alignRight={m.from === "client"} toast={toast}
             onReply={() => setOrderReplyTo({ author, text: content })} onDelete={async () => {
@@ -2214,6 +2215,26 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             catch (e: any) { toast(e.message || "Envoi du message impossible. Réessayez."); }
           }}><ComposerIcon name="send" /></button>
         </div>
+        {(() => {
+          const last = selected.msgs[selected.msgs.length - 1];
+          const canAsk = last?.from === "client" && (last.kind === "text" || last.kind === "voice");
+          return canAsk ? <button type="button" className="assistant-inline-action" disabled={orderAssistantBusy} onClick={async () => {
+            if (orderAssistantBusy) return;
+            setOrderAssistantBusy(true);
+            try {
+              const event = last.kind === "voice" ? "order_voice_received" : "order_message";
+              const { data, error } = await sb.functions.invoke("assistant", { body: { order_id: selected.id, event } });
+              if (error) throw error;
+              if (data?.error) throw new Error(data.error);
+              await reload();
+              toast("Réponse de l’assistant CYBER reçue.");
+            } catch (error: any) {
+              toast(error?.message || "L’assistant IA est indisponible pour le moment.");
+            } finally {
+              setOrderAssistantBusy(false);
+            }
+          }}>{orderAssistantBusy ? "L’assistant prépare une réponse…" : last.kind === "voice" ? "Demander à l’assistant de prendre en compte mon vocal" : "Demander une réponse à l’assistant IA"}</button> : null;
+        })()}
       </div>;
     }
     return <ClientSettings s={s} user={user} me={me} ini={ini} toast={toast} reload={reload} />;
