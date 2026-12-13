@@ -1489,7 +1489,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     .filter((x) => {
       const categoryMatch = catalogCategory === "tout" || x.category === catalogCategory || (catalogCategory === "materiel_informatique" && x.kind === "materiel");
       const searchText = normalizeSearchText([x.name, x.desc, x.category, serviceCategoryLabel(x.category), x.kind, x.kind === "materiel" ? "matériel informatique ordinateur accessoire pc laptop imprimante" : x.kind === "produit" ? "produit article" : "prestation service"].filter(Boolean).join(" "));
-      const words = catalogQuery.split(/\\s+/).filter(Boolean);
+      const words = catalogQuery.split(/\s+/).filter(Boolean);
       // Dès qu'une recherche est saisie, chercher dans tout le catalogue, sans conserver un ancien filtre de catégorie.
       return x.active && (catalogQuery ? words.every((word) => searchText.includes(word)) : categoryMatch);
     })
