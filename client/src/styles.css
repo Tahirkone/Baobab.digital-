@@ -4826,3 +4826,48 @@ body { overflow: hidden; }
   visibility:visible !important;
   opacity:1 !important;
 }
+
+
+/* Recherche instantanée : afficher les correspondances dès la première lettre. */
+.app.app-client .home-search-results {
+  margin: 8px 0 14px;
+  padding: 10px;
+  border: 1px solid #d8e5fb;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(25, 77, 150, .08);
+}
+.app.app-client .home-search-results-title {
+  margin: 0 0 6px;
+  color: #526681;
+  font-size: 12px;
+  font-weight: 700;
+}
+.app.app-client .home-search-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 4px;
+  border: 0;
+  border-bottom: 1px solid #edf2fa;
+  background: transparent;
+  color: #18345c;
+  text-align: left;
+}
+.app.app-client .home-search-result .service-icon { flex: 0 0 38px; }
+.app.app-client .home-search-result > span:not(.ico) { display: grid; min-width: 0; flex: 1; gap: 2px; }
+.app.app-client .home-search-result b { font-size: 13px; }
+.app.app-client .home-search-result small { overflow: hidden; color: #71819a; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.app.app-client .home-search-result i { color: #1769e8; font-size: 20px; font-style: normal; }
+.app.app-client .home-search-no-result { padding: 10px 4px; color: #71819a; font-size: 12px; }
+.app.app-client .home-search-see-all {
+  width: 100%;
+  padding: 10px 4px 2px;
+  border: 0;
+  background: transparent;
+  color: #1769e8;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: left;
+}

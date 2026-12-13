@@ -34,6 +34,7 @@ const SERVICE_CATEGORIES = [
   { value: "materiel_informatique", label: "Matériels informatiques" },
 ] as const;
 const serviceCategoryLabel = (value?: string) => SERVICE_CATEGORIES.find((item) => item.value === value)?.label || "Autres services";
+const normalizeSearchText = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim();
 const androidApkUrl = (import.meta.env.VITE_ANDROID_APK_URL as string | undefined) || "";
 
 /* Choisir un fichier sur le téléphone, le valider (10 Mo, formats listés), puis l'envoyer */
@@ -1483,7 +1484,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   useEffect(() => { const t = setInterval(() => s.autoplay && setAd((a) => (a + 1) % (adList.length || 1)), (s.interval || 4) * 1000); return () => clearInterval(t); }, [adList.length]);
 
   const cartItems = s.services.filter((x) => cart.includes(x.id));
-  const catalogServices = s.services.filter((x) => x.active && (catalogCategory === "tout" || x.category === catalogCategory) && `${x.name} ${x.desc}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const catalogServices = s.services.filter((x) => x.active && (catalogCategory === "tout" || x.category === catalogCategory) && normalizeSearchText(`${x.name} ${x.desc}`).includes(normalizeSearchText(q)));
   const deliveryFeeEstimate = deliveryMethod === "home" ? s.deliveryHomeFee : 0;
   useEffect(() => {
     const available: DeliveryMethod[] = [ ...(s.deliveryDigitalEnabled ? ["digital" as const] : []), ...(s.deliveryHomeEnabled ? ["home" as const] : []), ...(s.deliveryPickupEnabled ? ["pickup" as const] : []) ];
@@ -1657,7 +1658,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       </div>);
 
     if (tab === 0) {
-      const hardware = s.services.filter((item) => item.active && item.kind === "materiel" && (`${item.name} ${item.desc}`).toLowerCase().includes(homeSearch.trim().toLowerCase())).slice(0, 3);
+      const homeSearchResults = homeSearch.trim() ? s.services.filter((item) => item.active && normalizeSearchText(`${item.name} ${item.desc}`).includes(normalizeSearchText(homeSearch))).slice(0, 8) : [];
+      const hardware = s.services.filter((item) => item.active && item.kind === "materiel" && normalizeSearchText(`${item.name} ${item.desc}`).includes(normalizeSearchText(homeSearch))).slice(0, 3);
       // Les rubriques reprennent exactement les familles de prestations configurées dans CYBER GESTION.
       const categories = [
         { label: "Pour vous", icon: "spark", iconKey: "category_you", category: "tout" },
@@ -1686,6 +1688,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
           <button className="tech-filter" aria-label="Voir les catégories" onClick={() => setTab(3)}><ManagedClientIcon src={s.clientIconConfig.search_filter}><TabIcon label="Catégories"/></ManagedClientIcon></button>
         </div>
+        {homeSearch.trim() && <div className="home-search-results" aria-live="polite"><div className="home-search-results-title">{homeSearchResults.length} résultat(s)</div>{homeSearchResults.length ? homeSearchResults.map((item) => <button key={item.id} className="home-search-result" onClick={() => { setCatalogCategory("tout"); setQ(homeSearch); setTab(3); }}>{<ServiceIcon value={item.icon}/>}<span><b>{item.name}</b><small>{item.desc || serviceCategoryLabel(item.category)}</small></span><i>›</i></button>) : <div className="home-search-no-result">Aucun résultat pour « {homeSearch} ».</div>}<button className="home-search-see-all" onClick={() => { setCatalogCategory("tout"); setQ(homeSearch); setTab(3); }}>Voir dans tout le catalogue →</button></div>}
         <div className="tech-categories">
           {categories.map((item) => <button key={item.label} onClick={() => openCategory(item.category)}>
             <span><ManagedClientIcon src={s.clientIconConfig[item.iconKey]}><TechIcon name={item.icon}/></ManagedClientIcon></span><b>{item.label}</b>
@@ -1907,7 +1910,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           })}
         </div>}
         {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
-          {s.services.filter((x) => x.active && x.name.toLowerCase().includes(q.toLowerCase())).map((x) => <button key={x.id} className="list-row service-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); setSheet(false); toast("Ajouté au panier"); }}>
+          {s.services.filter((x) => x.active && normalizeSearchText(x.name).includes(normalizeSearchText(q))).map((x) => <button key={x.id} className="list-row service-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); setSheet(false); toast("Ajouté au panier"); }}>
             <ServiceIcon value={x.icon} /><div className="grow"><div className="bold service-name">{x.name}</div></div><span className="service-price">{fcfa(discountedPrice(x.price))}　›</span></button>)}</>}
         {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
           <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
