@@ -2035,6 +2035,16 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
           </div>}
         </div>
+        {!guest && <div className="card" style={{ margin: "12px 0", border: "2px solid var(--primary)", background: "var(--soft)" }}>
+          <div className="row between" style={{ alignItems: "center", gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <b style={{ display: "block", marginBottom: 4 }}>🔔 Ne manquez aucune alerte CYBER</b>
+              <span className="small muted">Activez les notifications pour être averti des nouvelles commandes, messages et paiements, même lorsque l’application est fermée.</span>
+            </div>
+            <button className="btn small" onClick={() => setTab(4)}>Activer</button>
+          </div>
+          <button className="small" style={{ marginTop: 8, color: "var(--primary)", background: "transparent", border: 0, padding: 0, textDecoration: "underline" }} onClick={() => setTab(4)}>Retrouver les réglages des notifications</button>
+        </div>}
         <div className="tech-search-row">
           <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
           <button className="tech-filter" aria-label="Voir les catégories" onClick={() => { if (guest) onAuth?.(); else setTab(3); }}><ManagedClientIcon src={s.clientIconConfig.search_filter}><TabIcon label="Catégories"/></ManagedClientIcon></button>
