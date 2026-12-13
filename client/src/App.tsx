@@ -1422,7 +1422,7 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
 function PublicHome({ onAuth }: { onAuth: () => void }) {
   const { s, err } = useCyber("client", "public-home", true);
   const services = s.services.filter((item) => item.active);
-  return <div className="screen" style={{ paddingBottom: 96 }}>
+  return <div className="screen">
     <header className="row between" style={{ alignItems: "center", marginBottom: 18 }}>
       <div className="row" style={{ alignItems: "center", gap: 10 }}>
         <Logo url={s.logoUrl || brand.logo} />
@@ -1459,11 +1459,6 @@ function PublicHome({ onAuth }: { onAuth: () => void }) {
       <p className="small muted">Créez votre compte pour commander, échanger avec notre équipe, suivre vos commandes et retrouver vos documents.</p>
       <button className="btn" onClick={onAuth}>Créer mon compte</button>
     </section>
-    <nav className="row" style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 20, justifyContent: "space-around", padding: "10px 8px calc(10px + env(safe-area-inset-bottom))", background: "var(--surface, #fff)", borderTop: "1px solid var(--border, #ddd)" }}>
-      <button className="btn small second">Accueil</button>
-      <button className="btn small second" onClick={onAuth}>Commander</button>
-      <button className="btn small second" onClick={onAuth}>Messages</button>
-    </nav>
   </div>;
 }
 
