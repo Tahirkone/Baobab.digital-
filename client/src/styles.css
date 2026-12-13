@@ -4871,3 +4871,18 @@ body { overflow: hidden; }
   font-weight: 800;
   text-align: left;
 }
+
+
+/* Recherche de Catégories : même bouton d'effacement que l'accueil. */
+.app.app-client .catalog-search-wrap .catalog-search-clear {
+  flex:0 0 28px;
+  width:28px;
+  height:28px;
+  border:0;
+  border-radius:50%;
+  background:#eaf2ff;
+  color:#1769e8;
+  font-size:20px;
+  line-height:1;
+}
+.app.app-client .catalog-live-search-results { margin-top:-10px; }
