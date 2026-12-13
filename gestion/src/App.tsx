@@ -1545,12 +1545,14 @@ function GuestOrdersAdmin({ toast, back }: { toast: (t: string) => void; back: (
     finally { setBusyId(null); }
   };
   const openFile = async (file: GuestFile) => {
+    const preview = window.open("about:blank", "_blank");
     try {
       const { data, error } = await sb.storage.from("cyber-guest-order-files").createSignedUrl(file.path, 300);
       if (error) throw error;
       if (!data?.signedUrl) throw new Error("Lien temporaire indisponible.");
-      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
-    } catch (error: any) { toast(error?.message || "Impossible d’ouvrir ce fichier."); }
+      if (preview) preview.location.href = data.signedUrl;
+      else window.location.assign(data.signedUrl);
+    } catch (error: any) { preview?.close(); toast(error?.message || "Impossible d’ouvrir ce fichier."); }
   };
   const statusLabel: Record<string,string> = { received: "Reçue", contacted: "Client contacté", accepted: "Acceptée", rejected: "Refusée", converted: "Transmise au suivi client" };
   return <div className="screen">
