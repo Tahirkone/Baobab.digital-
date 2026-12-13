@@ -1330,6 +1330,7 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
     if (method === "pickup" && !pickupPointId) { toast("Choisissez un point de retrait."); return; }
     setBusy(true);
     try {
+      for (const file of files) checkFile(file);
       const { data, error } = await sb.rpc("submit_cyber_guest_order", {
         p_full_name: fullName.trim(), p_phone: phone.trim(),
         p_items: selected.map((item) => ({ id: item.id, qty: cart[item.id] })),
@@ -1768,6 +1769,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       if (deliveryMethod === "home" && (!deliveryCity || deliveryAddress.trim().length < 5)) { toast("Choisissez une ville et indiquez votre adresse complète."); return; }
       if (deliveryMethod === "pickup" && !pickupPointId) { toast("Choisissez un point de retrait disponible."); return; }
       const attachments = [...orderFiles];
+      for (const file of attachments) checkFile(file);
       const orderNum = await act.placeOrder(cartItems, desc, user.id, cartQty, {
         method: deliveryMethod,
         ...(deliveryMethod === "home" ? { city: deliveryCity, address: deliveryAddress.trim(), instructions: deliveryInstructions.trim() } : {}),
