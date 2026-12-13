@@ -4886,3 +4886,42 @@ body { overflow: hidden; }
   line-height:1;
 }
 .app.app-client .catalog-live-search-results { margin-top:-10px; }
+
+
+/* CYBER CLIENT — icônes simples et linéaires + onglet Commandes clarifié. */
+.app.app-client .catalog-step-icon { display:grid !important; place-items:center !important; color:#1769e8 !important; background:#eaf2ff !important; }
+.app.app-client .catalog-step-icon svg { display:block !important; width:15px !important; height:15px !important; fill:none !important; stroke:currentColor !important; stroke-width:1.8 !important; stroke-linecap:round !important; stroke-linejoin:round !important; }
+.app.app-client .client-orders-screen { padding-top:15px !important; }
+.app.app-client .client-orders-heading { display:flex !important; align-items:center !important; justify-content:space-between !important; gap:12px !important; margin:0 0 16px !important; }
+.app.app-client .client-orders-eyebrow { display:block !important; margin-bottom:4px !important; color:#1769e8 !important; font-size:8px !important; font-weight:800 !important; letter-spacing:1.4px !important; }
+.app.app-client .client-orders-heading h1 { margin:0 !important; font-size:23px !important; line-height:1.15 !important; }
+.app.app-client .client-orders-heading p { margin:5px 0 0 !important; color:#718096 !important; font-size:11px !important; }
+.app.app-client .client-new-order { flex:0 0 58px !important; width:58px !important; height:58px !important; border-radius:17px !important; display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:0 !important; color:#fff !important; background:linear-gradient(145deg,#1769e8,#765de4) !important; box-shadow:0 7px 17px rgba(23,105,232,.2) !important; }
+.app.app-client .client-new-order span { font-size:25px !important; line-height:25px !important; }
+.app.app-client .client-new-order small { font-size:8px !important; font-weight:700 !important; }
+.app.app-client .client-order-summary { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:6px !important; margin:0 0 14px !important; }
+.app.app-client .client-order-summary button { min-width:0 !important; padding:9px 3px !important; border:1px solid #e4ebf7 !important; border-radius:12px !important; background:#fff !important; display:flex !important; flex-direction:column !important; align-items:center !important; gap:3px !important; }
+.app.app-client .client-order-summary button.active { border-color:#8bb6ff !important; background:#edf4ff !important; }
+.app.app-client .client-order-summary b { color:#174a9c !important; font-size:17px !important; line-height:1 !important; }
+.app.app-client .client-order-summary span { color:#718096 !important; font-size:8px !important; font-weight:600 !important; }
+.app.app-client .client-orders-filters { margin:0 0 12px !important; padding:11px !important; border:1px solid #e6edf8 !important; border-radius:14px !important; background:#fff !important; }
+.app.app-client .client-orders-filter-status label,.app.app-client .client-orders-dates label { display:block !important; margin-bottom:5px !important; color:#6b7890 !important; font-size:9px !important; font-weight:700 !important; }
+.app.app-client .client-orders-filter-status select,.app.app-client .client-orders-dates input { width:100% !important; min-width:0 !important; min-height:37px !important; padding:7px 9px !important; border:1px solid #e2e9f4 !important; border-radius:9px !important; background:#f8faff !important; font-size:11px !important; }
+.app.app-client .client-orders-dates { display:grid !important; grid-template-columns:1fr 1fr !important; gap:8px !important; margin-top:9px !important; }
+.app.app-client .client-order-list { display:flex !important; flex-direction:column !important; gap:8px !important; }
+.app.app-client .client-order-card { width:100% !important; min-width:0 !important; display:flex !important; align-items:center !important; gap:10px !important; padding:12px 10px !important; border:1px solid #e7edf7 !important; border-radius:14px !important; background:#fff !important; text-align:left !important; box-shadow:0 3px 10px rgba(35,75,130,.045) !important; }
+.app.app-client .client-order-document-icon { flex:0 0 37px !important; width:37px !important; height:37px !important; display:grid !important; place-items:center !important; border-radius:11px !important; color:#1769e8 !important; background:#edf4ff !important; }
+.app.app-client .client-order-document-icon svg { width:20px !important; height:20px !important; }
+.app.app-client .client-order-main { flex:1 !important; min-width:0 !important; display:flex !important; flex-direction:column !important; gap:3px !important; }
+.app.app-client .client-order-main b { overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; color:#172b4d !important; font-size:11px !important; }
+.app.app-client .client-order-main small { color:#8491a5 !important; font-size:9px !important; }
+.app.app-client .client-order-price { color:#1769e8 !important; font-size:10px !important; font-weight:800 !important; }
+.app.app-client .client-order-meta { display:flex !important; flex-direction:column !important; align-items:flex-end !important; gap:7px !important; }
+.app.app-client .client-order-meta .badge { max-width:112px !important; padding:4px 7px !important; font-size:8px !important; white-space:normal !important; text-align:center !important; }
+.app.app-client .client-order-meta i { color:#91a0b5 !important; font-size:19px !important; font-style:normal !important; line-height:12px !important; }
+.app.app-client .client-orders-empty { display:flex !important; flex-direction:column !important; align-items:center !important; gap:7px !important; padding:26px 12px !important; border:1px dashed #d7e2f2 !important; border-radius:15px !important; background:#fbfdff !important; text-align:center !important; }
+.app.app-client .client-orders-empty > span { color:#8aa9d8 !important; font-size:24px !important; }
+.app.app-client .client-orders-empty b { color:#304765 !important; font-size:12px !important; }
+.app.app-client .client-orders-empty small { color:#8794a8 !important; font-size:10px !important; }
+.app.app-client .client-orders-empty button { margin-top:4px !important; color:#1769e8 !important; font-size:10px !important; font-weight:700 !important; }
+@media (max-width:360px) { .app.app-client .client-orders-heading h1 { font-size:21px !important; } .app.app-client .client-order-card { gap:7px !important; padding:10px 8px !important; } .app.app-client .client-order-meta .badge { max-width:94px !important; } }
