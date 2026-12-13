@@ -1388,7 +1388,7 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
       <p className="small muted">PDF, Word, images et message vocal. 8 fichiers maximum, 10 Mo par fichier.</p>
       <input ref={fileInput} type="file" multiple accept="image/*,application/pdf,.doc,.docx" style={{display:"none"}} onChange={(event) => { setFiles((current) => [...current, ...Array.from(event.currentTarget.files || [])].slice(0,8)); event.currentTarget.value = ""; }}/>
       <button type="button" className="btn second" disabled={files.length>=8} onClick={() => fileInput.current?.click()}>＋ Ajouter des fichiers</button>
-      {files.length < 8 && <div className="row between"><span className="small muted">Ou dictez votre demande</span><VoiceRecorder toast={toast} onSend={async (file) => { setFiles((current) => [...current, file].slice(0,8)); toast("Message vocal ajouté à votre demande."); }} /></div>}
+      {files.length < 8 && <div className="row between"><span className="small muted">Ou dictez votre demande</span><VoiceRecorder toast={toast} successMessage="Message vocal ajouté à votre demande." onSend={async (file) => { setFiles((current) => [...current, file].slice(0,8)); }} /></div>}
       {files.map((file,index) => <div className="list-row" key={file.name+"-"+file.size+"-"+index}><span className="grow small">{file.name}</span><button type="button" className="btn small second" onClick={() => setFiles((current) => current.filter((_,i) => i!==index))}>Retirer</button></div>)}
     </div>
     <div className="notice">Sans compte, vous pouvez envoyer et suivre la réception de votre demande. Pour payer en ligne et retrouver vos livraisons dans votre espace personnel, vous devrez ensuite créer un compte client.</div>
