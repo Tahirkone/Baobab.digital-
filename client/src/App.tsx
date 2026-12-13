@@ -2008,7 +2008,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     const manifest = {
       name: appName, short_name: mode === "client" ? "CYBER" : "CYBER GESTION",
       description: appName, lang: "fr", start_url: "/", scope: "/", display: "standalone",
-      background_color: "#ffffff", theme_color: "#1E5FE6",
+      background_color: "#ffffff", theme_color: "#1769E8",
       icons: [{ src: iconUrl, sizes: "any", type: mime, purpose: "any maskable" }]
     };
     const manifestUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
