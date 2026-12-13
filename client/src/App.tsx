@@ -4,7 +4,7 @@ import { APP_VERSION } from "./version";
 const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
 import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
-import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage, type DeliveryMethod } from "./store";
+import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type Service, type AssistantMessage, type SupportMessage, type DeliveryMethod } from "./store";
 
 /* ============================================================================
    CYBER : App.tsx (fichier unique) : Cyber Client + Cyber Gestion
@@ -1705,7 +1705,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           const service = s.services.find((item) => item.id === popular.serviceId && item.active && item.kind === "prestation");
           return service ? { ...service, orderCount: popular.orderCount } : null;
         })
-        .filter((item): item is NonNullable<typeof item> => item !== null)
+        .filter((item): item is Service & { orderCount: number } => item !== null)
         .slice(0, 4);
       const openCategory = (category: string) => { setCatalogCategory(category); setTab(3); setOpen(null); };
       return <div className="screen tech-home">
