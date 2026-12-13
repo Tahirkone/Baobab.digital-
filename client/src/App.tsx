@@ -1419,7 +1419,51 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
   </div>;
 }
 
-function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup: boolean }) {
+function PublicHome({ toast, onAuth }: { toast: (t: string) => void; onAuth: () => void }) {
+  const { s, err } = useCyber("client", "public-home");
+  const services = s.services.filter((item) => item.active);
+  return <div className="screen" style={{ paddingBottom: 96 }}>
+    <header className="row between" style={{ alignItems: "center", marginBottom: 18 }}>
+      <div className="row" style={{ alignItems: "center", gap: 10 }}>
+        <Logo url={s.logoUrl || brand.logo} />
+        <div><b>{s.brand}</b><div className="small muted">{s.slogan}</div></div>
+      </div>
+      <button className="btn small second" onClick={onAuth}>Connexion</button>
+    </header>
+    <section className="hero">
+      <h1>{s.welcomeTitle || "Bienvenue chez CYBER"}</h1>
+      <p>{s.welcomeText || "Découvrez nos services et nos produits."}</p>
+      <button className="btn" onClick={onAuth}>Créer un compte / Se connecter</button>
+    </section>
+    <section style={{ marginTop: 24 }}>
+      <h2>{s.catalogTitle || "Nos services et produits"}</h2>
+      <p className="small muted">{s.catalogDescription || "Découvrez notre catalogue. Un compte est nécessaire pour commander."}</p>
+      {err && <p className="small muted">Catalogue momentanément indisponible. Réessayez dans un instant.</p>}
+      {services.length === 0 ? <p className="muted small">Nos services seront bientôt disponibles.</p> :
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 12 }}>
+          {services.map((item) => <article className="card" key={item.id}>
+            <div style={{ fontSize: 28, marginBottom: 8 }}>{item.icon || "✦"}</div>
+            <b>{item.name}</b>
+            {item.desc && <p className="small muted">{item.desc}</p>}
+            <span className="small muted">{item.kind === "produit" ? "Produit" : "Prestation"}</span>
+            <button className="btn small second" style={{ marginTop: 10 }} onClick={onAuth}>Commander</button>
+          </article>)}
+        </div>}
+    </section>
+    <section className="card" style={{ marginTop: 18 }}>
+      <h2>Un compte pour profiter de CYBER</h2>
+      <p className="small muted">Créez votre compte pour commander, échanger avec notre équipe, suivre vos commandes et retrouver vos documents.</p>
+      <button className="btn" onClick={onAuth}>Créer mon compte</button>
+    </section>
+    <nav className="row" style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 20, justifyContent: "space-around", padding: "10px 8px calc(10px + env(safe-area-inset-bottom))", background: "var(--surface, #fff)", borderTop: "1px solid var(--border, #ddd)" }}>
+      <button className="btn small second">Accueil</button>
+      <button className="btn small second" onClick={onAuth}>Commander</button>
+      <button className="btn small second" onClick={onAuth}>Messages</button>
+    </nav>
+  </div>;
+}
+
+function Login({ toast, allowSignup, onBack }: { toast: (t: string) => void; allowSignup: boolean; onBack?: () => void }) {
   const [up, setUp] = useState(false);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
   const [referralCode, setReferralCode] = useState(() => new URLSearchParams(window.location.search).get("parrain")?.trim().toUpperCase() || "");
@@ -1428,7 +1472,6 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
-  const [guestOpen, setGuestOpen] = useState(false);
   useEffect(() => {
     let active = true;
     const loadCountries = async () => {
@@ -1498,10 +1541,10 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
     setF({ ...f, [k]: e.target.value });
     setFormError("");
   };
-  if (guestOpen) return <GuestOrderForm onBack={() => setGuestOpen(false)} toast={toast} />;
   return (
     <div className="screen login-screen">
       <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{allowSignup ? "Espace client" : "Espace privé d'administration"}</div></div></div>
+      {allowSignup && onBack && <button className="back" onClick={onBack}>‹ Retour à l’accueil</button>}
       <h1>{up ? "Créer mon compte" : "Connexion"}</h1>
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : les comptes administrateurs sont créés par le responsable. Il n'y a pas d'inscription publique dans Gestion.</div>}
@@ -1520,7 +1563,6 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
       {formError && <div className="form-error" role="alert">{formError}</div>}
       <button className="btn" disabled={busy || !valid} onClick={go}>{busy ? "Veuillez patienter…" : up ? "Créer mon compte" : "Se connecter"}</button>
       {allowSignup && <button type="button" className="back" onClick={() => { setUp(!up); setFormError(""); }}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
-      {allowSignup && <button type="button" className="btn second" onClick={() => setGuestOpen(true)}>Commander sans compte</button>}
       {allowSignup && <p className="muted small" style={{ textAlign: "center" }}>Inscription ouverte aux numéros de téléphone du monde entier.</p>}
     </div>
   );
@@ -2458,6 +2500,7 @@ export default function App() {
   const [mode, setMode] = useState<"client" | "gestion">(lock ?? "client");
   const [user, setUser] = useState<Profile | null | undefined>(undefined);
   const [unlocked, setUnlocked] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
   const [, setTick] = useState(0);
@@ -2539,7 +2582,7 @@ export default function App() {
 
       {isPaymentReturn ? <GuestPaymentReturn token={paymentReturnToken} paymentResult={paymentResult} />
         : user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de CYBER…</b><span className="muted small">Restauration de votre session</span></div>
-        : user === null ? <Login toast={toast} allowSignup={mode === "client"} />
+        : user === null ? (mode === "client" && !authOpen ? <PublicHome toast={toast} onAuth={() => setAuthOpen(true)} /> : <Login toast={toast} allowSignup={mode === "client"} onBack={mode === "client" ? () => setAuthOpen(false) : undefined} />)
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : (!unlocked && !["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
