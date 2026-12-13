@@ -185,7 +185,16 @@ function readStoreCache(role: string, userId: string): Store | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { savedAt?: number; store?: Store };
     if (!parsed.store || typeof parsed.savedAt !== "number") return null;
-    return parsed.store;
+    // Les anciennes copies locales peuvent ne pas contenir les nouveaux paramètres d'icônes.
+    // Fusionner les valeurs par défaut évite qu'un cache ancien fasse planter l'accueil.
+    return {
+      ...defaults,
+      ...parsed.store,
+      colors: { ...defaults.colors, ...(parsed.store.colors ?? {}) },
+      clientIconConfig: parsed.store.clientIconConfig && typeof parsed.store.clientIconConfig === "object"
+        ? parsed.store.clientIconConfig
+        : {},
+    };
   } catch { return null; }
 }
 function writeStoreCache(role: string, userId: string, store: Store) {
