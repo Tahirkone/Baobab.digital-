@@ -1419,47 +1419,64 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
   </div>;
 }
 
-function PublicHome({ onAuth }: { onAuth: () => void }) {
+function PublicHome({ onAuth }: { onAuth: (signup?: boolean) => void }) {
   const { s, err } = useCyber("client", "public-home");
+  const [homeSearch, setHomeSearch] = useState("");
   const services = s.services.filter((item) => item.active);
-  return <div className="screen" style={{ paddingBottom: 96 }}>
-    <header className="row between" style={{ alignItems: "center", marginBottom: 18 }}>
-      <div className="row" style={{ alignItems: "center", gap: 10 }}>
-        <Logo url={s.logoUrl || brand.logo} />
-        <div><b>{s.brand}</b><div className="small muted">{s.slogan}</div></div>
+  const homeSearchResults = homeSearch.trim()
+    ? services.filter((item) => normalizeSearchText(`${item.name} ${item.desc}`).includes(normalizeSearchText(homeSearch))).slice(0, 8)
+    : [];
+  const hardware = services.filter((item) => item.kind === "materiel" && normalizeSearchText(`${item.name} ${item.desc}`).includes(normalizeSearchText(homeSearch))).slice(0, 3);
+  const categories = [
+    { label: "Pour vous", icon: "spark" },
+    { label: "Secrétariat", icon: "doc" },
+    { label: "Graphisme", icon: "social" },
+    { label: "Impression", icon: "print" },
+    { label: "Assistance informatique", icon: "laptop" },
+  ];
+  const popularTemplates = s.popularServices
+    .map((popular) => {
+      const service = services.find((item) => item.id === popular.serviceId && item.kind === "prestation");
+      return service ? { ...service, orderCount: popular.orderCount } : null;
+    })
+    .filter((item): item is Service & { orderCount: number } => item !== null)
+    .slice(0, 4);
+  return <div className="screen tech-home public-client-home">
+    <div className="tech-topbar">
+      <div className="tech-brand"><Logo url={s.logoUrl || brand.logo} size={39}/><div><b>{s.brand || brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
+      <div className="public-home-auth-actions">
+        <button className="btn small second" onClick={() => onAuth(false)}>Se connecter</button>
+        <button className="btn small" onClick={() => onAuth(true)}>Créer un compte</button>
       </div>
-      <button className="btn small second" onClick={onAuth}>Connexion</button>
-    </header>
-    <section className="hero">
-      <h1>{s.welcomeTitle || "Bienvenue chez CYBER"}</h1>
-      <p>{s.welcomeText || "Découvrez nos services et nos produits."}</p>
-      <button className="btn" onClick={onAuth}>Créer un compte / Se connecter</button>
+    </div>
+    <div className="tech-search-row">
+      <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
+    </div>
+    {err && <p className="small muted">Catalogue momentanément indisponible. Réessayez dans un instant.</p>}
+    {homeSearch.trim() && <div className="home-search-results" aria-live="polite"><div className="home-search-results-title">{homeSearchResults.length} résultat(s)</div>{homeSearchResults.length ? homeSearchResults.map((item) => <button key={item.id} className="home-search-result" onClick={() => onAuth(false)}><ServiceIcon value={item.icon}/><span><b>{item.name}</b><small>{item.desc || serviceCategoryLabel(item.category)}</small></span><i>›</i></button>) : <div className="home-search-no-result">Aucun résultat pour « {homeSearch} ».</div>}</div>}
+    <div className="tech-categories">
+      {categories.map((item) => <button key={item.label} onClick={() => onAuth(false)}><span><TechIcon name={item.icon}/></span><b>{item.label}</b></button>)}
+    </div>
+    <div className="home-news-primary" aria-label="Actualités CYBER"><HomeNewsCarousel news={s.news} /></div>
+    <div className="tech-section-title"><h2>Prestations populaires</h2><button onClick={() => onAuth(false)}>Toutes les prestations →</button></div>
+    <div className="tech-template-grid">
+      {popularTemplates.length ? popularTemplates.map((item) => <button className="tech-template" key={item.id} onClick={() => onAuth(false)}>
+        <span className="tech-template-art"><ServiceIcon value={item.icon}/></span><b>{item.name}</b><small className="popular-demand-count">{item.orderCount} demandes ces 30 derniers jours</small>
+      </button>) : <div className="tech-popular-empty">Les prestations les plus demandées apparaîtront ici.</div>}
+    </div>
+    <div className="tech-section-title"><h2>Matériels informatiques</h2><button onClick={() => onAuth(false)}>Voir tout →</button></div>
+    <div className="tech-product-grid">
+      {hardware.length ? hardware.map((item) => <button type="button" className="tech-product" key={item.id} onClick={() => onAuth(false)}>
+        <div className="tech-product-image"><ServiceIcon value={item.icon}/></div>
+        <b>{item.name}</b><p>{item.condition === "occasion" ? "Occasion" : item.condition === "neuf" ? "Neuf" : "Matériel informatique"}{item.stockQuantity != null ? " · Stock : " + item.stockQuantity : ""}</p>
+        <div className="tech-product-bottom"><strong>{fcfa(discountedPrice(item.price))}</strong><span className="btn small second">Voir</span></div>
+      </button>) : <div className="tech-empty-hardware">Les matériels disponibles apparaîtront ici.</div>}
+    </div>
+    <section className="home-news-secondary"><div className="tech-section-title"><h2>À la une chez CYBER</h2><span>Actualités</span></div><HomeNewsCarousel news={s.news} /></section>
+    <section className="public-home-bottom-auth">
+      <button className="btn" onClick={() => onAuth(false)}>Se connecter</button>
+      <button className="btn second" onClick={() => onAuth(true)}>Créer un compte</button>
     </section>
-    <section style={{ marginTop: 24 }}>
-      <h2>{s.catalogTitle || "Nos services et produits"}</h2>
-      <p className="small muted">{s.catalogDescription || "Découvrez notre catalogue. Un compte est nécessaire pour commander."}</p>
-      {err && <p className="small muted">Catalogue momentanément indisponible. Réessayez dans un instant.</p>}
-      {services.length === 0 ? <p className="muted small">Nos services seront bientôt disponibles.</p> :
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 12 }}>
-          {services.map((item) => <article className="card" key={item.id}>
-            <div style={{ fontSize: 28, marginBottom: 8 }}>{item.icon || "✦"}</div>
-            <b>{item.name}</b>
-            {item.desc && <p className="small muted">{item.desc}</p>}
-            <span className="small muted">{item.kind === "produit" ? "Produit" : "Prestation"}</span>
-            <button className="btn small second" style={{ marginTop: 10 }} onClick={onAuth}>Commander</button>
-          </article>)}
-        </div>}
-    </section>
-    <section className="card" style={{ marginTop: 18 }}>
-      <h2>Un compte pour profiter de CYBER</h2>
-      <p className="small muted">Créez votre compte pour commander, échanger avec notre équipe, suivre vos commandes et retrouver vos documents.</p>
-      <button className="btn" onClick={onAuth}>Créer mon compte</button>
-    </section>
-    <nav className="row" style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 20, justifyContent: "space-around", padding: "10px 8px calc(10px + env(safe-area-inset-bottom))", background: "var(--surface, #fff)", borderTop: "1px solid var(--border, #ddd)" }}>
-      <button className="btn small second">Accueil</button>
-      <button className="btn small second" onClick={onAuth}>Commander</button>
-      <button className="btn small second" onClick={onAuth}>Messages</button>
-    </nav>
   </div>;
 }
 
@@ -2294,7 +2311,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   </div>
 </div> : tab !== 2 && tab !== 0 && tab !== 3 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<><button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button></>} />}
       {body()}
-      <nav className="tech-tabbar" aria-label="Navigation principale"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_home}><TabIcon label="Accueil"/></ManagedClientIcon></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_categories}><TabIcon label="Catégories"/></ManagedClientIcon></span>Commander</button><button aria-label="Mes commandes" className={tab === 1 ? "active" : ""} onClick={() => {setTab(1);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TabIcon label="Mes commandes"/></ManagedClientIcon></span>Commandes</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_messages}><TabIcon label="Messagerie"/></ManagedClientIcon></span>Messages</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_account}><TabIcon label="Compte"/></ManagedClientIcon></span>Compte</button></nav>
+      <nav className="tech-tabbar" aria-label="Navigation principale"><button aria-label="Accueil" title="Accueil" className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_home}><TabIcon label="Accueil"/></ManagedClientIcon></span></button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_categories}><TabIcon label="Catégories"/></ManagedClientIcon></span>Commander</button><button aria-label="Mes commandes" className={tab === 1 ? "active" : ""} onClick={() => {setTab(1);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TabIcon label="Mes commandes"/></ManagedClientIcon></span>Commandes</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_messages}><TabIcon label="Messagerie"/></ManagedClientIcon></span>Messages</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_account}><TabIcon label="Compte"/></ManagedClientIcon></span>Compte</button></nav>
       {sheet && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", promotions: "Promotions CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
         {sheet === "menu" && <div className="tech-menu-list"><button onClick={() => {setSheet(false);setTab(1);}}><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TechIcon name="doc"/></ManagedClientIcon><b>Mes commandes</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(2);}}><ManagedClientIcon src={s.clientIconConfig.menu_messages}><TechIcon name="messages"/></ManagedClientIcon><b>Mes discussions</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(3);}}><ManagedClientIcon src={s.clientIconConfig.menu_services}><TechIcon name="catalog"/></ManagedClientIcon><b>Services et matériels</b><span>›</span></button><button onClick={() => setSheet("promotions")}><TechIcon name="catalog"/><b>Promotions CYBER</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(4);}}><ManagedClientIcon src={s.clientIconConfig.menu_account}><TechIcon name="account"/></ManagedClientIcon><b>Mon compte</b><span>›</span></button></div>}
         {sheet === "notifications" && <div className="notifications-list">
@@ -2501,7 +2518,7 @@ export default function App() {
   const [mode, setMode] = useState<"client" | "gestion">(lock ?? "client");
   const [user, setUser] = useState<Profile | null | undefined>(undefined);
   const [unlocked, setUnlocked] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);\n  const [authSignup, setAuthSignup] = useState(false);
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
   const [, setTick] = useState(0);
@@ -2583,7 +2600,7 @@ export default function App() {
 
       {isPaymentReturn ? <GuestPaymentReturn token={paymentReturnToken} paymentResult={paymentResult} />
         : user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de CYBER…</b><span className="muted small">Restauration de votre session</span></div>
-        : user === null ? (mode === "client" && !authOpen ? <PublicHome onAuth={() => setAuthOpen(true)} /> : <Login toast={toast} allowSignup={mode === "client"} onBack={mode === "client" ? () => setAuthOpen(false) : undefined} />)
+        : user === null ? (mode === "client" && !authOpen ? <PublicHome onAuth={(signup) => { setAuthSignup(!!signup); setAuthOpen(true); }} /> : <Login toast={toast} allowSignup={mode === "client"} initialSignup={authSignup} onBack={mode === "client" ? () => { setAuthOpen(false); setAuthSignup(false); } : undefined} />)
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : (!unlocked && !["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
