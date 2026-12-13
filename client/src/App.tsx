@@ -1484,7 +1484,23 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   useEffect(() => { const t = setInterval(() => s.autoplay && setAd((a) => (a + 1) % (adList.length || 1)), (s.interval || 4) * 1000); return () => clearInterval(t); }, [adList.length]);
 
   const cartItems = s.services.filter((x) => cart.includes(x.id));
-  const catalogServices = s.services.filter((x) => { const categoryMatch = catalogCategory === "tout" || x.category === catalogCategory || (catalogCategory === "materiel_informatique" && x.kind === "materiel"); const searchText = normalizeSearchText(`${x.name} ${x.desc} ${serviceCategoryLabel(x.category)} ${x.kind === "materiel" ? "matériel informatique ordinateur accessoire" : x.kind === "produit" ? "produit" : "prestation service"}`); const query = normalizeSearchText(q); return x.active && categoryMatch && (!query || searchText.includes(query)); });
+  const catalogQuery = normalizeSearchText(q);
+  const catalogServices = s.services
+    .filter((x) => {
+      const categoryMatch = catalogCategory === "tout" || x.category === catalogCategory || (catalogCategory === "materiel_informatique" && x.kind === "materiel");
+      const searchText = normalizeSearchText([x.name, x.desc, x.category, serviceCategoryLabel(x.category), x.kind, x.kind === "materiel" ? "matériel informatique ordinateur accessoire pc laptop imprimante" : x.kind === "produit" ? "produit article" : "prestation service"].filter(Boolean).join(" "));
+      const words = catalogQuery.split(/\s+/).filter(Boolean);
+      // Dès qu'une recherche est saisie, chercher dans tout le catalogue, sans conserver un ancien filtre de catégorie.
+      return x.active && (catalogQuery ? words.every((word) => searchText.includes(word)) : categoryMatch);
+    })
+    .sort((a, b) => {
+      if (!catalogQuery) return 0;
+      const aText = normalizeSearchText(`${a.name} ${a.desc}`);
+      const bText = normalizeSearchText(`${b.name} ${b.desc}`);
+      const aStarts = aText.startsWith(catalogQuery) ? 0 : 1;
+      const bStarts = bText.startsWith(catalogQuery) ? 0 : 1;
+      return aStarts - bStarts;
+    });
   const deliveryFeeEstimate = deliveryMethod === "home" ? s.deliveryHomeFee : 0;
   useEffect(() => {
     const available: DeliveryMethod[] = [ ...(s.deliveryDigitalEnabled ? ["digital" as const] : []), ...(s.deliveryHomeEnabled ? ["home" as const] : []), ...(s.deliveryPickupEnabled ? ["pickup" as const] : []) ];
