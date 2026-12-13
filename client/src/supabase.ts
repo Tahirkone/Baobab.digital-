@@ -28,12 +28,12 @@ export async function signIn(phone: string, password: string) {
   return result;
 }
 
-export async function signUp(phone: string, password: string, first: string, last: string) {
+export async function signUp(phone: string, password: string, first: string, last: string, referralCode = "") {
   if (password.length < 6) return { data: { user: null, session: null }, error: new Error("Le mot de passe doit contenir au moins 6 caractères.") };
   return sb.auth.signUp({
     email: phoneEmail(phone),
     password,
-    options: { data: { phone: phone.trim(), first_name: first.trim(), last_name: last.trim(), role: "client" } },
+    options: { data: { phone: phone.trim(), first_name: first.trim(), last_name: last.trim(), role: "client", ...(referralCode ? { referral_code: referralCode.trim().toUpperCase() } : {}) } },
   });
 }
 
