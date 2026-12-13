@@ -562,21 +562,21 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
     </>;
     else content = <p className="muted">Écrivez-nous depuis la conversation d'une commande : l'équipe {brand.name} vous répond directement.</p>;
     return (
-      <div className="screen">
+      <div className="screen client-account-detail-screen">
         <div className="sub-head"><button className="back" onClick={() => setSub(null)}>‹</button><h2>{sub}</h2><span /></div>
         {content}
       </div>);
   }
 
   return (
-    <div className="screen">
-      <h1>Paramètres</h1>
-      <div className="hero"><div className="row"><div className="avatar" style={user.avatar_url ? { backgroundImage: `url(${user.avatar_url})`, backgroundSize: "cover", color: "transparent" } : undefined}>{ini}</div><div><b>{me}</b><div className="small">{user.phone}</div></div></div></div>
+    <div className="screen client-account-screen">
+      <div className="account-page-heading"><span>ESPACE PERSONNEL</span><h1>Mon compte</h1><p>Gérez vos informations et vos préférences CYBER.</p></div>
+      <div className="hero account-profile-card"><div className="row"><div className="avatar" style={user.avatar_url ? { backgroundImage: `url(${user.avatar_url})`, backgroundSize: "cover", color: "transparent" } : undefined}>{ini}</div><div><b>{me}</b><div className="small">{user.phone}</div></div></div></div>
       {groups.map(([g, rows]) => (
-        <div key={g}><h2 style={{ margin: "4px 0 8px" }}>{g}</h2>
-          {rows.map((r) => <button key={r} className="list-row" onClick={() => setSub(r)}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
-</div>))}
-      <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
+        <section key={g} className="account-group"><h2 className="account-group-title">{g}</h2>
+          {rows.map((r) => <button key={r} className="list-row account-option-row" onClick={() => setSub(r)}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
+        </section>))}
+      <button className="btn second account-logout" onClick={() => act.logout()}>Se déconnecter</button>
     </div>
   );
 }
