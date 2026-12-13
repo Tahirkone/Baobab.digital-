@@ -22,7 +22,7 @@ create policy cyber_guest_order_requests_admin_all on public.cyber_guest_order_r
 grant select,update on public.cyber_guest_order_requests to authenticated;
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values('cyber-guest-order-files','cyber-guest-order-files',false,10485760,array['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png','image/webp','image/heic','image/heif'])
+values('cyber-guest-order-files','cyber-guest-order-files',false,10485760,array['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png','image/webp','image/heic','image/heif','audio/webm','audio/mp4','audio/mpeg'])
 on conflict(id) do update set public=false,file_size_limit=10485760,allowed_mime_types=excluded.allowed_mime_types;
 
 create or replace function public.submit_cyber_guest_order(
@@ -89,7 +89,7 @@ declare v_files jsonb;
 begin
  if not public.can_upload_cyber_guest_order_file(p_request_id::text,p_token) then raise exception 'Autorisation de dépôt invalide ou expirée.'; end if;
  if length(coalesce(p_file_name,''))<1 or length(p_file_name)>255 then raise exception 'Nom de fichier invalide.'; end if;
- if p_mime_type not in ('application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png','image/webp','image/heic','image/heif') then raise exception 'Type de fichier non autorisé.'; end if;
+ if p_mime_type not in ('application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png','image/webp','image/heic','image/heif','audio/webm','audio/mp4','audio/mpeg') then raise exception 'Type de fichier non autorisé.'; end if;
  if p_size_bytes is null or p_size_bytes<1 or p_size_bytes>10485760 then raise exception 'Fichier trop volumineux (10 Mo maximum).'; end if;
  if p_path not like 'guest/'||p_request_id::text||'/'||p_token||'/%' then raise exception 'Chemin de fichier invalide.'; end if;
  if not exists(select 1 from storage.objects o where o.bucket_id='cyber-guest-order-files' and o.name=p_path) then raise exception 'Fichier non trouvé dans le stockage.'; end if;
