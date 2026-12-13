@@ -3965,3 +3965,213 @@ body { overflow: hidden; }
   .home-news-primary .home-news-slide::before { animation:none !important; }
   .tech-template,.tech-product,.tech-categories button,.tech-tabbar button { transition:none !important; }
 }
+
+
+/* CYBER CLIENT — adaptation universelle téléphone, tablette et ordinateur.
+   Toutes ces règles sont limitées à .app-client : CYBER GESTION reste inchangé. */
+.app.app-client {
+  --primary:#1769e8;
+  --dark:#123f9b;
+  --accent:#438ff0;
+  --bg:#f3f8ff;
+  --surface:#ffffff;
+  --soft:#e5f1ff;
+  --text:#172d4d;
+  --muted:#6680a0;
+  --border:#d9e8fa;
+  --ok-bg:#e5f1ff;
+  --ok-tx:#1769e8;
+  width:100%;
+  max-width:1440px;
+  min-width:0;
+  height:100vh;
+  height:100dvh;
+  min-height:0;
+  margin:0 auto;
+  overflow:hidden;
+  background:#f3f8ff;
+  box-shadow:0 0 38px rgba(26,82,150,.08);
+}
+.app.app-client .screen {
+  width:100%;
+  max-width:1120px;
+  min-width:0;
+  margin-left:auto;
+  margin-right:auto;
+  padding-left:clamp(12px,2.6vw,32px);
+  padding-right:clamp(12px,2.6vw,32px);
+  overflow-x:hidden;
+}
+.app.app-client .header {
+  width:100%;
+  padding-left:clamp(14px,2.6vw,34px);
+  padding-right:clamp(14px,2.6vw,34px);
+}
+.app.app-client .tech-home {
+  width:100%;
+  max-width:1200px;
+  padding-left:clamp(12px,2.5vw,30px) !important;
+  padding-right:clamp(12px,2.5vw,30px) !important;
+  background:
+    radial-gradient(ellipse at 4% 4%,rgba(93,183,255,.22),transparent 33%),
+    radial-gradient(ellipse at 96% 17%,rgba(166,139,250,.15),transparent 28%),
+    radial-gradient(ellipse at 55% 65%,rgba(102,198,255,.12),transparent 36%),
+    linear-gradient(155deg,#f8fcff 0%,#eaf4ff 36%,#fff 66%,#edf5ff 100%) !important;
+  color:#172d4d !important;
+}
+.app.app-client .tech-tabbar {
+  width:min(100%,1440px) !important;
+  left:50% !important;
+  right:auto !important;
+}
+.app.app-client .tech-brand b,
+.app.app-client .tech-section-title h2,
+.app.app-client .tech-template > b,
+.app.app-client .tech-product > b,
+.app.app-client .tech-product-bottom strong {
+  color:#17477f !important;
+}
+.app.app-client .tech-menu,
+.app.app-client .tech-top-actions button,
+.app.app-client .tech-filter,
+.app.app-client .tech-section-title button,
+.app.app-client .tech-menu-list button > .managed-client-icon {
+  color:#1769d4 !important;
+}
+.app.app-client .tech-template-art,
+.app.app-client .tech-menu-list button > .managed-client-icon {
+  background:linear-gradient(145deg,#e4f2ff,#cbdfff,#eee8ff) !important;
+}
+.app.app-client .tech-categories button:first-child span,
+.app.app-client .tech-product-bottom button {
+  background:linear-gradient(135deg,#398fff,#1761d2 58%,#7558df) !important;
+}
+.app.app-client .tech-tabbar button.active { color:#1769d4 !important; }
+.app.app-client .tech-tabbar button.active::after {
+  background:linear-gradient(90deg,#4aa9ff,#2467e8,#9270ec) !important;
+}
+/* Remplacer aussi les anciens verts des statuts et indicateurs de réussite. */
+.app.app-client .terminee,
+.app.app-client .confirme,
+.app.app-client .uptodate {
+  color:#1769d4 !important;
+  background:#e5f1ff !important;
+}
+.app.app-client .stat.in,
+.app.app-client .stat.sold {
+  background:linear-gradient(135deg,#398fff,#174da8) !important;
+}
+.app.app-client .step,
+.app.app-client .bubble.me {
+  color:#17477f;
+  background:linear-gradient(145deg,#edf7ff,#e5efff) !important;
+}
+.app.app-client .watch {
+  border-left-color:#398fff !important;
+}
+.app.app-client .pin .avatar {
+  background:linear-gradient(135deg,#398fff,#1761d2) !important;
+}
+.app.app-client .tech-home .home-news-primary .home-news-slide {
+  min-height:clamp(190px,24vw,300px);
+  max-height:320px;
+}
+.app.app-client img,
+.app.app-client video,
+.app.app-client canvas,
+.app.app-client svg {
+  max-width:100%;
+}
+.app.app-client button,
+.app.app-client input,
+.app.app-client select,
+.app.app-client textarea {
+  min-width:0;
+  max-width:100%;
+}
+.app.app-client :where(h1,h2,h3,p,b,strong,small,span,label) {
+  overflow-wrap:anywhere;
+}
+.app.app-client .tech-product-grid,
+.app.app-client .tech-template-grid,
+.app.app-client .tech-categories {
+  min-width:0;
+}
+.app.app-client .tech-product,
+.app.app-client .tech-template {
+  min-width:0;
+}
+
+/* Petits téléphones : préserver les 5 catégories et les boutons sans débordement. */
+@media (max-width:380px) {
+  .app.app-client .tech-home { padding-left:9px !important; padding-right:9px !important; }
+  .app.app-client .tech-topbar { grid-template-columns:34px minmax(0,1fr) 68px; gap:5px; }
+  .app.app-client .tech-brand b { max-width:140px; font-size:17px; }
+  .app.app-client .tech-brand small { max-width:145px; font-size:6px; letter-spacing:.7px; }
+  .app.app-client .tech-top-actions { gap:3px; }
+  .app.app-client .tech-top-actions button { width:32px; height:36px; }
+  .app.app-client .tech-categories { gap:2px; }
+  .app.app-client .tech-categories button span { width:43px; height:43px; }
+  .app.app-client .tech-categories button b { font-size:8px; }
+  .app.app-client .tech-product-grid { gap:5px; }
+  .app.app-client .tech-product { padding:6px 5px; }
+  .app.app-client .tech-product-image { height:72px; }
+  .app.app-client .tech-product-bottom strong { font-size:9px; }
+}
+
+/* Tablettes et ordinateurs : exploiter l'espace disponible avec des cartes plus lisibles. */
+@media (min-width:700px) {
+  .app.app-client .screen:not(.tech-home) {
+    max-width:1120px;
+    padding-top:clamp(22px,3vw,38px);
+    padding-bottom:calc(110px + env(safe-area-inset-bottom));
+  }
+  .app.app-client .tech-home { padding-top:22px !important; padding-bottom:116px !important; }
+  .app.app-client .tech-topbar { min-height:68px; grid-template-columns:52px minmax(0,1fr) auto; gap:18px; }
+  .app.app-client .tech-brand { justify-self:start; }
+  .app.app-client .tech-brand b { max-width:360px; font-size:26px; }
+  .app.app-client .tech-brand small { max-width:360px; font-size:9px; }
+  .app.app-client .tech-menu { width:48px; min-width:48px; }
+  .app.app-client .tech-top-actions { gap:12px; }
+  .app.app-client .tech-top-actions button { width:48px; height:48px; }
+  .app.app-client .tech-categories { gap:clamp(12px,2vw,26px); }
+  .app.app-client .tech-categories button { font-size:12px; }
+  .app.app-client .tech-categories button span { width:clamp(58px,7vw,78px); height:clamp(58px,7vw,78px); }
+  .app.app-client .tech-categories button span svg { width:32px; height:32px; }
+  .app.app-client .tech-categories button b { font-size:12px; }
+  .app.app-client .tech-template-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+  .app.app-client .tech-template { padding:12px; }
+  .app.app-client .tech-template-art { height:clamp(112px,13vw,160px); }
+  .app.app-client .tech-template b { font-size:13px; }
+  .app.app-client .tech-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+  .app.app-client .tech-product { padding:13px; }
+  .app.app-client .tech-product-image { height:clamp(120px,14vw,180px); }
+  .app.app-client .tech-product > b { font-size:14px; }
+  .app.app-client .tech-product > p { font-size:12px; }
+  .app.app-client .tech-product-bottom strong { font-size:13px; }
+  .app.app-client .home-news-primary .home-news-slide { min-height:260px; max-height:340px; }
+  .app.app-client .home-news-primary .home-news-banner-copy { padding:clamp(24px,4vw,48px); }
+  .app.app-client .home-news-primary .home-news-banner-copy h3 { font-size:clamp(28px,3vw,42px); }
+  .app.app-client .tech-tabbar { min-height:82px; padding:10px 24px calc(10px + env(safe-area-inset-bottom)) !important; }
+  .app.app-client .tech-tabbar button { font-size:13px; gap:5px; }
+  .app.app-client .tech-tabbar button > span { width:30px; height:30px; }
+}
+@media (min-width:1100px) {
+  .app.app-client .tech-home { padding-left:40px !important; padding-right:40px !important; }
+  .app.app-client .tech-product-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .app.app-client .tech-template-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media (min-width:1400px) {
+  .app.app-client .screen:not(.tech-home) { max-width:1200px; }
+}
+@media (max-height:620px) and (max-width:699px) {
+  .app.app-client .tech-tabbar { min-height:62px; }
+  .app.app-client .tech-tabbar button { font-size:9px; }
+  .app.app-client .tech-tabbar button > span { width:22px; height:22px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app.app-client *, .app.app-client *::before, .app.app-client *::after {
+    animation:none !important;
+    transition:none !important;
+  }
+}

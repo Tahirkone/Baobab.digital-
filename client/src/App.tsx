@@ -2008,7 +2008,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     const manifest = {
       name: appName, short_name: mode === "client" ? "CYBER" : "CYBER GESTION",
       description: appName, lang: "fr", start_url: "/", scope: "/", display: "standalone",
-      background_color: "#ffffff", theme_color: "#1E5FE6",
+      background_color: "#ffffff", theme_color: "#1769E8",
       icons: [{ src: iconUrl, sizes: "any", type: mime, purpose: "any maskable" }]
     };
     const manifestUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
@@ -2112,7 +2112,7 @@ export default function App() {
     || !!paymentReturnToken;
   const paymentResult = /cancel/i.test(paymentValue) ? "cancel" : "return";
   return (
-    <div className="app">
+    <div className={`app ${mode === "client" ? "app-client" : "app-gestion"}`}>
 
       {isPaymentReturn ? <GuestPaymentReturn token={paymentReturnToken} paymentResult={paymentResult} />
         : user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de CYBER…</b><span className="muted small">Restauration de votre session</span></div>
