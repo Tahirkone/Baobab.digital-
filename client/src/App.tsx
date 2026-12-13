@@ -1288,8 +1288,9 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    if (method === "home" && !delivery.home) setMethod(delivery.digital ? "digital" : delivery.pickup ? "pickup" : "digital");
-    if (method === "pickup" && (!delivery.pickup || pickupPoints.length === 0)) setMethod(delivery.digital ? "digital" : delivery.home ? "home" : "digital");
+    if (method === "digital" && !delivery.digital) setMethod(delivery.home && delivery.cities.length ? "home" : delivery.pickup && pickupPoints.length ? "pickup" : "digital");
+    if (method === "home" && (!delivery.home || delivery.cities.length === 0)) setMethod(delivery.digital ? "digital" : delivery.pickup && pickupPoints.length ? "pickup" : "digital");
+    if (method === "pickup" && (!delivery.pickup || pickupPoints.length === 0)) setMethod(delivery.digital ? "digital" : delivery.home && delivery.cities.length ? "home" : "digital");
     if (!delivery.cities.includes(city)) setCity(delivery.cities[0] || "");
     if (!pickupPoints.some((point) => point.id === pickupPointId)) setPickupPointId(pickupPoints[0]?.id || "");
   }, [delivery, pickupPoints]);
@@ -1329,11 +1330,12 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
           checkFile(file);
           const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
           const path = "guest/" + data.id + "/" + data.upload_token + "/" + crypto.randomUUID() + "." + ext;
-          const { error: uploadError } = await sb.storage.from("cyber-guest-order-files").upload(path, file, { upsert: false, contentType: file.type || undefined });
+          const mimeType = file.type || ({ pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", heif: "image/heif" } as Record<string,string>)[ext] || "application/octet-stream";
+          const { error: uploadError } = await sb.storage.from("cyber-guest-order-files").upload(path, file, { upsert: false, contentType: mimeType });
           if (uploadError) throw uploadError;
           const { error: registerError } = await sb.rpc("register_cyber_guest_order_file", {
             p_request_id: data.id, p_token: data.upload_token, p_path: path,
-            p_file_name: file.name, p_mime_type: file.type, p_size_bytes: file.size
+            p_file_name: file.name, p_mime_type: mimeType, p_size_bytes: file.size
           });
           if (registerError) throw registerError;
         } catch (fileError) { console.error("CYBER guest attachment:", fileError); uploadErrors++; }
