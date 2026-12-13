@@ -1810,6 +1810,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       if (deliveryMethod === "home" && (!deliveryCity || deliveryAddress.trim().length < 5)) { toast("Choisissez une ville et indiquez votre adresse complète."); return; }
       if (deliveryMethod === "pickup" && !pickupPointId) { toast("Choisissez un point de retrait disponible."); return; }
       const attachments = [...orderFiles];
+      for (const file of attachments) checkFile(file);
       const orderNum = await act.placeOrder(cartItems, desc, user.id, cartQty, {
         method: deliveryMethod,
         ...(deliveryMethod === "home" ? { city: deliveryCity, address: deliveryAddress.trim(), instructions: deliveryInstructions.trim() } : {}),
