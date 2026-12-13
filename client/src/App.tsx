@@ -1762,25 +1762,40 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <button className="btn" disabled={(!s.deliveryDigitalEnabled && !s.deliveryHomeEnabled && !s.deliveryPickupEnabled) || (deliveryMethod === "home" && (!s.deliveryHomeCities.length || !deliveryCity || deliveryAddress.trim().length < 5)) || (deliveryMethod === "pickup" && !pickupPointId)} onClick={send}>Envoyer la demande</button>
         </div>);
       return (
-        <div className="screen">
-          <h1>Services et produits</h1><p className="muted small">Choisissez ce dont vous avez besoin. L’équipe CYBER examine votre demande et confirme le montant définitif avant tout paiement.</p>
+        <div className="screen client-catalog-screen">
+          <section className="catalog-hero">
+            <div className="catalog-hero-orb" aria-hidden="true">✦</div>
+            <span className="catalog-eyebrow"><i /> L’ESPACE CYBER</span>
+            <h1>Services <span>&</span> produits</h1>
+            <p>Tout ce qu’il vous faut, au même endroit. Choisissez vos articles ou prestations : notre équipe vous accompagne à chaque étape.</p>
+            <div className="catalog-trust"><span>✓</span> Montant définitif confirmé avant paiement</div>
+          </section>
           {s.discountPercent > 0 && <div className="notice">Offre active : −{s.discountPercent}% sur les articles éligibles</div>}
-          <div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un service, produit ou matériel…" /></div></div>
+          <div className="catalog-search-wrap"><div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Que recherchez-vous ?" /></div><span className="catalog-search-hint">⌘</span></div></div>
+          <div className="catalog-filter-heading"><div><b>Explorer le catalogue</b><small>Parcourez nos catégories</small></div><span className="catalog-filter-spark">✧</span></div>
           <div className="service-category-filters" role="group" aria-label="Filtrer le catalogue par catégorie">
             <button type="button" className={catalogCategory === "tout" ? "chip on" : "chip"} onClick={() => setCatalogCategory("tout")}>Tout</button>
             {SERVICE_CATEGORIES.map((category) => <button type="button" key={category.value} className={catalogCategory === category.value ? "chip on" : "chip"} onClick={() => setCatalogCategory(category.value)}>{category.label}</button>)}
           </div>
-          <div>{catalogServices.map((x) => (
+          <div className="catalog-service-list">{catalogServices.map((x) => (
             <div key={x.id} className="list-row service-select-row" role="button" tabIndex={0} aria-pressed={cart.includes(x.id)} onClick={() => toggleCart(x.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleCart(x.id); } }}>
               <ServiceIcon value={x.icon} />
               <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div><div className="small muted">{serviceCategoryLabel(x.category)} · {x.kind === "produit" ? "Produit numérique" : x.kind === "materiel" ? "Matériel informatique" : "Prestation"}{x.kind === "materiel" && x.condition ? " · " + (x.condition === "neuf" ? "Neuf" : "Occasion") : ""}{x.kind === "materiel" && x.stockQuantity != null ? " · Stock : " + x.stockQuantity : ""}</div></div>
               <span className="price">{fcfa(discountedPrice(x.price))}</span>
               <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={(event) => { event.stopPropagation(); toggleCart(x.id); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
-            {catalogServices.length === 0 && <Empty text="Aucun service ou article dans cette catégorie." />}</div>
+            {catalogServices.length === 0 && <div className="catalog-empty"><span>📭</span><b>Aucun service ou article ici</b><small>Essayez une autre catégorie ou une recherche différente.</small></div>}</div>
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => discountedPrice(c.price) * (cartQty[c.id] ?? 1))))}</span></div>
             <p className="small muted"></p>
             <button className="btn" onClick={() => setCheckout(true)}>Continuer</button></div>}
-        <h2>Comment ça marche ?</h2><Steps />
+          <section className="catalog-process">
+            <div className="catalog-process-heading"><span>EN QUATRE ÉTAPES</span><h2>Comment ça marche ?</h2><p>Un parcours simple, de votre choix jusqu’à la réception.</p></div>
+            <div className="catalog-steps">
+              <article><span className="catalog-step-icon">🛍️</span><i>01</i><b>Choisissez</b><small>Une prestation ou un produit.</small></article>
+              <article><span className="catalog-step-icon">📤</span><i>02</i><b>Envoyez</b><small>Vos informations et fichiers.</small></article>
+              <article><span className="catalog-step-icon">💬</span><i>03</i><b>Échangez</b><small>Avec notre équipe si besoin.</small></article>
+              <article><span className="catalog-step-icon">🎉</span><i>04</i><b>Récupérez</b><small>Votre document ou article.</small></article>
+            </div>
+          </section>
         </div>);
     }
 
