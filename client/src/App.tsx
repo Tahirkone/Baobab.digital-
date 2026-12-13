@@ -34,7 +34,7 @@ const SERVICE_CATEGORIES = [
   { value: "materiel_informatique", label: "Matériels informatiques" },
 ] as const;
 const serviceCategoryLabel = (value?: string) => SERVICE_CATEGORIES.find((item) => item.value === value)?.label || "Autres services";
-const normalizeSearchText = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim();
+const normalizeSearchText = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const androidApkUrl = (import.meta.env.VITE_ANDROID_APK_URL as string | undefined) || "";
 
 /* Choisir un fichier sur le téléphone, le valider (10 Mo, formats listés), puis l'envoyer */
@@ -1484,7 +1484,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   useEffect(() => { const t = setInterval(() => s.autoplay && setAd((a) => (a + 1) % (adList.length || 1)), (s.interval || 4) * 1000); return () => clearInterval(t); }, [adList.length]);
 
   const cartItems = s.services.filter((x) => cart.includes(x.id));
-  const catalogServices = s.services.filter((x) => x.active && (catalogCategory === "tout" || x.category === catalogCategory) && normalizeSearchText(`${x.name} ${x.desc}`).includes(normalizeSearchText(q)));
+  const catalogServices = s.services.filter((x) => { const categoryMatch = catalogCategory === "tout" || x.category === catalogCategory || (catalogCategory === "materiel_informatique" && x.kind === "materiel"); const searchText = normalizeSearchText(`${x.name} ${x.desc} ${serviceCategoryLabel(x.category)} ${x.kind === "materiel" ? "matériel informatique ordinateur accessoire" : x.kind === "produit" ? "produit" : "prestation service"}`); const query = normalizeSearchText(q); return x.active && categoryMatch && (!query || searchText.includes(query)); });
   const deliveryFeeEstimate = deliveryMethod === "home" ? s.deliveryHomeFee : 0;
   useEffect(() => {
     const available: DeliveryMethod[] = [ ...(s.deliveryDigitalEnabled ? ["digital" as const] : []), ...(s.deliveryHomeEnabled ? ["home" as const] : []), ...(s.deliveryPickupEnabled ? ["pickup" as const] : []) ];
