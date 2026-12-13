@@ -4389,3 +4389,48 @@ body { overflow: hidden; }
 @media (prefers-reduced-motion:reduce) {
  .app.app-client .catalog-service-list .service-select-row { transition:none; }
 }
+
+
+/* CYBER CLIENT — mise en page compacte du catalogue, sans toucher à Gestion. */
+.app.app-client .catalog-hero {
+  padding:17px 18px 15px;
+  margin:0 0 15px;
+  border-radius:21px;
+  box-shadow:0 10px 22px rgba(34,91,183,.16);
+}
+.app.app-client .catalog-hero-orb { right:17px;top:13px;font-size:26px; }
+.app.app-client .catalog-hero h1 {
+  margin:8px 0 6px;
+  font-size:clamp(23px,6vw,29px);
+  line-height:1.08;
+  letter-spacing:-.7px;
+}
+.app.app-client .catalog-hero p { max-width:440px;font-size:11px;line-height:1.45; }
+.app.app-client .catalog-trust { margin-top:10px;padding:6px 9px;font-size:9px; }
+.app.app-client .catalog-trust span { width:15px;height:15px;font-size:10px; }
+.app.app-client .catalog-process {
+  margin:19px 0 6px;
+  padding:15px 12px;
+  border-radius:20px;
+  box-shadow:0 7px 17px rgba(39,94,161,.055);
+}
+.app.app-client .catalog-process-heading>span { font-size:8px;letter-spacing:1.3px; }
+.app.app-client .catalog-process-heading h2 { margin:4px 0 3px;font-size:17px;letter-spacing:-.25px; }
+.app.app-client .catalog-process-heading p { margin:0 0 11px;font-size:10px;line-height:1.4; }
+.app.app-client .catalog-steps { gap:7px; }
+.app.app-client .catalog-steps article { min-height:105px;padding:10px;border-radius:14px;gap:4px; }
+.app.app-client .catalog-step-icon { width:32px;height:32px;border-radius:11px;font-size:17px; }
+.app.app-client .catalog-steps article i { right:9px;top:9px;font-size:9px; }
+.app.app-client .catalog-steps article b { font-size:11px; }
+.app.app-client .catalog-steps article small { font-size:9px;line-height:1.35; }
+@media (min-width:700px) {
+ .app.app-client .catalog-hero { padding:22px 26px 19px; }
+ .app.app-client .catalog-hero h1 { font-size:31px; }
+ .app.app-client .catalog-hero p { font-size:12px; }
+ .app.app-client .catalog-steps article { min-height:112px;padding:12px; }
+}
+@media (max-width:380px) {
+ .app.app-client .catalog-hero { padding:15px 14px 13px; }
+ .app.app-client .catalog-hero h1 { font-size:23px; }
+ .app.app-client .catalog-steps article { min-height:100px;padding:9px; }
+}
