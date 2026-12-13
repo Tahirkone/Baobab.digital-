@@ -1511,7 +1511,7 @@ function ComposerIcon({ name }: { name: "mic" | "paperclip" | "send" | "stop" })
   if (name === "stop") return <svg {...common}><rect x="6" y="6" width="12" height="12" rx="2" /></svg>;
   return <svg {...common}><path d="M12 19V5m-6 6 6-6 6 6" /></svg>;
 }
-function VoiceRecorder({ onSend, toast }: { onSend: (file: File) => Promise<void>; toast: (message: string) => void }) {
+function VoiceRecorder({ onSend, toast, successMessage = "Message vocal envoyé." }: { onSend: (file: File) => Promise<void>; toast: (message: string) => void; successMessage?: string }) {
   const [recording, setRecording] = useState(false); const [busy, setBusy] = useState(false);
   const recorderRef = React.useRef<MediaRecorder | null>(null); const chunksRef = React.useRef<Blob[]>([]);
   const streamRef = React.useRef<MediaStream | null>(null); const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1529,7 +1529,7 @@ function VoiceRecorder({ onSend, toast }: { onSend: (file: File) => Promise<void
         const blob = new Blob(chunksRef.current, { type }); const extension = type === "audio/mp4" ? "mp4" : type === "audio/mpeg" ? "mp3" : "webm";
         const file = new File([blob], "message-vocal-" + Date.now() + "." + extension, { type });
         if (!file.size) { toast("Enregistrement vide. Réessayez."); setRecording(false); return; }
-        setBusy(true); try { await onSend(file); toast("Message vocal envoyé."); } catch (error: any) { toast(error?.message || "Impossible d'envoyer le message vocal."); } finally { setBusy(false); setRecording(false); }
+        setBusy(true); try { await onSend(file); toast(successMessage); } catch (error: any) { toast(error?.message || "Impossible d'envoyer le message vocal."); } finally { setBusy(false); setRecording(false); }
       };
       recorderRef.current = recorder; recorder.start(); setRecording(true); timerRef.current = setTimeout(() => recorder.state === "recording" && recorder.stop(), 60000);
     } catch (error: any) { streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; toast(error?.name === "NotAllowedError" ? "Autorisez le micro dans les réglages du navigateur." : "Accès au microphone impossible."); }
