@@ -1330,7 +1330,7 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
           checkFile(file);
           const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
           const path = "guest/" + data.id + "/" + data.upload_token + "/" + crypto.randomUUID() + "." + ext;
-          const mimeType = file.type || ({ pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", heif: "image/heif" } as Record<string,string>)[ext] || "application/octet-stream";
+          const mimeType = file.type || ({ pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", heif: "image/heif", webm: "audio/webm", m4a: "audio/mp4", mp4: "audio/mp4", mp3: "audio/mpeg" } as Record<string,string>)[ext] || "application/octet-stream";
           const { error: uploadError } = await sb.storage.from("cyber-guest-order-files").upload(path, file, { upsert: false, contentType: mimeType });
           if (uploadError) throw uploadError;
           const { error: registerError } = await sb.rpc("register_cyber_guest_order_file", {
@@ -1384,10 +1384,11 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
     </div>
     <Field label="Précisions sur votre demande (facultatif)"><textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Expliquez ce dont vous avez besoin…" /></Field>
     <div className="card">
-      <h2>Documents et photos (facultatif)</h2>
-      <p className="small muted">PDF, Word et images. 8 fichiers maximum, 10 Mo par fichier.</p>
+      <h2>Documents, photos et message vocal (facultatif)</h2>
+      <p className="small muted">PDF, Word, images et message vocal. 8 fichiers maximum, 10 Mo par fichier.</p>
       <input ref={fileInput} type="file" multiple accept="image/*,application/pdf,.doc,.docx" style={{display:"none"}} onChange={(event) => { setFiles((current) => [...current, ...Array.from(event.currentTarget.files || [])].slice(0,8)); event.currentTarget.value = ""; }}/>
       <button type="button" className="btn second" disabled={files.length>=8} onClick={() => fileInput.current?.click()}>＋ Ajouter des fichiers</button>
+      <div className="row between"><span className="small muted">Ou dictez votre demande</span><VoiceRecorder toast={toast} onSend={async (file) => { setFiles((current) => [...current, file].slice(0,8)); toast("Message vocal ajouté à votre demande."); }} /></div>
       {files.map((file,index) => <div className="list-row" key={file.name+"-"+file.size+"-"+index}><span className="grow small">{file.name}</span><button type="button" className="btn small second" onClick={() => setFiles((current) => current.filter((_,i) => i!==index))}>Retirer</button></div>)}
     </div>
     <div className="notice">Sans compte, vous pouvez envoyer et suivre la réception de votre demande. Pour payer en ligne et retrouver vos livraisons dans votre espace personnel, vous devrez ensuite créer un compte client.</div>
