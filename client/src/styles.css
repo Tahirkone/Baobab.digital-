@@ -4265,3 +4265,14 @@ body { overflow: hidden; }
     padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* CYBER CLIENT — abaisser légèrement l'en-tête pour éviter l'effet collé en haut sur iPhone. */
+.app.app-client > .header.header-centered {
+  padding-top:calc(24px + env(safe-area-inset-top, 0px)) !important;
+  min-height:calc(148px + 14px) !important;
+}
+@media (max-width:380px) {
+  .app.app-client > .header.header-centered {
+    min-height:calc(148px + 14px) !important;
+  }
+}
