@@ -1463,8 +1463,8 @@ function PublicHome({ onAuth }: { onAuth: () => void }) {
   </div>;
 }
 
-function Login({ toast, allowSignup, onBack }: { toast: (t: string) => void; allowSignup: boolean; onBack?: () => void }) {
-  const [up, setUp] = useState(false);
+function Login({ toast, allowSignup, onBack, initialSignup = false }: { toast: (t: string) => void; allowSignup: boolean; onBack?: () => void; initialSignup?: boolean }) {
+  const [up, setUp] = useState(initialSignup);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
   const [referralCode, setReferralCode] = useState(() => new URLSearchParams(window.location.search).get("parrain")?.trim().toUpperCase() || "");
   const [countries, setCountries] = useState<PhoneCountry[]>(FALLBACK_PHONE_COUNTRIES);
@@ -1610,8 +1610,9 @@ function VoicePlayer({ path }: { path: string }) {
   return url ? <audio controls preload="none" src={url} style={{ maxWidth: "100%", width: "240px" }}>Votre navigateur ne peut pas lire cet audio.</audio> : <span className="small muted">Chargement du vocal…</span>;
 }
 
-function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void }) {
+function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; guest?: boolean; onAuth?: (signup?: boolean) => void }) {
   const [tab, setTab] = useState(() => {
+    if (guest) return 0;
     const fromPayment = sessionStorage.getItem("cyber_open_orders_after_payment") === "1";
     if (fromPayment) sessionStorage.removeItem("cyber_open_orders_after_payment");
     return fromPayment ? 1 : 0;
@@ -2025,15 +2026,15 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         })
         .filter((item): item is Service & { orderCount: number } => item !== null)
         .slice(0, 4);
-      const openCategory = (category: string) => { setCatalogCategory(category); setTab(3); setOpen(null); };
+      const openCategory = (category: string) => { if (guest) { onAuth?.(); return; } setCatalogCategory(category); setTab(3); setOpen(null); };
       return <div className="screen tech-home">
         <div className="tech-topbar">
-          <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon></button>
+          {!guest && <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon></button>}
           <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
-          <div className="tech-top-actions">
+          {guest ? <div className="guest-auth-actions"><button className="btn small second" onClick={() => onAuth?.(false)}>Se connecter</button><button className="btn small" onClick={() => onAuth?.(true)}>Créer un compte</button></div> : <div className="tech-top-actions">
             <button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button>
             <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
-          </div>
+          </div>}
         </div>
         <div className="tech-search-row">
           <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
@@ -2048,7 +2049,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="home-news-primary" aria-label="Actualités CYBER"><HomeNewsCarousel news={s.news} /></div>
         <div className="tech-section-title"><h2>Prestations populaires</h2><button onClick={() => openCategory("tout")}>Toutes les prestations →</button></div>
         <div className="tech-template-grid">
-          {popularTemplates.length ? popularTemplates.map((item) => <button className="tech-template" key={item.id} onClick={() => { setCatalogCategory("tout"); setQ(item.name); setTab(3); setOpen(null); }}>
+          {popularTemplates.length ? popularTemplates.map((item) => <button className="tech-template" key={item.id} onClick={() => { if (guest) { onAuth?.(); return; } setCatalogCategory("tout"); setQ(item.name); setTab(3); setOpen(null); }}>
             <span className="tech-template-art"><ServiceIcon value={item.icon}/></span><b>{item.name}</b><small className="popular-demand-count">{item.orderCount} demandes ces 30 derniers jours</small>
           </button>) : <div className="tech-popular-empty">Les prestations les plus demandées apparaîtront ici automatiquement après plusieurs commandes.</div>}
         </div>
@@ -2057,7 +2058,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           {hardware.length ? hardware.map((item) => <article className="tech-product" key={item.id}>
             <div className="tech-product-image"><ServiceIcon value={item.icon}/></div>
             <b>{item.name}</b><p>{item.condition === "occasion" ? "Occasion" : item.condition === "neuf" ? "Neuf" : "Matériel informatique"}{item.stockQuantity != null ? " · Stock : " + item.stockQuantity : ""}</p>
-            <div className="tech-product-bottom"><strong>{fcfa(discountedPrice(item.price))}</strong><button aria-label={"Ajouter " + item.name + " au panier"} onClick={() => { if (!cart.includes(item.id)) { setCart((items) => [...items, item.id]); setCartQty((current) => ({...current,[item.id]:1})); toast("Ajouté au panier"); } else setSheet("panier"); }}>🛒</button></div>
+            <div className="tech-product-bottom"><strong>{fcfa(discountedPrice(item.price))}</strong><button aria-label={"Ajouter " + item.name + " au panier"} onClick={() => { if (guest) { onAuth?.(); return; } if (!cart.includes(item.id)) { setCart((items) => [...items, item.id]); setCartQty((current) => ({...current,[item.id]:1})); toast("Ajouté au panier"); } else setSheet("panier"); }}>🛒</button></div>
           </article>) : <div className="tech-empty-hardware">Les matériels disponibles apparaîtront ici.</div>}
         </div>
         <section className="home-news-secondary"><div className="tech-section-title"><h2>À la une chez CYBER</h2><span>Actualités</span></div><HomeNewsCarousel news={s.news} /></section>
@@ -2294,8 +2295,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   </div>
 </div> : tab !== 2 && tab !== 0 && tab !== 3 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<><button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button></>} />}
       {body()}
-      <nav className="tech-tabbar" aria-label="Navigation principale"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_home}><TabIcon label="Accueil"/></ManagedClientIcon></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_categories}><TabIcon label="Catégories"/></ManagedClientIcon></span>Commander</button><button aria-label="Mes commandes" className={tab === 1 ? "active" : ""} onClick={() => {setTab(1);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TabIcon label="Mes commandes"/></ManagedClientIcon></span>Commandes</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_messages}><TabIcon label="Messagerie"/></ManagedClientIcon></span>Messages</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_account}><TabIcon label="Compte"/></ManagedClientIcon></span>Compte</button></nav>
-      {sheet && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", promotions: "Promotions CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
+      {!guest && <nav className="tech-tabbar" aria-label="Navigation principale"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_home}><TabIcon label="Accueil"/></ManagedClientIcon></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_categories}><TabIcon label="Catégories"/></ManagedClientIcon></span>Commander</button><button aria-label="Mes commandes" className={tab === 1 ? "active" : ""} onClick={() => {setTab(1);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TabIcon label="Mes commandes"/></ManagedClientIcon></span>Commandes</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_messages}><TabIcon label="Messagerie"/></ManagedClientIcon></span>Messages</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_account}><TabIcon label="Compte"/></ManagedClientIcon></span>Compte</button></nav>}
+      {!guest && sheet && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", promotions: "Promotions CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
         {sheet === "menu" && <div className="tech-menu-list"><button onClick={() => {setSheet(false);setTab(1);}}><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TechIcon name="doc"/></ManagedClientIcon><b>Mes commandes</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(2);}}><ManagedClientIcon src={s.clientIconConfig.menu_messages}><TechIcon name="messages"/></ManagedClientIcon><b>Mes discussions</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(3);}}><ManagedClientIcon src={s.clientIconConfig.menu_services}><TechIcon name="catalog"/></ManagedClientIcon><b>Services et matériels</b><span>›</span></button><button onClick={() => setSheet("promotions")}><TechIcon name="catalog"/><b>Promotions CYBER</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(4);}}><ManagedClientIcon src={s.clientIconConfig.menu_account}><TechIcon name="account"/></ManagedClientIcon><b>Mon compte</b><span>›</span></button></div>}
         {sheet === "notifications" && <div className="notifications-list">
           {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => {
@@ -2442,7 +2443,7 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
   </div>;
 }
 
-function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void }) {
+function Main({ mode, user, toast, openClient, guest = false, onAuth }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void; guest?: boolean; onAuth?: (signup?: boolean) => void }) {
   const { s, reload, err } = useCyber(user.role, user.id);
   useEffect(() => {
     const urlCode = new URLSearchParams(window.location.search).get("parrain");
@@ -2484,7 +2485,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
     return () => URL.revokeObjectURL(manifestUrl);
   }, [mode]);
   if (err) return <Offline retry={reload} />;
-  return mode === "client" ? <Client s={s} user={user} toast={toast} reload={reload} /> : <Gestion s={s} user={user} toast={toast} reload={reload} openClient={openClient} />;
+  return mode === "client" ? <Client s={s} user={user} toast={toast} reload={reload} guest={guest} onAuth={onAuth} /> : <Gestion s={s} user={user} toast={toast} reload={reload} openClient={openClient} />;
 }
 
 export default function App() {
@@ -2502,6 +2503,7 @@ export default function App() {
   const [user, setUser] = useState<Profile | null | undefined>(undefined);
   const [unlocked, setUnlocked] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [authSignup, setAuthSignup] = useState(false);
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
   const [, setTick] = useState(0);
@@ -2583,7 +2585,7 @@ export default function App() {
 
       {isPaymentReturn ? <GuestPaymentReturn token={paymentReturnToken} paymentResult={paymentResult} />
         : user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de CYBER…</b><span className="muted small">Restauration de votre session</span></div>
-        : user === null ? (mode === "client" && !authOpen ? <PublicHome onAuth={() => setAuthOpen(true)} /> : <Login toast={toast} allowSignup={mode === "client"} onBack={mode === "client" ? () => setAuthOpen(false) : undefined} />)
+        : user === null ? (mode === "client" && !authOpen ? <Main mode="client" user={{ id: "public-home", role: "client", phone: null, first_name: null, last_name: null } as Profile} toast={toast} openClient={() => undefined} guest onAuth={(signup) => { setAuthSignup(!!signup); setAuthOpen(true); }} /> : <Login toast={toast} allowSignup={mode === "client"} initialSignup={authSignup} onBack={mode === "client" ? () => setAuthOpen(false) : undefined} />)
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : (!unlocked && !["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Cyber" : "Cyber Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
