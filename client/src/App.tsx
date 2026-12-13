@@ -1358,7 +1358,7 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
     {tracking && <div className="card">
       <h2>Suivre ma demande invitée</h2>
       <b>{tracking.reference}</b>
-      <p className="small muted">Code privé de suivi : {tracking.token}</p>
+      <p className="small muted" style={{overflowWrap:"anywhere"}}>Code privé de suivi : {tracking.token}</p>
       <button className="btn second" onClick={async () => { try { await navigator.clipboard.writeText("Référence : " + tracking.reference + "\nCode de suivi : " + tracking.token); toast("Référence et code copiés."); } catch { toast("Conservez la référence et le code affichés."); } }}>Copier mes codes de suivi</button>
       <button className="btn" disabled={trackingBusy} onClick={() => void refreshTracking()}>{trackingBusy ? "Vérification…" : "Actualiser le statut"}</button>
       {trackingStatus && <div className="notice"><b>{statusLabel[trackingStatus.status] || trackingStatus.status}</b>{trackingStatus.admin_note && <p className="small">{trackingStatus.admin_note}</p>}</div>}
