@@ -1480,8 +1480,8 @@ function PublicHome({ onAuth }: { onAuth: (signup?: boolean) => void }) {
   </div>;
 }
 
-function Login({ toast, allowSignup, onBack }: { toast: (t: string) => void; allowSignup: boolean; onBack?: () => void }) {
-  const [up, setUp] = useState(false);
+function Login({ toast, allowSignup, onBack, initialSignup = false }: { toast: (t: string) => void; allowSignup: boolean; onBack?: () => void; initialSignup?: boolean }) {
+  const [up, setUp] = useState(initialSignup);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
   const [referralCode, setReferralCode] = useState(() => new URLSearchParams(window.location.search).get("parrain")?.trim().toUpperCase() || "");
   const [countries, setCountries] = useState<PhoneCountry[]>(FALLBACK_PHONE_COUNTRIES);
@@ -2518,7 +2518,8 @@ export default function App() {
   const [mode, setMode] = useState<"client" | "gestion">(lock ?? "client");
   const [user, setUser] = useState<Profile | null | undefined>(undefined);
   const [unlocked, setUnlocked] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);\n  const [authSignup, setAuthSignup] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authSignup, setAuthSignup] = useState(false);
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
   const [, setTick] = useState(0);
