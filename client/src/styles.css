@@ -4790,3 +4790,15 @@ body { overflow: hidden; }
   .app.app-client .account-group { padding:9px 9px 4px; }
   .app.app-client .account-option-row { min-height:44px !important; }
 }
+
+/* CYBER CLIENT — l'onglet Compte reprend la barre supérieure de l'accueil. */
+.app.app-client .client-account-topbar { min-height:56px !important;height:56px !important;padding:0 14px !important;margin:0 !important;display:flex !important;align-items:center !important;justify-content:space-between !important;gap:10px !important;background:linear-gradient(180deg,#f2f5ff 0%,#f7f9ff 100%) !important;border:0 !important;box-shadow:none !important; }
+.app.app-client .client-account-topbar .tech-menu { width:38px !important;min-width:38px !important;height:38px !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:6px !important;background:transparent !important;color:#101b45 !important; }
+.app.app-client .client-account-topbar .tech-menu svg { width:24px !important;height:24px !important;stroke:#101b45 !important;fill:none !important;stroke-width:2 !important;stroke-linecap:round !important; }
+.app.app-client .client-account-topbar .tech-brand { flex:1;min-width:0;gap:7px;color:#101b45 !important; }
+.app.app-client .client-account-topbar .tech-brand b { font-size:24px !important;letter-spacing:1px !important;line-height:1 !important; }
+.app.app-client .client-account-topbar .tech-brand small { font-size:8px !important;letter-spacing:2px !important; }
+.app.app-client .client-account-topbar .tech-top-actions { display:flex !important;gap:8px !important; }
+.app.app-client .client-account-topbar .tech-top-actions button { width:39px !important;height:42px !important;display:grid !important;place-items:center !important;background:transparent !important;color:#101b45 !important; }
+.app.app-client .client-account-topbar .tech-top-actions svg { width:26px !important;height:26px !important; }
+@media (max-width:380px) { .app.app-client .client-account-topbar { padding-inline:10px !important;gap:6px !important; } .app.app-client .client-account-topbar .tech-brand b { font-size:20px !important; } .app.app-client .client-account-topbar .tech-brand small { font-size:7px !important;letter-spacing:1.3px !important; } .app.app-client .client-account-topbar .tech-top-actions { gap:4px !important; } }
