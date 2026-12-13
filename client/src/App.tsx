@@ -1484,23 +1484,15 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   useEffect(() => { const t = setInterval(() => s.autoplay && setAd((a) => (a + 1) % (adList.length || 1)), (s.interval || 4) * 1000); return () => clearInterval(t); }, [adList.length]);
 
   const cartItems = s.services.filter((x) => cart.includes(x.id));
-  const catalogQuery = normalizeSearchText(q);
-  const catalogServices = s.services
-    .filter((x) => {
-      const categoryMatch = catalogCategory === "tout" || x.category === catalogCategory || (catalogCategory === "materiel_informatique" && x.kind === "materiel");
-      const searchText = normalizeSearchText([x.name, x.desc, x.category, serviceCategoryLabel(x.category), x.kind, x.kind === "materiel" ? "matériel informatique ordinateur accessoire pc laptop imprimante" : x.kind === "produit" ? "produit article" : "prestation service"].filter(Boolean).join(" "));
-      const words = catalogQuery.split(/\s+/).filter(Boolean);
-      // Dès qu'une recherche est saisie, chercher dans tout le catalogue, sans conserver un ancien filtre de catégorie.
-      return x.active && (catalogQuery ? words.every((word) => searchText.includes(word)) : categoryMatch);
-    })
-    .sort((a, b) => {
-      if (!catalogQuery) return 0;
-      const aText = normalizeSearchText(`${a.name} ${a.desc}`);
-      const bText = normalizeSearchText(`${b.name} ${b.desc}`);
-      const aStarts = aText.startsWith(catalogQuery) ? 0 : 1;
-      const bStarts = bText.startsWith(catalogQuery) ? 0 : 1;
-      return aStarts - bStarts;
-    });
+  // La recherche Catégories reprend exactement la logique de l'accueil : correspondance partielle dans nom + description.
+  const catalogSearchResults = q.trim()
+    ? s.services.filter((item) => item.active && normalizeSearchText(`${item.name} ${item.desc}`).includes(normalizeSearchText(q))).slice(0, 8)
+    : [];
+  const catalogServices = s.services.filter((item) => {
+    const categoryMatch = catalogCategory === "tout" || item.category === catalogCategory || (catalogCategory === "materiel_informatique" && item.kind === "materiel");
+    const searchMatch = !q.trim() || normalizeSearchText(`${item.name} ${item.desc}`).includes(normalizeSearchText(q));
+    return item.active && (q.trim() ? searchMatch : categoryMatch);
+  });
   const deliveryFeeEstimate = deliveryMethod === "home" ? s.deliveryHomeFee : 0;
   useEffect(() => {
     const available: DeliveryMethod[] = [ ...(s.deliveryDigitalEnabled ? ["digital" as const] : []), ...(s.deliveryHomeEnabled ? ["home" as const] : []), ...(s.deliveryPickupEnabled ? ["pickup" as const] : []) ];
@@ -1798,7 +1790,14 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div className="catalog-trust"><span>✓</span> Montant définitif confirmé avant paiement</div>
           </section>
           {s.discountPercent > 0 && <div className="notice">Offre active : −{s.discountPercent}% sur les articles éligibles</div>}
-          <div className="catalog-search-wrap"><div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Que recherchez-vous ?" /></div><span className="catalog-search-hint">⌘</span></div></div>
+          <div className="catalog-search-wrap"><div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Que recherchez-vous ?" /></div>{q.trim() && <button className="catalog-search-clear" aria-label="Effacer la recherche" onClick={() => setQ("")}>×</button>}</div></div>
+          {q.trim() && <div className="home-search-results catalog-live-search-results" aria-live="polite">
+            <div className="home-search-results-title">{catalogSearchResults.length} résultat(s)</div>
+            {catalogSearchResults.length ? catalogSearchResults.map((item) => <button key={item.id} className="home-search-result" onClick={() => { setCatalogCategory("tout"); setQ(item.name); }}>
+              <ServiceIcon value={item.icon}/><span><b>{item.name}</b><small>{item.desc || serviceCategoryLabel(item.category)}</small></span><i>›</i>
+            </button>) : <div className="home-search-no-result">Aucun résultat pour « {q} ».</div>}
+            <button className="home-search-see-all" onClick={() => setCatalogCategory("tout")}>Voir dans tout le catalogue →</button>
+          </div>}
           <div className="catalog-filter-heading"><div><b>Explorer le catalogue</b><small>Parcourez nos catégories</small></div><span className="catalog-filter-spark">✧</span></div>
           <div className="service-category-filters" role="group" aria-label="Filtrer le catalogue par catégorie">
             <button type="button" className={catalogCategory === "tout" ? "chip on" : "chip"} onClick={() => setCatalogCategory("tout")}>Tout</button>
