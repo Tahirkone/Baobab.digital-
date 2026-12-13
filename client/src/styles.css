@@ -4596,3 +4596,30 @@ body { overflow: hidden; }
     min-height:74px !important; padding:7px !important;
   }
 }
+
+
+/* CYBER CLIENT — agrandir légèrement l'en-tête de l'onglet Catégories. */
+.app.app-client .client-catalog-screen > .tech-topbar {
+  min-height:54px !important;
+  height:54px !important;
+  grid-template-columns:38px minmax(0,1fr) 76px !important;
+  gap:6px !important;
+}
+.app.app-client .client-catalog-screen > .tech-topbar .tech-menu {
+  width:35px !important; min-width:35px !important; min-height:35px !important; height:35px !important;
+}
+.app.app-client .client-catalog-screen > .tech-topbar .tech-brand .logo {
+  width:35px !important; height:35px !important; flex-basis:35px !important;
+}
+.app.app-client .client-catalog-screen > .tech-topbar .tech-brand b {
+  font-size:18px !important;
+}
+.app.app-client .client-catalog-screen > .tech-topbar .tech-top-actions button {
+  width:34px !important; height:35px !important;
+}
+@media (min-width:700px) {
+  .app.app-client .client-catalog-screen > .tech-topbar {
+    min-height:56px !important; height:56px !important;
+    grid-template-columns:40px minmax(0,1fr) 80px !important;
+  }
+}
