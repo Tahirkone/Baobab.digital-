@@ -2444,7 +2444,7 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
 }
 
 function Main({ mode, user, toast, openClient, guest = false, onAuth }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void; guest?: boolean; onAuth?: (signup?: boolean) => void }) {
-  const { s, reload, err } = useCyber(user.role, user.id);
+  const { s, reload, err } = useCyber(user.role, user.id, guest);
   useEffect(() => {
     const urlCode = new URLSearchParams(window.location.search).get("parrain");
     if (urlCode && !localStorage.getItem("cyber_pending_referral_code")) localStorage.setItem("cyber_pending_referral_code", urlCode.trim().toUpperCase());
