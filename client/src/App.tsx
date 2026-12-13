@@ -1763,19 +1763,37 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 
     if (tab === 1) {
       const list = mine.filter((o) => (filter === "tous" || o.status === filter) && (!dates.from || o.iso.slice(0, 10) >= dates.from) && (!dates.to || o.iso.slice(0, 10) <= dates.to));
+      const countNew = mine.filter((o) => o.status === "nouvelle_demande").length;
+      const countRunning = mine.filter((o) => o.status === "en_cours").length;
+      const countDone = mine.filter((o) => o.status === "terminee").length;
       return (
-        <div className="screen">
-          <div className="row between"><h1>Commandes</h1><button className="btn small" onClick={() => setTab(3)}>+ Nouvelle demande</button></div>
-          {sentOrderNum && <div className="card order-sent"><b>Votre commande a bien été envoyée.</b><button className="btn" onClick={() => { setMessageOrderNum(sentOrderNum); setTab(2); setSentOrderNum(null); }}>Aller à la conversation</button></div>}
-          <div className="filters">
-            <div className="field full"><select value={filter} onChange={(e) => setFilter(e.target.value as "tous" | Status)}><option value="tous">Tous statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
-            <div className="field"><label>Du</label><input type="date" value={dates.from} onChange={(e) => setDates({ ...dates, from: e.target.value })} /></div>
-            <div className="field"><label>Au</label><input type="date" value={dates.to} onChange={(e) => setDates({ ...dates, to: e.target.value })} /></div>
+        <div className="screen client-orders-screen">
+          <div className="client-orders-heading">
+            <div><span className="client-orders-eyebrow">ESPACE CLIENT</span><h1>Mes commandes</h1><p>Suivez vos demandes et leur avancement.</p></div>
+            <button className="client-new-order" aria-label="Nouvelle demande" onClick={() => setTab(3)}><span>＋</span><small>Nouvelle</small></button>
           </div>
-          <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
-            <button key={o.num} className="list-row" onClick={() => setOpen(o.num)}>
-              <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.date}</div></div>
-              <div><div className="price">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</div><ClientOrderBadge order={o} /></div><span className="chev">›</span></button>))}</div>
+          <div className="client-order-summary">
+            <button className={filter === "tous" ? "active" : ""} onClick={() => setFilter("tous")}><b>{mine.length}</b><span>Total</span></button>
+            <button className={filter === "nouvelle_demande" ? "active" : ""} onClick={() => setFilter("nouvelle_demande")}><b>{countNew}</b><span>Nouvelles</span></button>
+            <button className={filter === "en_cours" ? "active" : ""} onClick={() => setFilter("en_cours")}><b>{countRunning}</b><span>En cours</span></button>
+            <button className={filter === "terminee" ? "active" : ""} onClick={() => setFilter("terminee")}><b>{countDone}</b><span>Terminées</span></button>
+          </div>
+          {sentOrderNum && <div className="card order-sent"><b>Votre commande a bien été envoyée.</b><button className="btn" onClick={() => { setMessageOrderNum(sentOrderNum); setTab(2); setSentOrderNum(null); }}>Aller à la conversation</button></div>}
+          <div className="client-orders-filters">
+            <div className="client-orders-filter-status"><label>Filtrer par statut</label><select value={filter} onChange={(e) => setFilter(e.target.value as "tous" | Status)}><option value="tous">Tous les statuts</option>{(["nouvelle_demande", "en_cours", "terminee", "annulee"] as Status[]).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}</select></div>
+            <div className="client-orders-dates">
+              <div className="field"><label>Du</label><input type="date" value={dates.from} onChange={(e) => setDates({ ...dates, from: e.target.value })} /></div>
+              <div className="field"><label>Au</label><input type="date" value={dates.to} onChange={(e) => setDates({ ...dates, to: e.target.value })} /></div>
+            </div>
+          </div>
+          <div className="client-order-list">
+            {list.length === 0 ? <div className="client-orders-empty"><span>⌕</span><b>Aucune commande trouvée</b><small>Essayez un autre statut ou une autre période.</small><button onClick={() => { setFilter("tous"); setDates({ from: "", to: "" }); }}>Réinitialiser les filtres</button></div> : list.map((o) => (
+              <button key={o.num} className="client-order-card" onClick={() => setOpen(o.num)}>
+                <span className="client-order-document-icon"><TabIcon label="Commande" /></span>
+                <span className="client-order-main"><b>Commande {o.num.slice(0, 8)}…{o.num.slice(-5)}</b><small>{o.date}</small><span className="client-order-price">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</span></span>
+                <span className="client-order-meta"><ClientOrderBadge order={o} /><i>›</i></span>
+              </button>))}
+          </div>
         </div>);
     }
 
@@ -1856,10 +1874,10 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <section className="catalog-process">
             <div className="catalog-process-heading"><span>EN QUATRE ÉTAPES</span><h2>Comment ça marche ?</h2><p>Un parcours simple, de votre choix jusqu’à la réception.</p></div>
             <div className="catalog-steps">
-              <article><span className="catalog-step-icon">🛍️</span><i>01</i><b>Choisissez</b><small>Une prestation ou un produit.</small></article>
-              <article><span className="catalog-step-icon">📤</span><i>02</i><b>Envoyez</b><small>Vos informations et fichiers.</small></article>
-              <article><span className="catalog-step-icon">💬</span><i>03</i><b>Échangez</b><small>Avec notre équipe si besoin.</small></article>
-              <article><span className="catalog-step-icon">🎉</span><i>04</i><b>Récupérez</b><small>Votre document ou article.</small></article>
+              <article><span className="catalog-step-icon"><TabIcon label="Catégories" /></span><i>01</i><b>Choisissez</b><small>Une prestation ou un produit.</small></article>
+              <article><span className="catalog-step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5" /></svg></span><i>02</i><b>Envoyez</b><small>Vos informations et fichiers.</small></article>
+              <article><span className="catalog-step-icon"><TabIcon label="Messagerie" /></span><i>03</i><b>Échangez</b><small>Avec notre équipe si besoin.</small></article>
+              <article><span className="catalog-step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17l9-10" /><circle cx="12" cy="12" r="9" /></svg></span><i>04</i><b>Récupérez</b><small>Votre document ou article.</small></article>
             </div>
           </section>
         </div>);
