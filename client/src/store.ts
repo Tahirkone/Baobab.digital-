@@ -21,7 +21,7 @@ export type Order = {
 };
 export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit" | "materiel"; filePath?: string | null; stockQuantity?: number | null; condition?: "neuf" | "occasion" | null };
 export type Store = {
-  services: Service[]; orders: Order[]; clients: { id: string; name: string; phone: string }[];
+  services: Service[]; popularServices: { serviceId: number; orderCount: number; quantity: number }[]; orders: Order[]; clients: { id: string; name: string; phone: string }[];
   promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
   wallet: { id: string; kind: "credit" | "retrait"; amount: number; note: string; created_at: string }[]; discountPercent: number;
   pays: { id: string; amount: number; iso: string }[]; exps: { id: string; amount: number; iso: string }[];
@@ -34,7 +34,7 @@ export type Store = {
   cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
 const defaults: Store = {
-  services: [], orders: [], clients: [], promotions: [], wallet: [], discountPercent: 0, pays: [], exps: [], expenses: [], news: [], ads: [],
+  services: [], popularServices: [], orders: [], clients: [], promotions: [], wallet: [], discountPercent: 0, pays: [], exps: [], expenses: [], news: [], ads: [],
   brand: "Cyber", slogan: "Vos documents, notre expertise digitale.", clientIconConfig: {},
   colors: { primary: "#1E5FE6", dark: "#0B2A6F", accent: "#F5A623" },
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
@@ -83,8 +83,9 @@ const upload = async (source: File, folder: string, bucket = "order-files") => {
 
 async function loadStore(role: string, userId: string, quick = false): Promise<Store> {
   const admin = role === "admin";
-  const [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints] = await Promise.all([
+  const [sv, popular, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints] = await Promise.all([
     (admin ? sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,category,kind,file_path,stock_quantity,condition,sort_order") : sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,category,kind,file_path,stock_quantity,condition,sort_order").eq("active", true)).order("sort_order").limit(100),
+    sb.from("client_popular_services").select("service_id,order_count,quantity").order("order_count", { ascending: false }).order("quantity", { ascending: false }).limit(4),
     quick ? Promise.resolve({ data: [], error: null }) : admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").neq("status", "annulee").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").eq("client_id", userId).is("client_hidden_at", null).neq("status", "annulee").order("created_at", { ascending: false }),
     admin ? sb.from("profiles").select("id,first_name,last_name,phone").eq("role", "client").limit(300) : Promise.resolve({ data: [], error: null }),
     (admin ? sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count") : sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").eq("status", "publiee")).order("published_at", { ascending: false }).limit(30),
@@ -97,7 +98,7 @@ async function loadStore(role: string, userId: string, quick = false): Promise<S
     admin ? sb.from("wallet_entries").select("id,kind,amount_fcfa,note,created_at").order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null }),
     admin ? sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active").order("sort_order").order("city") : sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active").eq("active", true).order("sort_order").order("city"),
   ]);
-  for (const r of [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints]) if (r.error) throw r.error;
+  for (const r of [sv, popular, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
   const [items, files, messages, likes, clientPayments] = await Promise.all([
     !quick && orderIds.length ? sb.from("order_items").select("id,order_id,service_id,name_snapshot").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
@@ -154,6 +155,7 @@ async function loadStore(role: string, userId: string, quick = false): Promise<S
   return {
     ...defaults,
     services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: x.icon ?? "📄", active: x.active !== false, category: x.category ?? "secretariat_documents", kind: x.kind ?? "prestation", filePath: x.file_path ?? null, stockQuantity: x.stock_quantity ?? null, condition: x.condition ?? null })),
+    popularServices: (popular.data ?? []).map((x: any) => ({ serviceId: Number(x.service_id), orderCount: Number(x.order_count), quantity: Number(x.quantity) })),
     promotions: (promotions.data ?? []).map((p: any) => ({ id: p.id, label: p.label, percent: Number(p.percent), active: p.active !== false, starts_at: p.starts_at ?? null, ends_at: p.ends_at ?? null })),
     wallet: (wallet.data ?? []).map((w: any) => ({ id: w.id, kind: w.kind, amount: Number(w.amount_fcfa), note: w.note ?? "", created_at: w.created_at })),
     discountPercent: Math.max(0, ...(promotions.data ?? []).filter((p: any) => p.active && (!p.starts_at || new Date(p.starts_at).getTime() <= Date.now()) && (!p.ends_at || new Date(p.ends_at).getTime() >= Date.now())).map((p: any) => Number(p.percent) || 0)),
@@ -201,6 +203,19 @@ function writeStoreCache(role: string, userId: string, store: Store) {
   try {
     localStorage.setItem(storeCacheKey(role, userId), JSON.stringify({ savedAt: Date.now(), store }));
   } catch { /* Cache facultatif : quota ou stockage indisponible. */ }
+}
+async function loadPopularServices(): Promise<Store["popularServices"]> {
+  const { data, error } = await sb.from("client_popular_services")
+    .select("service_id,order_count,quantity")
+    .order("order_count", { ascending: false })
+    .order("quantity", { ascending: false })
+    .limit(4);
+  if (error) throw error;
+  return (data ?? []).map((row: any) => ({
+    serviceId: Number(row.service_id),
+    orderCount: Number(row.order_count),
+    quantity: Number(row.quantity),
+  }));
 }
 export function useCyber(role: string, userId: string) {
   // Afficher les dernières données connues immédiatement, puis synchroniser avec Supabase.
@@ -280,6 +295,28 @@ export function useCyber(role: string, userId: string) {
       void sb.removeChannel(channel);
     };
   }, [role, userId, reload]);
+  // Les tendances sont recalculées régulièrement, même lorsqu'une commande vient d'un autre client.
+  useEffect(() => {
+    const refreshPopularity = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const popularServices = await loadPopularServices();
+        setS((current) => {
+          const next = { ...current, popularServices };
+          writeStoreCache(role, userId, next);
+          return next;
+        });
+      } catch (error) {
+        console.error("CYBER popular services refresh:", error);
+      }
+    };
+    const timer = window.setInterval(() => { void refreshPopularity(); }, 5 * 60 * 1000);
+    window.addEventListener("focus", refreshPopularity);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshPopularity);
+    };
+  }, [role, userId]);
   return { s, reload, err };
 }
 const PIN_ITERATIONS = 210_000;

@@ -4,7 +4,7 @@ import { APP_VERSION } from "./version";
 const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.QRCodeSVG })));
 import "./styles.css";
 import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
-import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type AssistantMessage, type SupportMessage, type DeliveryMethod } from "./store";
+import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type Service, type AssistantMessage, type SupportMessage, type DeliveryMethod } from "./store";
 
 /* ============================================================================
    CYBER : App.tsx (fichier unique) : Cyber Client + Cyber Gestion
@@ -255,7 +255,7 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
   );
 }
 
-/* Bandeau horizontal des actualités : carrousel infini dans les deux sens */
+/* Bandeau horizontal des actualités : défilement fini, puis retour à la première actualité. */
 function HomeNewsCarousel({ news }: { news: Store["news"] }) {
   const track = useRef<HTMLDivElement>(null);
   const [selectedNews, setSelectedNews] = useState<Store["news"][number] | null>(null);
@@ -280,34 +280,18 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
     }, 5000);
   };
 
-  // Trois copies permettent de boucler sans saut visible, même en glissant vers la droite.
-  useEffect(() => {
-    const el = track.current;
-    if (!el || publishedNews.length < 2) return;
-    const frame = window.requestAnimationFrame(() => {
-      const width = el.scrollWidth / 3;
-      el.scrollLeft = width;
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [publishedNews.map((item) => item.id).join("|")]);
-
-  const keepLooping = () => {
-    const el = track.current;
-    if (!el || publishedNews.length < 2) return;
-    const setWidth = el.scrollWidth / 3;
-    if (!setWidth) return;
-    // Repositionnement instantané d'une copie à l'autre, sans interrompre le geste.
-    if (el.scrollLeft < setWidth * 0.45) el.scrollLeft += setWidth;
-    else if (el.scrollLeft > setWidth * 1.55) el.scrollLeft -= setWidth;
-  };
-
   useEffect(() => {
     if (publishedNews.length < 2 || selectedNews || manualPause) return;
     const timer = window.setInterval(() => {
       const el = track.current;
-      const first = el?.querySelector<HTMLElement>(".home-news-slide");
-      if (!el || !first) return;
-      el.scrollBy({ left: first.getBoundingClientRect().width + 12, behavior: "smooth" });
+      if (!el) return;
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      // À la dernière actualité, revenir au début au lieu de dupliquer les cartes à l'infini.
+      if (el.scrollLeft >= maxScroll - 12) {
+        el.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        el.scrollBy({ left: el.clientWidth + 12, behavior: "smooth" });
+      }
     }, 4000);
     return () => window.clearInterval(timer);
   }, [publishedNews.length, selectedNews, manualPause]);
@@ -336,7 +320,7 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
   }, [selectedNews]);
 
   return <>
-    <div className="home-news-carousel" ref={track} onScroll={keepLooping}
+    <div className="home-news-carousel" ref={track}
       onPointerDown={(event) => {
         pauseForManualControl();
         dragStart.current = { x: event.clientX, y: event.clientY };
@@ -352,13 +336,13 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
       onWheel={() => { pauseForManualControl(); resumeAfterManualControl(); }}
       aria-label="Actualités à faire défiler vers la gauche ou la droite">
       {publishedNews.length === 0 ? <div className="home-news-empty">Aucune actualité pour le moment</div> :
-        [0, 1, 2].map((copy) => publishedNews.map((n) => <button type="button" className="home-news-slide" key={copy + "-" + n.id} onClick={(event) => {
+        publishedNews.map((n) => <button type="button" className="home-news-slide" key={n.id} onClick={(event) => {
           if (dragged.current) { event.preventDefault(); event.stopPropagation(); return; }
           setSelectedNews(n);
         }} aria-label={`Ouvrir l’affiche : ${n.t}`}>
           {n.img ? <img className="home-news-banner-image" src={n.img} alt="" loading="lazy" decoding="async" /> : <div className="home-news-banner-mark">CYBER</div>}
           <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ</div><h3>{n.t}</h3><p>{n.b}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
-        </button>))}
+        </button>)}
     </div>
     {selectedNews && <div className="news-poster-overlay" role="presentation" onClick={closePoster}>
       <section className="news-poster-dialog" role="dialog" aria-modal="true" aria-label={selectedNews.t} onClick={(event) => event.stopPropagation()}>
@@ -1716,12 +1700,13 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         { label: "Impression", icon: "print", iconKey: "category_printing", category: "printing_reprography" },
         { label: "Assistance informatique", icon: "laptop", iconKey: "category_it", category: "it_assistance" },
       ];
-      const templates = [
-        { label: "CV professionnel", icon: "doc", iconKey: "shortcut_cv", hint: "Création et amélioration de CV", category: "secretariat_documents" },
-        { label: "Lettres", icon: "letter", iconKey: "shortcut_letters", hint: "Motivation, stage et emploi", category: "secretariat_documents" },
-        { label: "Saisie & mise en page", icon: "typing", iconKey: "shortcut_typing", hint: "Documents, rapports et exposés", category: "secretariat_documents" },
-        { label: "Impression", icon: "print", iconKey: "shortcut_printing", hint: "Impression et reprographie", category: "printing_reprography" },
-      ];
+      const popularTemplates = s.popularServices
+        .map((popular) => {
+          const service = s.services.find((item) => item.id === popular.serviceId && item.active && item.kind === "prestation");
+          return service ? { ...service, orderCount: popular.orderCount } : null;
+        })
+        .filter((item): item is Service & { orderCount: number } => item !== null)
+        .slice(0, 4);
       const openCategory = (category: string) => { setCatalogCategory(category); setTab(3); setOpen(null); };
       return <div className="screen tech-home">
         <div className="tech-topbar">
@@ -1745,9 +1730,9 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         <div className="home-news-primary" aria-label="Actualités CYBER"><HomeNewsCarousel news={s.news} /></div>
         <div className="tech-section-title"><h2>Prestations populaires</h2><button onClick={() => openCategory("tout")}>Toutes les prestations →</button></div>
         <div className="tech-template-grid">
-          {templates.map((item) => <button className="tech-template" key={item.label} onClick={() => openCategory(item.category)}>
-            <span className="tech-template-art"><ManagedClientIcon src={s.clientIconConfig[item.iconKey]}><TechTemplateArt name={item.icon}/></ManagedClientIcon></span><b>{item.label}</b><small>{item.hint}</small>
-          </button>)}
+          {popularTemplates.length ? popularTemplates.map((item) => <button className="tech-template" key={item.id} onClick={() => { setCatalogCategory("tout"); setQ(item.name); setTab(3); setOpen(null); }}>
+            <span className="tech-template-art"><ServiceIcon value={item.icon}/></span><b>{item.name}</b><small className="popular-demand-count">{item.orderCount} demandes ces 30 derniers jours</small>
+          </button>) : <div className="tech-popular-empty">Les prestations les plus demandées apparaîtront ici automatiquement après plusieurs commandes.</div>}
         </div>
         <div className="tech-section-title"><h2>Matériels informatiques</h2><button onClick={() => openCategory("materiel_informatique")}>Voir tout →</button></div>
         <div className="tech-product-grid">

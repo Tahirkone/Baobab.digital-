@@ -4925,3 +4925,25 @@ body { overflow: hidden; }
 .app.app-client .client-orders-empty small { color:#8794a8 !important; font-size:10px !important; }
 .app.app-client .client-orders-empty button { margin-top:4px !important; color:#1769e8 !important; font-size:10px !important; font-weight:700 !important; }
 @media (max-width:360px) { .app.app-client .client-orders-heading h1 { font-size:21px !important; } .app.app-client .client-order-card { gap:7px !important; padding:10px 8px !important; } .app.app-client .client-order-meta .badge { max-width:94px !important; } }
+
+
+/* CYBER CLIENT — prestations populaires issues des commandes réelles. */
+.app.app-client .tech-template-art .service-icon {
+  display:grid !important; place-items:center !important;
+  width:54px !important; height:54px !important; margin:0 !important;
+  border:0 !important; border-radius:14px !important;
+  background:transparent !important; font-size:31px !important;
+}
+.app.app-client .tech-template-art .service-icon img {
+  width:100% !important; height:100% !important; object-fit:contain !important;
+}
+.app.app-client .tech-template .popular-demand-count {
+  display:block !important; color:#71809a !important;
+  font-size:8px !important; line-height:1.2 !important; font-weight:600 !important;
+}
+.app.app-client .tech-popular-empty {
+  grid-column:1 / -1 !important; padding:15px 12px !important;
+  border:1px dashed #d7e2f2 !important; border-radius:13px !important;
+  background:#fbfdff !important; color:#71809a !important;
+  font-size:10px !important; line-height:1.45 !important; text-align:center !important;
+}
