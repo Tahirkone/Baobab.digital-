@@ -4802,3 +4802,27 @@ body { overflow: hidden; }
 .app.app-client .client-account-topbar .tech-top-actions button { width:39px !important;height:42px !important;display:grid !important;place-items:center !important;background:transparent !important;color:#101b45 !important; }
 .app.app-client .client-account-topbar .tech-top-actions svg { width:26px !important;height:26px !important; }
 @media (max-width:380px) { .app.app-client .client-account-topbar { padding-inline:10px !important;gap:6px !important; } .app.app-client .client-account-topbar .tech-brand b { font-size:20px !important; } .app.app-client .client-account-topbar .tech-brand small { font-size:7px !important;letter-spacing:1.3px !important; } .app.app-client .client-account-topbar .tech-top-actions { gap:4px !important; } }
+
+/* CYBER CLIENT — rendre toujours visible le bouton menu des onglets Accueil et Catégories. */
+.app.app-client .tech-home > .tech-topbar > .tech-menu > svg,
+.app.app-client .client-catalog-screen > .tech-topbar > .tech-menu > svg {
+  display:block !important;
+  width:27px !important;
+  height:27px !important;
+  min-width:27px !important;
+  min-height:27px !important;
+  flex:0 0 27px !important;
+  overflow:visible !important;
+  color:#1769c9 !important;
+  stroke:#1769c9 !important;
+  stroke-width:2.2 !important;
+  fill:none !important;
+}
+.app.app-client .tech-home > .tech-topbar > .tech-menu,
+.app.app-client .client-catalog-screen > .tech-topbar > .tech-menu {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
