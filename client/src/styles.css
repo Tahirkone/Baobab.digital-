@@ -4276,3 +4276,39 @@ body { overflow: hidden; }
     min-height:calc(148px + 14px) !important;
   }
 }
+
+
+/* CYBER CLIENT — vraie zone de sécurité de l'écran d'accueil iOS installé.
+   Sur iPhone avec la barre d'état translucide, le contenu doit commencer sous l'encoche.
+   Le décalage est appliqué à toute la coque, pas seulement au logo. */
+@media (display-mode: standalone) {
+  html, body, #root {
+    height:100%;
+    min-height:0;
+    overflow:hidden;
+  }
+  .app.app-client {
+    height:100dvh !important;
+    min-height:100dvh !important;
+    box-sizing:border-box !important;
+    padding-top:env(safe-area-inset-top, 0px) !important;
+    padding-bottom:0 !important;
+  }
+  .app.app-client > .header {
+    padding-top:10px !important;
+  }
+  .app.app-client > .header.header-centered {
+    min-height:94px !important;
+    padding:10px 12px !important;
+  }
+  .app.app-client > .screen {
+    min-height:0 !important;
+  }
+  .app.app-client .tech-home {
+    padding-top:10px !important;
+  }
+  .app.app-client .tech-tabbar {
+    bottom:0 !important;
+    padding-bottom:calc(7px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
