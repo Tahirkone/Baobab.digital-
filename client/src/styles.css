@@ -4947,3 +4947,9 @@ body { overflow: hidden; }
   background:#fbfdff !important; color:#71809a !important;
   font-size:10px !important; line-height:1.45 !important; text-align:center !important;
 }
+
+
+/* Connexion et inscription depuis l'accueil public */
+.guest-auth-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.guest-auth-actions .btn{white-space:nowrap;padding:9px 10px;font-size:12px}
+@media(max-width:390px){.guest-auth-actions{gap:4px}.guest-auth-actions .btn{padding:8px 7px;font-size:11px}}
