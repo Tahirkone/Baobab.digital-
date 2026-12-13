@@ -1420,7 +1420,7 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
 }
 
 function PublicHome({ onAuth }: { onAuth: () => void }) {
-  const { s, err } = useCyber("client", "public-home");
+  const { s, err } = useCyber("client", "public-home", true);
   const services = s.services.filter((item) => item.active);
   return <div className="screen" style={{ paddingBottom: 96 }}>
     <header className="row between" style={{ alignItems: "center", marginBottom: 18 }}>
@@ -1449,6 +1449,10 @@ function PublicHome({ onAuth }: { onAuth: () => void }) {
             <button className="btn small second" style={{ marginTop: 10 }} onClick={onAuth}>Commander</button>
           </article>)}
         </div>}
+    </section>
+    <section className="home-news-secondary" style={{ marginTop: 18 }}>
+      <div className="tech-section-title"><h2>Actualités</h2><span>À la une</span></div>
+      <HomeNewsCarousel news={s.news} />
     </section>
     <section className="card" style={{ marginTop: 18 }}>
       <h2>Un compte pour profiter de CYBER</h2>
