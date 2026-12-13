@@ -1237,8 +1237,66 @@ const FALLBACK_PHONE_COUNTRIES: PhoneCountry[] = [
   { code: "US", name: "États-Unis", dialCode: "+1", flag: "🇺🇸" },
   { code: "GB", name: "Royaume-Uni", dialCode: "+44", flag: "🇬🇧" },
 ];
+
+function GuestOrderScreen({ onBack, toast }: { onBack: () => void; toast: (message: string) => void }) {
+  const [view,setView]=useState<"create"|"track">("create");
+  const [services,setServices]=useState<any[]>([]);
+  const [delivery,setDelivery]=useState({digital:true,home:false,cities:[] as string[],fee:0,pickup:false});
+  const [points,setPoints]=useState<any[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [name,setName]=useState(""); const [phone,setPhone]=useState(""); const [description,setDescription]=useState("");
+  const [selected,setSelected]=useState<Record<number,number>>({}); const [files,setFiles]=useState<File[]>([]);
+  const [method,setMethod]=useState<"digital"|"home"|"pickup">("digital");
+  const [city,setCity]=useState(""); const [address,setAddress]=useState(""); const [instructions,setInstructions]=useState(""); const [pickupId,setPickupId]=useState("");
+  const [saving,setSaving]=useState(false); const [result,setResult]=useState<{reference:string;token:string}|null>(null);
+  const [trackingRef,setTrackingRef]=useState(""); const [trackingToken,setTrackingToken]=useState(""); const [tracking,setTracking]=useState<any>(null); const [trackingBusy,setTrackingBusy]=useState(false);
+  useEffect(()=>{let active=true;void(async()=>{try{
+    const [sv,st,pp]=await Promise.all([
+      sb.from("services").select("id,name,short_description,icon,kind,category").eq("active",true).order("sort_order").limit(100),
+      sb.from("app_settings").select("delivery_digital_enabled,delivery_home_enabled,delivery_home_cities,delivery_home_fee_fcfa,delivery_pickup_enabled").eq("id",1).maybeSingle(),
+      sb.from("cyber_pickup_points").select("id,name,city,address").eq("active",true).order("sort_order")
+    ]);
+    if(sv.error)throw sv.error;if(!active)return;setServices(sv.data||[]);
+    const c:any=st.data||{};const d={digital:c.delivery_digital_enabled!==false,home:c.delivery_home_enabled===true,cities:Array.isArray(c.delivery_home_cities)?c.delivery_home_cities:[],fee:Number(c.delivery_home_fee_fcfa||0),pickup:c.delivery_pickup_enabled===true};
+    setDelivery(d);setPoints(pp.data||[]);setMethod(d.digital?"digital":d.home?"home":"pickup");
+  }catch(e:any){if(active)toast(e?.message||"Catalogue indisponible.");}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[]);
+  const methods=[...(delivery.digital?[{value:"digital" as const,label:"Livraison numérique"}]:[]),...(delivery.home?[{value:"home" as const,label:"Livraison à domicile"}]:[]),...(delivery.pickup&&points.length?[{value:"pickup" as const,label:"Retrait en point CYBER"}]:[])];
+  const addFiles=(list:File[])=>{const allowed=["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","image/jpeg","image/png","image/webp","image/heic","image/heif","audio/webm","audio/mp4","audio/mpeg"];for(const file of list){if(file.size<1||file.size>10*1024*1024){toast("Chaque fichier doit faire au maximum 10 Mo.");return;}if(file.type&&!allowed.includes(file.type)){toast("Format non autorisé : PDF, Word, photo ou audio.");return;}}setFiles(v=>[...v,...list].slice(0,8));};
+  const submit=async()=>{const items=Object.entries(selected).filter(([,q])=>q>0).map(([id,qty])=>({id:Number(id),qty}));
+    if(name.trim().length<2||phone.replace(/\D/g,"").length<6||!items.length){toast("Indiquez votre nom, un numéro valide et choisissez au moins un service.");return;}
+    if(method==="home"&&(!city||address.trim().length<5)){toast("Choisissez une ville et indiquez votre adresse complète.");return;}if(method==="pickup"&&!pickupId){toast("Choisissez un point de retrait.");return;}
+    setSaving(true);try{
+      const {data,error}=await sb.rpc("submit_cyber_guest_order",{p_full_name:name.trim(),p_phone:phone.trim(),p_items:items,p_description:description.trim()||null,p_delivery_method:method,p_delivery_city:method==="home"?city:null,p_delivery_address:method==="home"?address.trim():null,p_delivery_instructions:instructions.trim()||null,p_pickup_point_id:method==="pickup"?pickupId:null});
+      if(error)throw error;if(!data?.id||!data?.reference||!data?.upload_token)throw new Error("Demande créée, mais les informations de suivi sont indisponibles.");
+      let failed=0;for(const file of files){try{
+        const ext=file.name.split(".").pop()?.replace(/[^a-z0-9]/gi,"")||"bin";const path="guest/"+data.id+"/"+data.upload_token+"/"+crypto.randomUUID()+"."+ext;const mime=file.type||(ext.toLowerCase()==="pdf"?"application/pdf":"application/octet-stream");
+        const {error:upError}=await sb.storage.from("cyber-guest-order-files").upload(path,file,{upsert:false,contentType:mime});if(upError)throw upError;
+        const {error:regError}=await sb.rpc("register_cyber_guest_order_file",{p_request_id:data.id,p_token:data.upload_token,p_path:path,p_file_name:file.name,p_mime_type:mime,p_size_bytes:file.size});if(regError)throw regError;
+      }catch(e){console.error("CYBER guest attachment:",e);failed++;}}
+      setResult({reference:data.reference,token:data.upload_token});setTrackingRef(data.reference);setTrackingToken(data.upload_token);
+      toast(failed?"Demande enregistrée. Certains fichiers n'ont pas pu être joints.":"Votre demande a bien été envoyée à CYBER.");
+    }catch(e:any){toast(e?.message||"Impossible d'envoyer votre demande.");}finally{setSaving(false);}
+  };
+  const checkStatus=async()=>{if(!trackingRef.trim()||!trackingToken.trim()){toast("Saisissez la référence et le code privé.");return;}setTrackingBusy(true);try{const {data,error}=await sb.rpc("get_cyber_guest_order_status",{p_reference:trackingRef.trim(),p_token:trackingToken.trim()});if(error)throw error;setTracking(data);}catch(e:any){setTracking(null);toast(e?.message||"Demande introuvable.");}finally{setTrackingBusy(false);}};
+  const statusLabel:Record<string,string>={received:"Demande reçue",contacted:"CYBER vous a contacté",accepted:"Demande acceptée",rejected:"Demande refusée",converted:"Demande convertie en commande"};
+  if(result)return <div className="screen login-screen"><button className="back" onClick={onBack}>‹ Retour à la connexion</button><div className="login-heading"><Logo url={brand.logo}/><div><div className="brand">CYBER</div><div className="muted small">Demande sans compte</div></div></div><div className="notice"><b>Votre demande a été enregistrée.</b><p className="small">Conservez la référence et le code privé ci-dessous. CYBER vous contactera pour confirmer le prix définitif avant tout paiement.</p></div><div className="card"><div className="small muted">Référence</div><div className="price">{result.reference}</div><button className="btn second" onClick={()=>{void navigator.clipboard?.writeText(result.reference);toast("Référence copiée.");}}>Copier la référence</button><div className="small muted" style={{marginTop:12}}>Code privé de suivi</div><div style={{wordBreak:"break-all",fontWeight:700}}>{result.token}</div><button className="btn second" onClick={()=>{void navigator.clipboard?.writeText(result.token);toast("Code copié.");}}>Copier le code</button></div><button className="btn" onClick={()=>{setResult(null);setView("track");}}>Suivre ma demande</button><p className="small muted">Une demande sans compte nécessite une confirmation avec l'équipe CYBER. Le paiement et le suivi complet seront disponibles après validation.</p></div>;
+  return <div className="screen login-screen"><button className="back" onClick={onBack}>‹ Retour à la connexion</button><div className="login-heading"><Logo url={brand.logo}/><div><div className="brand">CYBER</div><div className="muted small">Commander avec ou sans compte</div></div></div>
+    <div className="row" style={{gap:8}}><button className={"btn "+(view==="create"?"":"second")} onClick={()=>setView("create")}>Nouvelle demande</button><button className={"btn "+(view==="track"?"":"second")} onClick={()=>setView("track")}>Suivre une demande</button></div>
+    {view==="track"?<><h1>Suivre ma demande</h1><p className="muted small">Saisissez la référence et le code privé reçus après l'envoi.</p><Field label="Référence"><input value={trackingRef} onChange={e=>setTrackingRef(e.target.value.toUpperCase())} placeholder="CYB-G-…" autoCapitalize="characters"/></Field><Field label="Code privé de suivi"><input value={trackingToken} onChange={e=>setTrackingToken(e.target.value)} placeholder="Votre code privé"/></Field><button className="btn" disabled={trackingBusy} onClick={checkStatus}>{trackingBusy?"Vérification…":"Vérifier le statut"}</button>{tracking&&<div className="card"><b>{statusLabel[tracking.status]||tracking.status}</b><p className="small muted">Référence : {tracking.reference}</p>{tracking.admin_note&&<p>{tracking.admin_note}</p>}<p className="small muted">{new Date(tracking.created_at).toLocaleString("fr-FR")}</p></div>}</>
+    :<><h1>Passer commande sans compte</h1><p className="muted small">Envoyez votre demande. L'équipe CYBER vous contactera pour confirmer le prix définitif.</p>{loading?<p className="muted">Chargement du catalogue…</p>:services.length===0?<div className="notice">Catalogue indisponible. Réessayez plus tard.</div>:<>
+      <Field label="Nom et prénom"><input value={name} onChange={e=>setName(e.target.value)} placeholder="Votre nom complet" autoComplete="name"/></Field><Field label="Téléphone avec indicatif"><input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+226 70 00 00 00" inputMode="tel" autoComplete="tel"/></Field>
+      <h2>Choisissez vos services et produits</h2><div className="card">{services.map((x:any)=><div className="list-row" key={x.id}><label className="grow" style={{display:"flex",alignItems:"center",gap:10,minWidth:0}}><input type="checkbox" checked={!!selected[x.id]} onChange={e=>setSelected(v=>{const n={...v};if(e.target.checked)n[x.id]=1;else delete n[x.id];return n;})}/><span>{x.icon||"📄"} <b>{x.name}</b><span className="small muted" style={{display:"block"}}>{x.short_description}</span></span></label>{!!selected[x.id]&&<div className="row"><button className="btn small second" onClick={()=>setSelected(v=>({...v,[x.id]:Math.max(1,(v[x.id]||1)-1)}))}>−</button><b>{selected[x.id]}</b><button className="btn small second" onClick={()=>setSelected(v=>({...v,[x.id]:Math.min(99,(v[x.id]||1)+1)}))}>＋</button></div>}</div>)}</div>
+      <Field label="Précisions (facultatif)"><textarea rows={3} maxLength={2000} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Expliquez votre besoin…"/></Field>
+      <div className="card"><h2>Documents, photos et message vocal</h2><p className="small muted">Jusqu'à 8 fichiers, 10 Mo chacun : PDF, Word, photos ou audio.</p><input type="file" multiple accept="image/*,application/pdf,.doc,.docx,audio/*" onChange={e=>{addFiles(Array.from(e.currentTarget.files||[]));e.currentTarget.value="";}}/><div className="row"><VoiceRecorder toast={toast} onSend={async file=>addFiles([file])}/><span className="small muted">Enregistrer un vocal</span></div>{files.map((file,i)=><div className="list-row" key={file.name+file.size+i}><span className="grow small">{file.name} · {(file.size/1024/1024).toFixed(1)} Mo</span><button className="btn small second" onClick={()=>setFiles(v=>v.filter((_,n)=>n!==i))}>Retirer</button></div>)}</div>
+      <h2>Mode de livraison</h2><div className="card">{methods.map(option=><label className="list-row" key={option.value}><input type="radio" name="guest-delivery" checked={method===option.value} onChange={()=>setMethod(option.value)}/><b className="grow">{option.label}</b></label>)}{method==="home"&&<><Field label="Ville"><select value={city} onChange={e=>setCity(e.target.value)}><option value="">Choisir</option>{delivery.cities.map(x=><option key={x}>{x}</option>)}</select></Field><Field label="Adresse complète"><textarea rows={2} value={address} onChange={e=>setAddress(e.target.value)}/></Field><p className="small muted">Frais configurés : {fcfa(delivery.fee)}</p></>}{method==="pickup"&&<Field label="Point de retrait"><select value={pickupId} onChange={e=>setPickupId(e.target.value)}><option value="">Choisir</option>{points.map((p:any)=><option value={p.id} key={p.id}>{p.name} · {p.city}</option>)}</select></Field>}{method!=="digital"&&<Field label="Consignes (facultatif)"><textarea rows={2} value={instructions} onChange={e=>setInstructions(e.target.value)}/></Field>}</div>
+      <button className="btn" disabled={saving||loading||!methods.length} onClick={submit}>{saving?"Envoi de la demande…":"Envoyer ma demande"}</button><p className="small muted">Aucun paiement n'est effectué à cette étape. Le montant définitif sera confirmé par CYBER.</p>
+    </>}</>}
+  </div>;
+}
+
 function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup: boolean }) {
   const [up, setUp] = useState(false);
+  const [guestMode, setGuestMode] = useState(false);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
   const [referralCode, setReferralCode] = useState(() => new URLSearchParams(window.location.search).get("parrain")?.trim().toUpperCase() || "");
   const [countries, setCountries] = useState<PhoneCountry[]>(FALLBACK_PHONE_COUNTRIES);
@@ -1315,6 +1373,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
     setF({ ...f, [k]: e.target.value });
     setFormError("");
   };
+  if (guestMode && allowSignup) return <GuestOrderScreen onBack={() => setGuestMode(false)} toast={toast} />;
   return (
     <div className="screen login-screen">
       <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{allowSignup ? "Espace client" : "Espace privé d'administration"}</div></div></div>
@@ -1337,6 +1396,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
       <button className="btn" disabled={busy || !valid} onClick={go}>{busy ? "Veuillez patienter…" : up ? "Créer mon compte" : "Se connecter"}</button>
       {allowSignup && <button type="button" className="back" onClick={() => { setUp(!up); setFormError(""); }}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
       {allowSignup && <p className="muted small" style={{ textAlign: "center" }}>Inscription ouverte aux numéros de téléphone du monde entier.</p>}
+      {allowSignup && !up && <button type="button" className="btn second" onClick={() => setGuestMode(true)}>Commander sans créer de compte</button>}
     </div>
   );
 }
