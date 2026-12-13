@@ -2112,7 +2112,7 @@ export default function App() {
     || !!paymentReturnToken;
   const paymentResult = /cancel/i.test(paymentValue) ? "cancel" : "return";
   return (
-    <div className="app">
+    <div className={`app ${mode === "client" ? "app-client" : "app-gestion"}`}>
 
       {isPaymentReturn ? <GuestPaymentReturn token={paymentReturnToken} paymentResult={paymentResult} />
         : user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de CYBER…</b><span className="muted small">Restauration de votre session</span></div>
