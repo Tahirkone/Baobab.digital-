@@ -728,6 +728,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
   const body = () => {
     if (more === "organization") return <ManagementHub userId={user.id} />;
+    if (more === "guest-orders") return <GuestOrdersAdmin toast={toast} back={() => setMore(null)} />;
     if (more === "client-programs") return <ClientProgramsAdmin s={s} user={user} toast={toast} reload={reload} back={() => setMore(null)} />;
     if (more === "settings") return <AppSettings s={s} user={user} toast={toast} reload={reload} back={() => setMore(null)} />;
 
@@ -995,7 +996,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <h1>Plus</h1>
         <div className="hero"><div className="row"><div className="avatar">{name[0].toUpperCase()}</div><div><b>{name}</b><div className="small">Administrateur · {brand.name}</div></div></div></div>
-        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Fidélité, parrainage et avis", () => setMore("client-programs")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
+        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Demandes sans compte", () => setMore("guest-orders")], ["Fidélité, parrainage et avis", () => setMore("client-programs")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
           <button key={r} className="list-row" onClick={fn}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
         <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
       </div>);
@@ -1508,6 +1509,79 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
      <button className="btn" onClick={save}>Enregistrer les modifications</button>
     </div>
   );
+}
+
+function GuestOrdersAdmin({ toast, back }: { toast: (t: string) => void; back: () => void }) {
+  type GuestFile = { path: string; name: string; mime: string; size: number };
+  type GuestRequest = {
+    id: string; reference: string; full_name: string; phone: string;
+    items: { id: number; name: string; quantity: number }[];
+    description: string | null; delivery_method: string; delivery_city: string | null;
+    delivery_address: string | null; delivery_instructions: string | null;
+    delivery_fee_fcfa: number; files: GuestFile[]; status: string; admin_note: string | null; created_at: string;
+  };
+  const [rows, setRows] = useState<GuestRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const refresh = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await sb.from("cyber_guest_order_requests").select("*").order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      setRows((data || []) as GuestRequest[]);
+    } catch (error: any) { toast(error?.message || "Impossible de charger les demandes sans compte."); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { void refresh(); }, []);
+  const updateStatus = async (row: GuestRequest, status: string) => {
+    const note = window.prompt("Note ou réponse visible par le client (facultatif) :", row.admin_note || "") || "";
+    setBusyId(row.id);
+    try {
+      const { error } = await sb.from("cyber_guest_order_requests").update({ status, admin_note: note.trim() || null, updated_at: new Date().toISOString() }).eq("id", row.id);
+      if (error) throw error;
+      toast("Statut de la demande mis à jour.");
+      await refresh();
+    } catch (error: any) { toast(error?.message || "Impossible de modifier cette demande."); }
+    finally { setBusyId(null); }
+  };
+  const openFile = async (file: GuestFile) => {
+    const preview = window.open("about:blank", "_blank");
+    try {
+      const { data, error } = await sb.storage.from("cyber-guest-order-files").createSignedUrl(file.path, 300);
+      if (error) throw error;
+      if (!data?.signedUrl) throw new Error("Lien temporaire indisponible.");
+      if (preview) preview.location.href = data.signedUrl;
+      else window.location.assign(data.signedUrl);
+    } catch (error: any) { preview?.close(); toast(error?.message || "Impossible d’ouvrir ce fichier."); }
+  };
+  const statusLabel: Record<string,string> = { received: "Reçue", contacted: "Client contacté", accepted: "Acceptée", rejected: "Refusée", converted: "Transmise au suivi client" };
+  return <div className="screen">
+    <button className="back" onClick={back}>‹ Retour</button>
+    <div className="row between"><h1>Demandes sans compte</h1><button className="btn small second" onClick={() => void refresh()}>Actualiser</button></div>
+    <p className="muted small">Ces demandes sont envoyées sans création de compte. Contactez le client pour confirmer les détails et l’accompagner vers son espace client pour le paiement et le suivi complet.</p>
+    {loading ? <p className="muted">Chargement…</p> : rows.length === 0 ? <Empty text="Aucune demande invitée pour le moment." /> : rows.map((row) => <article className="card" key={row.id}>
+      <div className="row between"><b>{row.reference}</b><Badge k={row.status === "accepted" || row.status === "converted" ? "confirme" : row.status === "rejected" ? "refuse" : "non_confirme"} /></div>
+      <h2>{row.full_name}</h2>
+      <p className="small muted">Téléphone : {row.phone} · {new Date(row.created_at).toLocaleString("fr-FR")}</p>
+      <h3>Services demandés</h3>
+      {(row.items || []).map((item, index) => <div className="list-row" key={item.id + "-" + index}><span className="grow">{item.name}</span><b>× {item.quantity}</b></div>)}
+      {row.description && <p>{row.description}</p>}
+      <p className="small"><b>Livraison :</b> {row.delivery_method === "home" ? "À domicile" : row.delivery_method === "pickup" ? "Point de retrait" : "Numérique"}</p>
+      {row.delivery_city && <p className="small">Ville : {row.delivery_city}</p>}
+      {row.delivery_address && <p className="small">Adresse : {row.delivery_address}</p>}
+      {row.delivery_fee_fcfa > 0 && <p className="small">Frais configurés : {fcfa(row.delivery_fee_fcfa)}</p>}
+      {row.delivery_instructions && <p className="small muted">Consignes : {row.delivery_instructions}</p>}
+      {row.files?.length > 0 && <div><h3>Documents, photos et messages vocaux</h3>{row.files.map((file) => <button className="list-row" key={file.path} onClick={() => void openFile(file)}><span className="grow">{file.name}</span><span className="small">Ouvrir ›</span></button>)}</div>}
+      {row.admin_note && <div className="notice"><b>Note actuelle</b><p className="small">{row.admin_note}</p></div>}
+      <div className="row" style={{flexWrap:"wrap"}}>
+        <button className="btn small second" disabled={busyId === row.id} onClick={() => window.open("https://wa.me/" + row.phone.replace(/\D/g,"") + "?text=" + encodeURIComponent("Bonjour " + row.full_name + ", nous vous contactons au sujet de votre demande " + row.reference + " auprès de CYBER."), "_blank", "noopener,noreferrer")}>Contacter WhatsApp</button>
+        <button className="btn small" disabled={busyId === row.id} onClick={() => void updateStatus(row,"contacted")}>Marquer contacté</button>
+        <button className="btn small" disabled={busyId === row.id} onClick={() => void updateStatus(row,"accepted")}>Accepter</button>
+        <button className="btn small danger" disabled={busyId === row.id} onClick={() => void updateStatus(row,"rejected")}>Refuser</button>
+      </div>
+      <p className="small muted">État : {statusLabel[row.status] || row.status}</p>
+    </article>)}
+  </div>;
 }
 
 function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; back: () => void }) {
