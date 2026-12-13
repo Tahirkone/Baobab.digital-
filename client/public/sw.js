@@ -65,21 +65,16 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   event.respondWith((async () => {
-    const cached = await caches.match(request);
-    if (request.mode === "navigate" && cached) {
-      // Afficher immédiatement la dernière page connue, puis actualiser le cache en arrière-plan.
-      fetch(request).then((response) => {
-        if (response && response.ok && response.type === "basic") {
-          caches.open(CACHE).then((cache) => cache.put(request, response.clone())).catch(() => undefined);
-        }
-      }).catch(() => undefined);
-      return cached;
-    }
+    // Navigation réseau d'abord : une nouvelle version est affichée dès que
+    // la connexion fonctionne. Le cache reste le secours en mode hors ligne.
     try {
       const response = await fetch(request);
-      if (response && response.ok && response.type === "basic") caches.open(CACHE).then((cache) => cache.put(request, response.clone())).catch(() => undefined);
+      if (response && response.ok && response.type === "basic") {
+        caches.open(CACHE).then((cache) => cache.put(request, response.clone())).catch(() => undefined);
+      }
       return response;
     } catch {
+      const cached = await caches.match(request);
       if (cached) return cached;
       if (request.mode === "navigate") return (await caches.match("/")) || Response.error();
       return Response.error();
