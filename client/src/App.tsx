@@ -1259,6 +1259,9 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
   });
   const [trackingStatus, setTrackingStatus] = useState<{status:string;admin_note:string|null;created_at:string}|null>(null);
   const [trackingBusy, setTrackingBusy] = useState(false);
+  const [lookupReference, setLookupReference] = useState("");
+  const [lookupToken, setLookupToken] = useState("");
+  const [lookupBusy, setLookupBusy] = useState(false);
   useEffect(() => {
     let active = true;
     void Promise.all([
@@ -1304,6 +1307,20 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
       setTrackingStatus(data || null);
     } catch (error: any) { toast(error?.message || "Impossible de retrouver cette demande."); }
     finally { setTrackingBusy(false); }
+  };
+  const lookupGuestRequest = async () => {
+    if (lookupReference.trim().length < 5 || lookupToken.trim().length < 20) { toast("Renseignez la référence et le code privé reçus après l’envoi."); return; }
+    setLookupBusy(true);
+    try {
+      const { data, error } = await sb.rpc("get_cyber_guest_order_status", { p_reference: lookupReference.trim(), p_token: lookupToken.trim() });
+      if (error) throw error;
+      const saved = { reference: lookupReference.trim(), token: lookupToken.trim() };
+      localStorage.setItem("cyber_guest_request", JSON.stringify(saved));
+      setTracking(saved);
+      setTrackingStatus(data || null);
+      toast("Demande retrouvée.");
+    } catch (error: any) { toast(error?.message || "Référence ou code invalide."); }
+    finally { setLookupBusy(false); }
   };
   useEffect(() => { if (tracking) void refreshTracking(); }, []);
   const submit = async () => {
@@ -1355,6 +1372,12 @@ function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message
     <div className="login-heading"><Logo url={brand.logo}/><div><div className="brand">{brand.name}</div><div className="muted small">Commande sans compte</div></div></div>
     <h1>Commander sans compte</h1>
     <p className="muted small">Vous pouvez envoyer une demande avec votre nom et votre téléphone, sans créer de compte. CYBER vous contactera pour confirmer le prix définitif et la suite.</p>
+    {!tracking && <div className="card">
+      <h2>Suivre une demande déjà envoyée</h2>
+      <Field label="Référence de la demande"><input value={lookupReference} onChange={(event) => setLookupReference(event.target.value.toUpperCase())} placeholder="CYB-G-…" /></Field>
+      <Field label="Code privé de suivi"><input value={lookupToken} onChange={(event) => setLookupToken(event.target.value)} placeholder="Code reçu après l’envoi" /></Field>
+      <button className="btn second" disabled={lookupBusy} onClick={() => void lookupGuestRequest()}>{lookupBusy ? "Recherche…" : "Retrouver ma demande"}</button>
+    </div>}
     {tracking && <div className="card">
       <h2>Suivre ma demande invitée</h2>
       <b>{tracking.reference}</b>
