@@ -929,6 +929,12 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <Field label="Texte"><input defaultValue={s.welcomeText} onBlur={(e) => ok(act.saveSettings({ welcome_text: e.target.value }), "Enregistré")} /></Field>
           <Field label="Bouton"><input defaultValue={s.welcomeButton} onBlur={(e) => ok(act.saveSettings({ welcome_button_label: e.target.value }), "Enregistré")} /></Field>
           <p className="small muted">Visible tout de suite dans Cyber Client.</p></div>
+        <div className="card"><h2>Textes de la page Services & produits</h2>
+          <Field label="Petit titre au-dessus"><input defaultValue={s.catalogEyebrow} onBlur={(e) => ok(act.saveSettings({ catalog_eyebrow: e.target.value }), "Enregistré")} /></Field>
+          <Field label="Titre principal"><input defaultValue={s.catalogTitle} onBlur={(e) => ok(act.saveSettings({ catalog_title: e.target.value }), "Enregistré")} /></Field>
+          <Field label="Texte de présentation"><textarea rows={3} defaultValue={s.catalogDescription} onBlur={(e) => ok(act.saveSettings({ catalog_description: e.target.value }), "Enregistré")} /></Field>
+          <Field label="Phrase de confirmation"><input defaultValue={s.catalogTrustText} onBlur={(e) => ok(act.saveSettings({ catalog_trust_text: e.target.value }), "Enregistré")} /></Field>
+          <p className="small muted">Ces textes s’affichent dans CYBER CLIENT. Modifiez-les puis touchez en dehors du champ pour enregistrer.</p></div>
         <div className="card"><h2>Publicités (ordre d'affichage)</h2>
           {s.ads.map((a, i) => <div key={a.id} className="row between"><span className="grow">{i + 1}. {a.title}</span>
             <button className="icon-btn" disabled={i === 0} onClick={() => { const ids = s.ads.map((x) => x.id); [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]]; act.saveAdOrder(ids).then(reload); }}>↑</button>
@@ -1827,10 +1833,10 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           </div>
           <section className="catalog-hero">
             <div className="catalog-hero-orb" aria-hidden="true">✦</div>
-            <span className="catalog-eyebrow"><i /> L’ESPACE CYBER</span>
-            <h1>Services <span>&</span> produits</h1>
-            <p>Tout ce qu’il vous faut, au même endroit. Choisissez vos articles ou prestations : notre équipe vous accompagne à chaque étape.</p>
-            <div className="catalog-trust"><span>✓</span> Montant définitif confirmé avant paiement</div>
+            <span className="catalog-eyebrow"><i /> {s.catalogEyebrow}</span>
+            <h1>{s.catalogTitle}</h1>
+            <p>{s.catalogDescription}</p>
+            <div className="catalog-trust"><span>✓</span> {s.catalogTrustText}</div>
           </section>
           {s.discountPercent > 0 && <div className="notice">Offre active : −{s.discountPercent}% sur les articles éligibles</div>}
           <div className="catalog-search-wrap"><div className="service-search"><span>⌕</span><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Que recherchez-vous ?" /></div>{q.trim() && <button className="catalog-search-clear" aria-label="Effacer la recherche" onClick={() => setQ("")}>×</button>}</div></div>
