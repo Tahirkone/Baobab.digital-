@@ -259,7 +259,26 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
 function HomeNewsCarousel({ news }: { news: Store["news"] }) {
   const track = useRef<HTMLDivElement>(null);
   const [selectedNews, setSelectedNews] = useState<Store["news"][number] | null>(null);
+  const [manualPause, setManualPause] = useState(false);
+  const resumeTimer = useRef<number | null>(null);
+  const dragStart = useRef<{ x: number; y: number } | null>(null);
+  const dragged = useRef(false);
   const publishedNews = news.filter((item) => item.status === "publiee");
+
+  const pauseForManualControl = () => {
+    if (resumeTimer.current !== null) window.clearTimeout(resumeTimer.current);
+    setManualPause(true);
+  };
+  const resumeAfterManualControl = () => {
+    if (resumeTimer.current !== null) window.clearTimeout(resumeTimer.current);
+    // Laisser le temps de terminer le geste et de lire la carte choisie.
+    resumeTimer.current = window.setTimeout(() => {
+      setManualPause(false);
+      dragged.current = false;
+      dragStart.current = null;
+      resumeTimer.current = null;
+    }, 5000);
+  };
 
   // Trois copies permettent de boucler sans saut visible, même en glissant vers la droite.
   useEffect(() => {
@@ -283,7 +302,7 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
   };
 
   useEffect(() => {
-    if (publishedNews.length < 2 || selectedNews) return;
+    if (publishedNews.length < 2 || selectedNews || manualPause) return;
     const timer = window.setInterval(() => {
       const el = track.current;
       const first = el?.querySelector<HTMLElement>(".home-news-slide");
@@ -291,7 +310,11 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
       el.scrollBy({ left: first.getBoundingClientRect().width + 12, behavior: "smooth" });
     }, 4000);
     return () => window.clearInterval(timer);
-  }, [publishedNews.length, selectedNews]);
+  }, [publishedNews.length, selectedNews, manualPause]);
+
+  useEffect(() => () => {
+    if (resumeTimer.current !== null) window.clearTimeout(resumeTimer.current);
+  }, []);
 
   const closePoster = () => {
     if (window.history.state?.cyberNewsPoster) window.history.back();
@@ -313,9 +336,26 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
   }, [selectedNews]);
 
   return <>
-    <div className="home-news-carousel" ref={track} onScroll={keepLooping} aria-label="Actualités à faire défiler vers la gauche ou la droite">
+    <div className="home-news-carousel" ref={track} onScroll={keepLooping}
+      onPointerDown={(event) => {
+        pauseForManualControl();
+        dragStart.current = { x: event.clientX, y: event.clientY };
+        dragged.current = false;
+        try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* capture non disponible */ }
+      }}
+      onPointerMove={(event) => {
+        if (!dragStart.current) return;
+        if (Math.abs(event.clientX - dragStart.current.x) > 8 || Math.abs(event.clientY - dragStart.current.y) > 8) dragged.current = true;
+      }}
+      onPointerUp={resumeAfterManualControl}
+      onPointerCancel={resumeAfterManualControl}
+      onWheel={() => { pauseForManualControl(); resumeAfterManualControl(); }}
+      aria-label="Actualités à faire défiler vers la gauche ou la droite">
       {publishedNews.length === 0 ? <div className="home-news-empty">Aucune actualité pour le moment</div> :
-        [0, 1, 2].map((copy) => publishedNews.map((n) => <button type="button" className="home-news-slide" key={copy + "-" + n.id} onClick={() => setSelectedNews(n)} aria-label={`Ouvrir l’affiche : ${n.t}`}>
+        [0, 1, 2].map((copy) => publishedNews.map((n) => <button type="button" className="home-news-slide" key={copy + "-" + n.id} onClick={(event) => {
+          if (dragged.current) { event.preventDefault(); event.stopPropagation(); return; }
+          setSelectedNews(n);
+        }} aria-label={`Ouvrir l’affiche : ${n.t}`}>
           {n.img ? <img className="home-news-banner-image" src={n.img} alt="" loading="lazy" decoding="async" /> : <div className="home-news-banner-mark">CYBER</div>}
           <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ</div><h3>{n.t}</h3><p>{n.b}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
         </button>))}
