@@ -373,12 +373,15 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
   const [loyaltyInfo,setLoyaltyInfo]=useState<{enabled:boolean;balance:number;rewards:{id:string;title:string;description:string|null;points_cost:number}[];entries:{id:string;entry_type:string;points_delta:number;note:string|null;created_at:string}[];requests:{reward_id:string;status:string}[]}>({enabled:false,balance:0,rewards:[],entries:[],requests:[]});
   const [loyaltyLoading,setLoyaltyLoading]=useState(false);
+  const [referralInfo,setReferralInfo]=useState<{code:string;total_referrals:number;rewarded_referrals:number;points_earned:number}|null>(null);
+  const [referralLoading,setReferralLoading]=useState(false);
   const [complaints,setComplaints]=useState<{id:string;order_id:string|null;subject:string;details:string;priority:string;status:string;resolution:string|null;created_at:string}[]>([]);
   const [complaintLoading,setComplaintLoading]=useState(false);
   const [complaintSaving,setComplaintSaving]=useState(false);
   const [complaintForm,setComplaintForm]=useState({subject:"",details:"",order_id:""});
   useEffect(()=>{if(sub!=="Mes réclamations")return;let alive=true;setComplaintLoading(true);void (async()=>{const {data,error}=await sb.rpc("get_my_cyber_complaints");if(!alive)return;if(error)toast(error.message);setComplaints(data||[]);setComplaintLoading(false);})();return()=>{alive=false;};},[sub,user.id]);
   useEffect(()=>{if(sub!=="Mes points et récompenses")return;let alive=true;setLoyaltyLoading(true);void (async()=>{const [cfg,balance,rewards,entries,requests]=await Promise.all([sb.from("cyber_loyalty_settings").select("enabled").eq("singleton",true).maybeSingle(),sb.from("cyber_loyalty_balances").select("points_balance").eq("client_id",user.id).maybeSingle(),sb.from("cyber_loyalty_rewards").select("id,title,description,points_cost").eq("active",true).order("points_cost"),sb.from("cyber_loyalty_ledger").select("id,entry_type,points_delta,note,created_at").eq("client_id",user.id).order("created_at",{ascending:false}).limit(30),sb.from("cyber_loyalty_redemption_requests").select("reward_id,status").eq("client_id",user.id).eq("status","pending")]);if(!alive)return;const err=cfg.error||balance.error||rewards.error||entries.error||requests.error;if(err)toast(err.message);setLoyaltyInfo({enabled:!!cfg.data?.enabled,balance:Number(balance.data?.points_balance||0),rewards:rewards.data||[],entries:entries.data||[],requests:requests.data||[]});setLoyaltyLoading(false);})();return()=>{alive=false;};},[sub,user.id]);
+  useEffect(()=>{if(sub!=="Mon parrainage")return;let alive=true;setReferralLoading(true);void sb.rpc("get_my_cyber_referral_summary").then(({data,error})=>{if(!alive)return;if(error)toast(error.message||"Impossible de charger votre parrainage.");setReferralInfo(data||null);setReferralLoading(false);});return()=>{alive=false;};},[sub,user.id]);
 
   useEffect(() => {
     let active = true;
@@ -491,7 +494,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const groups: [string, string[]][] = [
     ["Compte", ["Photo de profil", "Informations personnelles", "Changer mon mot de passe"]],
     ["Sécurité", ["Code PIN"]],
-    ["Fidélité", ["Mes points et récompenses"]],
+    ["Fidélité", ["Mes points et récompenses", "Mon parrainage"]],
     ["Assistance", ["Mes réclamations"]],
     ["Préférences", ["Notifications", "Fond d'écran de l'accueil"]],
     ["À propos", ["Mise à jour de l'application"]],
@@ -517,6 +520,28 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <button className="btn second" onClick={() => setEdit(true)}>Modifier</button>
       <button className="btn" disabled={!edit} onClick={guard(async () => { await act.saveProfile(user.id, { last_name: pf.last, first_name: pf.first, birth_date: pf.birth || null, sex: pf.sex || null, id_document: pf.idDoc || null, email: pf.email || null }); setEdit(false); }, "Informations enregistrées")}>Enregistrer</button></>;
     else if (sub === "Mes points et récompenses") content = <><h2>Mes points de fidélité</h2>{loyaltyLoading?<p className="muted">Chargement de vos points…</p>:!loyaltyInfo.enabled?<div className="notice">Le programme de fidélité n’est pas encore activé par CYBER.</div>:<><div className="card"><div className="muted small">Votre solde disponible</div><div className="price" style={{fontSize:30}}>{loyaltyInfo.balance} points</div><p className="small muted">Les points sont ajoutés après confirmation du paiement intégral d’une commande éligible.</p></div><h3>Récompenses disponibles</h3>{loyaltyInfo.rewards.length===0?<Empty text="Aucune récompense disponible pour le moment."/>:loyaltyInfo.rewards.map(r=><div className="card" key={r.id}><b>{r.title}</b><div className="row between"><span className="muted small">{r.description||"Avantage CYBER"}</span><b>{r.points_cost} points</b></div>{loyaltyInfo.balance>=r.points_cost?(loyaltyInfo.requests.some(x=>x.reward_id===r.id)?<span className="badge">Demande en attente</span>:<button className="btn small" onClick={async()=>{const {error}=await sb.from("cyber_loyalty_redemption_requests").insert({client_id:user.id,reward_id:r.id,points_cost:r.points_cost});if(error)toast(error.message);else{toast("Demande de récompense envoyée à CYBER.");setLoyaltyInfo(v=>({...v,requests:[...v.requests,{reward_id:r.id,status:"pending"}]}));}}}>Demander cette récompense</button>):<span className="muted small">Il vous manque {r.points_cost-loyaltyInfo.balance} points</span>}</div>)}<h3>Historique des points</h3>{loyaltyInfo.entries.length===0?<Empty text="Aucun mouvement de points."/>:loyaltyInfo.entries.map(e=><div className="list-row" key={e.id}><div className="grow"><b>{e.points_delta>0?"+":""}{e.points_delta} points</b><div className="muted small">{e.note||e.entry_type}</div></div><span className="small muted">{new Date(e.created_at).toLocaleDateString("fr-FR")}</span></div>)}</>}</>;
+    else if (sub === "Mon parrainage") content = <>
+      <h2>Invitez vos proches</h2>
+      <p className="muted">Partagez votre code personnel. Lorsqu’un proche crée son compte avec ce code, puis termine et paie intégralement sa première commande, les bonus prévus sont ajoutés automatiquement.</p>
+      {referralLoading ? <p className="muted">Chargement de votre code…</p> : referralInfo ? <>
+        <div className="card">
+          <div className="small muted">Votre code de parrainage</div>
+          <div className="price" style={{fontSize:28,letterSpacing:2}}>{referralInfo.code}</div>
+          <button className="btn" onClick={async () => {
+            const url = window.location.origin + "/?parrain=" + encodeURIComponent(referralInfo.code);
+            try {
+              if (navigator.share) await navigator.share({title:"Invitation CYBER",text:"Rejoignez CYBER avec mon code de parrainage :",url});
+              else { await navigator.clipboard.writeText(url); toast("Lien de parrainage copié."); }
+            } catch (error: any) { if (error?.name !== "AbortError") { try { await navigator.clipboard.writeText(url); toast("Lien de parrainage copié."); } catch { toast("Copiez ce lien : " + url); } } }
+          }}>Partager mon lien d’invitation</button>
+        </div>
+        <div className="money">
+          <div className="stat"><span className="small">Invitations</span><b>{referralInfo.total_referrals}</b></div>
+          <div className="stat"><span className="small">Commandes récompensées</span><b>{referralInfo.rewarded_referrals}</b></div>
+        </div>
+        <p className="small muted">Bonus de parrainage reçus : {referralInfo.points_earned} points.</p>
+      </> : <div className="notice">Le programme de parrainage est momentanément indisponible.</div>}
+    </>;
     else if (sub === "Mes réclamations") content = <>
       <h2>Mes réclamations</h2>
       <p className="muted small">Signalez un problème lié à CYBER ou à l’une de vos commandes. Votre réclamation sera visible par l’équipe dans CYBER GESTION.</p>
@@ -1215,6 +1240,7 @@ const FALLBACK_PHONE_COUNTRIES: PhoneCountry[] = [
 function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup: boolean }) {
   const [up, setUp] = useState(false);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
+  const [referralCode, setReferralCode] = useState(() => new URLSearchParams(window.location.search).get("parrain")?.trim().toUpperCase() || "");
   const [countries, setCountries] = useState<PhoneCountry[]>(FALLBACK_PHONE_COUNTRIES);
   const [countryCode, setCountryCode] = useState("BF");
   const [eye, setEye] = useState(false);
@@ -1264,8 +1290,9 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
     }
     setBusy(true);
     try {
-      const r = up ? await signUp(fullPhone, f.password, f.first, f.last) : await signIn(fullPhone, f.password);
-      if (r.error) throw r.error;
+      if (up && referralCode.trim()) localStorage.setItem("cyber_pending_referral_code", referralCode.trim().toUpperCase());
+      const r = up ? await signUp(fullPhone, f.password, f.first, f.last, referralCode.trim().toUpperCase()) : await signIn(fullPhone, f.password);
+      if (r.error) { if (up) localStorage.removeItem("cyber_pending_referral_code"); throw r.error; }
       if (up && r.data.user?.identities?.length === 0) {
         throw new Error("Un compte existe déjà avec ce numéro. Revenez à Connexion.");
       }
@@ -1295,6 +1322,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : les comptes administrateurs sont créés par le responsable. Il n'y a pas d'inscription publique dans Gestion.</div>}
       {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
+      {up && <Field label="Code de parrainage (facultatif)"><input autoCapitalize="characters" value={referralCode} onChange={(event) => setReferralCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12))} placeholder="Code reçu d’un proche" /></Field>}
       <Field label="Pays et indicatif téléphonique">
         <select value={countryCode} onChange={(e) => { setCountryCode(e.target.value); setFormError(""); }} aria-label="Choisir le pays et l'indicatif" style={{ width: "100%" }}>
           {countries.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name} ({country.dialCode})</option>)}
@@ -1382,6 +1410,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const [sentOrderNum, setSentOrderNum] = useState<string | null>(null);
   const [filter, setFilter] = useState<"tous" | Status>("tous");
   const [desc, setDesc] = useState("");
+  const [orderFiles, setOrderFiles] = useState<File[]>([]);
+  const orderFilesInput = useRef<HTMLInputElement>(null);
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>("digital");
   const [deliveryCity, setDeliveryCity] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
@@ -1418,6 +1448,10 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     };
   }, [user.id, reload]);
   const [cancelReason, setCancelReason] = useState("");
+  const [orderReview, setOrderReview] = useState<{ rating: number; comment: string; created_at: string } | null>(null);
+  const [reviewDraft, setReviewDraft] = useState({ rating: 5, comment: "" });
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewSaving, setReviewSaving] = useState(false);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const paymentReturnHandled = useRef(false);
   useEffect(() => {
@@ -1547,16 +1581,41 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
     try {
       if (deliveryMethod === "home" && (!deliveryCity || deliveryAddress.trim().length < 5)) { toast("Choisissez une ville et indiquez votre adresse complète."); return; }
       if (deliveryMethod === "pickup" && !pickupPointId) { toast("Choisissez un point de retrait disponible."); return; }
+      const attachments = [...orderFiles];
       const orderNum = await act.placeOrder(cartItems, desc, user.id, cartQty, {
         method: deliveryMethod,
         ...(deliveryMethod === "home" ? { city: deliveryCity, address: deliveryAddress.trim(), instructions: deliveryInstructions.trim() } : {}),
         ...(deliveryMethod === "pickup" ? { pickupPointId, instructions: deliveryInstructions.trim() } : {})
       });
-      setCart([]); setCartQty({}); setCheckout(false); setDesc(""); setDeliveryAddress(""); setDeliveryInstructions(""); setSentOrderNum(orderNum); setTab(1); toast("Demande envoyée"); await reload();
+      let attachmentErrors = 0;
+      if (attachments.length) {
+        const { data: createdOrder, error: lookupError } = await sb.from("orders").select("id").eq("number", orderNum).single();
+        if (lookupError || !createdOrder) attachmentErrors = attachments.length;
+        else for (const file of attachments) {
+          try { await act.sendFile(createdOrder.id, file, "client", user.id); }
+          catch (uploadError) { console.error("CYBER order attachment:", uploadError); attachmentErrors++; }
+        }
+      }
+      setCart([]); setCartQty({}); setOrderFiles([]); setCheckout(false); setDesc(""); setDeliveryAddress(""); setDeliveryInstructions(""); setSentOrderNum(orderNum); setTab(1);
+      toast(attachmentErrors ? "Commande envoyée. Certains fichiers n'ont pas pu être joints : ouvrez la commande pour les envoyer à nouveau." : "Demande envoyée");
+      await reload();
     } catch (e: any) { toast(e.message || "Erreur"); }
   };
 
   const detail = mine.find((o) => o.num === open || o.id === open);
+  useEffect(() => {
+    if (!detail || detail.status !== "terminee") { setOrderReview(null); return; }
+    let active = true;
+    setReviewLoading(true);
+    void sb.from("cyber_order_reviews").select("rating,comment,created_at").eq("order_id", detail.id).maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) toast(error.message || "Impossible de charger votre avis.");
+        setOrderReview(data ? { rating: Number(data.rating), comment: data.comment || "", created_at: data.created_at } : null);
+        setReviewLoading(false);
+      });
+    return () => { active = false; };
+  }, [detail?.id, detail?.status]);
   const pendingOrders = mine.filter((o) => o.status !== "terminee" && o.status !== "annulee");
   const pendingTotal = sum(pendingOrders.filter((o) => o.priceFinalized).map((o) => o.total));
   const recentOrder = [...mine].sort((x, y) => +new Date(y.iso) - +new Date(x.iso))[0];
@@ -1604,6 +1663,30 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         {detail.products.length > 0 && <div className="card"><h2>Mes produits numériques</h2>
           {detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0) ? detail.products.map((product) => <button key={product.id} className="list-row" onClick={async () => { try { await downloadProduct(detail.id, product.id, product.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}><span className="grow">{product.name}</span><span className="price small">Télécharger</span></button>)
             : <p className="muted small">Vos produits seront disponibles après confirmation du paiement.</p>}
+        </div>}
+        {detail.status === "terminee" && <div className="card">
+          <h2>Votre avis sur cette commande</h2>
+          {reviewLoading ? <p className="muted small">Chargement…</p> : orderReview ? <>
+            <div className="price">{"★".repeat(orderReview.rating)}{"☆".repeat(5 - orderReview.rating)} · {orderReview.rating}/5</div>
+            {orderReview.comment && <p>{orderReview.comment}</p>}
+            <p className="small muted">Merci d’avoir partagé votre avis.</p>
+          </> : <>
+            <p className="small muted">Votre commande est terminée. Donnez une note à votre expérience.</p>
+            <Field label="Votre note"><select value={reviewDraft.rating} onChange={(event) => setReviewDraft((current) => ({ ...current, rating: Number(event.target.value) }))}>
+              <option value={5}>5 étoiles · Excellent</option><option value={4}>4 étoiles · Très bien</option><option value={3}>3 étoiles · Bien</option><option value={2}>2 étoiles · Moyen</option><option value={1}>1 étoile · À améliorer</option>
+            </select></Field>
+            <Field label="Commentaire (facultatif)"><textarea rows={3} maxLength={1200} value={reviewDraft.comment} onChange={(event) => setReviewDraft((current) => ({ ...current, comment: event.target.value }))} placeholder="Partagez votre expérience avec CYBER…" /></Field>
+            <button className="btn" disabled={reviewSaving || reviewLoading} onClick={async () => {
+              setReviewSaving(true);
+              try {
+                const { error } = await sb.rpc("submit_cyber_order_review", { p_order_id: detail.id, p_rating: reviewDraft.rating, p_comment: reviewDraft.comment.trim() || null });
+                if (error) throw error;
+                setOrderReview({ rating: reviewDraft.rating, comment: reviewDraft.comment.trim(), created_at: new Date().toISOString() });
+                toast("Merci pour votre avis !");
+              } catch (error: any) { toast(error?.message || "Impossible d’enregistrer votre avis."); }
+              finally { setReviewSaving(false); }
+            }}>{reviewSaving ? "Envoi…" : "Envoyer mon avis"}</button>
+          </>}
         </div>}
         <button className="btn second" onClick={() => { setMessageOrderNum(detail.num); setTab(2); }}>Discuter avec l'équipe</button>
         {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
@@ -1796,7 +1879,20 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
           <div className="card"><h2>Mon panier</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name}</b><div className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</div><div className="row"><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.max(1, (q[c.id] ?? 1) - 1) }))}>−</button><b>{cartQty[c.id] ?? 1}</b><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.min(99, (q[c.id] ?? 1) + 1) }))}>＋</button></div></div><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); if (cartItems.length === 1) setCheckout(false); }}>Retirer</button></div>)}
             <div className="row between"><b>Total du catalogue</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
             <div className="small muted"></div></div>
-          <p className="small muted">Vous pourrez joindre vos fichiers directement dans la conversation après l’envoi de la commande.</p>
+          <div className="card">
+            <h2>Documents et photos (facultatif)</h2>
+            <p className="small muted">Ajoutez les fichiers utiles à votre demande dès maintenant : PDF, Word ou photos. Vous pouvez en joindre jusqu’à 8.</p>
+            <input ref={orderFilesInput} type="file" multiple accept="image/*,application/pdf,.doc,.docx" style={{display:"none"}} onChange={(event) => {
+              const selected = Array.from(event.currentTarget.files ?? []);
+              setOrderFiles((current) => [...current, ...selected].slice(0, 8));
+              event.currentTarget.value = "";
+            }} />
+            <button type="button" className="btn second" disabled={orderFiles.length >= 8} onClick={() => orderFilesInput.current?.click()}>＋ Ajouter des documents ou photos</button>
+            {orderFiles.map((file, index) => <div className="list-row" key={file.name + "-" + file.size + "-" + index}>
+              <span className="grow small">{file.name} · {(file.size / 1024 / 1024).toFixed(1)} Mo</span>
+              <button type="button" className="btn small second" onClick={() => setOrderFiles((current) => current.filter((_, i) => i !== index))}>Retirer</button>
+            </div>)}
+          </div>
           <h2>Mode de livraison</h2>
           <div className="card">
             {s.deliveryDigitalEnabled && <label className="list-row"><input type="radio" name="delivery-method" checked={deliveryMethod === "digital"} onChange={() => setDeliveryMethod("digital")} /><span className="grow"><b>Livraison numérique</b><span className="small muted" style={{display:"block"}}>Recevoir le document dans votre espace CYBER.</span></span></label>}
@@ -1950,8 +2046,8 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
 </div> : tab !== 2 && tab !== 0 && tab !== 3 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<><button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button></>} />}
       {body()}
       <nav className="tech-tabbar" aria-label="Navigation principale"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_home}><TabIcon label="Accueil"/></ManagedClientIcon></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_categories}><TabIcon label="Catégories"/></ManagedClientIcon></span>Catégories</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_messages}><TabIcon label="Messagerie"/></ManagedClientIcon></span>Messagerie</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_account}><TabIcon label="Compte"/></ManagedClientIcon></span>Compte</button></nav>
-      {sheet && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
-        {sheet === "menu" && <div className="tech-menu-list"><button onClick={() => {setSheet(false);setTab(1);}}><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TechIcon name="doc"/></ManagedClientIcon><b>Mes commandes</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(2);}}><ManagedClientIcon src={s.clientIconConfig.menu_messages}><TechIcon name="messages"/></ManagedClientIcon><b>Mes discussions</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(3);}}><ManagedClientIcon src={s.clientIconConfig.menu_services}><TechIcon name="catalog"/></ManagedClientIcon><b>Services et matériels</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(4);}}><ManagedClientIcon src={s.clientIconConfig.menu_account}><TechIcon name="account"/></ManagedClientIcon><b>Mon compte</b><span>›</span></button></div>}
+      {sheet && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", promotions: "Promotions CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
+        {sheet === "menu" && <div className="tech-menu-list"><button onClick={() => {setSheet(false);setTab(1);}}><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TechIcon name="doc"/></ManagedClientIcon><b>Mes commandes</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(2);}}><ManagedClientIcon src={s.clientIconConfig.menu_messages}><TechIcon name="messages"/></ManagedClientIcon><b>Mes discussions</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(3);}}><ManagedClientIcon src={s.clientIconConfig.menu_services}><TechIcon name="catalog"/></ManagedClientIcon><b>Services et matériels</b><span>›</span></button><button onClick={() => setSheet("promotions")}><TechIcon name="catalog"/><b>Promotions CYBER</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(4);}}><ManagedClientIcon src={s.clientIconConfig.menu_account}><TechIcon name="account"/></ManagedClientIcon><b>Mon compte</b><span>›</span></button></div>}
         {sheet === "notifications" && <div className="notifications-list">
           {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => {
             const order = n.order_id ? s.orders.find((o) => o.id === n.order_id) : undefined;
@@ -1979,6 +2075,16 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
         {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
           <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
           <button className="btn" onClick={() => { setSheet(false); setTab(3); setCheckout(true); }}>Continuer</button></>)}
+        {sheet === "promotions" && <div className="news-panel">
+          <p className="muted small">Les réductions actives sont calculées automatiquement lors de votre commande. Une seule promotion, la plus avantageuse, est appliquée par le système.</p>
+          {s.promotions.filter((promotion) => promotion.active && (!promotion.starts_at || new Date(promotion.starts_at).getTime() <= Date.now()) && (!promotion.ends_at || new Date(promotion.ends_at).getTime() >= Date.now())).length === 0
+            ? <Empty text="Aucune promotion active pour le moment." />
+            : s.promotions.filter((promotion) => promotion.active && (!promotion.starts_at || new Date(promotion.starts_at).getTime() <= Date.now()) && (!promotion.ends_at || new Date(promotion.ends_at).getTime() >= Date.now())).map((promotion) => <article className="card" key={promotion.id}>
+              <div className="row between"><b>{promotion.label}</b><span className="badge">{promotion.percent}% de réduction</span></div>
+              {promotion.starts_at && <p className="small muted">Depuis le {new Date(promotion.starts_at).toLocaleDateString("fr-FR")}.</p>}
+              {promotion.ends_at && <p className="small muted">Offre valable jusqu’au {new Date(promotion.ends_at).toLocaleDateString("fr-FR")}.</p>}
+            </article>)}
+        </div>}
         {sheet === "news" && <div className="news-panel">{s.news.filter((n) => n.status === "publiee").length === 0 ? <Empty text="Aucune actualité pour le moment" /> : s.news.filter((n) => n.status === "publiee").map((n) => <article className="news-ad" key={n.id}><h2>{n.t}</h2>{n.img && <img src={n.img} alt="" loading="lazy" decoding="async" /> }<p>{n.b}</p></article>)}</div>}
         {sheet === "msgs" && (() => {
           const selected = mine.find((o) => o.num === messageOrderNum);
@@ -2089,6 +2195,20 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
 
 function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void }) {
   const { s, reload, err } = useCyber(user.role, user.id);
+  useEffect(() => {
+    const urlCode = new URLSearchParams(window.location.search).get("parrain");
+    if (urlCode && !localStorage.getItem("cyber_pending_referral_code")) localStorage.setItem("cyber_pending_referral_code", urlCode.trim().toUpperCase());
+    const code = localStorage.getItem("cyber_pending_referral_code");
+    if (!code || mode !== "client") return;
+    let active = true;
+    void sb.rpc("apply_cyber_referral_code", { p_code: code }).then(({ error }) => {
+      if (!active) return;
+      localStorage.removeItem("cyber_pending_referral_code");
+      if (error) toast(error.message || "Le code de parrainage n’a pas pu être appliqué.");
+      else { toast("Code de parrainage appliqué. Bienvenue chez CYBER !"); void reload(); }
+    });
+    return () => { active = false; };
+  }, [user.id, mode]);
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
     const iconUrl = "/cyber-logo.png?v=2";
