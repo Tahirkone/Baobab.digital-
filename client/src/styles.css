@@ -4312,3 +4312,80 @@ body { overflow: hidden; }
     padding-bottom:calc(7px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* CYBER CLIENT — catalogue et parcours : identité premium bleue, isolée du Gestion. */
+.app.app-client .client-catalog-screen { padding-top:18px; padding-bottom:calc(110px + env(safe-area-inset-bottom)); }
+.app.app-client .catalog-hero {
+  position:relative; isolation:isolate; overflow:hidden; padding:25px 22px 22px; margin:2px 0 20px;
+  border:1px solid rgba(255,255,255,.55); border-radius:26px;
+  color:#fff; background:linear-gradient(125deg,#123f9b 0%,#1769e8 48%,#795ce0 100%);
+  box-shadow:0 16px 34px rgba(34,91,183,.22);
+}
+.app.app-client .catalog-hero::before,.app.app-client .catalog-hero::after {
+  content:""; position:absolute; z-index:-1; border-radius:50%; pointer-events:none;
+}
+.app.app-client .catalog-hero::before { width:190px;height:190px;right:-55px;top:-95px;background:rgba(255,255,255,.13); }
+.app.app-client .catalog-hero::after { width:140px;height:140px;right:48px;bottom:-105px;border:1px solid rgba(255,255,255,.22); }
+.app.app-client .catalog-hero-orb { position:absolute;right:22px;top:22px;font-size:35px;color:#d9eaff;opacity:.85; }
+.app.app-client .catalog-eyebrow { display:inline-flex;align-items:center;gap:7px;font-size:9px;font-weight:900;letter-spacing:1.7px;color:#d9eaff; }
+.app.app-client .catalog-eyebrow i { width:7px;height:7px;border-radius:50%;background:#8be5ff;box-shadow:0 0 12px #8be5ff; }
+.app.app-client .catalog-hero h1 { margin:13px 0 8px;font-size:clamp(27px,7vw,36px);line-height:1.08;letter-spacing:-1.1px;color:#fff; }
+.app.app-client .catalog-hero h1 span { color:#bfe8ff; }
+.app.app-client .catalog-hero p { max-width:520px;margin:0;color:rgba(255,255,255,.88);font-size:12px;line-height:1.65; }
+.app.app-client .catalog-trust { display:inline-flex;align-items:center;gap:7px;margin-top:16px;padding:8px 11px;border:1px solid rgba(255,255,255,.22);border-radius:30px;background:rgba(255,255,255,.12);font-size:10px;font-weight:700;color:#fff; }
+.app.app-client .catalog-trust span { display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#d9f5ff;color:#1769c9;font-size:11px; }
+.app.app-client .catalog-search-wrap { margin:0 0 20px; }
+.app.app-client .catalog-search-wrap .service-search { display:flex;align-items:center;gap:10px;padding:4px 14px;border:1px solid #d9e8fb;border-radius:17px;background:linear-gradient(110deg,#fff,#f0f7ff 72%,#f7f3ff);box-shadow:0 7px 20px rgba(37,96,174,.08); }
+.app.app-client .catalog-search-wrap .service-search>span:first-child { font-size:24px;color:#397ee0; }
+.app.app-client .catalog-search-wrap .field { flex:1;min-width:0; }
+.app.app-client .catalog-search-wrap input { border:0!important;background:transparent!important;box-shadow:none!important;font-size:13px!important; }
+.app.app-client .catalog-search-hint { color:#9ab2d2;font-size:17px; }
+.app.app-client .catalog-filter-heading { display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px; }
+.app.app-client .catalog-filter-heading b { display:block;color:#173f72;font-size:15px; }
+.app.app-client .catalog-filter-heading small { display:block;margin-top:3px;color:#7a91ae;font-size:10px; }
+.app.app-client .catalog-filter-spark { color:#7a65df;font-size:25px; }
+.app.app-client .service-category-filters { display:flex;gap:8px;overflow-x:auto;padding:2px 1px 12px;scrollbar-width:none; }
+.app.app-client .service-category-filters::-webkit-scrollbar { display:none; }
+.app.app-client .service-category-filters .chip { flex:0 0 auto;border:1px solid #dce9fa;border-radius:30px;background:#fff;color:#54749b;padding:9px 14px;font-size:10px;font-weight:750;box-shadow:0 4px 12px rgba(38,94,166,.05); }
+.app.app-client .service-category-filters .chip.on { border-color:transparent;color:#fff;background:linear-gradient(120deg,#398fff,#1761d2 60%,#795ce0);box-shadow:0 7px 16px rgba(38,104,207,.22); }
+.app.app-client .catalog-service-list { display:grid;gap:10px;margin-top:3px; }
+.app.app-client .catalog-service-list .service-select-row { position:relative;display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #e0ebf8;border-radius:18px;background:linear-gradient(145deg,#fff,#f5faff 75%,#faf8ff);box-shadow:0 7px 18px rgba(35,91,158,.065);transition:transform .2s ease,border-color .2s ease; }
+.app.app-client .catalog-service-list .service-select-row[aria-pressed="true"] { border-color:#73a9f3;background:linear-gradient(145deg,#f2f8ff,#eaf2ff 70%,#f5f0ff); }
+.app.app-client .catalog-service-list .service-icon { flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#dff1ff,#cbdfff,#eee8ff);color:#1769d4;display:grid;place-items:center;font-size:23px;box-shadow:inset 0 1px 0 #fff; }
+.app.app-client .catalog-service-list .grow { min-width:0; }
+.app.app-client .catalog-service-list .bold { color:#173f72;font-size:12px; }
+.app.app-client .catalog-service-list .muted.small { font-size:10px;line-height:1.45; }
+.app.app-client .catalog-service-list .price { color:#1769d4;font-size:11px;font-weight:850;white-space:nowrap; }
+.app.app-client .catalog-service-list .icon-btn { flex:0 0 34px;width:34px;height:34px;border:0;border-radius:12px;color:#fff;background:linear-gradient(135deg,#398fff,#1761d2 65%,#795ce0);box-shadow:0 5px 12px rgba(38,104,207,.2); }
+.app.app-client .catalog-empty { display:grid;justify-items:center;gap:7px;padding:28px 16px;border:1px dashed #c7daf2;border-radius:20px;background:linear-gradient(145deg,#fff,#f2f8ff);text-align:center; }
+.app.app-client .catalog-empty>span { font-size:30px; }
+.app.app-client .catalog-empty b { color:#234b7e;font-size:13px; }
+.app.app-client .catalog-empty small { color:#7890ae;font-size:10px; }
+.app.app-client .catalog-process { margin:27px 0 8px;padding:20px 15px;border:1px solid #dce9f8;border-radius:24px;background:linear-gradient(145deg,#fff,#f0f7ff 68%,#f7f3ff);box-shadow:0 10px 24px rgba(39,94,161,.07); }
+.app.app-client .catalog-process-heading>span { color:#397fd5;font-size:9px;font-weight:900;letter-spacing:1.8px; }
+.app.app-client .catalog-process-heading h2 { margin:6px 0 4px;color:#173f72;font-size:21px;letter-spacing:-.5px; }
+.app.app-client .catalog-process-heading p { margin:0 0 16px;color:#7189a7;font-size:11px; }
+.app.app-client .catalog-steps { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+.app.app-client .catalog-steps article { position:relative;display:grid;align-content:start;gap:5px;min-height:128px;padding:13px;border:1px solid rgba(207,225,247,.9);border-radius:17px;background:rgba(255,255,255,.86); }
+.app.app-client .catalog-step-icon { display:grid;place-items:center;width:38px;height:38px;margin-bottom:2px;border-radius:13px;background:linear-gradient(145deg,#e2f2ff,#d9e5ff,#f0e9ff);font-size:20px; }
+.app.app-client .catalog-steps article i { position:absolute;right:12px;top:12px;color:#9bb5d8;font-size:10px;font-style:normal;font-weight:900; }
+.app.app-client .catalog-steps article b { color:#1b477d;font-size:12px; }
+.app.app-client .catalog-steps article small { color:#748ba8;font-size:10px;line-height:1.45; }
+@media (min-width:700px) {
+ .app.app-client .client-catalog-screen { max-width:1120px; }
+ .app.app-client .catalog-hero { padding:34px 38px 30px;border-radius:30px; }
+ .app.app-client .catalog-hero h1 { font-size:42px; }
+ .app.app-client .catalog-hero p { font-size:14px; }
+ .app.app-client .catalog-steps { grid-template-columns:repeat(4,minmax(0,1fr)); }
+ .app.app-client .catalog-steps article { min-height:145px;padding:16px; }
+}
+@media (max-width:380px) {
+ .app.app-client .catalog-hero { padding:21px 16px 18px; }
+ .app.app-client .catalog-hero h1 { font-size:27px; }
+ .app.app-client .catalog-steps { gap:7px; }
+ .app.app-client .catalog-steps article { min-height:122px;padding:10px; }
+}
+@media (prefers-reduced-motion:reduce) {
+ .app.app-client .catalog-service-list .service-select-row { transition:none; }
+}
