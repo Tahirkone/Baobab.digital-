@@ -251,14 +251,9 @@ export function useCyber(role: string, userId: string) {
     let active = true;
     const syncStore = async () => {
       try {
-        // Sans cache, afficher d'abord les éléments de l'accueil. Les commandes,
-        // fichiers et conversations détaillés sont récupérés juste après.
-        if (!initialCache) {
-          const first = await loadStore(role, userId, true);
-          if (!active) return;
-          writeStoreCache(role, userId, first);
-          setS(first); setHasCache(true); setErr(false); applyCurrentBrand(first);
-        }
+        // Une seule synchronisation complète évite le second remplacement visuel
+        // qui donnait l'impression que l'application se rechargeait deux fois.
+        // Si un cache existe, il reste affiché pendant cette synchronisation.
         const complete = await loadStore(role, userId);
         if (!active) return;
         writeStoreCache(role, userId, complete);
