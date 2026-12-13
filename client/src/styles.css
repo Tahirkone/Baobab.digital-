@@ -4175,3 +4175,30 @@ body { overflow: hidden; }
     transition:none !important;
   }
 }
+
+
+/* CYBER CLIENT — derniers accents verts hérités des anciens écrans. */
+.app.app-client .wa-online,
+.app.app-client .messages-inbox-title .messages-inbox-mark,
+.app.app-client .messages-inbox-section,
+.app.app-client .home-news-banner-meta {
+  color:#1769d4 !important;
+}
+.app.app-client .welcome-blue {
+  background:linear-gradient(135deg,#174fbd,#1769e8 58%,#7558df) !important;
+}
+.app.app-client .home-news-banner-mark {
+  background:linear-gradient(135deg,#123f9b,#1769e8 62%,#7558df) !important;
+}
+.app.app-client .header.header-centered .brand {
+  color:#1769d4 !important;
+}
+.app.app-client .home-apk-button.is-pending {
+  background:#e5f1ff !important;
+  color:#52749e !important;
+}
+.app.app-client .messages-fullscreen .wa-file-excel .wa-file-icon,
+.app.app-client .support-chat-fullscreen .wa-file-excel .wa-file-icon {
+  background:#e5f1ff !important;
+  color:#1769d4 !important;
+}
