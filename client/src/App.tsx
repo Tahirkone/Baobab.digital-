@@ -1237,6 +1237,162 @@ const FALLBACK_PHONE_COUNTRIES: PhoneCountry[] = [
   { code: "US", name: "États-Unis", dialCode: "+1", flag: "🇺🇸" },
   { code: "GB", name: "Royaume-Uni", dialCode: "+44", flag: "🇬🇧" },
 ];
+function GuestOrderForm({ onBack, toast }: { onBack: () => void; toast: (message: string) => void }) {
+  const [services, setServices] = useState<Service[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [delivery, setDelivery] = useState({ digital: true, home: false, cities: [] as string[], fee: 0, pickup: false });
+  const [pickupPoints, setPickupPoints] = useState<{id:string;name:string;city:string;address:string;instructions:string|null}[]>([]);
+  const [cart, setCart] = useState<Record<number, number>>({});
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [description, setDescription] = useState("");
+  const [method, setMethod] = useState<DeliveryMethod>("digital");
+  const [city, setCity] = useState("");
+  const [address, setAddress] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [pickupPointId, setPickupPointId] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [tracking, setTracking] = useState<{reference:string;token:string}|null>(() => {
+    try { const saved = localStorage.getItem("cyber_guest_request"); return saved ? JSON.parse(saved) : null; } catch { return null; }
+  });
+  const [trackingStatus, setTrackingStatus] = useState<{status:string;admin_note:string|null;created_at:string}|null>(null);
+  const [trackingBusy, setTrackingBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      sb.from("services").select("id,name,short_description,icon,active,category,kind").eq("active", true).order("sort_order").limit(100),
+      sb.from("app_settings").select("delivery_digital_enabled,delivery_home_enabled,delivery_home_cities,delivery_home_fee_fcfa,delivery_pickup_enabled").eq("id", 1).maybeSingle(),
+      sb.from("cyber_pickup_points").select("id,name,city,address,instructions").eq("active", true).order("sort_order").order("city")
+    ]).then(([servicesResult, settingsResult, pointsResult]) => {
+      if (!active) return;
+      if (servicesResult.error) throw servicesResult.error;
+      setServices((servicesResult.data || []).map((item: any) => ({
+        id: Number(item.id), name: item.name, desc: item.short_description || "", price: 0,
+        icon: item.icon || undefined, active: item.active, category: item.category, kind: item.kind
+      })));
+      const settings = settingsResult.data;
+      if (settings) {
+        setDelivery({
+          digital: settings.delivery_digital_enabled !== false,
+          home: settings.delivery_home_enabled === true,
+          cities: settings.delivery_home_cities || [],
+          fee: Number(settings.delivery_home_fee_fcfa || 0),
+          pickup: settings.delivery_pickup_enabled === true
+        });
+      }
+      setPickupPoints(pointsResult.data || []);
+    }).catch((error: any) => toast(error?.message || "Impossible de charger le catalogue."))
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (method === "home" && !delivery.home) setMethod(delivery.digital ? "digital" : delivery.pickup ? "pickup" : "digital");
+    if (method === "pickup" && (!delivery.pickup || pickupPoints.length === 0)) setMethod(delivery.digital ? "digital" : delivery.home ? "home" : "digital");
+    if (!delivery.cities.includes(city)) setCity(delivery.cities[0] || "");
+    if (!pickupPoints.some((point) => point.id === pickupPointId)) setPickupPointId(pickupPoints[0]?.id || "");
+  }, [delivery, pickupPoints]);
+  const selected = services.filter((service) => (cart[service.id] || 0) > 0);
+  const refreshTracking = async () => {
+    if (!tracking) return;
+    setTrackingBusy(true);
+    try {
+      const { data, error } = await sb.rpc("get_cyber_guest_order_status", { p_reference: tracking.reference, p_token: tracking.token });
+      if (error) throw error;
+      setTrackingStatus(data || null);
+    } catch (error: any) { toast(error?.message || "Impossible de retrouver cette demande."); }
+    finally { setTrackingBusy(false); }
+  };
+  useEffect(() => { if (tracking) void refreshTracking(); }, []);
+  const submit = async () => {
+    if (fullName.trim().length < 2 || phone.replace(/\D/g, "").length < 6) { toast("Indiquez votre nom et un numéro de téléphone valide."); return; }
+    if (!selected.length) { toast("Choisissez au moins un service ou produit."); return; }
+    if (method === "home" && (!city || address.trim().length < 5)) { toast("Choisissez une ville et indiquez votre adresse complète."); return; }
+    if (method === "pickup" && !pickupPointId) { toast("Choisissez un point de retrait."); return; }
+    setBusy(true);
+    try {
+      const { data, error } = await sb.rpc("submit_cyber_guest_order", {
+        p_full_name: fullName.trim(), p_phone: phone.trim(),
+        p_items: selected.map((item) => ({ id: item.id, qty: cart[item.id] })),
+        p_description: description.trim() || null, p_delivery_method: method,
+        p_delivery_city: method === "home" ? city : null,
+        p_delivery_address: method === "home" ? address.trim() : null,
+        p_delivery_instructions: instructions.trim() || null,
+        p_pickup_point_id: method === "pickup" ? pickupPointId : null
+      });
+      if (error) throw error;
+      if (!data?.id || !data?.reference || !data?.upload_token) throw new Error("La demande a été créée sans code de suivi valide.");
+      let uploadErrors = 0;
+      for (const file of files) {
+        try {
+          checkFile(file);
+          const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+          const path = "guest/" + data.id + "/" + data.upload_token + "/" + crypto.randomUUID() + "." + ext;
+          const { error: uploadError } = await sb.storage.from("cyber-guest-order-files").upload(path, file, { upsert: false, contentType: file.type || undefined });
+          if (uploadError) throw uploadError;
+          const { error: registerError } = await sb.rpc("register_cyber_guest_order_file", {
+            p_request_id: data.id, p_token: data.upload_token, p_path: path,
+            p_file_name: file.name, p_mime_type: file.type, p_size_bytes: file.size
+          });
+          if (registerError) throw registerError;
+        } catch (fileError) { console.error("CYBER guest attachment:", fileError); uploadErrors++; }
+      }
+      const saved = { reference: data.reference as string, token: data.upload_token as string };
+      localStorage.setItem("cyber_guest_request", JSON.stringify(saved));
+      setTracking(saved);
+      setTrackingStatus({ status: "received", admin_note: null, created_at: new Date().toISOString() });
+      setCart({}); setFiles([]); setDescription("");
+      toast(uploadErrors ? "Demande enregistrée. Certains fichiers n’ont pas pu être joints." : "Votre demande a bien été envoyée à CYBER.");
+    } catch (error: any) { toast(error?.message || "Impossible d’envoyer la demande."); }
+    finally { setBusy(false); }
+  };
+  const statusLabel: Record<string,string> = { received: "Reçue par CYBER", contacted: "CYBER vous a contacté", accepted: "Demande acceptée", rejected: "Demande refusée", converted: "Transmise dans le suivi client" };
+  return <div className="screen login-screen">
+    <button className="back" onClick={onBack}>‹ Retour à la connexion</button>
+    <div className="login-heading"><Logo url={brand.logo}/><div><div className="brand">{brand.name}</div><div className="muted small">Commande sans compte</div></div></div>
+    <h1>Commander sans compte</h1>
+    <p className="muted small">Vous pouvez envoyer une demande avec votre nom et votre téléphone, sans créer de compte. CYBER vous contactera pour confirmer le prix définitif et la suite.</p>
+    {tracking && <div className="card">
+      <h2>Suivre ma demande invitée</h2>
+      <b>{tracking.reference}</b>
+      <p className="small muted">Code privé de suivi : {tracking.token}</p>
+      <button className="btn second" onClick={async () => { try { await navigator.clipboard.writeText("Référence : " + tracking.reference + "\nCode de suivi : " + tracking.token); toast("Référence et code copiés."); } catch { toast("Conservez la référence et le code affichés."); } }}>Copier mes codes de suivi</button>
+      <button className="btn" disabled={trackingBusy} onClick={() => void refreshTracking()}>{trackingBusy ? "Vérification…" : "Actualiser le statut"}</button>
+      {trackingStatus && <div className="notice"><b>{statusLabel[trackingStatus.status] || trackingStatus.status}</b>{trackingStatus.admin_note && <p className="small">{trackingStatus.admin_note}</p>}</div>}
+    </div>}
+    <h2>Choisir les services</h2>
+    {loading ? <p className="muted">Chargement du catalogue…</p> : services.length === 0 ? <Empty text="Aucun service disponible pour le moment."/> : services.map((service) => <div className="list-row" key={service.id}>
+      <div className="grow"><b>{service.name}</b>{service.desc && <div className="small muted">{service.desc}</div>}</div>
+      <button type="button" className="btn small second" onClick={() => setCart((current) => ({ ...current, [service.id]: Math.max(0, (current[service.id] || 0) - 1) }))}>−</button>
+      <b>{cart[service.id] || 0}</b>
+      <button type="button" className="btn small" onClick={() => setCart((current) => ({ ...current, [service.id]: Math.min(99, (current[service.id] || 0) + 1) }))}>＋</button>
+    </div>)}
+    <h2>Vos coordonnées</h2>
+    <Field label="Nom complet"><input autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} /></Field>
+    <Field label="Téléphone avec indicatif"><input type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+226 70 00 00 00" /></Field>
+    <h2>Mode de livraison</h2>
+    <div className="card">
+      {delivery.digital && <label className="list-row"><input type="radio" name="guest-delivery" checked={method === "digital"} onChange={() => setMethod("digital")}/><span className="grow"><b>Livraison numérique</b></span></label>}
+      {delivery.home && delivery.cities.length > 0 && <label className="list-row"><input type="radio" name="guest-delivery" checked={method === "home"} onChange={() => setMethod("home")}/><span className="grow"><b>Livraison à domicile</b><span className="small muted" style={{display:"block"}}>Frais : {fcfa(delivery.fee)}</span></span></label>}
+      {delivery.pickup && pickupPoints.length > 0 && <label className="list-row"><input type="radio" name="guest-delivery" checked={method === "pickup"} onChange={() => setMethod("pickup")}/><span className="grow"><b>Retrait dans un point CYBER</b></span></label>}
+      {method === "home" && <><Field label="Ville"><select value={city} onChange={(event) => setCity(event.target.value)}><option value="">Choisir</option>{delivery.cities.map((value) => <option key={value}>{value}</option>)}</select></Field><Field label="Adresse complète"><textarea rows={2} value={address} onChange={(event) => setAddress(event.target.value)} /></Field></>}
+      {method === "pickup" && <Field label="Point de retrait"><select value={pickupPointId} onChange={(event) => setPickupPointId(event.target.value)}><option value="">Choisir</option>{pickupPoints.map((point) => <option key={point.id} value={point.id}>{point.name} · {point.city}</option>)}</select></Field>}
+      {(method === "home" || method === "pickup") && <Field label="Consignes (facultatif)"><textarea rows={2} value={instructions} onChange={(event) => setInstructions(event.target.value)} /></Field>}
+    </div>
+    <Field label="Précisions sur votre demande (facultatif)"><textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Expliquez ce dont vous avez besoin…" /></Field>
+    <div className="card">
+      <h2>Documents et photos (facultatif)</h2>
+      <p className="small muted">PDF, Word et images. 8 fichiers maximum, 10 Mo par fichier.</p>
+      <input ref={fileInput} type="file" multiple accept="image/*,application/pdf,.doc,.docx" style={{display:"none"}} onChange={(event) => { setFiles((current) => [...current, ...Array.from(event.currentTarget.files || [])].slice(0,8)); event.currentTarget.value = ""; }}/>
+      <button type="button" className="btn second" disabled={files.length>=8} onClick={() => fileInput.current?.click()}>＋ Ajouter des fichiers</button>
+      {files.map((file,index) => <div className="list-row" key={file.name+"-"+file.size+"-"+index}><span className="grow small">{file.name}</span><button type="button" className="btn small second" onClick={() => setFiles((current) => current.filter((_,i) => i!==index))}>Retirer</button></div>)}
+    </div>
+    <div className="notice">Sans compte, vous pouvez envoyer et suivre la réception de votre demande. Pour payer en ligne et retrouver vos livraisons dans votre espace personnel, vous devrez ensuite créer un compte client.</div>
+    <button className="btn" disabled={busy || loading || !selected.length || (!delivery.digital && !delivery.home && !delivery.pickup)} onClick={() => void submit()}>{busy ? "Envoi de votre demande…" : "Envoyer ma demande"}</button>
+  </div>;
+}
+
 function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup: boolean }) {
   const [up, setUp] = useState(false);
   const [f, setF] = useState({ phone: "", password: "", first: "", last: "" });
@@ -1246,6 +1402,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
   const [eye, setEye] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
+  const [guestOpen, setGuestOpen] = useState(false);
   useEffect(() => {
     let active = true;
     const loadCountries = async () => {
@@ -1315,6 +1472,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
     setF({ ...f, [k]: e.target.value });
     setFormError("");
   };
+  if (guestOpen) return <GuestOrderForm onBack={() => setGuestOpen(false)} toast={toast} />;
   return (
     <div className="screen login-screen">
       <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{allowSignup ? "Espace client" : "Espace privé d'administration"}</div></div></div>
@@ -1336,6 +1494,7 @@ function Login({ toast, allowSignup }: { toast: (t: string) => void; allowSignup
       {formError && <div className="form-error" role="alert">{formError}</div>}
       <button className="btn" disabled={busy || !valid} onClick={go}>{busy ? "Veuillez patienter…" : up ? "Créer mon compte" : "Se connecter"}</button>
       {allowSignup && <button type="button" className="back" onClick={() => { setUp(!up); setFormError(""); }}>{up ? "J'ai déjà un compte" : "Créer un compte"}</button>}
+      {allowSignup && <button type="button" className="btn second" onClick={() => setGuestOpen(true)}>Commander sans compte</button>}
       {allowSignup && <p className="muted small" style={{ textAlign: "center" }}>Inscription ouverte aux numéros de téléphone du monde entier.</p>}
     </div>
   );
