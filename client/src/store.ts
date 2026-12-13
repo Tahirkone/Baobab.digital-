@@ -104,7 +104,7 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
   for (const r of [sv, popular, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
   const [items, files, messages, likes, clientPayments] = await Promise.all([
-    !quick && orderIds.length ? sb.from("order_items").select("id,order_id,service_id,name_snapshot").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
+    !quick && orderIds.length ? sb.from("order_items").select("id,order_id,service_id,name_snapshot,quantity").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
     !quick && orderIds.length ? sb.from("order_files").select("id,order_id,file_name,storage_path,kind").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
     !quick && orderIds.length ? sb.from("messages").select("id,order_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name").in("order_id", orderIds).is("deleted_at", null).order("created_at") : Promise.resolve({ data: [], error: null }),
     !guest && (news.data ?? []).length ? sb.from("news_likes").select("news_id").eq("user_id", userId).in("news_id", (news.data ?? []).map((item: any) => item.id)) : Promise.resolve({ data: [], error: null }),
@@ -143,7 +143,7 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
       client: [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.phone || "Client",
       phone: p?.phone ?? "", status, pay: pay?.status ?? "aucun", payId: pay?.id, hasDeliverable,
       total: Number(o.total_fcfa ?? 0), priceFinalized: o.price_finalized !== false, date: isoDate(o.created_at), iso: o.created_at, proof: pay?.proof_path ?? null,
-      item: its.map((x: any) => x.name_snapshot).filter(Boolean).join(", ") || "Prestation",
+      item: its.map((x: any) => { const name = x.name_snapshot; const quantity = Math.max(1, Number(x.quantity ?? 1)); return name ? `${name}${quantity > 1 ? ` × ${quantity}` : ""}` : null; }).filter(Boolean).join(", ") || "Prestation",
       desc: o.description ?? "", method: pay?.method ?? "—", deliveryMethod: o.delivery_method ?? "digital", deliveryStatus: o.delivery_status ?? "non_requise", deliveryCity: o.delivery_city ?? null, deliveryAddress: o.delivery_address ?? null, deliveryInstructions: o.delivery_instructions ?? null, deliveryFee: Number(o.delivery_fee_fcfa ?? 0), pickupPointId: o.pickup_point_id ?? null,
       files: fs.map((x: any) => ({ id: x.id, name: x.file_name ?? "Fichier", path: x.storage_path, kind: x.kind })),
       msgs: ms.map((x: any) => ({ id: x.id, text: x.body ?? "", from: x.sender_role === "admin" ? "admin" : x.sender_role === "ai" ? "ai" : "client", iso: x.created_at, kind: x.kind ?? "text", audioPath: x.audio_path ?? null, filePath: x.attachment_path ?? null, fileName: x.file_name ?? null })),
