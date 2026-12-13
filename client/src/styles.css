@@ -4202,3 +4202,66 @@ body { overflow: hidden; }
   background:#e5f1ff !important;
   color:#1769d4 !important;
 }
+
+
+/* CYBER CLIENT — ajustement dédié à l'application PWA iOS/Android */
+.app.app-client {
+  width:100%;
+  max-width:520px;
+  height:100%;
+  min-height:0;
+  min-width:0;
+  margin-inline:auto;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.app.app-client > .header {
+  flex:0 0 auto;
+  padding-top:calc(10px + env(safe-area-inset-top, 0px));
+}
+.app.app-client > .screen {
+  flex:1 1 0%;
+  min-height:0;
+  min-width:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.app.app-client > .tabbar {
+  flex:0 0 auto;
+  padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px));
+}
+@supports (height: 100svh) {
+  .app.app-client { min-height:100svh; }
+}
+@supports (height: 100dvh) {
+  .app.app-client { height:100dvh; }
+}
+@media (display-mode: standalone) {
+  html, body, #root {
+    width:100%;
+    height:100%;
+    min-height:0;
+    overflow:hidden;
+  }
+  body { overscroll-behavior:none; }
+  .app.app-client {
+    width:100%;
+    max-width:520px;
+    height:100%;
+    min-height:100%;
+    padding:0;
+    margin:0 auto;
+  }
+  .app.app-client > .header {
+    padding-top:calc(12px + env(safe-area-inset-top, 0px));
+  }
+  .app.app-client > .screen {
+    padding-bottom:calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .app.app-client > .tabbar {
+    padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+}
