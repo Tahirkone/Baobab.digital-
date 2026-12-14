@@ -39,6 +39,7 @@ const visualWord = async (pages: { data: Uint8Array; width: number; height: numb
       spacing: { before: 0, after: 0 },
       children: [new ImageRun({
         data: page.data,
+        type: "png",
         transformation: { width: Math.max(1, Math.round(page.width * scale)), height: Math.max(1, Math.round(page.height * scale)) },
       })],
     }));
