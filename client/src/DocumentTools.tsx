@@ -6,6 +6,7 @@ import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./lib/supabase";
 
 declare global {
   interface Window {
@@ -438,7 +439,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     const form = new FormData();
     form.set("file", conversionFile, conversionFile.name);
     form.set("scanned", String(scanned));
-    const response = await fetch("https://viqburwdsjdatystlaxf.supabase.co/functions/v1/cyber-pdf-to-word", {
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-to-word`, {
       method: "POST",
       headers: {
         apikey: "sb_publishable_yV-CuI1nBGzW0cUrIC94w_xqQp_pV9",
