@@ -245,7 +245,15 @@ Deno.serve(async (request) => {
     });
     if (!converted.ok) throw new Error("CONVERSION_FAILED");
     const docx = await converted.arrayBuffer();
-    if (docx.byteLength < 100 || docx.byteLength > 30 * 1024 * 1024) throw new Error("OUTPUT_INVALID");
+    const docxSignature = new Uint8Array(docx.slice(0, 4));
+    if (
+      docx.byteLength < 100 ||
+      docx.byteLength > 30 * 1024 * 1024 ||
+      docxSignature[0] !== 0x50 ||
+      docxSignature[1] !== 0x4b ||
+      docxSignature[2] !== 0x03 ||
+      docxSignature[3] !== 0x04
+    ) throw new Error("OUTPUT_INVALID");
 
     return new Response(docx, {
       status: 200,
