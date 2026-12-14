@@ -1590,6 +1590,7 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
   const [referral, setReferral] = useState({ enabled: true, referrer_points: 10, referred_points: 10 });
   const [rewards, setRewards] = useState<{id:string;title:string;description:string|null;points_cost:number;active:boolean}[]>([]);
   const [requests, setRequests] = useState<{id:string;client_id:string;reward_id:string;points_cost:number;status:string;admin_note:string|null;created_at:string}[]>([]);
+  const [giftRequests, setGiftRequests] = useState<{id:string;client_id:string;reward_label:string;order_id:string|null;status:string;created_at:string}[]>([]);
   const [reviews, setReviews] = useState<{id:string;order_id:string;client_id:string;rating:number;comment:string|null;created_at:string}[]>([]);
   const [referrals, setReferrals] = useState<{id:string;referrer_id:string;referred_id:string;status:string;created_at:string;rewarded_at:string|null}[]>([]);
   const [rewardForm, setRewardForm] = useState({ title: "", description: "", points: "10" });
@@ -1597,20 +1598,22 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
   const refresh = async () => {
     setLoading(true);
     try {
-      const [loyaltyResult, referralResult, rewardsResult, requestsResult, reviewsResult, referralsResult] = await Promise.all([
+      const [loyaltyResult, referralResult, rewardsResult, requestsResult, cardRequestsResult, reviewsResult, referralsResult] = await Promise.all([
         sb.from("cyber_loyalty_settings").select("enabled,points_per_1000,minimum_order_fcfa").eq("singleton", true).maybeSingle(),
         sb.from("cyber_referral_settings").select("enabled,referrer_points,referred_points").eq("singleton", true).maybeSingle(),
         sb.from("cyber_loyalty_rewards").select("id,title,description,points_cost,active").order("points_cost"),
         sb.from("cyber_loyalty_redemption_requests").select("id,client_id,reward_id,points_cost,status,admin_note,created_at").order("created_at", { ascending: false }).limit(100),
+        sb.from("cyber_loyalty_card_redemptions").select("id,client_id,reward_label,order_id,status,created_at").order("created_at", { ascending: false }).limit(100),
         sb.from("cyber_order_reviews").select("id,order_id,client_id,rating,comment,created_at").order("created_at", { ascending: false }).limit(100),
         sb.from("cyber_referrals").select("id,referrer_id,referred_id,status,created_at,rewarded_at").order("created_at", { ascending: false }).limit(100)
       ]);
-      const failed = [loyaltyResult, referralResult, rewardsResult, requestsResult, reviewsResult, referralsResult].find((result) => result.error);
+      const failed = [loyaltyResult, referralResult, rewardsResult, requestsResult, cardRequestsResult, reviewsResult, referralsResult].find((result) => result.error);
       if (failed?.error) throw failed.error;
       if (loyaltyResult.data) setLoyalty({ enabled: loyaltyResult.data.enabled, points_per_1000: loyaltyResult.data.points_per_1000, minimum_order_fcfa: loyaltyResult.data.minimum_order_fcfa });
       if (referralResult.data) setReferral({ enabled: referralResult.data.enabled, referrer_points: referralResult.data.referrer_points, referred_points: referralResult.data.referred_points });
       setRewards(rewardsResult.data || []);
       setRequests(requestsResult.data || []);
+      setGiftRequests(cardRequestsResult.data || []);
       setReviews(reviewsResult.data || []);
       setReferrals(referralsResult.data || []);
     } catch (error: any) { toast(error?.message || "Impossible de charger les programmes clients."); }
@@ -1668,11 +1671,22 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
     <p className="muted">Gérez la fidélité, le parrainage et consultez les avis déposés depuis CYBER CLIENT.</p>
     {loading ? <p className="muted">Chargement…</p> : <>
       <div className="card">
-        <h2>Programme de fidélité</h2>
-        <div className="row between"><b>Programme activé</b><Switch on={loyalty.enabled} set={(value) => setLoyalty((current) => ({ ...current, enabled: value }))} /></div>
-        <Field label="Points gagnés par tranche de 1 000 FCFA"><input type="number" min="1" max="1000" value={loyalty.points_per_1000} onChange={(event) => setLoyalty((current) => ({ ...current, points_per_1000: Number(event.target.value) }))} /></Field>
-        <Field label="Montant minimum d’une commande éligible (FCFA)"><input type="number" min="0" value={loyalty.minimum_order_fcfa} onChange={(event) => setLoyalty((current) => ({ ...current, minimum_order_fcfa: Number(event.target.value) }))} /></Field>
-        <p className="small muted">Les points sont crédités uniquement après confirmation du paiement intégral.</p>
+        <h2>Carte de fidélité CYBER</h2>
+        <p>Un tampon est ajouté automatiquement après la confirmation du paiement intégral d’une commande comprenant au moins une prestation de la catégorie « Secrétariat et documents ».</p>
+        <p><b>4 commandes éligibles payées = 1 cadeau au choix :</b> lettre gratuite (3 pages maximum), CV professionnel gratuit ou saisie gratuite (3 pages maximum).</p>
+        <p className="small muted">Les produits, matériels, impressions, graphismes et services informatiques ne donnent pas de tampon. La demande de cadeau crée automatiquement une commande à 0 FCFA dans la liste normale des commandes. Après réalisation et clôture de cette commande, une nouvelle carte démarre.</p>
+        <h3>Demandes de cadeaux ({giftRequests.length})</h3>
+        {giftRequests.length === 0 ? <Empty text="Aucun cadeau demandé pour le moment." /> : giftRequests.map((request) => {
+          const order = request.order_id ? s.orders.find((item) => item.id === request.order_id) : undefined;
+          return <div className="list-row" key={request.id}>
+            <div className="grow">
+              <b>{clientName(request.client_id)} · {request.reward_label}</b>
+              <div className="small muted">{order ? "Commande " + order.num + " · " + (order.status === "terminee" ? "Terminée" : order.status === "annulee" ? "Annulée" : order.status === "en_cours" ? "En cours" : "Nouvelle demande") : "Commande créée dans la liste des commandes"}</div>
+              <div className="small muted">{new Date(request.created_at).toLocaleString("fr-FR")}</div>
+            </div>
+            <b className="small">{request.status === "completed" ? "Réalisé" : request.status === "cancelled" ? "Annulé" : "À traiter"}</b>
+          </div>;
+        })}
       </div>
       <div className="card">
         <h2>Programme de parrainage</h2>
@@ -1682,25 +1696,6 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
         <p className="small muted">Les deux bonus sont attribués une seule fois, après la première commande terminée et intégralement payée du filleul.</p>
       </div>
       <button className="btn" disabled={busy} onClick={() => void savePrograms()}>{busy ? "Enregistrement…" : "Enregistrer les programmes"}</button>
-      <div className="card">
-        <h2>Récompenses de fidélité</h2>
-        {rewards.map((reward) => <div className="list-row" key={reward.id}>
-          <div className="grow"><b>{reward.title}</b><div className="small muted">{reward.points_cost} points · {reward.description || "Sans description"}</div></div>
-          <Switch on={reward.active} set={async (active) => { const { error } = await sb.from("cyber_loyalty_rewards").update({ active }).eq("id", reward.id); if (error) toast(error.message); else setRewards((current) => current.map((item) => item.id === reward.id ? { ...item, active } : item)); }} />
-        </div>)}
-        <Field label="Nom de la récompense"><input value={rewardForm.title} onChange={(event) => setRewardForm((current) => ({ ...current, title: event.target.value }))} placeholder="Ex. Bon d’achat de 1 000 FCFA" /></Field>
-        <Field label="Description"><input value={rewardForm.description} onChange={(event) => setRewardForm((current) => ({ ...current, description: event.target.value }))} /></Field>
-        <Field label="Coût en points"><input type="number" min="1" value={rewardForm.points} onChange={(event) => setRewardForm((current) => ({ ...current, points: event.target.value }))} /></Field>
-        <button className="btn second" disabled={busy} onClick={() => void addReward()}>Ajouter une récompense</button>
-      </div>
-      <div className="card">
-        <h2>Demandes de récompense ({requests.filter((request) => request.status === "pending").length})</h2>
-        {requests.filter((request) => request.status === "pending").length === 0 ? <Empty text="Aucune demande en attente." /> : requests.filter((request) => request.status === "pending").map((request) => <div className="list-row" key={request.id}>
-          <div className="grow"><b>{clientName(request.client_id)}</b><div className="small muted">{rewards.find((reward) => reward.id === request.reward_id)?.title || "Récompense"} · {request.points_cost} points</div><div className="small muted">{new Date(request.created_at).toLocaleString("fr-FR")}</div></div>
-          <button className="btn small" disabled={busy} onClick={() => void processRequest(request.id, true)}>Valider</button>
-          <button className="btn small danger" disabled={busy} onClick={() => void processRequest(request.id, false)}>Refuser</button>
-        </div>)}
-      </div>
       <div className="card">
         <h2>Avis des clients ({reviews.length})</h2>
         {reviews.length === 0 ? <Empty text="Aucun avis déposé pour le moment." /> : reviews.map((review) => <article className="list-row" key={review.id}>
