@@ -9,6 +9,9 @@ DO $$ BEGIN CREATE ROLE service_role NOLOGIN BYPASSRLS; EXCEPTION WHEN duplicate
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS storage;
 
+-- Minimal auth.users table for foreign-key compatibility with Supabase migrations.
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
+
 CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid
 LANGUAGE sql
