@@ -45,7 +45,9 @@ async function verifyTurnstile(secret: string, token: string, ip: string | null)
   });
   if (!response.ok) return false;
   const result = await response.json();
-  return result.success === true;
+  return result.success === true &&
+    result.hostname === "cyber-client-live.konetahir10.workers.dev" &&
+    result.action === "pdf_to_word";
 }
 
 async function recognizeScannedPdf(bytes: Uint8Array, token: string): Promise<Uint8Array> {
