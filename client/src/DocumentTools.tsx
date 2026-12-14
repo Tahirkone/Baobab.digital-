@@ -219,7 +219,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     if (busy) return;
     setBusy(true);
     try { await operation(); toast("Traitement terminé. Votre fichier est prêt."); }
-    catch (error: any) { toast(error?.message || "Le traitement a échoué. Vérifiez le fichier."); }
+    catch (error: any) { if (tool === "pdf-word") { setTurnstileToken(""); if (turnstileWidgetId.current && window.turnstile) window.turnstile.reset(turnstileWidgetId.current); } toast(error?.message || "Le traitement a échoué. Vérifiez le fichier."); }
     finally { setBusy(false); }
   };
   const pdf = async (file: File) => {
