@@ -262,16 +262,17 @@ Deno.serve(async (request) => {
   }
 
   let temporaryPath = "";
+  let ocrTemporaryPath = "";
   let accessToken = "";
   try {
     accessToken = await getAsposeToken(clientId, clientSecret);
     temporaryPath = `cyber-temp/${crypto.randomUUID()}.pdf`;
 
-    const uploadPdf = async (bytes: Uint8Array) => {
+    const uploadPdf = async (targetPath: string, bytes: Uint8Array) => {
       const uploadForm = new FormData();
       uploadForm.set("file", new Blob([bytes.slice().buffer as ArrayBuffer], { type: "application/pdf" }), "source.pdf");
       const uploadUrl = new URL(
-        "https://api.aspose.cloud/v3.0/pdf/storage/file/" + temporaryPath.split("/").map(encodeURIComponent).join("/"),
+        "https://api.aspose.cloud/v3.0/pdf/storage/file/" + targetPath.split("/").map(encodeURIComponent).join("/"),
       );
       uploadUrl.searchParams.set("storageName", "CYBER_STORAGE");
       const upload = await fetch(uploadUrl, {
@@ -283,7 +284,7 @@ Deno.serve(async (request) => {
     };
 
     // Determine whether OCR is needed on the server; never trust the CLIENT's "scanned" flag.
-    await uploadPdf(inputBytes);
+    await uploadPdf(temporaryPath, inputBytes);
     const wordCountUrl = new URL(
       "https://api.aspose.cloud/v3.0/pdf/" + temporaryPath.split("/").map(encodeURIComponent).join("/") + "/pages/wordCount",
     );
@@ -304,11 +305,12 @@ Deno.serve(async (request) => {
     );
     if (needsOcr) {
       const ocrPdf = await recognizeScannedPdf(inputBytes, accessToken);
-      await uploadPdf(ocrPdf);
+      ocrTemporaryPath = `cyber-temp/${crypto.randomUUID()}-ocr.pdf`;
+      await uploadPdf(ocrTemporaryPath, ocrPdf);
     }
 
     const convertUrl = new URL(
-      "https://api.aspose.cloud/v3.0/pdf/" + temporaryPath.split("/").map(encodeURIComponent).join("/") + "/convert/doc",
+      "https://api.aspose.cloud/v3.0/pdf/" + (ocrTemporaryPath || temporaryPath).split("/").map(encodeURIComponent).join("/") + "/convert/doc",
     );
     convertUrl.searchParams.set("format", "docx");
     convertUrl.searchParams.set("mode", "Flow");
@@ -354,19 +356,22 @@ Deno.serve(async (request) => {
     };
     return json({ error: messages[code] || "La conversion a échoué. Réessayez avec un autre PDF." }, 502);
   } finally {
-    if (temporaryPath && accessToken) {
-      try {
-        const deleteUrl = new URL(
-          "https://api.aspose.cloud/v3.0/pdf/storage/file/" +
-            temporaryPath.split("/").map(encodeURIComponent).join("/"),
-        );
-        deleteUrl.searchParams.set("storageName", "CYBER_STORAGE");
-        await fetch(deleteUrl, {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-      } catch {
-        // Aspose's configured storage retention remains the fallback cleanup.
+    if (accessToken) {
+      for (const path of [temporaryPath, ocrTemporaryPath]) {
+        if (!path) continue;
+        try {
+          const deleteUrl = new URL(
+            "https://api.aspose.cloud/v3.0/pdf/storage/file/" +
+              path.split("/").map(encodeURIComponent).join("/"),
+          );
+          deleteUrl.searchParams.set("storageName", "CYBER_STORAGE");
+          await fetch(deleteUrl, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
+        } catch {
+          // Aspose's configured storage retention remains the fallback cleanup.
+        }
       }
     }
   }
