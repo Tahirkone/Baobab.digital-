@@ -5,6 +5,10 @@ import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
 import * as pdfjsLib from "pdfjs-dist";
+import pdfjsWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+
+// Vite sert le worker PDF.js comme un fichier séparé, nécessaire sur le Web et iPhone.
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
 type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "pdf-word" | "word-pdf" | "excel-pdf" | "number" | "ocr";
 const styles: Record<string, React.CSSProperties> = {
