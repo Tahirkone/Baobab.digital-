@@ -1623,7 +1623,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const [loyaltyGiftBusy, setLoyaltyGiftBusy] = useState(false);
   const pushCacheKey = "cyber_push_enabled_client_" + user.id;
   const [homePushEnabled, setHomePushEnabled] = useState(() => {
-    try { return !guest && localStorage.getItem(pushCacheKey) === "true"; } catch { return false; }
+    try { return !guest && (localStorage.getItem(pushCacheKey) === "true" || !!localStorage.getItem("cyber_push_token_" + user.id)); } catch { return false; }
   });
   const [homePushBusy, setHomePushBusy] = useState(false);
   useEffect(() => {
@@ -1662,6 +1662,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           try {
             await savePushToken(token.value, user.id);
             localStorage.setItem("cyber_push_token_" + user.id, token.value);
+            localStorage.setItem(pushCacheKey, "true");
             setHomePushEnabled(true);
             toast("Notifications CYBER activées.");
           } catch { toast("Impossible d’enregistrer cet appareil."); }
@@ -2469,7 +2470,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     <button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button>
     <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
   </div>
-</div> : tab !== 2 && tab !== 0 && tab !== 3 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<><button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button></>} />}
+</div> : tab !== 2 && tab !== 0 && tab !== 1 && tab !== 3 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<><button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button></>} />}
       {body()}
       {!guest && <nav className="tech-tabbar" aria-label="Navigation principale"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_home}><TabIcon label="Accueil"/></ManagedClientIcon></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_categories}><TabIcon label="Catégories"/></ManagedClientIcon></span>Commander</button><button aria-label="Mes commandes" className={tab === 1 ? "active" : ""} onClick={() => {setTab(1);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TabIcon label="Mes commandes"/></ManagedClientIcon></span>Commandes</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_messages}><TabIcon label="Messagerie"/></ManagedClientIcon></span>Messages</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_account}><TabIcon label="Compte"/></ManagedClientIcon></span>Compte</button></nav>}
       {sheet && (!guest || sheet === "panier") && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", promotions: "Promotions CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
