@@ -28,6 +28,7 @@ jobs:
       VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
       VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
       VITE_APP: client
+      VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
     steps:
       - name: Checkout staging branch
         uses: actions/checkout@v4
@@ -38,7 +39,12 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Type-check and build CLIENT
-        run: npm run build
+        run: |
+          if [ -z "$VITE_TURNSTILE_SITE_KEY" ]; then
+            echo "::error::Configure the GitHub Actions variable VITE_TURNSTILE_SITE_KEY."
+            exit 1
+          fi
+          npm run build
 
   build-gestion:
     name: Build CYBER GESTION (test only)

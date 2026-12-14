@@ -1,4 +1,5 @@
 name: Build CYBER CLIENT
+# Re-run after configuring the public Turnstile repository variable.
 on:
   pull_request:
     paths:
@@ -32,6 +33,12 @@ jobs:
           fi
       - name: Build CYBER CLIENT
         env:
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-        run: npm run build
+        run: |
+          if [[ -z "$VITE_TURNSTILE_SITE_KEY" ]]; then
+            echo "::error::Ajoutez la variable GitHub Actions VITE_TURNSTILE_SITE_KEY (clé publique Turnstile)."
+            exit 1
+          fi
+          npm run build
