@@ -2142,13 +2142,14 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           {loyaltyCardLoading ? <p className="small muted">Chargement de votre carte…</p> : <>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 6, margin: "14px 0 10px" }}>
               {[1,2,3,4].map((n) => <div key={n} style={{ minWidth: 0, borderRadius: 10, padding: "10px 2px", textAlign: "center", border: "1px solid var(--primary)", background: n <= (loyaltyCard?.stamp_count || 0) ? "var(--primary)" : "#fff", color: n <= (loyaltyCard?.stamp_count || 0) ? "#fff" : "var(--primary)", fontWeight: 800 }}>
-                <div style={{ fontSize: 19 }}>{n <= (loyaltyCard?.stamp_count || 0) ? "✓" : n}</div><div style={{ fontSize: 10 }}>ACHAT</div>
+                <div style={{ fontSize: 19 }}>{n}</div>{n <= (loyaltyCard?.stamp_count || 0) && <div style={{ fontSize: 12, lineHeight: "12px" }}>✓</div>}<div style={{ fontSize: 10 }}>ACHAT</div>
               </div>)}
               <div style={{ minWidth: 0, borderRadius: 10, padding: "8px 2px", textAlign: "center", border: "1px dashed var(--accent)", background: loyaltyCard?.status === "reward_available" || loyaltyCard?.status === "gift_requested" ? "#fff4d6" : "#fff", color: "#8a5a00", fontWeight: 800 }}>
                 <div style={{ fontSize: 20 }}>🎁</div><div style={{ fontSize: 9 }}>GRATUIT</div>
               </div>
             </div>
             <div className="row between"><b>{loyaltyCard?.stamp_count || 0}/4 tampons</b><span className="small muted">Secrétariat uniquement</span></div>
+            <p className="small muted" style={{ margin: "8px 0 0" }}>Après 4 tampons, choisissez votre cadeau : une lettre (3 pages maximum), un CV professionnel ou une saisie (3 pages maximum).</p>
             {loyaltyCard?.status === "reward_available" ? <>
               <p className="small" style={{ margin: "8px 0" }}>Bravo ! Choisissez votre cadeau gratuit :</p>
               <div style={{ display: "grid", gap: 7 }}>
