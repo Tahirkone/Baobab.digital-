@@ -177,7 +177,7 @@ Deno.serve(async (request) => {
   }
 
   const contentLength = Number(request.headers.get("content-length") || 0);
-  if (contentLength > 12 * 1024 * 1024) return json({ error: "PDF trop volumineux : maximum 12 Mo." }, 413);
+  if (contentLength > 13 * 1024 * 1024) return json({ error: "PDF trop volumineux : maximum 12 Mo." }, 413);
 
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
