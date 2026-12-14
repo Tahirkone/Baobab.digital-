@@ -23,7 +23,7 @@ const saveBlob = (blob: Blob, name: string) => {
 };
 const safeName = (name: string) => (name.replace(/\.pdf$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "document") + "-cyber.pdf";
 
-export default function DocumentTools({ onBack, toast, logo, brandName, slogan }: { onBack: () => void; toast: (message: string) => void; logo?: string | null; brandName?: string; slogan?: string }) {
+export default function DocumentTools({ onBack, toast }: { onBack: () => void; toast: (message: string) => void; logo?: string | null; brandName?: string; slogan?: string }) {
   const [tool, setTool] = useState<Tool | null>(null);
   const [category, setCategory] = useState("Tout");
   const [files, setFiles] = useState<File[]>([]);
@@ -168,7 +168,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
   const categories = ["Tout", "Organiser PDF", "Optimiser le PDF", "Convertir PDF", "Modifier PDF"];
   const visibleTools = toolCards.filter((item) => category === "Tout" || item.category === category);
   return <main style={styles.wrap}>
-    <div className="tech-topbar" style={{ margin: "-16px -14px 16px", position: "sticky", top: 0, zIndex: 5, background: "var(--bg,#f3f7ff)" }}><button className="tech-menu" aria-label="Retour à l’accueil" onClick={onBack}><svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: "rotate(180deg)" }}><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div className="tech-brand"><div className="logo" style={{ width: 39, height: 39, borderRadius: 12, backgroundImage: `url("${logo || "/cyber-logo.png?v=2"}")`, backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent" }} /><div><b>{brandName || "CYBER"}</b><small>{slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div></div>
+    <div style={{ margin: "0 0 12px" }}><button type="button" aria-label="Retour" onClick={onBack} style={{ display: "inline-flex", alignItems: "center", gap: 7, border: "1px solid #d6d7df", borderRadius: 22, background: "#fff", color: "#34343d", padding: "8px 13px", fontSize: 14, fontWeight: 650 }}><span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1 }}>‹</span> Retour</button></div>
     <section style={styles.hero}><h1 style={{ margin: "2px 0 8px", fontSize: 23 }}>Outils documents</h1><p style={{ margin: 0, opacity: .85, lineHeight: 1.45 }}>Modifiez vos PDF et préparez vos documents directement sur cet appareil.</p><small style={{ display: "block", marginTop: 9, opacity: .72 }}>Traitement local : vos fichiers ne sont pas envoyés aux serveurs CYBER.</small></section>
     {!tool ? <>
       <div style={{ textAlign: "center", padding: "10px 6px 20px" }}>
