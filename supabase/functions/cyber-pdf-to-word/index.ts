@@ -70,7 +70,6 @@ async function recognizeScannedPdf(bytes: Uint8Array, token: string): Promise<Ui
         language: "French",
         makeSkewCorrect: true,
         makeContrastCorrection: true,
-        makeUpsampling: true,
         resultType: "Pdf",
       },
     }),
