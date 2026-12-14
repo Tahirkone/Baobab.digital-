@@ -304,7 +304,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     if (conversionFile.size > 20 * 1024 * 1024) throw new Error("Maximum 20 Mo.");
     const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await conversionFile.arrayBuffer()) }).promise;
     const children: Paragraph[] = [];
-    const visualPages: { data: Uint8Array; width: number; height: number }[] = [];
+    const visualPages: VisualPage[] = [];
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const viewport = page.getViewport({ scale: 1.5 });
@@ -314,7 +314,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
       await page.render({ canvasContext: context, viewport }).promise;
-      visualPages.push({ data: canvasPngBytes(canvas), width: canvas.width, height: canvas.height });
+      visualPages.push({ data: canvasPngBytes(canvas), width: canvas.width, height: canvas.height, pageWidthPt: viewport.width / 1.5, pageHeightPt: viewport.height / 1.5 });
       const content = await page.getTextContent();
       const line = content.items.map((item: any) => item.str || "").join(" ").replace(/\s+/g, " ").trim();
       children.push(new Paragraph(line || "[Page sans texte sélectionnable]"));
