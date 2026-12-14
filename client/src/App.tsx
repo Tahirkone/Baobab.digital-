@@ -1612,6 +1612,12 @@ function VoicePlayer({ path }: { path: string }) {
 
 function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; guest?: boolean; onAuth?: (signup?: boolean) => void }) {
   const [tab, setTab] = useState(() => {
+    const pendingCheckout = localStorage.getItem("cyber_checkout_after_auth") === "1";
+    if (pendingCheckout) {
+      localStorage.removeItem("cyber_checkout_after_auth");
+      sessionStorage.setItem("cyber_checkout_after_auth", "1");
+      return 3;
+    }
     if (guest) return 0;
     const fromPayment = sessionStorage.getItem("cyber_open_orders_after_payment") === "1";
     if (fromPayment) sessionStorage.removeItem("cyber_open_orders_after_payment");
@@ -1621,13 +1627,15 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const [loyaltyCardLoading, setLoyaltyCardLoading] = useState(true);
   const [loyaltyGiftBusy, setLoyaltyGiftBusy] = useState(false);
   const [homePushEnabled, setHomePushEnabled] = useState(false);
+  const [homePushChecked, setHomePushChecked] = useState(false);
   const [homePushBusy, setHomePushBusy] = useState(false);
   useEffect(() => {
-    if (guest || Capacitor.isNativePlatform()) return;
+    if (guest) { setHomePushChecked(false); return; }
+    if (Capacitor.isNativePlatform()) { setHomePushChecked(true); return; }
     let active = true;
     void hasWebPushSubscription(user.id, "client").then((enabled) => {
-      if (active) setHomePushEnabled(enabled);
-    }).catch(() => undefined);
+      if (active) { setHomePushEnabled(enabled); setHomePushChecked(true); }
+    }).catch(() => { if (active) setHomePushChecked(true); });
     return () => { active = false; };
   }, [guest, user.id]);
   const activateHomePush = async () => {
@@ -1716,9 +1724,33 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     if (orderId) sessionStorage.removeItem("cyber_payment_order_id");
     return orderId || null;
   });
-  const [cart, setCart] = useState<number[]>([]);
-  const [cartQty, setCartQty] = useState<Record<number, number>>({});
-  const [checkout, setCheckout] = useState(false);
+  const [cart, setCart] = useState<number[]>(() => {
+    try { const saved = JSON.parse(localStorage.getItem("cyber_cart_v1") || "[]"); return Array.isArray(saved) ? saved.filter((id) => Number.isInteger(id)) : []; } catch { return []; }
+  });
+  const [cartQty, setCartQty] = useState<Record<number, number>>(() => {
+    try { const saved = JSON.parse(localStorage.getItem("cyber_cart_qty_v1") || "{}"); return saved && typeof saved === "object" ? saved : {}; } catch { return {}; }
+  });
+  const [checkout, setCheckout] = useState(() => {
+    const pending = sessionStorage.getItem("cyber_checkout_after_auth") === "1";
+    if (pending) sessionStorage.removeItem("cyber_checkout_after_auth");
+    return pending;
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem("cyber_cart_v1", JSON.stringify(cart));
+      localStorage.setItem("cyber_cart_qty_v1", JSON.stringify(cartQty));
+    } catch { /* Le panier reste utilisable même si le stockage local est indisponible. */ }
+  }, [cart, cartQty]);
+  const startCheckout = () => {
+    if (cart.length === 0) { toast("Votre panier est vide."); return; }
+    if (guest) {
+      try { localStorage.setItem("cyber_checkout_after_auth", "1"); } catch { /* stockage indisponible */ }
+      setSheet(false);
+      onAuth?.(false);
+      return;
+    }
+    setCheckout(true);
+  };
   const [sheet, setSheet] = useState<string | false>(false);
   const [hidden, setHidden] = useState(true);
   const [ad, setAd] = useState(0);
@@ -2114,17 +2146,17 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         })
         .filter((item): item is Service & { orderCount: number } => item !== null)
         .slice(0, 4);
-      const openCategory = (category: string) => { if (guest) { onAuth?.(); return; } setCatalogCategory(category); setTab(3); setOpen(null); };
+      const openCategory = (category: string) => { setCatalogCategory(category); setTab(3); setOpen(null); };
       return <div className="screen tech-home">
         <div className="tech-topbar">
           {!guest && <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon></button>}
           <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
-          {guest ? <div className="guest-auth-actions"><button className="btn small second" onClick={() => onAuth?.(false)}>Se connecter</button><button className="btn small" onClick={() => onAuth?.(true)}>Créer un compte</button></div> : <div className="tech-top-actions">
+          {guest ? <div className="guest-auth-actions"><button className="btn small second" onClick={() => onAuth?.(false)}>Se connecter</button><button className="btn small" onClick={() => onAuth?.(true)}>Créer un compte</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button></div> : <div className="tech-top-actions">
             <button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button>
             <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
           </div>}
         </div>
-        {!guest && !homePushEnabled && <div className="card" style={{ margin: "12px 0", border: "2px solid var(--primary)", background: "var(--soft)" }}>
+        {!guest && homePushChecked && !homePushEnabled && <div className="card" style={{ margin: "12px 0", border: "2px solid var(--primary)", background: "var(--soft)" }}>
           <div className="row between" style={{ alignItems: "center", gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <b style={{ display: "block", marginBottom: 4 }}>🔔 Ne manquez aucune alerte CYBER</b>
@@ -2139,7 +2171,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
           <button className="tech-filter" aria-label="Voir les catégories" onClick={() => { if (guest) onAuth?.(); else setTab(3); }}><ManagedClientIcon src={s.clientIconConfig.search_filter}><TabIcon label="Catégories"/></ManagedClientIcon></button>
         </div>
-        {homeSearch.trim() && <div className="home-search-results" aria-live="polite"><div className="home-search-results-title">{homeSearchResults.length} résultat(s)</div>{homeSearchResults.length ? homeSearchResults.map((item) => <button key={item.id} className="home-search-result" onClick={() => { if (guest) { onAuth?.(); return; } setCatalogCategory("tout"); setQ(homeSearch); setTab(3); }}>{<ServiceIcon value={item.icon}/>}<span><b>{item.name}</b><small>{item.desc || serviceCategoryLabel(item.category)}</small></span><i>›</i></button>) : <div className="home-search-no-result">Aucun résultat pour « {homeSearch} ».</div>}<button className="home-search-see-all" onClick={() => { if (guest) { onAuth?.(); return; } setCatalogCategory("tout"); setQ(homeSearch); setTab(3); }}>Voir dans tout le catalogue →</button></div>}
+        {homeSearch.trim() && <div className="home-search-results" aria-live="polite"><div className="home-search-results-title">{homeSearchResults.length} résultat(s)</div>{homeSearchResults.length ? homeSearchResults.map((item) => <button key={item.id} className="home-search-result" onClick={() => { setCatalogCategory("tout"); setQ(homeSearch); setTab(3); }}>{<ServiceIcon value={item.icon}/>}<span><b>{item.name}</b><small>{item.desc || serviceCategoryLabel(item.category)}</small></span><i>›</i></button>) : <div className="home-search-no-result">Aucun résultat pour « {homeSearch} ».</div>}<button className="home-search-see-all" onClick={() => { setCatalogCategory("tout"); setQ(homeSearch); setTab(3); }}>Voir dans tout le catalogue →</button></div>}
         <div className="tech-categories">
           {categories.map((item) => <button key={item.label} onClick={() => openCategory(item.category)}>
             <span><ManagedClientIcon src={s.clientIconConfig[item.iconKey]}><TechIcon name={item.icon}/></ManagedClientIcon></span><b>{item.label}</b>
@@ -2148,7 +2180,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         <div className="home-news-primary" aria-label="Actualités CYBER"><HomeNewsCarousel news={s.news} /></div>
         <div className="tech-section-title"><h2>Prestations populaires</h2><button onClick={() => openCategory("tout")}>Toutes les prestations →</button></div>
         <div className="tech-template-grid">
-          {popularTemplates.length ? popularTemplates.map((item) => <button className="tech-template" key={item.id} onClick={() => { if (guest) { onAuth?.(); return; } setCatalogCategory("tout"); setQ(item.name); setTab(3); setOpen(null); }}>
+          {popularTemplates.length ? popularTemplates.map((item) => <button className="tech-template" key={item.id} onClick={() => { setCatalogCategory("tout"); setQ(item.name); setTab(3); setOpen(null); }}>
             <span className="tech-template-art"><ServiceIcon value={item.icon}/></span><b>{item.name}</b><small className="popular-demand-count">{item.orderCount} demandes ces 30 derniers jours</small>
           </button>) : <div className="tech-popular-empty">Les prestations les plus demandées apparaîtront ici automatiquement après plusieurs commandes.</div>}
         </div>
@@ -2312,7 +2344,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             {catalogServices.length === 0 && <div className="catalog-empty"><span>📭</span><b>Aucun service ou article ici</b><small>Essayez une autre catégorie ou une recherche différente.</small></div>}</div>
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => discountedPrice(c.price) * (cartQty[c.id] ?? 1))))}</span></div>
             <p className="small muted"></p>
-            <button className="btn" onClick={() => setCheckout(true)}>Continuer</button></div>}
+            <button className="btn" onClick={startCheckout}>{guest ? "Se connecter pour finaliser" : "Continuer"}</button></div>}
           <section className="catalog-process">
             <div className="catalog-process-heading"><span>EN QUATRE ÉTAPES</span><h2>Comment ça marche ?</h2><p>Un parcours simple, de votre choix jusqu’à la réception.</p></div>
             <div className="catalog-steps">
@@ -2418,10 +2450,14 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     <button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button>
     <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
   </div>
+</div> : tab === 1 ? <div className="tech-topbar">
+  <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon></button>
+  <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
+  <div className="tech-top-actions"><button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button><button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button></div>
 </div> : tab !== 2 && tab !== 0 && tab !== 3 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<><button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button></>} />}
       {body()}
       {!guest && <nav className="tech-tabbar" aria-label="Navigation principale"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_home}><TabIcon label="Accueil"/></ManagedClientIcon></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_categories}><TabIcon label="Catégories"/></ManagedClientIcon></span>Commander</button><button aria-label="Mes commandes" className={tab === 1 ? "active" : ""} onClick={() => {setTab(1);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TabIcon label="Mes commandes"/></ManagedClientIcon></span>Commandes</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_messages}><TabIcon label="Messagerie"/></ManagedClientIcon></span>Messages</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_account}><TabIcon label="Compte"/></ManagedClientIcon></span>Compte</button></nav>}
-      {!guest && sheet && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", promotions: "Promotions CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
+      {sheet && (!guest || sheet === "panier") && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", promotions: "Promotions CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
         {sheet === "menu" && <div className="tech-menu-list"><button onClick={() => {setSheet(false);setTab(1);}}><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TechIcon name="doc"/></ManagedClientIcon><b>Mes commandes</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(2);}}><ManagedClientIcon src={s.clientIconConfig.menu_messages}><TechIcon name="messages"/></ManagedClientIcon><b>Mes discussions</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(3);}}><ManagedClientIcon src={s.clientIconConfig.menu_services}><TechIcon name="catalog"/></ManagedClientIcon><b>Services et matériels</b><span>›</span></button><button onClick={() => setSheet("promotions")}><TechIcon name="catalog"/><b>Promotions CYBER</b><span>›</span></button><button onClick={() => {setSheet(false);setTab(4);}}><ManagedClientIcon src={s.clientIconConfig.menu_account}><TechIcon name="account"/></ManagedClientIcon><b>Mon compte</b><span>›</span></button></div>}
         {sheet === "notifications" && <div className="notifications-list">
           {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => {
@@ -2447,9 +2483,9 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
           {s.services.filter((x) => x.active && normalizeSearchText(x.name).includes(normalizeSearchText(q))).map((x) => <button key={x.id} className="list-row service-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); setSheet(false); toast("Ajouté au panier"); }}>
             <ServiceIcon value={x.icon} /><div className="grow"><div className="bold service-name">{x.name}</div></div><span className="service-price">{fcfa(discountedPrice(x.price))}　›</span></button>)}</>}
-        {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name} × {cartQty[c.id] ?? 1}</span><span className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
+        {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name}<div className="row" style={{alignItems:"center",gap:8,marginTop:5}}><button className="btn small second" aria-label={"Diminuer "+c.name} onClick={() => setCartQty((q) => ({...q,[c.id]:Math.max(1,(q[c.id]??1)-1)}))}>−</button><b>{cartQty[c.id] ?? 1}</b><button className="btn small second" aria-label={"Augmenter "+c.name} onClick={() => setCartQty((q) => ({...q,[c.id]:Math.min(99,(q[c.id]??1)+1)}))}>＋</button></div></span><span className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
           <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
-          <button className="btn" onClick={() => { setSheet(false); setTab(3); setCheckout(true); }}>Continuer</button></>)}
+          <button className="btn" onClick={startCheckout}>{guest ? "Se connecter pour finaliser" : "Continuer"}</button></>)}
         {sheet === "promotions" && <div className="news-panel">
           <p className="muted small">Les réductions actives sont calculées automatiquement lors de votre commande. Une seule promotion, la plus avantageuse, est appliquée par le système.</p>
           {s.promotions.filter((promotion) => promotion.active && (!promotion.starts_at || new Date(promotion.starts_at).getTime() <= Date.now()) && (!promotion.ends_at || new Date(promotion.ends_at).getTime() >= Date.now())).length === 0
