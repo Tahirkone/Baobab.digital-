@@ -410,7 +410,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     { id: "compress", icon: "↓", title: "Optimiser PDF", detail: "Réenregistrer votre document avec une structure optimisée.", category: "Optimiser le PDF", tone: "#5ca66b" },
     { id: "image", icon: "↘", title: "Photo vers PDF", detail: "Scanner un document avec votre appareil photo ou choisir une image.", category: "Convertir PDF", tone: "#5ca66b" },
     { id: "sign", icon: "✎", title: "Signer PDF", detail: "Ajouter votre signature sur la première page du document.", category: "Modifier PDF", tone: "#a65b91" },
-    { id: "pdf-word", icon: "W", title: "PDF en Word", detail: "Extraire le texte sélectionnable vers un document Word modifiable.", category: "Convertir PDF", tone: "#5b83c9" },
+    { id: "pdf-word", icon: "W", title: "PDF en Word", detail: "Créer un Word modifiable ; les pages scannées sont reconnues automatiquement par OCR français.", category: "Convertir PDF", tone: "#5b83c9" },
     { id: "word-pdf", icon: "↘", title: "Word en PDF", detail: "Convertir un document Word DOCX en fichier PDF.", category: "Convertir PDF", tone: "#5b83c9" },
     { id: "excel-pdf", icon: "↘", title: "Excel en PDF", detail: "Convertir la première feuille Excel ou CSV en PDF.", category: "Convertir PDF", tone: "#5ca66b" },
     { id: "number", icon: "1", title: "Numéroter les pages", detail: "Ajouter un numéro en bas de chaque page PDF.", category: "Modifier PDF", tone: "#a65b91" },
