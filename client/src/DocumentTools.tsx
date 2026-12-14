@@ -32,7 +32,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
   const [pageNumbers, setPageNumbers] = useState("1");
   const [angle, setAngle] = useState("90");
   const [firstPageNumber, setFirstPageNumber] = useState("1");
-  const [image, setImage] = useState<File | null>(null);
+  const [images, setImages] = useState<File[]>([]);
   const [signature, setSignature] = useState(false);
   const [conversionFile, setConversionFile] = useState<File | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -98,14 +98,22 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     const doc = await pdf(files[0]); await exportPdf(doc, safeName(files[0].name) + "-optimise.pdf");
   });
   const imageToPdf = () => run(async () => {
-    if (!image) throw new Error("Choisissez une photo.");
-    if (image.size > 15 * 1024 * 1024) throw new Error("Image trop volumineuse : maximum 15 Mo.");
-    const bytes = await image.arrayBuffer(); const doc = await PDFDocument.create();
-    const embedded = /png/i.test(image.type) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-    const page = doc.addPage([595.28, 841.89]); const scale = Math.min(555 / embedded.width, 801 / embedded.height);
-    const w = embedded.width * scale, h = embedded.height * scale;
-    page.drawImage(embedded, { x: (595.28-w)/2, y: (841.89-h)/2, width: w, height: h });
-    await exportPdf(doc, "photo-cyber.pdf");
+    if (!images.length) throw new Error("Choisissez au moins une photo.");
+    if (images.length > 30) throw new Error("Maximum 30 photos par PDF.");
+    if (images.some(file => file.size > 15 * 1024 * 1024)) throw new Error("Chaque photo doit faire 15 Mo maximum.");
+    const total = images.reduce((sum, file) => sum + file.size, 0);
+    if (total > 60 * 1024 * 1024) throw new Error("La taille totale des photos ne doit pas dépasser 60 Mo.");
+    const doc = await PDFDocument.create();
+    for (const file of images) {
+      if (!["image/jpeg", "image/png"].includes(file.type)) throw new Error("Utilisez uniquement des photos JPG ou PNG.");
+      const bytes = await file.arrayBuffer();
+      const embedded = file.type === "image/png" ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+      const page = doc.addPage([595.28, 841.89]);
+      const scale = Math.min(555 / embedded.width, 801 / embedded.height);
+      const w = embedded.width * scale, h = embedded.height * scale;
+      page.drawImage(embedded, { x: (595.28-w)/2, y: (841.89-h)/2, width: w, height: h });
+    }
+    await exportPdf(doc, "photos-cyber.pdf");
   });
   const signPdf = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
@@ -213,7 +221,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
         {tool === "delete" ? <>{choose("application/pdf,.pdf")}<input style={styles.input} value={pageNumbers} onChange={(e) => setPageNumbers(e.target.value)} placeholder="Pages à supprimer : 2,4" /><button style={styles.button} disabled={busy} onClick={removePages}>Supprimer les pages</button></> : null}
         {tool === "number" ? <><p className="muted">Ajoute une numérotation simple en bas au centre de chaque page. Le fichier est traité sur cet appareil.</p>{choose("application/pdf,.pdf")}<label style={{ display: "block", marginTop: 10 }}>Commencer à partir du numéro</label><input style={styles.input} type="number" min="1" max="999999" value={firstPageNumber} onChange={(e) => setFirstPageNumber(e.target.value)} /><button style={styles.button} disabled={busy} onClick={addPageNumbers}>Numéroter le PDF</button></> : null}
         {tool === "compress" ? <><p className="muted">Cette optimisation réécrit la structure du PDF. Elle ne garantit pas une forte réduction des scans ou photos.</p>{choose("application/pdf,.pdf")}<button style={styles.button} disabled={busy} onClick={optimize}>Optimiser le PDF</button></> : null}
-        {tool === "image" ? <><p className="muted">Prenez une photo d'un document papier ou choisissez une image JPG/PNG.</p><input style={styles.input} type="file" accept="image/jpeg,image/png" capture="environment" onChange={(e) => setImage(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={imageToPdf}>Créer le PDF</button></> : null}
+        {tool === "image" ? <><p className="muted">Sélectionnez plusieurs photos JPG/PNG. Chaque photo deviendra une page du même PDF, dans l'ordre de sélection. Maximum 30 photos et 60 Mo au total.</p><input style={styles.input} type="file" accept="image/jpeg,image/png" multiple onChange={(e) => setImages(Array.from(e.target.files || []))} /><small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>{images.length} photo(s) sélectionnée(s)</small><button style={styles.button} disabled={busy || !images.length} onClick={imageToPdf}>Créer le PDF</button></> : null}
         {tool === "pdf-word" ? <><p className="muted">Extrait le texte sélectionnable d’un PDF vers Word. Les PDF scannés nécessitent un OCR.</p><input style={styles.input} type="file" accept=".pdf,application/pdf" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={pdfToWord}>Convertir en Word</button></> : null}
         {tool === "word-pdf" ? <><p className="muted">Convertit le texte d’un document DOCX. Les images et la mise en page avancée ne sont pas conservées.</p><input style={styles.input} type="file" accept=".docx" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={wordToPdf}>Convertir en PDF</button></> : null}
         {tool === "excel-pdf" ? <><p className="muted">Convertit la première feuille Excel ou CSV en PDF paysage. Maximum 8 colonnes exportées.</p><input style={styles.input} type="file" accept=".xlsx,.xls,.csv" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={excelToPdf}>Convertir en PDF</button></> : null}
