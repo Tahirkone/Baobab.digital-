@@ -1616,6 +1616,46 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     if (fromPayment) sessionStorage.removeItem("cyber_open_orders_after_payment");
     return fromPayment ? 1 : 0;
   });
+  const [homePushEnabled, setHomePushEnabled] = useState(false);
+  const [homePushBusy, setHomePushBusy] = useState(false);
+  useEffect(() => {
+    if (guest || Capacitor.isNativePlatform()) return;
+    let active = true;
+    void hasWebPushSubscription(user.id, "client").then((enabled) => {
+      if (active) setHomePushEnabled(enabled);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [guest, user.id]);
+  const activateHomePush = async () => {
+    if (homePushBusy || homePushEnabled) return;
+    setHomePushBusy(true);
+    try {
+      if (Capacitor.isNativePlatform()) {
+        if (import.meta.env.VITE_FCM_ENABLED !== "true") throw new Error("Les notifications Android ne sont pas encore configurées.");
+        const { PushNotifications } = await import("@capacitor/push-notifications");
+        const permission = await PushNotifications.requestPermissions();
+        if (permission.receive !== "granted") throw new Error("Autorisation des notifications refusée.");
+        await PushNotifications.addListener("registration", async (token) => {
+          try {
+            await savePushToken(token.value, user.id);
+            localStorage.setItem("cyber_push_token_" + user.id, token.value);
+            setHomePushEnabled(true);
+            toast("Notifications CYBER activées.");
+          } catch { toast("Impossible d’enregistrer cet appareil."); }
+        });
+        await PushNotifications.register();
+        return;
+      }
+      await registerWebPush(user.id, "client");
+      setHomePushEnabled(true);
+      toast("Notifications CYBER activées sur cet appareil.");
+    } catch (error: any) {
+      toast(error?.message || "Impossible d’activer les notifications.");
+    } finally {
+      setHomePushBusy(false);
+    }
+  };
+
   const discussionReturnTab = useRef(0);
   const previousTab = useRef(tab);
   useEffect(() => {
@@ -2035,13 +2075,13 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
           </div>}
         </div>
-        {!guest && <div className="card" style={{ margin: "12px 0", border: "2px solid var(--primary)", background: "var(--soft)" }}>
+        {!guest && !homePushEnabled && <div className="card" style={{ margin: "12px 0", border: "2px solid var(--primary)", background: "var(--soft)" }}>
           <div className="row between" style={{ alignItems: "center", gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <b style={{ display: "block", marginBottom: 4 }}>🔔 Ne manquez aucune alerte CYBER</b>
               <span className="small muted">Activez les notifications pour être averti des nouvelles commandes, messages et paiements, même lorsque l’application est fermée.</span>
             </div>
-            <button className="btn small" onClick={() => setTab(4)}>Activer</button>
+            <button className="btn small" disabled={homePushBusy} onClick={() => void activateHomePush()}>{homePushBusy ? "Activation…" : "Activer"}</button>
           </div>
           <button className="small" style={{ marginTop: 8, color: "var(--primary)", background: "transparent", border: 0, padding: 0, textDecoration: "underline" }} onClick={() => setTab(4)}>Retrouver les réglages des notifications</button>
         </div>}
