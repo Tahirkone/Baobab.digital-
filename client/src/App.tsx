@@ -1972,7 +1972,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const recentOrder = [...mine].sort((x, y) => +new Date(y.iso) - +new Date(x.iso))[0];
 
   const body = () => {
-    if (tab === 5) return <Suspense fallback={<div className="screen">Chargement des outils documents…</div>}><LazyDocumentTools onBack={() => setTab(0)} toast={toast} /></Suspense>;
+    if (tab === 5) return <div className="screen document-tools-screen"><Suspense fallback={<div>Chargement des outils documents…</div>}><LazyDocumentTools onBack={() => setTab(0)} toast={toast} /></Suspense></div>;
     if (detail) return (
       <div className="screen">
         <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
