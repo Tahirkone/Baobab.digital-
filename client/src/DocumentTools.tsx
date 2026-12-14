@@ -7,6 +7,16 @@ import { jsPDF } from "jspdf";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (container: HTMLElement, options: Record<string, unknown>) => string;
+      reset: (widgetId?: string) => void;
+      remove: (widgetId: string) => void;
+    };
+  }
+}
+
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "pdf-word" | "word-pdf" | "excel-pdf" | "number" | "ocr";
@@ -135,11 +145,69 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
   const [images, setImages] = useState<File[]>([]);
   const [signature, setSignature] = useState(false);
   const [conversionFile, setConversionFile] = useState<File | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReady, setTurnstileReady] = useState(false);
+  const [turnstileError, setTurnstileError] = useState("");
+  const turnstileContainerRef = useRef<HTMLDivElement>(null);
+  const turnstileWidgetId = useRef<string | null>(null);
+  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
   const [ocrFile, setOcrFile] = useState<File | null>(null);
   const [ocrProgress, setOcrProgress] = useState(0);
   const [ocrStatus, setOcrStatus] = useState("");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
+
+  useEffect(() => {
+    if (tool !== "pdf-word") {
+      setTurnstileToken("");
+      setTurnstileError("");
+      setTurnstileReady(false);
+      return;
+    }
+    if (!turnstileSiteKey) {
+      setTurnstileError("La protection de sécurité n'est pas encore configurée. Réessayez plus tard.");
+      return;
+    }
+    let cancelled = false;
+    const mountWidget = async () => {
+      try {
+        if (!window.turnstile) {
+          await new Promise<void>((resolve, reject) => {
+            let script = document.querySelector<HTMLScriptElement>('script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]');
+            if (!script) {
+              script = document.createElement("script");
+              script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+              script.async = true;
+              script.defer = true;
+              document.head.appendChild(script);
+            }
+            script.addEventListener("load", () => resolve(), { once: true });
+            script.addEventListener("error", () => reject(new Error("Impossible de charger la vérification de sécurité.")), { once: true });
+            if (window.turnstile) resolve();
+          });
+        }
+        if (cancelled || !turnstileContainerRef.current || !window.turnstile) return;
+        turnstileWidgetId.current = window.turnstile.render(turnstileContainerRef.current, {
+          sitekey: turnstileSiteKey,
+          action: "pdf_to_word",
+          callback: (token: string) => { setTurnstileToken(token); setTurnstileError(""); },
+          "expired-callback": () => { setTurnstileToken(""); setTurnstileError("La vérification a expiré. Validez à nouveau."); },
+          "error-callback": () => { setTurnstileToken(""); setTurnstileError("La vérification de sécurité a échoué. Rechargez le contrôle."); },
+        });
+        setTurnstileReady(true);
+      } catch (error) {
+        if (!cancelled) setTurnstileError(error instanceof Error ? error.message : "Vérification indisponible.");
+      }
+    };
+    void mountWidget();
+    return () => {
+      cancelled = true;
+      if (turnstileWidgetId.current && window.turnstile) {
+        window.turnstile.remove(turnstileWidgetId.current);
+        turnstileWidgetId.current = null;
+      }
+    };
+  }, [tool, turnstileSiteKey]);
 
   const choose = (accept: string, multiple = false, capture = false) => (
     <input style={styles.input} type="file" accept={accept} multiple={multiple}
@@ -346,82 +414,49 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
 
   const pdfToWord = () => run(async () => {
     if (!conversionFile) throw new Error("Choisissez un PDF.");
-    if (conversionFile.size > 20 * 1024 * 1024) throw new Error("Maximum 20 Mo.");
+    if (conversionFile.size > 12 * 1024 * 1024) throw new Error("Maximum 12 Mo.");
+    if (conversionFile.type !== "application/pdf" && !conversionFile.name.toLowerCase().endsWith(".pdf")) throw new Error("Sélectionnez un PDF.");
+    if (!turnstileToken) throw new Error("Validez d'abord la vérification de sécurité.");
+
+    setOcrStatus("Analyse du PDF…");
     const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await conversionFile.arrayBuffer()) }).promise;
-    const sections: any[] = [];
-    let ocrWorker: any = null;
+    let pagesWithoutText = 0;
     try {
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
-        const viewport = page.getViewport({ scale: 1.5 });
-        const pageWidthPt = viewport.width / 1.5;
-        const pageHeightPt = viewport.height / 1.5;
         const content = await page.getTextContent();
-        let children = pdfTextParagraphs(content, pageHeightPt);
-
-        // A scanned page has no selectable text. OCR converts its contents into
-        // editable Word text instead of inserting a screenshot of the page.
-        if (!children.length) {
-          if (!ocrWorker) {
-            setOcrStatus("Chargement du moteur OCR français…");
-            const Tesseract = await import("tesseract.js");
-            ocrWorker = await Tesseract.createWorker("fra", 1, {
-              logger: (message) => {
-                if (message.status) setOcrStatus(message.status === "recognizing text" ? "Lecture OCR…" : "Préparation : " + message.status);
-              },
-            });
-          }
-          setOcrStatus("Reconnaissance OCR de la page " + i + " sur " + pdf.numPages + "…");
-          const canvas = document.createElement("canvas");
-          const context = canvas.getContext("2d");
-          if (!context) throw new Error("Impossible de préparer une page du PDF.");
-          canvas.width = Math.ceil(viewport.width);
-          canvas.height = Math.ceil(viewport.height);
-          await page.render({ canvasContext: context, viewport }).promise;
-          const recognized = await ocrWorker.recognize(canvas);
-          const ocrLines = ((recognized.data as any).lines || [])
-            .filter((line: any) => String(line.text || "").trim() && line.bbox)
-            .sort((left: any, right: any) => left.bbox.y0 - right.bbox.y0);
-          if (ocrLines.length) {
-            let previousBottom = 0;
-            children = ocrLines.map((line: any) => {
-              const top = Math.max(0, Number(line.bbox.y0 || 0) / 1.5);
-              const height = Math.max(6, (Number(line.bbox.y1 || line.bbox.y0 + 12) - Number(line.bbox.y0 || 0)) / 1.5);
-              const gap = Math.max(0, top - previousBottom);
-              previousBottom = top + height * 1.1;
-              return new Paragraph({
-                children: [new TextRun({ text: String(line.text).trim(), font: { name: "Arial" }, size: Math.max(10, Math.round(height * 2)) })],
-                indent: { left: Math.max(0, Math.round(Number(line.bbox.x0 || 0) / 1.5 * 20)) },
-                spacing: { before: Math.round(gap * 20), after: 0 },
-              });
-            });
-          } else {
-            const fallbackLines = String(recognized.data.text || "").trim().split(/\\n+/).filter(Boolean);
-            if (!fallbackLines.length) throw new Error("Aucun texte reconnu sur la page " + i + ". Essayez une photo plus nette.");
-            children = fallbackLines.map((line) => new Paragraph(line));
-          }
-          canvas.width = 0;
-          canvas.height = 0;
-        }
-        if (!children.length) children = [new Paragraph("")];
-        sections.push({
-          properties: {
-            page: {
-              size: { width: Math.max(1, Math.round(pageWidthPt * 20)), height: Math.max(1, Math.round(pageHeightPt * 20)) },
-              margin: { top: 720, bottom: 720, left: 720, right: 720 },
-            },
-          },
-          children,
-        });
+        const textLength = content.items.reduce((total: number, item: any) => total + String(item.str || "").trim().length, 0);
+        if (textLength < 12) pagesWithoutText++;
         page.cleanup();
       }
-      const baseName = conversionFile.name.replace(/\\.pdf$/i, "") || "document";
-      const editable = new Document({ sections });
-      saveBlob(await Packer.toBlob(editable), baseName + "-modifiable.docx");
     } finally {
-      if (ocrWorker) await ocrWorker.terminate();
       await pdf.destroy();
     }
+
+    const scanned = pagesWithoutText > 0;
+    setOcrStatus(scanned ? "PDF scanné détecté : reconnaissance française en préparation…" : "PDF avec texte détecté : conversion Word…");
+    const form = new FormData();
+    form.set("file", conversionFile, conversionFile.name);
+    form.set("scanned", String(scanned));
+    const response = await fetch("https://viqburwdsjdatystlaxf.supabase.co/functions/v1/cyber-pdf-to-word", {
+      method: "POST",
+      headers: {
+        apikey: "sb_publishable_yV-CuI1nBGzW0cUrIC94w_xqQp_pV9",
+        "x-turnstile-token": turnstileToken,
+      },
+      body: form,
+    });
+    if (!response.ok) {
+      const problem = await response.json().catch(() => ({}));
+      throw new Error(typeof problem.error === "string" ? problem.error : "La conversion a échoué. Réessayez.");
+    }
+    const output = await response.blob();
+    if (output.size < 100 || output.type.includes("application/json")) throw new Error("Le service n'a pas fourni un fichier Word valide.");
+    const baseName = conversionFile.name.replace(/\\.pdf$/i, "") || "document";
+    saveBlob(new Blob([output], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), baseName + "-modifiable.docx");
+    setOcrStatus("Conversion terminée. Le fichier Word est prêt.");
+    setTurnstileToken("");
+    if (turnstileWidgetId.current && window.turnstile) window.turnstile.reset(turnstileWidgetId.current);
   });
   const wordToPdf = () => run(async () => {
     if (!conversionFile) throw new Error("Choisissez un fichier Word DOCX.");
@@ -495,7 +530,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
         {tool === "compress" ? <><p className="muted">Réduit le poids en transformant chaque page en image. Le texte ne sera plus sélectionnable et les formulaires/liens ne seront pas conservés. Le résultat dépend du document d’origine.</p>{choose("application/pdf,.pdf")}<label style={{ display: "block", marginTop: 10 }}>Qualité du résultat</label><select style={styles.input} value={compressionQuality} onChange={(e) => setCompressionQuality(e.target.value)}><option value="0.45">Petite taille — qualité réduite</option><option value="0.65">Équilibrée — recommandée</option><option value="0.82">Meilleure qualité — fichier plus lourd</option></select><small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>Limite : 25 Mo et 50 pages. Traitement local sur votre appareil.</small><button style={styles.button} disabled={busy} onClick={optimize}>{busy ? "Compression…" : "Compresser le PDF"}</button></> : null}
         {tool === "image" ? <><p className="muted">Photographiez chaque page ou choisissez des images dans votre galerie. Vous pourrez vérifier l’ordre et retirer une photo avant de créer un seul PDF. Maximum 30 photos, 15 Mo par photo et 60 Mo au total.</p><label style={{ display: "block", fontWeight: 700, marginTop: 12 }}>Prendre une photo</label><input style={styles.input} type="file" accept="image/jpeg,image/png" capture="environment" onChange={(e) => { addScanImages(Array.from(e.target.files || [])); e.currentTarget.value = ""; }} /><label style={{ display: "block", fontWeight: 700, marginTop: 14 }}>Ajouter depuis la galerie</label><input style={styles.input} type="file" accept="image/jpeg,image/png" multiple onChange={(e) => { addScanImages(Array.from(e.target.files || [])); e.currentTarget.value = ""; }} /><small style={{ display: "block", marginTop: 10, color: "var(--muted,#64748b)" }}>{images.length} / 30 page(s) sélectionnée(s)</small>{images.map((file, index) => <div key={file.name + file.lastModified + index} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 0", borderBottom: "1px solid var(--line,#e2e8f0)" }}><ScanThumbnail file={file} /><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{index + 1}. {file.name}</span><button type="button" aria-label="Monter la page" disabled={index === 0} onClick={() => moveScanImage(index, -1)} style={{ padding: 8 }}>↑</button><button type="button" aria-label="Descendre la page" disabled={index === images.length - 1} onClick={() => moveScanImage(index, 1)} style={{ padding: 8 }}>↓</button><button type="button" aria-label="Retirer la photo" onClick={() => setImages(current => current.filter((_, i) => i !== index))} style={{ padding: 8, color: "#b42318" }}>Retirer</button></div>)}<button style={styles.button} disabled={busy || !images.length} onClick={imageToPdf}>Créer le PDF de {images.length} page(s)</button><small style={{ display: "block", marginTop: 10, color: "var(--muted,#64748b)" }}>Les photos restent sur votre appareil. Le scanner ne redresse pas automatiquement les bords du papier.</small></> : null}
         {tool === "ocr" ? <><p className="muted">Reconnaît le texte français et fournit un fichier Word avec du vrai texte modifiable ainsi qu’une copie texte simple. La reconnaissance peut prendre du temps. Le modèle français est téléchargé au premier usage.</p><input style={styles.input} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png" onChange={e => { setOcrFile(e.target.files?.[0] || null); setOcrProgress(0); setOcrStatus(""); }} /><small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>Limite : 15 Mo et 10 pages PDF. Traitement sur cet appareil ; aucun document n’est envoyé aux serveurs CYBER. Le fichier Word contient du vrai texte modifiable, pas des photos des pages.</small>{busy && <div style={{ marginTop: 12 }}><div style={{ height: 8, background: "#e5e7eb", borderRadius: 8, overflow: "hidden" }}><div style={{ height: "100%", width: ocrProgress + "%", background: "#1769e8", transition: "width .2s" }} /></div><small style={{ display: "block", marginTop: 6 }}>{ocrStatus} {ocrProgress > 0 ? ocrProgress + "%" : ""}</small></div>}<button style={styles.button} disabled={busy || !ocrFile} onClick={recognizeText}>{busy ? "Reconnaissance en cours…" : "Extraire le texte"}</button></> : null}
-        {tool === "pdf-word" ? <><p className="muted">Crée un seul fichier Word avec du vrai texte modifiable. Les PDF scannés passent automatiquement par la reconnaissance OCR française. La structure, les espacements et les polices sont reconstruits au mieux ; les tableaux, couleurs et mises en page complexes peuvent nécessiter des corrections dans Word.</p><input style={styles.input} type="file" accept=".pdf,application/pdf" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={pdfToWord}>Convertir en Word</button></> : null}
+        {tool === "pdf-word" ? <><p className="muted">Convertit votre PDF en document Word réellement modifiable. Les pages scannées sont détectées et passent par une reconnaissance OCR française. Le document est envoyé temporairement au service de conversion pour être traité ; évitez les fichiers contenant des informations très sensibles. Maximum 12 Mo.</p><input style={styles.input} type="file" accept=".pdf,application/pdf" onChange={e => { setConversionFile(e.target.files?.[0] || null); setOcrStatus(""); }} /><div ref={turnstileContainerRef} style={{ marginTop: 12, minHeight: 66 }} />{turnstileError ? <small role="alert" style={{ display: "block", color: "#b42318", marginTop: 8 }}>{turnstileError}</small> : null}{ocrStatus ? <small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>{ocrStatus}</small> : null}<button style={styles.button} disabled={busy || !conversionFile || !turnstileToken || !turnstileReady} onClick={pdfToWord}>{busy ? "Conversion en cours…" : "Convertir en Word"}</button></> : null}
         {tool === "word-pdf" ? <><p className="muted">Convertit le texte d’un document DOCX. Les images et la mise en page avancée ne sont pas conservées.</p><input style={styles.input} type="file" accept=".docx" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={wordToPdf}>Convertir en PDF</button></> : null}
         {tool === "excel-pdf" ? <><p className="muted">Convertit la première feuille Excel ou CSV en PDF paysage. Maximum 8 colonnes exportées.</p><input style={styles.input} type="file" accept=".xlsx,.xls,.csv" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={excelToPdf}>Convertir en PDF</button></> : null}
         {tool === "sign" ? <><p className="muted">La signature sera placée en bas de la première page. Signez uniquement un document que vous êtes autorisé à signer.</p>{choose("application/pdf,.pdf")}<canvas ref={canvasRef} width={640} height={220} style={{ width: "100%", height: 130, touchAction: "none", border: "1px dashed #94a3b8", borderRadius: 10, background: "#fff", marginTop: 10 }}
