@@ -2134,33 +2134,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           </div>
           <button className="small" style={{ marginTop: 8, color: "var(--primary)", background: "transparent", border: 0, padding: 0, textDecoration: "underline" }} onClick={() => setTab(4)}>Retrouver les réglages des notifications</button>
         </div>}
-        {!guest && <section className="card" aria-label="Carte de fidélité CYBER" style={{ margin: "12px 0 18px", padding: 16, border: "2px solid var(--accent)", background: "linear-gradient(135deg,var(--soft),#fff)" }}>
-          <div className="row between" style={{ alignItems: "center", gap: 10 }}>
-            <div><span className="small" style={{ color: "var(--primary)", fontWeight: 800, letterSpacing: 1 }}>CARTE DE FIDÉLITÉ</span><h2 style={{ margin: "3px 0 0", fontSize: 19 }}>4 commandes de secrétariat = 1 cadeau</h2></div>
-            <span aria-hidden="true" style={{ fontSize: 30 }}>🎁</span>
-          </div>
-          {loyaltyCardLoading ? <p className="small muted">Chargement de votre carte…</p> : <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 6, margin: "14px 0 10px" }}>
-              {[1,2,3,4].map((n) => <div key={n} style={{ minWidth: 0, borderRadius: 10, padding: "10px 2px", textAlign: "center", border: "1px solid var(--primary)", background: n <= (loyaltyCard?.stamp_count || 0) ? "var(--primary)" : "#fff", color: n <= (loyaltyCard?.stamp_count || 0) ? "#fff" : "var(--primary)", fontWeight: 800 }}>
-                <div style={{ fontSize: 19 }}>{n}</div>{n <= (loyaltyCard?.stamp_count || 0) && <div style={{ fontSize: 12, lineHeight: "12px" }}>✓</div>}<div style={{ fontSize: 10 }}>ACHAT</div>
-              </div>)}
-              <div style={{ minWidth: 0, borderRadius: 10, padding: "8px 2px", textAlign: "center", border: "1px dashed var(--accent)", background: loyaltyCard?.status === "reward_available" || loyaltyCard?.status === "gift_requested" ? "#fff4d6" : "#fff", color: "#8a5a00", fontWeight: 800 }}>
-                <div style={{ fontSize: 20 }}>🎁</div><div style={{ fontSize: 9 }}>GRATUIT</div>
-              </div>
-            </div>
-            <div className="row between"><b>{loyaltyCard?.stamp_count || 0}/4 tampons</b><span className="small muted">Secrétariat uniquement</span></div>
-            <p className="small muted" style={{ margin: "8px 0 0" }}>Après 4 tampons, choisissez votre cadeau : une lettre (3 pages maximum), un CV professionnel ou une saisie (3 pages maximum).</p>
-            {loyaltyCard?.status === "reward_available" ? <>
-              <p className="small" style={{ margin: "8px 0" }}>Bravo ! Choisissez votre cadeau gratuit :</p>
-              <div style={{ display: "grid", gap: 7 }}>
-                <button className="btn small" disabled={loyaltyGiftBusy} onClick={() => void requestLoyaltyGift("letter")}>Une lettre gratuite · 3 pages maximum</button>
-                <button className="btn small" disabled={loyaltyGiftBusy} onClick={() => void requestLoyaltyGift("cv")}>Un CV professionnel gratuit</button>
-                <button className="btn small" disabled={loyaltyGiftBusy} onClick={() => void requestLoyaltyGift("typing")}>Une saisie gratuite · 3 pages maximum</button>
-              </div>
-            </> : loyaltyCard?.status === "gift_requested" ? <p className="small" style={{ marginTop: 8 }}>🎉 Votre cadeau est demandé. Retrouvez sa commande gratuite dans « Mes commandes ». Une nouvelle carte commencera après la réalisation du cadeau.</p>
-              : <p className="small muted" style={{ marginTop: 8 }}>Un tampon est ajouté automatiquement après validation du paiement d’une commande de secrétariat.</p>}
-          </>}
-        </section>}
+
         <div className="tech-search-row">
           <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
           <button className="tech-filter" aria-label="Voir les catégories" onClick={() => { if (guest) onAuth?.(); else setTab(3); }}><ManagedClientIcon src={s.clientIconConfig.search_filter}><TabIcon label="Catégories"/></ManagedClientIcon></button>
@@ -2201,6 +2175,32 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             <div><span className="client-orders-eyebrow">ESPACE CLIENT</span><h1>Mes commandes</h1><p>Suivez vos demandes et leur avancement.</p></div>
             <button className="client-new-order" aria-label="Nouvelle demande" onClick={() => setTab(3)}><span>＋</span><small>Nouvelle</small></button>
           </div>
+        {!guest && <section className="card" aria-label="Carte de fidélité CYBER" style={{ margin: "10px 0 14px", padding: 10, border: "1px solid var(--accent)", background: "linear-gradient(135deg,var(--soft),#fff)" }}>
+          <div className="row between" style={{ alignItems: "center", gap: 10 }}>
+            <div><span className="small" style={{ color: "var(--primary)", fontWeight: 800, letterSpacing: 1 }}>CARTE DE FIDÉLITÉ</span><h2 style={{ margin: "3px 0 0", fontSize: 16 }}>Carte de fidélité</h2></div>
+            <span aria-hidden="true" style={{ fontSize: 23 }}>🎁</span>
+          </div>
+          {loyaltyCardLoading ? <p className="small muted">Chargement de votre carte…</p> : <>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 5, margin: "8px 0 7px" }}>
+              {[1,2,3,4].map((n) => <div key={n} style={{ minWidth: 0, borderRadius: 10, padding: "6px 2px", textAlign: "center", border: "1px solid var(--primary)", background: n <= (loyaltyCard?.stamp_count || 0) ? "var(--primary)" : "#fff", color: n <= (loyaltyCard?.stamp_count || 0) ? "#fff" : "var(--primary)", fontWeight: 800 }}>
+                <div style={{ fontSize: 16 }}>{n}</div>{n <= (loyaltyCard?.stamp_count || 0) && <div style={{ fontSize: 12, lineHeight: "12px" }}>✓</div>}<div style={{ fontSize: 10 }}>ACHAT</div>
+              </div>)}
+              <div style={{ minWidth: 0, borderRadius: 10, padding: "8px 2px", textAlign: "center", border: "1px dashed var(--accent)", background: loyaltyCard?.status === "reward_available" || loyaltyCard?.status === "gift_requested" ? "#fff4d6" : "#fff", color: "#8a5a00", fontWeight: 800 }}>
+                <div style={{ fontSize: 17 }}>🎁</div><div style={{ fontSize: 9 }}>GRATUIT</div>
+              </div>
+            </div>
+            <div className="row between"><b>{loyaltyCard?.stamp_count || 0}/4 tampons</b><span className="small muted">Secrétariat uniquement</span></div>
+            {loyaltyCard?.status === "reward_available" ? <>
+              <p className="small" style={{ margin: "8px 0" }}>Bravo ! Choisissez votre cadeau gratuit :</p>
+              <div style={{ display: "grid", gap: 7 }}>
+                <button className="btn small" disabled={loyaltyGiftBusy} onClick={() => void requestLoyaltyGift("letter")}>Une lettre gratuite · 3 pages maximum</button>
+                <button className="btn small" disabled={loyaltyGiftBusy} onClick={() => void requestLoyaltyGift("cv")}>Un CV professionnel gratuit</button>
+                <button className="btn small" disabled={loyaltyGiftBusy} onClick={() => void requestLoyaltyGift("typing")}>Une saisie gratuite · 3 pages maximum</button>
+              </div>
+            </> : loyaltyCard?.status === "gift_requested" ? <p className="small" style={{ marginTop: 8 }}>🎉 Votre cadeau est demandé. Retrouvez sa commande gratuite dans « Mes commandes ». Une nouvelle carte commencera après la réalisation du cadeau.</p>
+              : <p className="small muted" style={{ marginTop: 8 }}>Un tampon est ajouté automatiquement après validation du paiement d’une commande de secrétariat.</p>}
+          </>}
+        </section>}
           <div className="client-order-summary">
             <button className={filter === "tous" ? "active" : ""} onClick={() => setFilter("tous")}><b>{mine.length}</b><span>Total</span></button>
             <button className={filter === "nouvelle_demande" ? "active" : ""} onClick={() => setFilter("nouvelle_demande")}><b>{countNew}</b><span>Nouvelles</span></button>
