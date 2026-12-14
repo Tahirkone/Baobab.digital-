@@ -225,8 +225,12 @@ Deno.serve(async (request) => {
 
     const uploadForm = new FormData();
     uploadForm.set("file", new Blob([sourceBytes.slice().buffer as ArrayBuffer], { type: "application/pdf" }), "source.pdf");
-    const upload = await fetch(
+    const uploadUrl = new URL(
       "https://api.aspose.cloud/v3.0/pdf/storage/file/" + temporaryPath.split("/").map(encodeURIComponent).join("/"),
+    );
+    uploadUrl.searchParams.set("storageName", "CYBER_STORAGE");
+    const upload = await fetch(
+      uploadUrl,
       {
         method: "PUT",
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -240,6 +244,7 @@ Deno.serve(async (request) => {
     );
     convertUrl.searchParams.set("format", "DocX");
     convertUrl.searchParams.set("mode", "Flow");
+    convertUrl.searchParams.set("storageName", "CYBER_STORAGE");
     const converted = await fetch(convertUrl, {
       headers: { Authorization: `Bearer ${accessToken}`, Accept: "multipart/form-data" },
     });
@@ -282,8 +287,11 @@ Deno.serve(async (request) => {
   } finally {
     if (temporaryPath && accessToken) {
       try {
-        const deleteUrl = "https://api.aspose.cloud/v3.0/pdf/storage/file/" +
-          temporaryPath.split("/").map(encodeURIComponent).join("/");
+        const deleteUrl = new URL(
+          "https://api.aspose.cloud/v3.0/pdf/storage/file/" +
+            temporaryPath.split("/").map(encodeURIComponent).join("/"),
+        );
+        deleteUrl.searchParams.set("storageName", "CYBER_STORAGE");
         await fetch(deleteUrl, {
           method: "DELETE",
           headers: { Authorization: `Bearer ${accessToken}` },
