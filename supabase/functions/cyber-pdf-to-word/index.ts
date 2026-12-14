@@ -176,6 +176,24 @@ Deno.serve(async (request) => {
     return json({ error: "Vérification de sécurité échouée. Réessayez." }, 403);
   }
 
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 12 * 1024 * 1024) return json({ error: "PDF trop volumineux : maximum 12 Mo." }, 413);
+
+  const form = await request.formData().catch(() => null);
+  const file = form?.get("file");
+  const scanned = form?.get("scanned") === "true";
+  if (!(file instanceof File) || file.size < 8 || file.size > 12 * 1024 * 1024) {
+    return json({ error: "Fichier PDF invalide ou supérieur à 12 Mo." }, 400);
+  }
+  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+    return json({ error: "Sélectionnez un fichier PDF." }, 415);
+  }
+
+  const inputBytes = new Uint8Array(await file.arrayBuffer());
+  if (String.fromCharCode(...inputBytes.slice(0, 5)) !== "%PDF-") {
+    return json({ error: "Le fichier sélectionné n'est pas un PDF valide." }, 400);
+  }
+
   const clientIp = request.headers.get("cf-connecting-ip");
   if (!clientIp) return json({ error: "Impossible de vérifier la limite de conversion. Réessayez plus tard." }, 503);
   let quota: { allowed: boolean; retryAfterSeconds: number };
@@ -196,24 +214,6 @@ Deno.serve(async (request) => {
       status: 429,
       headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": String(quota.retryAfterSeconds) },
     });
-  }
-
-  const contentLength = Number(request.headers.get("content-length") || 0);
-  if (contentLength > 12 * 1024 * 1024) return json({ error: "PDF trop volumineux : maximum 12 Mo." }, 413);
-
-  const form = await request.formData().catch(() => null);
-  const file = form?.get("file");
-  const scanned = form?.get("scanned") === "true";
-  if (!(file instanceof File) || file.size < 8 || file.size > 12 * 1024 * 1024) {
-    return json({ error: "Fichier PDF invalide ou supérieur à 12 Mo." }, 400);
-  }
-  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-    return json({ error: "Sélectionnez un fichier PDF." }, 415);
-  }
-
-  const inputBytes = new Uint8Array(await file.arrayBuffer());
-  if (String.fromCharCode(...inputBytes.slice(0, 5)) !== "%PDF-") {
-    return json({ error: "Le fichier sélectionné n'est pas un PDF valide." }, 400);
   }
 
   let temporaryPath = "";
