@@ -168,11 +168,22 @@ Deno.serve(async (request) => {
   }
 
   const turnstileToken = request.headers.get("x-turnstile-token");
-  if (!turnstileToken || !(await verifyTurnstile(
-    turnstileSecret,
-    turnstileToken,
-    request.headers.get("cf-connecting-ip"),
-  ))) {
+  if (!turnstileToken) {
+    return json({ error: "Vérification de sécurité échouée. Réessayez." }, 403);
+  }
+
+  let turnstileValid = false;
+  try {
+    turnstileValid = await verifyTurnstile(
+      turnstileSecret,
+      turnstileToken,
+      request.headers.get("cf-connecting-ip"),
+    );
+  } catch {
+    // A network failure at Cloudflare must fail closed with a clear temporary-service response.
+    return json({ error: "Le service de vérification est temporairement indisponible. Réessayez." }, 503);
+  }
+  if (!turnstileValid) {
     return json({ error: "Vérification de sécurité échouée. Réessayez." }, 403);
   }
 
