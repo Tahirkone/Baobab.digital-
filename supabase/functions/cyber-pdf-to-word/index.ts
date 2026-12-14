@@ -187,10 +187,45 @@ Deno.serve(async (request) => {
     return json({ error: "Vérification de sécurité échouée. Réessayez." }, 403);
   }
 
-  const contentLength = Number(request.headers.get("content-length") || 0);
-  if (contentLength > 13 * 1024 * 1024) return json({ error: "PDF trop volumineux : maximum 12 Mo." }, 413);
+  // Enforce a hard request-body cap while streaming, even if Content-Length is absent or forged.
+  const maxRequestBytes = 13 * 1024 * 1024; // 12 MiB PDF plus multipart overhead.
+  const contentLengthHeader = request.headers.get("content-length");
+  const contentLength = contentLengthHeader ? Number(contentLengthHeader) : 0;
+  if (Number.isFinite(contentLength) && contentLength > maxRequestBytes) {
+    return json({ error: "PDF trop volumineux : maximum 12 Mo." }, 413);
+  }
+  if (!request.body) return json({ error: "Fichier PDF manquant." }, 400);
 
-  const form = await request.formData().catch(() => null);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let receivedBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      receivedBytes += value.byteLength;
+      if (receivedBytes > maxRequestBytes) {
+        await reader.cancel();
+        return json({ error: "PDF trop volumineux : maximum 12 Mo." }, 413);
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return json({ error: "Réception du fichier interrompue. Réessayez." }, 400);
+  }
+
+  const requestBody = new Uint8Array(receivedBytes);
+  let bodyOffset = 0;
+  for (const chunk of chunks) {
+    requestBody.set(chunk, bodyOffset);
+    bodyOffset += chunk.byteLength;
+  }
+  const bufferedRequest = new Request(request.url, {
+    method: "POST",
+    headers: request.headers,
+    body: requestBody,
+  });
+  const form = await bufferedRequest.formData().catch(() => null);
   const file = form?.get("file");
   const scanned = form?.get("scanned") === "true";
   if (!(file instanceof File) || file.size < 8 || file.size > 12 * 1024 * 1024) {
