@@ -2307,12 +2307,12 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       return (
         <div className="screen client-catalog-screen">
           <div className="tech-topbar">
-            <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon></button>
+            {guest ? <button className="btn small second" onClick={() => setTab(0)}>‹ Accueil</button> : <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon></button>}
             <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
-            <div className="tech-top-actions">
+            {guest ? <div className="guest-auth-actions"><button className="btn small second" onClick={() => onAuth?.(false)}>Connexion</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button></div> : <div className="tech-top-actions">
               <button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button>
               <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
-            </div>
+            </div>}
           </div>
           <section className="catalog-hero">
             <div className="catalog-hero-orb" aria-hidden="true">✦</div>
