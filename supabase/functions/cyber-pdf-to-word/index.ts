@@ -50,7 +50,11 @@ async function verifyTurnstile(secret: string, token: string, ip: string | null)
 
 async function recognizeScannedPdf(bytes: Uint8Array, token: string): Promise<Uint8Array> {
   // OCR Cloud returns a task ID; its result is retained by Aspose for up to 24 hours.
-  let binary = "";\n  for (let offset = 0; offset < bytes.length; offset += 0x8000) {\n    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));\n  }\n  const base64 = btoa(binary);
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  const base64 = btoa(binary);
   const submitted = await fetch("https://api.aspose.cloud/v5.0/ocr/RecognizePdf", {
     method: "POST",
     headers: {
