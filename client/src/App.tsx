@@ -2169,7 +2169,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
         <div className="tech-search-row">
           <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
-          <button className="tech-filter" aria-label="Voir les catégories" onClick={() => { if (guest) onAuth?.(); else setTab(3); }}><ManagedClientIcon src={s.clientIconConfig.search_filter}><TabIcon label="Catégories"/></ManagedClientIcon></button>
+          <button className="tech-filter" aria-label="Voir les catégories" onClick={() => { setCatalogCategory("tout"); setTab(3); }}><ManagedClientIcon src={s.clientIconConfig.search_filter}><TabIcon label="Catégories"/></ManagedClientIcon></button>
         </div>
         {homeSearch.trim() && <div className="home-search-results" aria-live="polite"><div className="home-search-results-title">{homeSearchResults.length} résultat(s)</div>{homeSearchResults.length ? homeSearchResults.map((item) => <button key={item.id} className="home-search-result" onClick={() => { setCatalogCategory("tout"); setQ(homeSearch); setTab(3); }}>{<ServiceIcon value={item.icon}/>}<span><b>{item.name}</b><small>{item.desc || serviceCategoryLabel(item.category)}</small></span><i>›</i></button>) : <div className="home-search-no-result">Aucun résultat pour « {homeSearch} ».</div>}<button className="home-search-see-all" onClick={() => { setCatalogCategory("tout"); setQ(homeSearch); setTab(3); }}>Voir dans tout le catalogue →</button></div>}
         <div className="tech-categories">
