@@ -244,7 +244,7 @@ Deno.serve(async (request) => {
     );
     convertUrl.searchParams.set("format", "DocX");
     convertUrl.searchParams.set("mode", "Flow");
-    convertUrl.searchParams.set("storageName", "CYBER_STORAGE");
+    convertUrl.searchParams.set("storage", "CYBER_STORAGE");
     const converted = await fetch(convertUrl, {
       headers: { Authorization: `Bearer ${accessToken}`, Accept: "multipart/form-data" },
     });
