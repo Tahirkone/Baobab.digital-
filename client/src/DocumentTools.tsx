@@ -23,7 +23,7 @@ const saveBlob = (blob: Blob, name: string) => {
 };
 const safeName = (name: string) => (name.replace(/\.pdf$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "document") + "-cyber.pdf";
 
-export default function DocumentTools({ onBack, toast, logo, brandName, slogan }: { onBack: () => void; toast: (message: string) => void; logo?: string | null; brandName?: string; slogan?: string }) {
+export default function DocumentTools({ onBack, toast }: { onBack: () => void; toast: (message: string) => void; logo?: string | null; brandName?: string; slogan?: string }) {
   const [tool, setTool] = useState<Tool | null>(null);
   const [category, setCategory] = useState("Tout");
   const [files, setFiles] = useState<File[]>([]);
