@@ -1,7 +1,12 @@
 import React, { useRef, useState } from "react";
 import { PDFDocument, degrees } from "pdf-lib";
+import { Document, Packer, Paragraph } from "docx";
+import mammoth from "mammoth";
+import * as XLSX from "xlsx";
+import { jsPDF } from "jspdf";
+import * as pdfjsLib from "pdfjs-dist";
 
-type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign";
+type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "pdf-word" | "word-pdf" | "excel-pdf";
 const styles: Record<string, React.CSSProperties> = {
   wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "var(--text, #17243a)" },
   hero: { borderRadius: 20, padding: 20, background: "linear-gradient(135deg,#123d32,#1769e8)", color: "#fff", marginBottom: 18 },
@@ -27,6 +32,7 @@ export default function DocumentTools({ onBack, toast }: { onBack: () => void; t
   const [angle, setAngle] = useState("90");
   const [image, setImage] = useState<File | null>(null);
   const [signature, setSignature] = useState(false);
+  const [conversionFile, setConversionFile] = useState<File | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
 
@@ -108,6 +114,44 @@ export default function DocumentTools({ onBack, toast }: { onBack: () => void; t
     await exportPdf(doc, safeName(files[0].name) + "-signe.pdf");
   });
 
+  const pdfToWord = () => run(async () => {
+    if (!conversionFile) throw new Error("Choisissez un PDF.");
+    if (conversionFile.size > 20 * 1024 * 1024) throw new Error("Maximum 20 Mo.");
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await conversionFile.arrayBuffer()) }).promise;
+    const children: Paragraph[] = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i); const content = await page.getTextContent();
+      const line = content.items.map((item: any) => item.str || "").join(" ").replace(/\s+/g, " ").trim();
+      children.push(new Paragraph(line || "[Page sans texte sélectionnable]"));
+    }
+    const doc = new Document({ sections: [{ children }] });
+    saveBlob(await Packer.toBlob(doc), conversionFile.name.replace(/\.pdf$/i, "") + "-converti.docx");
+  });
+  const wordToPdf = () => run(async () => {
+    if (!conversionFile) throw new Error("Choisissez un fichier Word DOCX.");
+    if (conversionFile.size > 15 * 1024 * 1024) throw new Error("Maximum 15 Mo.");
+    const result = await mammoth.extractRawText({ arrayBuffer: await conversionFile.arrayBuffer() });
+    if (!result.value.trim()) throw new Error("Aucun texte lisible trouvé.");
+    const doc = new jsPDF({ unit: "mm", format: "a4" }); const lines = doc.splitTextToSize(result.value, 180); let y = 18;
+    for (const line of lines) { if (y > 280) { doc.addPage(); y = 18; } doc.text(line, 15, y); y += 6; }
+    saveBlob(doc.output("blob"), conversionFile.name.replace(/\.docx?$/i, "") + "-converti.pdf");
+  });
+  const excelToPdf = () => run(async () => {
+    if (!conversionFile) throw new Error("Choisissez un fichier Excel ou CSV.");
+    if (conversionFile.size > 15 * 1024 * 1024) throw new Error("Maximum 15 Mo.");
+    const book = XLSX.read(await conversionFile.arrayBuffer(), { type: "array" }); const sheet = book.Sheets[book.SheetNames[0]];
+    if (!sheet) throw new Error("Aucune feuille Excel trouvée.");
+    const rows = XLSX.utils.sheet_to_json<any[]>(sheet, { header: 1, raw: false });
+    if (!rows.length) throw new Error("La feuille est vide.");
+    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const margin = 10, width = (doc.internal.pageSize.getWidth() - 20) / Math.min(8, Math.max(...rows.map(row => row.length)));
+    const cols = Math.min(8, Math.max(...rows.map(row => row.length))); let y = 10;
+    rows.forEach((row, ri) => { const vals = Array.from({ length: cols }, (_, i) => String(row[i] ?? "").slice(0, 55)); const cells = vals.map(v => doc.splitTextToSize(v, width - 2)); const h = Math.max(8, ...cells.map(c => c.length * 4 + 3));
+      if (y + h > doc.internal.pageSize.getHeight() - 10) { doc.addPage(); y = 10; }
+      cells.forEach((cell, ci) => { const x = margin + ci * width; doc.setDrawColor(190); doc.rect(x, y, width, h); doc.setFont("helvetica", ri === 0 ? "bold" : "normal"); doc.text(cell, x + 1, y + 4); }); y += h;
+    });
+    saveBlob(doc.output("blob"), conversionFile.name.replace(/\.(xlsx?|csv)$/i, "") + "-converti.pdf");
+  });
   const toolCards: { id: Tool; icon: string; title: string; detail: string }[] = [
     { id: "merge", icon: "🧩", title: "Fusionner PDF", detail: "Réunir plusieurs PDF dans l'ordre choisi." },
     { id: "split", icon: "✂️", title: "Extraire des pages", detail: "Créer un PDF avec les pages souhaitées." },
@@ -116,6 +160,9 @@ export default function DocumentTools({ onBack, toast }: { onBack: () => void; t
     { id: "compress", icon: "📉", title: "Optimiser PDF", detail: "Réenregistrer avec une structure optimisée." },
     { id: "image", icon: "📷", title: "Photo vers PDF", detail: "Scanner avec l'appareil photo ou choisir une image." },
     { id: "sign", icon: "✍️", title: "Signer PDF", detail: "Dessiner et ajouter une signature sur la première page." },
+    { id: "pdf-word", icon: "📝", title: "PDF vers Word", detail: "Extraire le texte dans un document Word modifiable." },
+    { id: "word-pdf", icon: "📄", title: "Word vers PDF", detail: "Convertir un document DOCX en PDF." },
+    { id: "excel-pdf", icon: "📊", title: "Excel vers PDF", detail: "Exporter la première feuille Excel en PDF." },
   ];
   return <main style={styles.wrap}>
     <div className="tech-topbar" style={{ margin: "-16px -14px 16px", position: "sticky", top: 0, zIndex: 5, background: "var(--bg,#f3f7ff)" }}><button className="tech-menu" aria-label="Retour à l’accueil" onClick={onBack}><svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: "rotate(180deg)" }}><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div className="tech-brand"><div className="logo" style={{ width: 39, height: 39, borderRadius: 12, background: "linear-gradient(135deg,#123d32,#1769e8)", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800 }}>C</div><div><b>CYBER</b><small>LE NUMÉRIQUE À VOTRE PORTÉE</small></div></div></div>
@@ -134,6 +181,9 @@ export default function DocumentTools({ onBack, toast }: { onBack: () => void; t
         {tool === "delete" ? <>{choose("application/pdf,.pdf")}<input style={styles.input} value={pageNumbers} onChange={(e) => setPageNumbers(e.target.value)} placeholder="Pages à supprimer : 2,4" /><button style={styles.button} disabled={busy} onClick={removePages}>Supprimer les pages</button></> : null}
         {tool === "compress" ? <><p className="muted">Cette optimisation réécrit la structure du PDF. Elle ne garantit pas une forte réduction des scans ou photos.</p>{choose("application/pdf,.pdf")}<button style={styles.button} disabled={busy} onClick={optimize}>Optimiser le PDF</button></> : null}
         {tool === "image" ? <><p className="muted">Prenez une photo d'un document papier ou choisissez une image JPG/PNG.</p><input style={styles.input} type="file" accept="image/jpeg,image/png" capture="environment" onChange={(e) => setImage(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={imageToPdf}>Créer le PDF</button></> : null}
+        {tool === "pdf-word" ? <><p className="muted">Extrait le texte sélectionnable d’un PDF vers Word. Les PDF scannés nécessitent un OCR.</p><input style={styles.input} type="file" accept=".pdf,application/pdf" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={pdfToWord}>Convertir en Word</button></> : null}
+        {tool === "word-pdf" ? <><p className="muted">Convertit le texte d’un document DOCX. Les images et la mise en page avancée ne sont pas conservées.</p><input style={styles.input} type="file" accept=".docx" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={wordToPdf}>Convertir en PDF</button></> : null}
+        {tool === "excel-pdf" ? <><p className="muted">Convertit la première feuille Excel ou CSV en PDF paysage. Maximum 8 colonnes exportées.</p><input style={styles.input} type="file" accept=".xlsx,.xls,.csv" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={excelToPdf}>Convertir en PDF</button></> : null}
         {tool === "sign" ? <><p className="muted">La signature sera placée en bas de la première page. Signez uniquement un document que vous êtes autorisé à signer.</p>{choose("application/pdf,.pdf")}<canvas ref={canvasRef} width={640} height={220} style={{ width: "100%", height: 130, touchAction: "none", border: "1px dashed #94a3b8", borderRadius: 10, background: "#fff", marginTop: 10 }}
           onPointerDown={(e) => { const c = canvasRef.current!; const rect = c.getBoundingClientRect(); const ctx = c.getContext("2d")!; c.setPointerCapture(e.pointerId); drawing.current = true; ctx.beginPath(); ctx.moveTo((e.clientX-rect.left)*c.width/rect.width,(e.clientY-rect.top)*c.height/rect.height); }}
           onPointerMove={(e) => { if (!drawing.current) return; const c = canvasRef.current!; const rect = c.getBoundingClientRect(); const ctx = c.getContext("2d")!; ctx.strokeStyle="#17243a"; ctx.lineWidth=4; ctx.lineCap="round"; ctx.lineTo((e.clientX-rect.left)*c.width/rect.width,(e.clientY-rect.top)*c.height/rect.height); ctx.stroke(); setSignature(true); }}
