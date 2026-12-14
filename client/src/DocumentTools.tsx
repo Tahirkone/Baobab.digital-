@@ -23,7 +23,7 @@ const saveBlob = (blob: Blob, name: string) => {
 };
 const safeName = (name: string) => (name.replace(/\.pdf$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "document") + "-cyber.pdf";
 
-export default function DocumentTools({ onBack, toast }: { onBack: () => void; toast: (message: string) => void }) {
+export default function DocumentTools({ onBack, toast, logo, brandName, slogan }: { onBack: () => void; toast: (message: string) => void; logo?: string | null; brandName?: string; slogan?: string }) {
   const [tool, setTool] = useState<Tool | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
@@ -165,7 +165,7 @@ export default function DocumentTools({ onBack, toast }: { onBack: () => void; t
     { id: "excel-pdf", icon: "📊", title: "Excel vers PDF", detail: "Exporter la première feuille Excel en PDF." },
   ];
   return <main style={styles.wrap}>
-    <div className="tech-topbar" style={{ margin: "-16px -14px 16px", position: "sticky", top: 0, zIndex: 5, background: "var(--bg,#f3f7ff)" }}><button className="tech-menu" aria-label="Retour à l’accueil" onClick={onBack}><svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: "rotate(180deg)" }}><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div className="tech-brand"><div className="logo" style={{ width: 39, height: 39, borderRadius: 12, background: "linear-gradient(135deg,#123d32,#1769e8)", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800 }}>C</div><div><b>CYBER</b><small>LE NUMÉRIQUE À VOTRE PORTÉE</small></div></div></div>
+    <div className="tech-topbar" style={{ margin: "-16px -14px 16px", position: "sticky", top: 0, zIndex: 5, background: "var(--bg,#f3f7ff)" }}><button className="tech-menu" aria-label="Retour à l’accueil" onClick={onBack}><svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: "rotate(180deg)" }}><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div className="tech-brand"><div className="logo" style={{ width: 39, height: 39, borderRadius: 12, backgroundImage: `url("${logo || "/cyber-logo.png?v=2"}")`, backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent" }} /><div><b>{brandName || "CYBER"}</b><small>{slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div></div>
     <section style={styles.hero}><div style={{ fontSize: 30 }}>📁</div><h1 style={{ margin: "6px 0", fontSize: 24 }}>Outils documents</h1><p style={{ margin: 0, opacity: .9 }}>Modifiez vos PDF et préparez vos documents directement sur cet appareil.</p><small style={{ display: "block", marginTop: 10, opacity: .8 }}>Traitement local : les fichiers sélectionnés ne sont pas envoyés aux serveurs CYBER.</small></section>
     {!tool ? <>
       <h2 style={{ fontSize: 18 }}>Boîte à outils PDF</h2>
