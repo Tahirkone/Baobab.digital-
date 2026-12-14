@@ -227,7 +227,6 @@ Deno.serve(async (request) => {
   });
   const form = await bufferedRequest.formData().catch(() => null);
   const file = form?.get("file");
-  const scanned = form?.get("scanned") === "true";
   if (!(file instanceof File) || file.size < 8 || file.size > 12 * 1024 * 1024) {
     return json({ error: "Fichier PDF invalide ou supérieur à 12 Mo." }, 400);
   }
