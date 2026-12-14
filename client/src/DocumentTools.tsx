@@ -6,7 +6,7 @@ import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./lib/supabase";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, supabase } from "./lib/supabase";
 
 declare global {
   interface Window {
@@ -133,7 +133,7 @@ function ScanThumbnail({ file }: { file: File }) {
   return <img src={src} alt={file.name} loading="lazy" style={{ width: 54, height: 66, objectFit: "cover", borderRadius: 8, border: "1px solid #d6d7df", background: "#f1f3f5", flex: "0 0 54px" }} />;
 }
 
-export default function DocumentTools({ onBack, toast, logo, brandName, slogan }: { onBack: () => void; toast: (message: string) => void; logo?: string | null; brandName?: string; slogan?: string }) {
+export default function DocumentTools({ onBack, toast, logo, brandName, slogan, onAuth }: { onBack: () => void; toast: (message: string) => void; logo?: string | null; brandName?: string; slogan?: string; onAuth?: () => void }) {
   const [tool, setTool] = useState<Tool | null>(null);
   const [category, setCategory] = useState("Tout");
   const [files, setFiles] = useState<File[]>([]);
@@ -463,6 +463,13 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
 
     const scanned = pagesWithoutText > 0;
     setOcrStatus(scanned ? "PDF scanné détecté : reconnaissance française en préparation…" : "PDF avec texte détecté : conversion Word…");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour utiliser la conversion PDF vers Word.");
+    }
+
     const form = new FormData();
     form.set("file", conversionFile, conversionFile.name);
     form.set("scanned", String(scanned));
@@ -470,6 +477,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
       method: "POST",
       headers: {
         apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${accessToken}`,
         "x-turnstile-token": turnstileToken,
       },
       body: form,
