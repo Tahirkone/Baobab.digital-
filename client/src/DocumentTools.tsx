@@ -390,7 +390,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
               const gap = Math.max(0, top - previousBottom);
               previousBottom = top + height * 1.1;
               return new Paragraph({
-                children: [new TextRun({ text: String(line.text).trim(), font: { name: "Arial" }, size: Math.max(10, Math.round(height * 1.5 * 2)) })],
+                children: [new TextRun({ text: String(line.text).trim(), font: { name: "Arial" }, size: Math.max(10, Math.round(height * 2)) })],
                 indent: { left: Math.max(0, Math.round(Number(line.bbox.x0 || 0) / 1.5 * 20)) },
                 spacing: { before: Math.round(gap * 20), after: 0 },
               });
