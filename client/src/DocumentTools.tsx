@@ -118,7 +118,7 @@ export default function DocumentTools({ onBack, toast }: { onBack: () => void; t
     { id: "sign", icon: "✍️", title: "Signer PDF", detail: "Dessiner et ajouter une signature sur la première page." },
   ];
   return <main style={styles.wrap}>
-    <button type="button" onClick={onBack} style={{ border: 0, background: "transparent", padding: "8px 0", color: "inherit", fontWeight: 700 }}>‹ Retour</button>
+    <div className="tech-topbar" style={{ margin: "-16px -14px 16px", position: "sticky", top: 0, zIndex: 5, background: "var(--bg,#f3f7ff)" }}><button className="tech-menu" aria-label="Retour à l’accueil" onClick={onBack}><svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: "rotate(180deg)" }}><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div className="tech-brand"><div className="logo" style={{ width: 39, height: 39, borderRadius: 12, background: "linear-gradient(135deg,#123d32,#1769e8)", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800 }}>C</div><div><b>CYBER</b><small>LE NUMÉRIQUE À VOTRE PORTÉE</small></div></div></div>
     <section style={styles.hero}><div style={{ fontSize: 30 }}>📁</div><h1 style={{ margin: "6px 0", fontSize: 24 }}>Outils documents</h1><p style={{ margin: 0, opacity: .9 }}>Modifiez vos PDF et préparez vos documents directement sur cet appareil.</p><small style={{ display: "block", marginTop: 10, opacity: .8 }}>Traitement local : les fichiers sélectionnés ne sont pas envoyés aux serveurs CYBER.</small></section>
     {!tool ? <>
       <h2 style={{ fontSize: 18 }}>Boîte à outils PDF</h2>
