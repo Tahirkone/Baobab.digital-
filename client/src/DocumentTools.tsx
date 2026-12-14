@@ -42,6 +42,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
   const [pageNumbers, setPageNumbers] = useState("1");
   const [angle, setAngle] = useState("90");
   const [firstPageNumber, setFirstPageNumber] = useState("1");
+  const [compressionQuality, setCompressionQuality] = useState("0.65");
   const [images, setImages] = useState<File[]>([]);
   const [signature, setSignature] = useState(false);
   const [conversionFile, setConversionFile] = useState<File | null>(null);
@@ -105,7 +106,34 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
   });
   const optimize = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
-    const doc = await pdf(files[0]); await exportPdf(doc, safeName(files[0].name) + "-optimise.pdf");
+    if (files[0].size > 25 * 1024 * 1024) throw new Error("Maximum 25 Mo.");
+    const source = await pdfjsLib.getDocument({ data: new Uint8Array(await files[0].arrayBuffer()) }).promise;
+    if (source.numPages > 50) throw new Error("Maximum 50 pages pour cette compression.");
+    const quality = Number(compressionQuality);
+    const output = new jsPDF({ unit: "pt", format: "a4", compress: true });
+    for (let index = 1; index <= source.numPages; index++) {
+      const page = await source.getPage(index);
+      const viewport = page.getViewport({ scale: 1.25 });
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Impossible de préparer une page du PDF.");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      await page.render({ canvas, canvasContext: context, viewport }).promise;
+      const image = canvas.toDataURL("image/jpeg", quality);
+      const width = viewport.width / 1.25;
+      const height = viewport.height / 1.25;
+      if (index > 1) output.addPage([width, height]);
+      else output.setPage(1);
+      output.internal.pageSize.width = width;
+      output.internal.pageSize.height = height;
+      output.addImage(image, "JPEG", 0, 0, width, height, undefined, "FAST");
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+    }
+    saveBlob(output.output("blob"), safeName(files[0].name) + "-compresse.pdf");
+    await source.destroy();
   });
   const addScanImages = (picked: File[]) => {
     const valid = picked.filter(file => ["image/jpeg", "image/png"].includes(file.type));
@@ -244,7 +272,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
         {tool === "rotate" ? <>{choose("application/pdf,.pdf")}<select style={styles.input} value={angle} onChange={(e) => setAngle(e.target.value)}><option value="90">90° à droite</option><option value="180">180°</option><option value="270">270° à droite</option></select><button style={styles.button} disabled={busy} onClick={rotate}>Tourner le PDF</button></> : null}
         {tool === "delete" ? <>{choose("application/pdf,.pdf")}<input style={styles.input} value={pageNumbers} onChange={(e) => setPageNumbers(e.target.value)} placeholder="Pages à supprimer : 2,4" /><button style={styles.button} disabled={busy} onClick={removePages}>Supprimer les pages</button></> : null}
         {tool === "number" ? <><p className="muted">Ajoute une numérotation simple en bas au centre de chaque page. Le fichier est traité sur cet appareil.</p>{choose("application/pdf,.pdf")}<label style={{ display: "block", marginTop: 10 }}>Commencer à partir du numéro</label><input style={styles.input} type="number" min="1" max="999999" value={firstPageNumber} onChange={(e) => setFirstPageNumber(e.target.value)} /><button style={styles.button} disabled={busy} onClick={addPageNumbers}>Numéroter le PDF</button></> : null}
-        {tool === "compress" ? <><p className="muted">Cette optimisation réécrit la structure du PDF. Elle ne garantit pas une forte réduction des scans ou photos.</p>{choose("application/pdf,.pdf")}<button style={styles.button} disabled={busy} onClick={optimize}>Optimiser le PDF</button></> : null}
+        {tool === "compress" ? <><p className="muted">Réduit le poids en transformant chaque page en image. Le texte ne sera plus sélectionnable et les formulaires/liens ne seront pas conservés. Le résultat dépend du document d’origine.</p>{choose("application/pdf,.pdf")}<label style={{ display: "block", marginTop: 10 }}>Qualité du résultat</label><select style={styles.input} value={compressionQuality} onChange={(e) => setCompressionQuality(e.target.value)}><option value="0.45">Petite taille — qualité réduite</option><option value="0.65">Équilibrée — recommandée</option><option value="0.82">Meilleure qualité — fichier plus lourd</option></select><small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>Limite : 25 Mo et 50 pages. Traitement local sur votre appareil.</small><button style={styles.button} disabled={busy} onClick={optimize}>{busy ? "Compression…" : "Compresser le PDF"}</button></> : null}
         {tool === "image" ? <><p className="muted">Photographiez chaque page ou choisissez des images dans votre galerie. Vous pourrez vérifier l’ordre et retirer une photo avant de créer un seul PDF. Maximum 30 photos, 15 Mo par photo et 60 Mo au total.</p><label style={{ display: "block", fontWeight: 700, marginTop: 12 }}>Prendre une photo</label><input style={styles.input} type="file" accept="image/jpeg,image/png" capture="environment" onChange={(e) => { addScanImages(Array.from(e.target.files || [])); e.currentTarget.value = ""; }} /><label style={{ display: "block", fontWeight: 700, marginTop: 14 }}>Ajouter depuis la galerie</label><input style={styles.input} type="file" accept="image/jpeg,image/png" multiple onChange={(e) => { addScanImages(Array.from(e.target.files || [])); e.currentTarget.value = ""; }} /><small style={{ display: "block", marginTop: 10, color: "var(--muted,#64748b)" }}>{images.length} / 30 page(s) sélectionnée(s)</small>{images.map((file, index) => <div key={file.name + file.lastModified + index} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 0", borderBottom: "1px solid var(--line,#e2e8f0)" }}><ScanThumbnail file={file} /><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{index + 1}. {file.name}</span><button type="button" aria-label="Monter la page" disabled={index === 0} onClick={() => moveScanImage(index, -1)} style={{ padding: 8 }}>↑</button><button type="button" aria-label="Descendre la page" disabled={index === images.length - 1} onClick={() => moveScanImage(index, 1)} style={{ padding: 8 }}>↓</button><button type="button" aria-label="Retirer la photo" onClick={() => setImages(current => current.filter((_, i) => i !== index))} style={{ padding: 8, color: "#b42318" }}>Retirer</button></div>)}<button style={styles.button} disabled={busy || !images.length} onClick={imageToPdf}>Créer le PDF de {images.length} page(s)</button><small style={{ display: "block", marginTop: 10, color: "var(--muted,#64748b)" }}>Les photos restent sur votre appareil. Le scanner ne redresse pas automatiquement les bords du papier.</small></> : null}
         {tool === "pdf-word" ? <><p className="muted">Extrait le texte sélectionnable d’un PDF vers Word. Les PDF scannés nécessitent un OCR.</p><input style={styles.input} type="file" accept=".pdf,application/pdf" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={pdfToWord}>Convertir en Word</button></> : null}
         {tool === "word-pdf" ? <><p className="muted">Convertit le texte d’un document DOCX. Les images et la mise en page avancée ne sont pas conservées.</p><input style={styles.input} type="file" accept=".docx" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={wordToPdf}>Convertir en PDF</button></> : null}
