@@ -266,24 +266,45 @@ Deno.serve(async (request) => {
   let accessToken = "";
   try {
     accessToken = await getAsposeToken(clientId, clientSecret);
-    const sourceBytes = scanned ? await recognizeScannedPdf(inputBytes, accessToken) : inputBytes;
     temporaryPath = `cyber-temp/${crypto.randomUUID()}.pdf`;
 
-    const uploadForm = new FormData();
-    uploadForm.set("file", new Blob([sourceBytes.slice().buffer as ArrayBuffer], { type: "application/pdf" }), "source.pdf");
-    const uploadUrl = new URL(
-      "https://api.aspose.cloud/v3.0/pdf/storage/file/" + temporaryPath.split("/").map(encodeURIComponent).join("/"),
-    );
-    uploadUrl.searchParams.set("storageName", "CYBER_STORAGE");
-    const upload = await fetch(
-      uploadUrl,
-      {
+    const uploadPdf = async (bytes: Uint8Array) => {
+      const uploadForm = new FormData();
+      uploadForm.set("file", new Blob([bytes.slice().buffer as ArrayBuffer], { type: "application/pdf" }), "source.pdf");
+      const uploadUrl = new URL(
+        "https://api.aspose.cloud/v3.0/pdf/storage/file/" + temporaryPath.split("/").map(encodeURIComponent).join("/"),
+      );
+      uploadUrl.searchParams.set("storageName", "CYBER_STORAGE");
+      const upload = await fetch(uploadUrl, {
         method: "PUT",
         headers: { Authorization: `Bearer ${accessToken}` },
         body: uploadForm,
-      },
+      });
+      if (!upload.ok) throw new Error("UPLOAD_FAILED");
+    };
+
+    // Determine whether OCR is needed on the server; never trust the CLIENT's "scanned" flag.
+    await uploadPdf(inputBytes);
+    const textUrl = new URL(
+      "https://api.aspose.cloud/v3.0/pdf/" + temporaryPath.split("/").map(encodeURIComponent).join("/") + "/text",
     );
-    if (!upload.ok) throw new Error("UPLOAD_FAILED");
+    textUrl.searchParams.set("storageName", "CYBER_STORAGE");
+    const extracted = await fetch(textUrl, {
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
+    });
+    if (!extracted.ok) throw new Error("TEXT_EXTRACTION_FAILED");
+    const extractedData = await extracted.json();
+    const textItems = extractedData?.TextOccurrences?.List;
+    if (!Array.isArray(textItems)) throw new Error("TEXT_EXTRACTION_FAILED");
+    const extractedTextLength = textItems.reduce(
+      (total: number, item: { Text?: string }) => total + String(item?.Text || "").trim().length,
+      0,
+    );
+    const needsOcr = extractedTextLength < 12;
+    if (needsOcr) {
+      const ocrPdf = await recognizeScannedPdf(inputBytes, accessToken);
+      await uploadPdf(ocrPdf);
+    }
 
     const convertUrl = new URL(
       "https://api.aspose.cloud/v3.0/pdf/" + temporaryPath.split("/").map(encodeURIComponent).join("/") + "/convert/doc",
@@ -324,6 +345,7 @@ Deno.serve(async (request) => {
       OCR_FAILED: "La reconnaissance du document a échoué.",
       OCR_TIMEOUT: "La reconnaissance prend trop de temps. Réessayez plus tard.",
       UPLOAD_FAILED: "Impossible de préparer temporairement le document.",
+      TEXT_EXTRACTION_FAILED: "Impossible de vérifier le texte du PDF.",
       CONVERSION_FAILED: "La conversion Word a échoué.",
       OUTPUT_INVALID: "Le fichier Word généré est invalide.",
       RATE_LIMIT_CONFIG: "La protection anti-abus n'est pas configurée.",
