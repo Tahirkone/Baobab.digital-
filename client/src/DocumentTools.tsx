@@ -5,6 +5,9 @@ import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
 import * as pdfjsLib from "pdfjs-dist";
+import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "pdf-word" | "word-pdf" | "excel-pdf" | "number" | "ocr";
 const styles: Record<string, React.CSSProperties> = {
