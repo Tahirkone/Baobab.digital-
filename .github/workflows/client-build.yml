@@ -1,4 +1,5 @@
 name: Build CYBER CLIENT
+# Re-run after configuring the public Turnstile repository variable.
 on:
   pull_request:
     paths:
