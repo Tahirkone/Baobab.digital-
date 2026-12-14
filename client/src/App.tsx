@@ -458,6 +458,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       }
       setPushEnabled(false);
       setPushStatus("idle");
+      window.dispatchEvent(new CustomEvent("cyber-push-state-change", { detail: { enabled: false } }));
       toast("Notifications push désactivées sur cet appareil.");
     } catch (error: any) {
       setPushStatus("error");
@@ -1648,6 +1649,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       }
       await registerWebPush(user.id, "client");
       setHomePushEnabled(true);
+      window.dispatchEvent(new CustomEvent("cyber-push-state-change", { detail: { enabled: true } }));
       toast("Notifications CYBER activées sur cet appareil.");
     } catch (error: any) {
       toast(error?.message || "Impossible d’activer les notifications.");
@@ -1656,6 +1658,14 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     }
   };
 
+  useEffect(() => {
+    const syncPushState = (event: Event) => {
+      const detail = (event as CustomEvent<{ enabled?: boolean }>).detail;
+      if (typeof detail?.enabled === "boolean") setHomePushEnabled(detail.enabled);
+    };
+    window.addEventListener("cyber-push-state-change", syncPushState);
+    return () => window.removeEventListener("cyber-push-state-change", syncPushState);
+  }, []);
   const discussionReturnTab = useRef(0);
   const previousTab = useRef(tab);
   useEffect(() => {
