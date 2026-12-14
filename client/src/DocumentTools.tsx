@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PDFDocument, degrees, rgb } from "pdf-lib";
-import { Document, ImageRun, PageBreak, Packer, Paragraph, TextRun } from "docx";
+import { Document, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
@@ -40,7 +40,7 @@ const pdfTextParagraphs = (content: any, pageHeightPt: number): Paragraph[] => {
   for (const item of sorted) {
     const fontSize = Math.max(5, Math.hypot(item.transform[2] || 0, item.transform[3] || 0) || item.height || 10);
     const y = item.transform[5];
-    let line = lines.find((candidate) => Math.abs(candidate.y - y) <= Math.max(2, fontSize * 0.35));
+    let line = lines.find((candidate) => Math.abs(candidate.y - y) <= Math.max(2, fontSize * 0.3));
     if (!line) { line = { y, items: [] }; lines.push(line); }
     line.items.push(item);
   }
@@ -51,17 +51,29 @@ const pdfTextParagraphs = (content: any, pageHeightPt: number): Paragraph[] => {
     const first = line.items[0];
     const x = Math.max(0, first.transform[4] || 0);
     const fontSize = Math.max(5, Math.hypot(first.transform[2] || 0, first.transform[3] || 0) || first.height || 10);
-    const gap = previousY === null ? Math.max(0, pageHeightPt - line.y - fontSize) : Math.max(0, previousY - line.y - fontSize * 1.15);
-    previousY = line.y;
+    const top = Math.max(0, pageHeightPt - line.y - fontSize);
+    const gap = previousY === null ? top : Math.max(0, top - previousY);
+    previousY = top + fontSize * 1.15;
+    let previousRight: number | null = null;
     const runs = line.items.map((item: any) => {
       const style = styles[item.fontName] || {};
       const itemSize = Math.max(5, Math.hypot(item.transform[2] || 0, item.transform[3] || 0) || item.height || fontSize);
+      const xPosition = Number(item.transform[4] || 0);
+      const visualGap = previousRight === null ? 0 : xPosition - previousRight;
+      const spaces = visualGap > Math.max(1, itemSize * 0.16)
+        ? " ".repeat(Math.min(18, Math.max(1, Math.round(visualGap / Math.max(1.5, itemSize * 0.24)))))
+        : "";
       const rawFont = String(style.fontFamily || item.fontName || "Arial").replaceAll('"', "").replaceAll("'", "");
-      const fontFace = /times/i.test(rawFont) ? "Times New Roman" : /courier|mono/i.test(rawFont) ? "Courier New" : /arial|helvetica|sans/i.test(rawFont) ? "Arial" : rawFont;
+      const fontFace = /times/i.test(rawFont) ? "Times New Roman" : /courier|mono/i.test(rawFont) ? "Courier New" : /arial|helvetica|sans/i.test(rawFont) ? "Arial" : "Arial";
       const name = String(item.fontName || "");
-      return new TextRun({ text: item.str, font: { name: fontFace }, size: Math.max(10, Math.round(itemSize * 2)), bold: /bold|black|heavy|demi/i.test(name + " " + rawFont), italics: /italic|oblique/i.test(name + " " + rawFont) });
+      previousRight = xPosition + Math.max(0, Number(item.width) || itemSize * String(item.str).length * 0.45);
+      return new TextRun({ text: spaces + item.str, font: { name: fontFace }, size: Math.max(10, Math.round(itemSize * 2)), bold: /bold|black|heavy|demi/i.test(name + " " + rawFont), italics: /italic|oblique/i.test(name + " " + rawFont) });
     });
-    return new Paragraph({ children: runs, indent: { left: Math.round(x * 20) }, spacing: { before: Math.round(gap * 20), after: 0, line: Math.round(fontSize * 24) } });
+    return new Paragraph({
+      children: runs,
+      indent: { left: Math.round(x * 20) },
+      spacing: { before: Math.round(gap * 20), after: 0, line: Math.round(fontSize * 24) },
+    });
   });
 };
 
@@ -336,46 +348,79 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     if (!conversionFile) throw new Error("Choisissez un PDF.");
     if (conversionFile.size > 20 * 1024 * 1024) throw new Error("Maximum 20 Mo.");
     const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await conversionFile.arrayBuffer()) }).promise;
-    const children: Paragraph[] = [];
-    const visualPages: VisualPage[] = [];
+    const sections: any[] = [];
     let ocrWorker: any = null;
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const viewport = page.getViewport({ scale: 1.5 });
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Impossible de préparer une page du PDF.");
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      await page.render({ canvasContext: context, viewport }).promise;
-      visualPages.push({ data: canvasPngBytes(canvas), width: canvas.width, height: canvas.height, pageWidthPt: viewport.width / 1.5, pageHeightPt: viewport.height / 1.5 });
-      const content = await page.getTextContent();
-      const pageParagraphs = pdfTextParagraphs(content, viewport.height / 1.5);
-      if (i > 1) children.push(new Paragraph({ children: [new PageBreak()] }));
-      if (pageParagraphs.length) {
-        children.push(...pageParagraphs);
-      } else {
-        if (!ocrWorker) {
-          setOcrStatus("Chargement du moteur OCR français…");
-          const Tesseract = await import("tesseract.js");
-          ocrWorker = await Tesseract.createWorker("fra", 1, {
-            logger: (message) => {
-              if (message.status) setOcrStatus(message.status === "recognizing text" ? "Lecture OCR…" : "Préparation : " + message.status);
-            },
-          });
+    try {
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const pageWidthPt = viewport.width / 1.5;
+        const pageHeightPt = viewport.height / 1.5;
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Impossible de préparer une page du PDF.");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        await page.render({ canvasContext: context, viewport }).promise;
+        const content = await page.getTextContent();
+        let children = pdfTextParagraphs(content, pageHeightPt);
+
+        // If the page is scanned, use OCR word coordinates to keep approximate
+        // horizontal and vertical placement instead of exporting a plain text block.
+        if (!children.length) {
+          if (!ocrWorker) {
+            setOcrStatus("Chargement du moteur OCR français…");
+            const Tesseract = await import("tesseract.js");
+            ocrWorker = await Tesseract.createWorker("fra", 1, {
+              logger: (message) => {
+                if (message.status) setOcrStatus(message.status === "recognizing text" ? "Lecture OCR…" : "Préparation : " + message.status);
+              },
+            });
+          }
+          setOcrStatus("Reconnaissance OCR de la page " + i + " sur " + pdf.numPages + "…");
+          const recognized = await ocrWorker.recognize(canvas);
+          const ocrLines = ((recognized.data as any).lines || [])
+            .filter((line: any) => String(line.text || "").trim() && line.bbox)
+            .sort((left: any, right: any) => left.bbox.y0 - right.bbox.y0);
+          if (ocrLines.length) {
+            let previousBottom = 0;
+            children = ocrLines.map((line: any) => {
+              const top = Math.max(0, Number(line.bbox.y0 || 0) / 1.5);
+              const height = Math.max(6, (Number(line.bbox.y1 || line.bbox.y0 + 12) - Number(line.bbox.y0 || 0)) / 1.5);
+              const gap = Math.max(0, top - previousBottom);
+              previousBottom = top + height * 1.1;
+              return new Paragraph({
+                children: [new TextRun({ text: String(line.text).trim(), font: { name: "Arial" }, size: Math.max(10, Math.round(height * 1.5 * 2)) })],
+                indent: { left: Math.max(0, Math.round(Number(line.bbox.x0 || 0) / 1.5 * 20)) },
+                spacing: { before: Math.round(gap * 20), after: 0 },
+              });
+            });
+          } else {
+            const fallbackLines = String(recognized.data.text || "").trim().split(/\\n+/).filter(Boolean);
+            if (!fallbackLines.length) throw new Error("Aucun texte reconnu sur la page " + i + ". Essayez une photo plus nette.");
+            children = fallbackLines.map((line) => new Paragraph(line));
+          }
         }
-        setOcrStatus("Reconnaissance OCR de la page " + i + " sur " + pdf.numPages + "…");
-        const recognized = await ocrWorker.recognize(canvas);
-        const lines = String(recognized.data.text || "").trim().split(/\n+/).filter(Boolean);
-        if (!lines.length) throw new Error("Aucun texte reconnu sur la page " + i + ". Essayez une photo plus nette.");
-        children.push(...lines.map((line) => new Paragraph(line)));
+        if (!children.length) children = [new Paragraph("")];
+        sections.push({
+          properties: {
+            page: {
+              size: { width: Math.max(1, Math.round(pageWidthPt * 20)), height: Math.max(1, Math.round(pageHeightPt * 20)) },
+              margin: { top: 0, bottom: 0, left: 0, right: 0 },
+            },
+          },
+          children,
+        });
+        canvas.width = 0;
+        canvas.height = 0;
+        page.cleanup();
       }
-      canvas.width = 0; canvas.height = 0; page.cleanup();
+      const editable = new Document({ sections });
+      saveBlob(await Packer.toBlob(editable), conversionFile.name.replace(/\\.pdf$/i, "") + "-texte-modifiable.docx");
+    } finally {
+      if (ocrWorker) await ocrWorker.terminate();
+      await pdf.destroy();
     }
-    const editable = new Document({ sections: [{ children }] });
-    saveBlob(await Packer.toBlob(editable), conversionFile.name.replace(/\.pdf$/i, "") + "-texte-modifiable.docx");
-    if (ocrWorker) await ocrWorker.terminate();
-    await pdf.destroy();
   });
   const wordToPdf = () => run(async () => {
     if (!conversionFile) throw new Error("Choisissez un fichier Word DOCX.");
