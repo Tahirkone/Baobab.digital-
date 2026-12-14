@@ -6,7 +6,7 @@ import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
 import * as pdfjsLib from "pdfjs-dist";
 
-type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "pdf-word" | "word-pdf" | "excel-pdf";
+type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "pdf-word" | "word-pdf" | "excel-pdf" | "number";
 const styles: Record<string, React.CSSProperties> = {
   wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "var(--text, #17243a)" },
   hero: { borderRadius: 0, padding: "8px 4px 18px", background: "transparent", color: "#34343d", marginBottom: 8 },
@@ -31,6 +31,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
   const [range, setRange] = useState("1-2");
   const [pageNumbers, setPageNumbers] = useState("1");
   const [angle, setAngle] = useState("90");
+  const [firstPageNumber, setFirstPageNumber] = useState("1");
   const [image, setImage] = useState<File | null>(null);
   const [signature, setSignature] = useState(false);
   const [conversionFile, setConversionFile] = useState<File | null>(null);
@@ -115,6 +116,21 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     await exportPdf(doc, safeName(files[0].name) + "-signe.pdf");
   });
 
+  const addPageNumbers = () => run(async () => {
+    if (!files[0]) throw new Error("Choisissez un PDF.");
+    const doc = await pdf(files[0]);
+    const first = Number(firstPageNumber);
+    if (!Number.isInteger(first) || first < 1 || first > 999999) throw new Error("Indiquez un numéro de départ valide.");
+    const font = await doc.embedFont("Helvetica");
+    const gray = { type: "RGB", red: 0.35, green: 0.38, blue: 0.43 } as any;
+    doc.getPages().forEach((page, index) => {
+      const label = String(first + index);
+      const size = 10;
+      const width = font.widthOfTextAtSize(label, size);
+      page.drawText(label, { x: (page.getWidth() - width) / 2, y: 22, size, font, color: gray });
+    });
+    await exportPdf(doc, safeName(files[0].name) + "-numerote.pdf");
+  });
   const pdfToWord = () => run(async () => {
     if (!conversionFile) throw new Error("Choisissez un PDF.");
     if (conversionFile.size > 20 * 1024 * 1024) throw new Error("Maximum 20 Mo.");
@@ -164,6 +180,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     { id: "pdf-word", icon: "W", title: "PDF en Word", detail: "Extraire le texte sélectionnable vers un document Word modifiable.", category: "Convertir PDF", tone: "#5b83c9" },
     { id: "word-pdf", icon: "↘", title: "Word en PDF", detail: "Convertir un document Word DOCX en fichier PDF.", category: "Convertir PDF", tone: "#5b83c9" },
     { id: "excel-pdf", icon: "↘", title: "Excel en PDF", detail: "Convertir la première feuille Excel ou CSV en PDF.", category: "Convertir PDF", tone: "#5ca66b" },
+    { id: "number", icon: "1", title: "Numéroter les pages", detail: "Ajouter un numéro en bas de chaque page PDF.", category: "Modifier PDF", tone: "#a65b91" },
   ];
   const categories = ["Tout", "Organiser PDF", "Optimiser le PDF", "Convertir PDF", "Modifier PDF"];
   const visibleTools = toolCards.filter((item) => category === "Tout" || item.category === category);
@@ -194,6 +211,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
         {tool === "split" ? <><p className="muted">Exemple : 1-3 pour extraire les pages 1 à 3, ou 5 pour une seule page.</p>{choose("application/pdf,.pdf")}<input style={styles.input} value={range} onChange={(e) => setRange(e.target.value)} placeholder="Pages : 1-3" /><button style={styles.button} disabled={busy} onClick={split}>Extraire les pages</button></> : null}
         {tool === "rotate" ? <>{choose("application/pdf,.pdf")}<select style={styles.input} value={angle} onChange={(e) => setAngle(e.target.value)}><option value="90">90° à droite</option><option value="180">180°</option><option value="270">270° à droite</option></select><button style={styles.button} disabled={busy} onClick={rotate}>Tourner le PDF</button></> : null}
         {tool === "delete" ? <>{choose("application/pdf,.pdf")}<input style={styles.input} value={pageNumbers} onChange={(e) => setPageNumbers(e.target.value)} placeholder="Pages à supprimer : 2,4" /><button style={styles.button} disabled={busy} onClick={removePages}>Supprimer les pages</button></> : null}
+        {tool === "number" ? <><p className="muted">Ajoute une numérotation simple en bas au centre de chaque page. Le fichier est traité sur cet appareil.</p>{choose("application/pdf,.pdf")}<label style={{ display: "block", marginTop: 10 }}>Commencer à partir du numéro</label><input style={styles.input} type="number" min="1" max="999999" value={firstPageNumber} onChange={(e) => setFirstPageNumber(e.target.value)} /><button style={styles.button} disabled={busy} onClick={addPageNumbers}>Numéroter le PDF</button></> : null}
         {tool === "compress" ? <><p className="muted">Cette optimisation réécrit la structure du PDF. Elle ne garantit pas une forte réduction des scans ou photos.</p>{choose("application/pdf,.pdf")}<button style={styles.button} disabled={busy} onClick={optimize}>Optimiser le PDF</button></> : null}
         {tool === "image" ? <><p className="muted">Prenez une photo d'un document papier ou choisissez une image JPG/PNG.</p><input style={styles.input} type="file" accept="image/jpeg,image/png" capture="environment" onChange={(e) => setImage(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={imageToPdf}>Créer le PDF</button></> : null}
         {tool === "pdf-word" ? <><p className="muted">Extrait le texte sélectionnable d’un PDF vers Word. Les PDF scannés nécessitent un OCR.</p><input style={styles.input} type="file" accept=".pdf,application/pdf" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={pdfToWord}>Convertir en Word</button></> : null}
