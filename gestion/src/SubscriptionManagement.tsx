@@ -5,6 +5,7 @@ type Plan = { id:string; code:string; name:string; description:string|null; pric
 type Service = { id:string; code:string; name:string; description:string|null; unit_label:string; active:boolean };
 type Entitlement = { id:string; plan_id:string; service_id:string; quota:number|null; max_units_per_action:number|null; enabled:boolean };
 type Client = { id:string; first_name:string|null; last_name:string|null; phone:string|null };
+type Subscription = { id:string; client_id:string; plan_id:string; status:string; price_paid_fcfa:number; starts_at:string|null; ends_at:string|null };
 const money = (n:number|null) => n===null ? "Prix non défini" : n.toLocaleString("fr-FR")+" FCFA";
 const inputStyle:React.CSSProperties={width:"100%",padding:11,border:"1px solid var(--line,#d7dde5)",borderRadius:10,background:"var(--card,#fff)",color:"var(--text,#172033)"};
 const panel:React.CSSProperties={border:"1px solid var(--line,#e2e8f0)",borderRadius:14,padding:14,marginBottom:14,background:"var(--card,#fff)"};
@@ -13,6 +14,7 @@ export default function SubscriptionManagement({userId}:{userId:string}) {
  const [services,setServices]=useState<Service[]>([]);
  const [entitlements,setEntitlements]=useState<Entitlement[]>([]);
  const [clients,setClients]=useState<Client[]>([]);
+ const [subscriptions,setSubscriptions]=useState<Subscription[]>([]);
  const [selectedPlan,setSelectedPlan]=useState("");
  const [price,setPrice]=useState("");
  const [duration,setDuration]=useState("");
@@ -23,6 +25,7 @@ export default function SubscriptionManagement({userId}:{userId:string}) {
  const [startsAt,setStartsAt]=useState(new Date().toISOString().slice(0,10));
  const [days,setDays]=useState("30");
  const [note,setNote]=useState("");
+ const [paymentVerified,setPaymentVerified]=useState(false);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
@@ -44,6 +47,9 @@ export default function SubscriptionManagement({userId}:{userId:string}) {
   if(failed){setError(failed.error?.message||"Impossible de charger les données.");return;}
   const ps=(p.data||[]) as Plan[], ss=(s.data||[]) as Service[];
   setPlans(ps);setServices(ss);setEntitlements((e.data||[]) as Entitlement[]);setClients((c.data||[]) as Client[]);
+  const subs=await sb.from("cyber_subscriptions").select("*").order("created_at",{ascending:false}).limit(100);
+  if(subs.error){setError(subs.error.message);return;}
+  setSubscriptions((subs.data||[]) as Subscription[]);
   if(!selectedPlan&&ps.length)setSelectedPlan(ps[0].id);
   if(!planId&&ps.length)setPlanId(ps.find(x=>x.code==="basic")?.id||ps[0].id);
  },[selectedPlan,planId]);
@@ -98,6 +104,7 @@ export default function SubscriptionManagement({userId}:{userId:string}) {
  };
  const addSubscription=async()=>{
   if(!clientId||!planId){setError("Choisis un client et une formule.");return;}
+  if(!paymentVerified){setError("Confirme que le paiement a été reçu et vérifié avant d’activer l’abonnement.");return;}
   const plan=plans.find(p=>p.id===planId);
   if(!plan||plan.code==="gratuit"){setError("Choisis une formule payante pour créer cet abonnement.");return;}
   if(plan.price_fcfa===null){setError("Définis d'abord le prix de cette formule.");return;}
@@ -106,8 +113,17 @@ export default function SubscriptionManagement({userId}:{userId:string}) {
   if(Number.isNaN(start.getTime())){setError("Date de début invalide.");return;}
   const end=new Date(start);end.setDate(end.getDate()+Number(days));
   setBusy(true);setError("");setNotice("");
-  const {error}=await sb.from("cyber_subscriptions").insert({client_id:clientId,plan_id:planId,status:"active",price_paid_fcfa:plan.price_fcfa,starts_at:start.toISOString(),ends_at:end.toISOString(),admin_note:note.trim()||null,created_by:userId});
-  if(error)setError(error.message);else{setNotice("Abonnement activé. Enregistre séparément le paiement vérifié dans ton suivi financier.");setClientId("");setNote("");}
+  const existing=await sb.from("cyber_subscriptions").select("id").eq("client_id",clientId).eq("status","active").maybeSingle();
+  if(existing.error){setError(existing.error.message);setBusy(false);return;}
+  const payload={client_id:clientId,plan_id:planId,status:"active",price_paid_fcfa:plan.price_fcfa,starts_at:start.toISOString(),ends_at:end.toISOString(),payment_method:"manual_verified",payment_reference:note.trim()||null,admin_note:note.trim()||null,created_by:userId,updated_at:new Date().toISOString()};
+  const result=existing.data?await sb.from("cyber_subscriptions").update(payload).eq("id",existing.data.id):await sb.from("cyber_subscriptions").insert(payload);
+  if(result.error)setError(result.error.message);else{setNotice("Abonnement activé après confirmation du paiement.");setClientId("");setNote("");setPaymentVerified(false);await reload();}
+  setBusy(false);
+ };
+ const changeSubscriptionStatus=async(id:string,status:"suspended"|"expired"|"active")=>{
+  setBusy(true);setError("");setNotice("");
+  const {error}=await sb.from("cyber_subscriptions").update({status,updated_at:new Date().toISOString()}).eq("id",id);
+  if(error)setError(error.message);else{setNotice("Statut de l’abonnement mis à jour.");await reload();}
   setBusy(false);
  };
  const addExtra=async()=>{
@@ -170,12 +186,21 @@ export default function SubscriptionManagement({userId}:{userId:string}) {
    <label>Formule payante</label><select style={inputStyle} value={planId} onChange={e=>setPlanId(e.target.value)}>{plans.filter(p=>p.code!=="gratuit").map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.price_fcfa)}</option>)}</select>
    <label>Date de début</label><input style={inputStyle} type="date" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/>
    <label>Durée de cet abonnement (jours)</label><input style={inputStyle} type="number" min="1" value={days} onChange={e=>setDays(e.target.value)}/>
-   <label>Note interne (facultatif)</label><input style={inputStyle} value={note} onChange={e=>setNote(e.target.value)} placeholder="Référence de paiement vérifiée…"/>
-   <button className="btn" disabled={busy} onClick={()=>void addSubscription()}>Activer l'abonnement</button>
-   <p className="small muted">Cette action attribue l'accès après vérification humaine du paiement. Elle ne prélève pas d'argent et ne confirme pas automatiquement un paiement Orange Money.</p>
+   <label>Référence du paiement (facultatif)</label><input style={inputStyle} value={note} onChange={e=>setNote(e.target.value)} placeholder="Référence ou note de vérification"/>
+   <label style={{display:"flex",alignItems:"center",gap:8,margin:"12px 0"}}><input type="checkbox" checked={paymentVerified} onChange={e=>setPaymentVerified(e.target.checked)}/> J’ai reçu et vérifié le paiement du client.</label>
+   <button className="btn" disabled={busy||!paymentVerified} onClick={()=>void addSubscription()}>Activer l’abonnement</button>
+   <p className="small muted">L’activation est manuelle après vérification humaine du paiement. Cette interface ne prélève pas d’argent et ne confirme pas automatiquement un paiement Orange Money.</p>
   </section>
   <section style={panel}>
-   <h3>5. Offrir un avantage individuel</h3>
+   <h3>5. Abonnements des clients</h3>
+   {subscriptions.length===0?<p className="small muted">Aucun abonnement enregistré.</p>:subscriptions.map(sub=>{const cl=clients.find(x=>x.id===sub.client_id);const pl=plans.find(x=>x.id===sub.plan_id);return <div key={sub.id} style={{padding:"12px 0",borderTop:"1px solid var(--line,#e2e8f0)"}}>
+    <b>{cl?clientName(cl):sub.client_id.slice(0,8)} · {pl?.name||"Formule"}</b>
+    <div className="small muted">{money(sub.price_paid_fcfa)} · {sub.status} · Fin : {sub.ends_at?new Date(sub.ends_at).toLocaleDateString("fr-FR"):"—"}</div>
+    <div className="row" style={{gap:8,flexWrap:"wrap",marginTop:8}}>{sub.status==="active"?<><button className="btn small second" disabled={busy} onClick={()=>void changeSubscriptionStatus(sub.id,"suspended")}>Suspendre</button><button className="btn small second" disabled={busy} onClick={()=>void changeSubscriptionStatus(sub.id,"expired")}>Terminer</button></>:<button className="btn small second" disabled={busy} onClick={()=>void changeSubscriptionStatus(sub.id,"active")}>Réactiver</button>}</div>
+   </div>})}
+  </section>
+  <section style={panel}>
+   <h3>6. Offrir un avantage individuel</h3>
    <label>Client</label><select style={inputStyle} value={clientId} onChange={e=>setClientId(e.target.value)}><option value="">Sélectionner un client</option>{clients.map(c=><option key={c.id} value={c.id}>{clientName(c)} · {c.phone||c.id.slice(0,8)}</option>)}</select>
    <label>Service supplémentaire</label><select style={inputStyle} value={extraService} onChange={e=>setExtraService(e.target.value)}><option value="">Choisir un service</option>{services.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
    <label>Quota offert (vide = illimité)</label><input style={inputStyle} type="number" min="0" value={extraQuota} onChange={e=>setExtraQuota(e.target.value)}/>
