@@ -237,7 +237,7 @@ Deno.serve(async (request) => {
   const inputBytes = new Uint8Array(await file.arrayBuffer());
 
   const authorization = request.headers.get("Authorization") || "";
-  const userAccessToken = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const userAccessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
   if (!userAccessToken || !supabaseUrl || !supabaseAnonKey) {
@@ -259,21 +259,6 @@ Deno.serve(async (request) => {
   try {
     quota = await consumeConversionQuota(clientIp);
   } catch (error) {
-    if (quotaReservationId && supabaseUrl && supabaseAnonKey && userAccessToken) {
-      try {
-        await fetch(`${supabaseUrl}/rest/v1/rpc/release_cyber_service_reservation`, {
-          method: "POST",
-          headers: {
-            apikey: supabaseAnonKey,
-            Authorization: `Bearer ${userAccessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ p_reservation_id: quotaReservationId }),
-        });
-      } catch {
-        // The reservation expires automatically after 15 minutes if release is unavailable.
-      }
-    }
     const code = error instanceof Error ? error.message : "UNKNOWN";
     return json({
       error: code === "RATE_LIMIT_CONFIG"
@@ -407,6 +392,21 @@ Deno.serve(async (request) => {
       },
     });
   } catch (error) {
+    if (quotaReservationId && supabaseUrl && supabaseAnonKey && userAccessToken) {
+      try {
+        await fetch(`${supabaseUrl}/rest/v1/rpc/release_cyber_service_reservation`, {
+          method: "POST",
+          headers: {
+            apikey: supabaseAnonKey,
+            Authorization: `Bearer ${userAccessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ p_reservation_id: quotaReservationId }),
+        });
+      } catch {
+        // The reservation expires automatically after 15 minutes if release is unavailable.
+      }
+    }
     const code = error instanceof Error ? error.message : "UNKNOWN";
     const messages: Record<string, string> = {
       AUTH_FAILED: "Le service de conversion n'a pas pu s'authentifier.",
