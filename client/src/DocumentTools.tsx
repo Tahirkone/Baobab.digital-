@@ -30,26 +30,40 @@ const canvasPngBytes = (canvas: HTMLCanvasElement): Uint8Array => {
   const binary = atob(encoded);
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 };
-const visualWord = async (pages: { data: Uint8Array; width: number; height: number }[], name: string) => {
-  const children: Paragraph[] = [];
-  pages.forEach((page, index) => {
-    const scale = Math.min(550 / page.width, 760 / page.height);
-    children.push(new Paragraph({
-      pageBreakBefore: index > 0,
-      spacing: { before: 0, after: 0 },
-      children: [new ImageRun({
-        data: page.data,
-        type: "png",
-        transformation: { width: Math.max(1, Math.round(page.width * scale)), height: Math.max(1, Math.round(page.height * scale)) },
+type VisualPage = { data: Uint8Array; width: number; height: number; pageWidthPt: number; pageHeightPt: number };
+
+const visualWord = async (pages: VisualPage[], name: string) => {
+  if (!pages.length) throw new Error("Aucune page à exporter.");
+  const sections = pages.map((page) => {
+    // Word uses twips for page dimensions and pixels for image dimensions.
+    // Match the source page size and remove margins so the rendered page fills the sheet.
+    const pageWidth = Math.max(1, Math.round(page.pageWidthPt * 20));
+    const pageHeight = Math.max(1, Math.round(page.pageHeightPt * 20));
+    const targetWidthPx = page.pageWidthPt * 96 / 72;
+    const targetHeightPx = page.pageHeightPt * 96 / 72;
+    const scale = Math.min(targetWidthPx / page.width, targetHeightPx / page.height);
+    return {
+      properties: {
+        page: {
+          size: { width: pageWidth, height: pageHeight },
+          margin: { top: 0, bottom: 0, left: 0, right: 0 },
+        },
+      },
+      children: [new Paragraph({
+        spacing: { before: 0, after: 0, line: 1 },
+        indent: { left: 0, right: 0 },
+        children: [new ImageRun({
+          data: page.data,
+          type: "png",
+          transformation: {
+            width: Math.max(1, Math.round(page.width * scale)),
+            height: Math.max(1, Math.round(page.height * scale)),
+          },
+        })],
       })],
-    }));
+    };
   });
-  const document = new Document({
-    sections: [{
-      properties: { page: { margin: { top: 360, bottom: 360, left: 360, right: 360 } } },
-      children,
-    }],
-  });
+  const document = new Document({ sections });
   saveBlob(await Packer.toBlob(document), name);
 };
 
@@ -240,13 +254,13 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     });
     try {
       const results: string[] = [];
-      const visualPages: { data: Uint8Array; width: number; height: number }[] = [];
+      const visualPages: VisualPage[] = [];
       if (isImage) {
         setOcrStatus("Lecture de la photo…");
         const result = await worker.recognize(ocrFile);
         results.push(result.data.text.trim());
         const bitmap = await createImageBitmap(ocrFile);
-        visualPages.push({ data: new Uint8Array(await ocrFile.arrayBuffer()), width: bitmap.width, height: bitmap.height });
+        visualPages.push({ data: new Uint8Array(await ocrFile.arrayBuffer()), width: bitmap.width, height: bitmap.height, pageWidthPt: 595.28, pageHeightPt: 841.89 });
         bitmap.close();
       } else {
         const pdfDocument = await pdfjsLib.getDocument({ data: new Uint8Array(await ocrFile.arrayBuffer()) }).promise;
@@ -263,7 +277,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
           await page.render({ canvasContext: context, viewport }).promise;
           const result = await worker.recognize(canvas);
           results.push("PAGE " + index + "\n" + result.data.text.trim());
-          visualPages.push({ data: canvasPngBytes(canvas), width: canvas.width, height: canvas.height });
+          visualPages.push({ data: canvasPngBytes(canvas), width: canvas.width, height: canvas.height, pageWidthPt: viewport.width / 1.5, pageHeightPt: viewport.height / 1.5 });
           canvas.width = 0;
           canvas.height = 0;
           page.cleanup();
