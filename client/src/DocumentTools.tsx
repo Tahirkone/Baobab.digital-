@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PDFDocument, degrees, rgb } from "pdf-lib";
-import { Document, ImageRun, Packer, Paragraph, TextRun } from "docx";
+import { Document, ImageRun, PageBreak, Packer, Paragraph, TextRun } from "docx";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
@@ -338,6 +338,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await conversionFile.arrayBuffer()) }).promise;
     const children: Paragraph[] = [];
     const visualPages: VisualPage[] = [];
+    let ocrWorker: any = null;
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const viewport = page.getViewport({ scale: 1.5 });
@@ -350,13 +351,30 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
       visualPages.push({ data: canvasPngBytes(canvas), width: canvas.width, height: canvas.height, pageWidthPt: viewport.width / 1.5, pageHeightPt: viewport.height / 1.5 });
       const content = await page.getTextContent();
       const pageParagraphs = pdfTextParagraphs(content, viewport.height / 1.5);
-      if (pageParagraphs.length) children.push(...pageParagraphs);
-      else children.push(new Paragraph("[Page sans texte sélectionnable]"));
+      if (i > 1) children.push(new Paragraph({ children: [new PageBreak()] }));
+      if (pageParagraphs.length) {
+        children.push(...pageParagraphs);
+      } else {
+        if (!ocrWorker) {
+          setOcrStatus("Chargement du moteur OCR français…");
+          const Tesseract = await import("tesseract.js");
+          ocrWorker = await Tesseract.createWorker("fra", 1, {
+            logger: (message) => {
+              if (message.status) setOcrStatus(message.status === "recognizing text" ? "Lecture OCR…" : "Préparation : " + message.status);
+            },
+          });
+        }
+        setOcrStatus("Reconnaissance OCR de la page " + i + " sur " + pdf.numPages + "…");
+        const recognized = await ocrWorker.recognize(canvas);
+        const lines = String(recognized.data.text || "").trim().split(/\n+/).filter(Boolean);
+        if (!lines.length) throw new Error("Aucun texte reconnu sur la page " + i + ". Essayez une photo plus nette.");
+        children.push(...lines.map((line) => new Paragraph(line)));
+      }
       canvas.width = 0; canvas.height = 0; page.cleanup();
     }
     const editable = new Document({ sections: [{ children }] });
     saveBlob(await Packer.toBlob(editable), conversionFile.name.replace(/\.pdf$/i, "") + "-texte-modifiable.docx");
-
+    if (ocrWorker) await ocrWorker.terminate();
     await pdf.destroy();
   });
   const wordToPdf = () => run(async () => {
