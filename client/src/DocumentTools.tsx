@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { PDFDocument, degrees } from "pdf-lib";
+import { PDFDocument, degrees, rgb } from "pdf-lib";
 import { Document, Packer, Paragraph } from "docx";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
@@ -122,7 +122,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     const first = Number(firstPageNumber);
     if (!Number.isInteger(first) || first < 1 || first > 999999) throw new Error("Indiquez un numéro de départ valide.");
     const font = await doc.embedFont("Helvetica");
-    const gray = { type: "RGB", red: 0.35, green: 0.38, blue: 0.43 } as any;
+    const gray = rgb(0.35, 0.38, 0.43);
     doc.getPages().forEach((page, index) => {
       const label = String(first + index);
       const size = 10;
