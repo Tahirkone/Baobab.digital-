@@ -50,6 +50,53 @@ async function verifyTurnstile(secret: string, token: string, ip: string | null)
     result.action === "pdf_to_word";
 }
 
+async function consumeConversionQuota(ip: string): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  const legacyServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  let serviceKey = legacyServiceKey || "";
+  if (secretKeysRaw) {
+    try {
+      const secretKeys = JSON.parse(secretKeysRaw);
+      if (typeof secretKeys.default === "string") serviceKey = secretKeys.default;
+    } catch {
+      throw new Error("RATE_LIMIT_CONFIG");
+    }
+  }
+  if (!supabaseUrl || !serviceKey) throw new Error("RATE_LIMIT_CONFIG");
+
+  // HMAC the IP so the database never stores a raw address.
+  const hmacKey = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(Deno.env.get("TURNSTILE_SECRET_KEY") || ""),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", hmacKey, new TextEncoder().encode(ip));
+  const ipHash = Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_cyber_pdf_conversion_quota`, {
+    method: "POST",
+    headers: {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ p_ip_hash: ipHash }),
+  });
+  if (!response.ok) throw new Error("RATE_LIMIT_UNAVAILABLE");
+  const result = await response.json();
+  const row = Array.isArray(result) ? result[0] : result;
+  if (typeof row?.allowed !== "boolean") throw new Error("RATE_LIMIT_UNAVAILABLE");
+  return {
+    allowed: row.allowed,
+    retryAfterSeconds: Number.isFinite(row.retry_after_seconds)
+      ? Math.max(1, Number(row.retry_after_seconds))
+      : 3600,
+  };
+}
+
 async function recognizeScannedPdf(bytes: Uint8Array, token: string): Promise<Uint8Array> {
   // OCR Cloud returns a task ID; its result is retained by Aspose for up to 24 hours.
   let binary = "";
@@ -129,6 +176,28 @@ Deno.serve(async (request) => {
     return json({ error: "Vérification de sécurité échouée. Réessayez." }, 403);
   }
 
+  const clientIp = request.headers.get("cf-connecting-ip");
+  if (!clientIp) return json({ error: "Impossible de vérifier la limite de conversion. Réessayez plus tard." }, 503);
+  let quota: { allowed: boolean; retryAfterSeconds: number };
+  try {
+    quota = await consumeConversionQuota(clientIp);
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "UNKNOWN";
+    return json({
+      error: code === "RATE_LIMIT_CONFIG"
+        ? "Protection anti-abus non configurée."
+        : "Protection anti-abus temporairement indisponible.",
+    }, 503);
+  }
+  if (!quota.allowed) {
+    return new Response(JSON.stringify({
+      error: "Limite atteinte : maximum 5 conversions par heure depuis cette connexion. Réessayez plus tard.",
+    }), {
+      status: 429,
+      headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": String(quota.retryAfterSeconds) },
+    });
+  }
+
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 12 * 1024 * 1024) return json({ error: "PDF trop volumineux : maximum 12 Mo." }, 413);
 
@@ -198,6 +267,8 @@ Deno.serve(async (request) => {
       UPLOAD_FAILED: "Impossible de préparer temporairement le document.",
       CONVERSION_FAILED: "La conversion Word a échoué.",
       OUTPUT_INVALID: "Le fichier Word généré est invalide.",
+      RATE_LIMIT_CONFIG: "La protection anti-abus n'est pas configurée.",
+      RATE_LIMIT_UNAVAILABLE: "La protection anti-abus est temporairement indisponible.",
     };
     return json({ error: messages[code] || "La conversion a échoué. Réessayez avec un autre PDF." }, 502);
   } finally {
