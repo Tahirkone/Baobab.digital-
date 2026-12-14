@@ -19,7 +19,8 @@
     "react-router-dom": "7.1.1",
     "qrcode.react": "^4.2.0",
     "@capacitor/push-notifications": "7.0.2",
-    "@capacitor/inappbrowser": "latest-7"
+    "@capacitor/inappbrowser": "latest-7",
+    "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
     "@capacitor/android": "7.4.3",
