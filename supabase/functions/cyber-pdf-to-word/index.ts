@@ -1,5 +1,5 @@
 // CYBER CLIENT PDF -> editable DOCX through Aspose Cloud.
-// Public endpoint is protected by Supabase JWT + Cloudflare Turnstile.
+// Public endpoint is protected by Cloudflare Turnstile; the CLIENT flow does not require a user account.
 // Never log uploaded documents, credentials, tokens, or OCR results.
 
 const corsHeaders = {
