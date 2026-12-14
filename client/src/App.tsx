@@ -1631,12 +1631,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const [homePushBusy, setHomePushBusy] = useState(false);
   useEffect(() => {
     if (guest) { setHomePushChecked(false); return; }
-    if (Capacitor.isNativePlatform()) {
-      const nativeToken = localStorage.getItem("cyber_push_token_" + user.id);
-      setHomePushEnabled(!!nativeToken);
-      setHomePushChecked(true);
-      return;
-    }
+    if (Capacitor.isNativePlatform()) { setHomePushEnabled(!!localStorage.getItem("cyber_push_token_" + user.id)); setHomePushChecked(true); return; }
     let active = true;
     void hasWebPushSubscription(user.id, "client").then((enabled) => {
       if (active) { setHomePushEnabled(enabled); setHomePushChecked(true); }
