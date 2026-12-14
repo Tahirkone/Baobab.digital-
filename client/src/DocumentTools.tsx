@@ -110,7 +110,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     const source = await pdfjsLib.getDocument({ data: new Uint8Array(await files[0].arrayBuffer()) }).promise;
     if (source.numPages > 50) throw new Error("Maximum 50 pages pour cette compression.");
     const quality = Number(compressionQuality);
-    const output = new jsPDF({ unit: "pt", format: "a4", compress: true });
+    let output: jsPDF | null = null;
     for (let index = 1; index <= source.numPages; index++) {
       const page = await source.getPage(index);
       const viewport = page.getViewport({ scale: 1.25 });
@@ -123,15 +123,14 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
       const image = canvas.toDataURL("image/jpeg", quality);
       const width = viewport.width / 1.25;
       const height = viewport.height / 1.25;
-      if (index > 1) output.addPage([width, height]);
-      else output.setPage(1);
-      output.internal.pageSize.width = width;
-      output.internal.pageSize.height = height;
+      if (!output) output = new jsPDF({ unit: "pt", format: [width, height], compress: true });
+      else output.addPage([width, height]);
       output.addImage(image, "JPEG", 0, 0, width, height, undefined, "FAST");
       canvas.width = 0;
       canvas.height = 0;
       page.cleanup();
     }
+    if (!output) throw new Error("Le PDF ne contient aucune page.");
     saveBlob(output.output("blob"), safeName(files[0].name) + "-compresse.pdf");
     await source.destroy();
   });
