@@ -224,7 +224,7 @@ Deno.serve(async (request) => {
     temporaryPath = `cyber-temp/${crypto.randomUUID()}.pdf`;
 
     const uploadForm = new FormData();
-    uploadForm.set("file", new Blob([sourceBytes], { type: "application/pdf" }), "source.pdf");
+    uploadForm.set("file", new Blob([sourceBytes.slice().buffer as ArrayBuffer], { type: "application/pdf" }), "source.pdf");
     const upload = await fetch(
       "https://api.aspose.cloud/v3.0/pdf/storage/file/" + temporaryPath.split("/").map(encodeURIComponent).join("/"),
       {
