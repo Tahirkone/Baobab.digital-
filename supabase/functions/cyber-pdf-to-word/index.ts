@@ -242,7 +242,7 @@ Deno.serve(async (request) => {
     const convertUrl = new URL(
       "https://api.aspose.cloud/v3.0/pdf/" + temporaryPath.split("/").map(encodeURIComponent).join("/") + "/convert/doc",
     );
-    convertUrl.searchParams.set("format", "DocX");
+    convertUrl.searchParams.set("format", "docx");
     convertUrl.searchParams.set("mode", "Flow");
     convertUrl.searchParams.set("storage", "CYBER_STORAGE");
     const converted = await fetch(convertUrl, {
