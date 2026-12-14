@@ -442,7 +442,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-to-word`, {
       method: "POST",
       headers: {
-        apikey: "sb_publishable_yV-CuI1nBGzW0cUrIC94w_xqQp_pV9",
+        apikey: SUPABASE_ANON_KEY,
         "x-turnstile-token": turnstileToken,
       },
       body: form,
@@ -453,7 +453,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     }
     const output = await response.blob();
     if (output.size < 100 || output.type.includes("application/json")) throw new Error("Le service n'a pas fourni un fichier Word valide.");
-    const baseName = conversionFile.name.replace(/\\.pdf$/i, "") || "document";
+    const baseName = conversionFile.name.replace(/\.pdf$/i, "") || "document";
     saveBlob(new Blob([output], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), baseName + "-modifiable.docx");
     setOcrStatus("Conversion terminée. Le fichier Word est prêt.");
     setTurnstileToken("");
