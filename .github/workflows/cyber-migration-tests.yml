@@ -56,7 +56,7 @@ jobs:
             supabase/migrations/20261211200000_cyber_two_person_wallet_withdrawals.sql \
             supabase/migrations/20261211203000_cyber_two_person_large_expenses.sql \
             supabase/migrations/20261212201215_cyber_client_complaints_intake.sql \
-            supabase/migrations/20261212210000_cyber_client_complaint_resolution_visibility.sql \\
+            supabase/migrations/20261212210000_cyber_client_complaint_resolution_visibility.sql \
             supabase/migrations/20261214195200_cyber_pdf_conversion_rate_limit.sql
           do
             echo "Applying $migration"
