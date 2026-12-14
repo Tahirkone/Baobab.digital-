@@ -1586,33 +1586,23 @@ function GuestOrdersAdmin({ toast, back }: { toast: (t: string) => void; back: (
 
 function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void; back: () => void }) {
   const [loading, setLoading] = useState(true);
-  const [loyalty, setLoyalty] = useState({ enabled: true, points_per_1000: 1, minimum_order_fcfa: 0 });
   const [referral, setReferral] = useState({ enabled: true, referrer_points: 10, referred_points: 10 });
-  const [rewards, setRewards] = useState<{id:string;title:string;description:string|null;points_cost:number;active:boolean}[]>([]);
-  const [requests, setRequests] = useState<{id:string;client_id:string;reward_id:string;points_cost:number;status:string;admin_note:string|null;created_at:string}[]>([]);
   const [giftRequests, setGiftRequests] = useState<{id:string;client_id:string;reward_label:string;order_id:string|null;status:string;created_at:string}[]>([]);
   const [reviews, setReviews] = useState<{id:string;order_id:string;client_id:string;rating:number;comment:string|null;created_at:string}[]>([]);
   const [referrals, setReferrals] = useState<{id:string;referrer_id:string;referred_id:string;status:string;created_at:string;rewarded_at:string|null}[]>([]);
-  const [rewardForm, setRewardForm] = useState({ title: "", description: "", points: "10" });
   const [busy, setBusy] = useState(false);
   const refresh = async () => {
     setLoading(true);
     try {
-      const [loyaltyResult, referralResult, rewardsResult, requestsResult, cardRequestsResult, reviewsResult, referralsResult] = await Promise.all([
-        sb.from("cyber_loyalty_settings").select("enabled,points_per_1000,minimum_order_fcfa").eq("singleton", true).maybeSingle(),
+      const [referralResult, cardRequestsResult, reviewsResult, referralsResult] = await Promise.all([
         sb.from("cyber_referral_settings").select("enabled,referrer_points,referred_points").eq("singleton", true).maybeSingle(),
-        sb.from("cyber_loyalty_rewards").select("id,title,description,points_cost,active").order("points_cost"),
-        sb.from("cyber_loyalty_redemption_requests").select("id,client_id,reward_id,points_cost,status,admin_note,created_at").order("created_at", { ascending: false }).limit(100),
         sb.from("cyber_loyalty_card_redemptions").select("id,client_id,reward_label,order_id,status,created_at").order("created_at", { ascending: false }).limit(100),
         sb.from("cyber_order_reviews").select("id,order_id,client_id,rating,comment,created_at").order("created_at", { ascending: false }).limit(100),
         sb.from("cyber_referrals").select("id,referrer_id,referred_id,status,created_at,rewarded_at").order("created_at", { ascending: false }).limit(100)
       ]);
-      const failed = [loyaltyResult, referralResult, rewardsResult, requestsResult, cardRequestsResult, reviewsResult, referralsResult].find((result) => result.error);
+      const failed = [referralResult, cardRequestsResult, reviewsResult, referralsResult].find((result) => result.error);
       if (failed?.error) throw failed.error;
-      if (loyaltyResult.data) setLoyalty({ enabled: loyaltyResult.data.enabled, points_per_1000: loyaltyResult.data.points_per_1000, minimum_order_fcfa: loyaltyResult.data.minimum_order_fcfa });
       if (referralResult.data) setReferral({ enabled: referralResult.data.enabled, referrer_points: referralResult.data.referrer_points, referred_points: referralResult.data.referred_points });
-      setRewards(rewardsResult.data || []);
-      setRequests(requestsResult.data || []);
       setGiftRequests(cardRequestsResult.data || []);
       setReviews(reviewsResult.data || []);
       setReferrals(referralsResult.data || []);
@@ -1621,47 +1611,23 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
   };
   useEffect(() => { void refresh(); }, []);
   const savePrograms = async () => {
-    if (!Number.isInteger(Number(loyalty.points_per_1000)) || loyalty.points_per_1000 < 1 || loyalty.points_per_1000 > 1000 ||
-        !Number.isInteger(Number(loyalty.minimum_order_fcfa)) || loyalty.minimum_order_fcfa < 0 ||
-        !Number.isInteger(Number(referral.referrer_points)) || referral.referrer_points < 0 ||
+    if (!Number.isInteger(Number(referral.referrer_points)) || referral.referrer_points < 0 ||
         !Number.isInteger(Number(referral.referred_points)) || referral.referred_points < 0) {
-      toast("Vérifiez les valeurs de points et les seuils."); return;
+      toast("Vérifiez les bonus de parrainage."); return;
     }
     setBusy(true);
     try {
-      const [loyaltyResult, referralResult] = await Promise.all([
-        sb.from("cyber_loyalty_settings").update({ enabled: loyalty.enabled, points_per_1000: loyalty.points_per_1000, minimum_order_fcfa: loyalty.minimum_order_fcfa, updated_by: user.id, updated_at: new Date().toISOString() }).eq("singleton", true),
-        sb.from("cyber_referral_settings").update({ enabled: referral.enabled, referrer_points: referral.referrer_points, referred_points: referral.referred_points, updated_by: user.id, updated_at: new Date().toISOString() }).eq("singleton", true)
-      ]);
-      if (loyaltyResult.error) throw loyaltyResult.error;
-      if (referralResult.error) throw referralResult.error;
-      toast("Paramètres de fidélité et de parrainage enregistrés.");
-      await refresh();
-    } catch (error: any) { toast(error?.message || "Impossible d’enregistrer les programmes."); }
-    finally { setBusy(false); }
-  };
-  const addReward = async () => {
-    if (rewardForm.title.trim().length < 3 || !Number.isInteger(Number(rewardForm.points)) || Number(rewardForm.points) < 1) { toast("Renseignez un nom et un coût en points valide."); return; }
-    setBusy(true);
-    try {
-      const { error } = await sb.from("cyber_loyalty_rewards").insert({ title: rewardForm.title.trim(), description: rewardForm.description.trim() || null, points_cost: Number(rewardForm.points), active: true, created_by: user.id });
+      const { error } = await sb.from("cyber_referral_settings").update({
+        enabled: referral.enabled,
+        referrer_points: referral.referrer_points,
+        referred_points: referral.referred_points,
+        updated_by: user.id,
+        updated_at: new Date().toISOString()
+      }).eq("singleton", true);
       if (error) throw error;
-      setRewardForm({ title: "", description: "", points: "10" });
-      toast("Récompense ajoutée.");
+      toast("Paramètres du parrainage enregistrés.");
       await refresh();
-    } catch (error: any) { toast(error?.message || "Impossible d’ajouter la récompense."); }
-    finally { setBusy(false); }
-  };
-  const processRequest = async (requestId: string, approve: boolean) => {
-    const note = window.prompt(approve ? "Note de validation (facultatif) :" : "Motif du refus (facultatif) :") || "";
-    setBusy(true);
-    try {
-      const { error } = await sb.rpc("process_cyber_loyalty_redemption", { p_request_id: requestId, p_approve: approve, p_note: note });
-      if (error) throw error;
-      toast(approve ? "Récompense approuvée et points débités." : "Demande de récompense refusée.");
-      await refresh();
-      reload();
-    } catch (error: any) { toast(error?.message || "Impossible de traiter cette demande."); }
+    } catch (error: any) { toast(error?.message || "Impossible d’enregistrer le parrainage."); }
     finally { setBusy(false); }
   };
   const clientName = (id: string) => s.clients.find((client) => client.id === id)?.name || "Client";
@@ -1695,7 +1661,7 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
         <Field label="Bonus pour le filleul (points)"><input type="number" min="0" value={referral.referred_points} onChange={(event) => setReferral((current) => ({ ...current, referred_points: Number(event.target.value) }))} /></Field>
         <p className="small muted">Les deux bonus sont attribués une seule fois, après la première commande terminée et intégralement payée du filleul.</p>
       </div>
-      <button className="btn" disabled={busy} onClick={() => void savePrograms()}>{busy ? "Enregistrement…" : "Enregistrer les programmes"}</button>
+      <button className="btn" disabled={busy} onClick={() => void savePrograms()}>{busy ? "Enregistrement…" : "Enregistrer le parrainage"}</button>
       <div className="card">
         <h2>Avis des clients ({reviews.length})</h2>
         {reviews.length === 0 ? <Empty text="Aucun avis déposé pour le moment." /> : reviews.map((review) => <article className="list-row" key={review.id}>
