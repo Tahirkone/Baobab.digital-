@@ -1638,7 +1638,7 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
     {loading ? <p className="muted">Chargement…</p> : <>
       <div className="card">
         <h2>Carte de fidélité CYBER</h2>
-        <p>Un tampon est ajouté automatiquement après la confirmation du paiement intégral d’une commande comprenant au moins une prestation de la catégorie « Secrétariat et documents ».</p>
+        <p>Un tampon est ajouté automatiquement après la confirmation du paiement intégral d’une commande composée exclusivement de prestations de la catégorie « Secrétariat et documents ». Les commandes contenant du matériel ou une autre catégorie ne donnent aucun tampon.</p>
         <p><b>4 commandes éligibles payées = 1 cadeau au choix :</b> lettre gratuite (3 pages maximum), CV professionnel gratuit ou saisie gratuite (3 pages maximum).</p>
         <p className="small muted">Les produits, matériels, impressions, graphismes et services informatiques ne donnent pas de tampon. La demande de cadeau crée automatiquement une commande à 0 FCFA dans la liste normale des commandes. Après réalisation et clôture de cette commande, une nouvelle carte démarre.</p>
         <h3>Demandes de cadeaux ({giftRequests.length})</h3>
