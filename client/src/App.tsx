@@ -2198,7 +2198,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                 <button className="btn small" disabled={loyaltyGiftBusy} onClick={() => void requestLoyaltyGift("typing")}>Une saisie gratuite · 3 pages maximum</button>
               </div>
             </> : loyaltyCard?.status === "gift_requested" ? <p className="small" style={{ marginTop: 8 }}>🎉 Votre cadeau est demandé. Retrouvez sa commande gratuite dans « Mes commandes ». Une nouvelle carte commencera après la réalisation du cadeau.</p>
-              : <p className="small muted" style={{ marginTop: 8 }}>Un tampon est ajouté automatiquement après validation du paiement d’une commande de secrétariat.</p>}
+              : null}
           </>}
         </section>}
           <div className="client-order-summary">
