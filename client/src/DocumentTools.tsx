@@ -119,7 +119,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
       if (!context) throw new Error("Impossible de préparer une page du PDF.");
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
-      await page.render({ canvas, canvasContext: context, viewport }).promise;
+      await page.render({ canvasContext: context, viewport }).promise;
       const image = canvas.toDataURL("image/jpeg", quality);
       const width = viewport.width / 1.25;
       const height = viewport.height / 1.25;
