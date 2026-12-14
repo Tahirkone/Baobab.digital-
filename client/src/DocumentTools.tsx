@@ -9,7 +9,7 @@ import * as pdfjsLib from "pdfjs-dist";
 type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "pdf-word" | "word-pdf" | "excel-pdf";
 const styles: Record<string, React.CSSProperties> = {
   wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "var(--text, #17243a)" },
-  hero: { borderRadius: 20, padding: 20, background: "linear-gradient(135deg,#123d32,#1769e8)", color: "#fff", marginBottom: 18 },
+  hero: { borderRadius: 0, padding: "8px 4px 18px", background: "transparent", color: "#34343d", marginBottom: 8 },
   grid: { display: "grid", gridTemplateColumns: "1fr", gap: 14 },
   card: { display: "flex", alignItems: "flex-start", gap: 15, width: "100%", boxSizing: "border-box", border: "1px solid #d6d7df", background: "#fff", borderRadius: 22, padding: "19px 18px", textAlign: "left", minHeight: 112, color: "#34343d", boxShadow: "0 1px 0 rgba(20,20,40,.02)" },
   panel: { border: "1px solid var(--line,#dce3ee)", background: "var(--card,#fff)", borderRadius: 16, padding: 16, marginTop: 14 },
@@ -165,11 +165,11 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     { id: "word-pdf", icon: "↘", title: "Word en PDF", detail: "Convertir un document Word DOCX en fichier PDF.", category: "Convertir PDF", tone: "#5b83c9" },
     { id: "excel-pdf", icon: "↘", title: "Excel en PDF", detail: "Convertir la première feuille Excel ou CSV en PDF.", category: "Convertir PDF", tone: "#5ca66b" },
   ];
-  const categories = ["Tout", "Organiser PDF", "Optimiser le PDF", "Convertir PDF", "Modifier PDF", "Sécurité PDF", "Intelligence PDF"];
+  const categories = ["Tout", "Organiser PDF", "Optimiser le PDF", "Convertir PDF", "Modifier PDF"];
   const visibleTools = toolCards.filter((item) => category === "Tout" || item.category === category);
   return <main style={styles.wrap}>
     <div className="tech-topbar" style={{ margin: "-16px -14px 16px", position: "sticky", top: 0, zIndex: 5, background: "var(--bg,#f3f7ff)" }}><button className="tech-menu" aria-label="Retour à l’accueil" onClick={onBack}><svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: "rotate(180deg)" }}><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div className="tech-brand"><div className="logo" style={{ width: 39, height: 39, borderRadius: 12, backgroundImage: `url("${logo || "/cyber-logo.png?v=2"}")`, backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent" }} /><div><b>{brandName || "CYBER"}</b><small>{slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div></div>
-    <section style={styles.hero}><div style={{ fontSize: 30 }}>📁</div><h1 style={{ margin: "6px 0", fontSize: 24 }}>Outils documents</h1><p style={{ margin: 0, opacity: .9 }}>Modifiez vos PDF et préparez vos documents directement sur cet appareil.</p><small style={{ display: "block", marginTop: 10, opacity: .8 }}>Traitement local : les fichiers sélectionnés ne sont pas envoyés aux serveurs CYBER.</small></section>
+    <section style={styles.hero}><h1 style={{ margin: "2px 0 8px", fontSize: 23 }}>Outils documents</h1><p style={{ margin: 0, opacity: .85, lineHeight: 1.45 }}>Modifiez vos PDF et préparez vos documents directement sur cet appareil.</p><small style={{ display: "block", marginTop: 9, opacity: .72 }}>Traitement local : vos fichiers ne sont pas envoyés aux serveurs CYBER.</small></section>
     {!tool ? <>
       <div style={{ textAlign: "center", padding: "10px 6px 20px" }}>
         <h2 style={{ fontSize: 25, lineHeight: 1.25, margin: "4px 0 10px", color: "#34343d" }}>Tous les outils nécessaires pour travailler sur vos PDF, en un seul endroit</h2>
