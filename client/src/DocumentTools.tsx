@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PDFDocument, degrees, rgb } from "pdf-lib";
-import { Document, ImageRun, Packer, Paragraph } from "docx";
+import { Document, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
@@ -31,6 +31,39 @@ const canvasPngBytes = (canvas: HTMLCanvasElement): Uint8Array => {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 };
 type VisualPage = { data: Uint8Array; width: number; height: number; pageWidthPt: number; pageHeightPt: number };
+
+const pdfTextParagraphs = (content: any, pageHeightPt: number): Paragraph[] => {
+  const styles = content.styles || {};
+  const items = (content.items || []).filter((item: any) => typeof item.str === "string" && item.str.trim() && Array.isArray(item.transform));
+  const lines: any[] = [];
+  const sorted = [...items].sort((a: any, b: any) => b.transform[5] - a.transform[5] || a.transform[4] - b.transform[4]);
+  for (const item of sorted) {
+    const fontSize = Math.max(5, Math.hypot(item.transform[2] || 0, item.transform[3] || 0) || item.height || 10);
+    const y = item.transform[5];
+    let line = lines.find((candidate) => Math.abs(candidate.y - y) <= Math.max(2, fontSize * 0.35));
+    if (!line) { line = { y, items: [] }; lines.push(line); }
+    line.items.push(item);
+  }
+  lines.sort((a, b) => b.y - a.y);
+  let previousY: number | null = null;
+  return lines.map((line) => {
+    line.items.sort((a: any, b: any) => a.transform[4] - b.transform[4]);
+    const first = line.items[0];
+    const x = Math.max(0, first.transform[4] || 0);
+    const fontSize = Math.max(5, Math.hypot(first.transform[2] || 0, first.transform[3] || 0) || first.height || 10);
+    const gap = previousY === null ? Math.max(0, pageHeightPt - line.y - fontSize) : Math.max(0, previousY - line.y - fontSize * 1.15);
+    previousY = line.y;
+    const runs = line.items.map((item: any) => {
+      const style = styles[item.fontName] || {};
+      const itemSize = Math.max(5, Math.hypot(item.transform[2] || 0, item.transform[3] || 0) || item.height || fontSize);
+      const rawFont = String(style.fontFamily || item.fontName || "Arial").replaceAll('"', "").replaceAll("'", "");
+      const fontFace = /times/i.test(rawFont) ? "Times New Roman" : /courier|mono/i.test(rawFont) ? "Courier New" : /arial|helvetica|sans/i.test(rawFont) ? "Arial" : rawFont;
+      const name = String(item.fontName || "");
+      return new TextRun({ text: item.str, font: { name: fontFace }, size: Math.max(10, Math.round(itemSize * 2)), bold: /bold|black|heavy|demi/i.test(name + " " + rawFont), italics: /italic|oblique/i.test(name + " " + rawFont) });
+    });
+    return new Paragraph({ children: runs, indent: { left: Math.round(x * 20) }, spacing: { before: Math.round(gap * 20), after: 0, line: Math.round(fontSize * 24) } });
+  });
+};
 
 const visualWord = async (pages: VisualPage[], name: string) => {
   if (!pages.length) throw new Error("Aucune page à exporter.");
@@ -316,8 +349,9 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
       await page.render({ canvasContext: context, viewport }).promise;
       visualPages.push({ data: canvasPngBytes(canvas), width: canvas.width, height: canvas.height, pageWidthPt: viewport.width / 1.5, pageHeightPt: viewport.height / 1.5 });
       const content = await page.getTextContent();
-      const line = content.items.map((item: any) => item.str || "").join(" ").replace(/\s+/g, " ").trim();
-      children.push(new Paragraph(line || "[Page sans texte sélectionnable]"));
+      const pageParagraphs = pdfTextParagraphs(content, viewport.height / 1.5);
+      if (pageParagraphs.length) children.push(...pageParagraphs);
+      else children.push(new Paragraph("[Page sans texte sélectionnable]"));
       canvas.width = 0; canvas.height = 0; page.cleanup();
     }
     const editable = new Document({ sections: [{ children }] });
