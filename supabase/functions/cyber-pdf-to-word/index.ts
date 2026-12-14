@@ -1,0 +1,212 @@
+// CYBER CLIENT PDF -> editable DOCX through Aspose Cloud.
+// Public endpoint is protected by Supabase JWT + Cloudflare Turnstile.
+// Never log uploaded documents, credentials, tokens, or OCR results.
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "https://cyber-client-live.konetahir10.workers.dev",
+  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+  "Cache-Control": "no-store",
+};
+
+function json(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+async function getAsposeToken(clientId: string, clientSecret: string): Promise<string> {
+  const form = new URLSearchParams({
+    grant_type: "client_credentials",
+    client_id: clientId,
+    client_secret: clientSecret,
+  });
+  const response = await fetch("https://api.aspose.cloud/connect/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    body: form,
+  });
+  if (!response.ok) throw new Error("AUTH_FAILED");
+  const data = await response.json();
+  if (typeof data.access_token !== "string") throw new Error("AUTH_FAILED");
+  return data.access_token;
+}
+
+async function verifyTurnstile(secret: string, token: string, ip: string | null): Promise<boolean> {
+  const body = new FormData();
+  body.set("secret", secret);
+  body.set("response", token);
+  if (ip) body.set("remoteip", ip);
+  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    body,
+  });
+  if (!response.ok) return false;
+  const result = await response.json();
+  return result.success === true;
+}
+
+async function recognizeScannedPdf(bytes: Uint8Array, token: string): Promise<Uint8Array> {
+  // OCR Cloud returns a task ID; its result is retained by Aspose for up to 24 hours.
+  const base64 = btoa(String.fromCharCode(...bytes));
+  const submitted = await fetch("https://api.aspose.cloud/v5.0/ocr/RecognizePdf", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      Accept: "text/plain",
+    },
+    body: JSON.stringify({
+      image: base64,
+      settings: {
+        language: "French",
+        makeSkewCorrect: true,
+        makeContrastCorrection: true,
+        makeUpsampling: true,
+        resultType: "Pdf",
+      },
+    }),
+  });
+  if (!submitted.ok) throw new Error("OCR_SUBMIT_FAILED");
+  const taskId = (await submitted.text()).trim().replace(/^"|"$/g, "");
+  if (!/^[0-9a-f-]{20,}$/i.test(taskId)) throw new Error("OCR_SUBMIT_FAILED");
+
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 1800));
+    const response = await fetch(
+      "https://api.aspose.cloud/v5.0/ocr/RecognizePdf?id=" + encodeURIComponent(taskId),
+      { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } },
+    );
+    if (!response.ok) throw new Error("OCR_RESULT_FAILED");
+    const result = await response.json();
+    if (result.taskStatus === "Completed") {
+      const pdfResult = Array.isArray(result.results)
+        ? result.results.find((item: { type?: string }) => item.type === "Pdf")
+        : null;
+      if (!pdfResult?.data || typeof pdfResult.data !== "string") throw new Error("OCR_EMPTY");
+      const binary = atob(pdfResult.data);
+      const output = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) output[i] = binary.charCodeAt(i);
+      return output;
+    }
+    if (result.taskStatus === "Error" || result.taskStatus === "NotExist") {
+      throw new Error("OCR_FAILED");
+    }
+  }
+  throw new Error("OCR_TIMEOUT");
+}
+
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
+
+  const origin = request.headers.get("Origin");
+  if (origin !== "https://cyber-client-live.konetahir10.workers.dev") {
+    return json({ error: "Origine non autorisée." }, 403);
+  }
+
+  const clientId = Deno.env.get("ASPOSE_CLIENT_ID");
+  const clientSecret = Deno.env.get("ASPOSE_CLIENT_SECRET");
+  const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
+  if (!clientId || !clientSecret || !turnstileSecret) {
+    return json({ error: "Configuration serveur incomplète." }, 503);
+  }
+
+  const turnstileToken = request.headers.get("x-turnstile-token");
+  if (!turnstileToken || !(await verifyTurnstile(
+    turnstileSecret,
+    turnstileToken,
+    request.headers.get("cf-connecting-ip"),
+  ))) {
+    return json({ error: "Vérification de sécurité échouée. Réessayez." }, 403);
+  }
+
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 12 * 1024 * 1024) return json({ error: "PDF trop volumineux : maximum 12 Mo." }, 413);
+
+  const form = await request.formData().catch(() => null);
+  const file = form?.get("file");
+  const scanned = form?.get("scanned") === "true";
+  if (!(file instanceof File) || file.size < 8 || file.size > 12 * 1024 * 1024) {
+    return json({ error: "Fichier PDF invalide ou supérieur à 12 Mo." }, 400);
+  }
+  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+    return json({ error: "Sélectionnez un fichier PDF." }, 415);
+  }
+
+  const inputBytes = new Uint8Array(await file.arrayBuffer());
+  if (String.fromCharCode(...inputBytes.slice(0, 5)) !== "%PDF-") {
+    return json({ error: "Le fichier sélectionné n'est pas un PDF valide." }, 400);
+  }
+
+  let temporaryPath = "";
+  let accessToken = "";
+  try {
+    accessToken = await getAsposeToken(clientId, clientSecret);
+    const sourceBytes = scanned ? await recognizeScannedPdf(inputBytes, accessToken) : inputBytes;
+    temporaryPath = `cyber-temp/${crypto.randomUUID()}.pdf`;
+
+    const uploadForm = new FormData();
+    uploadForm.set("file", new Blob([sourceBytes], { type: "application/pdf" }), "source.pdf");
+    const upload = await fetch(
+      "https://api.aspose.cloud/v3.0/pdf/storage/file/" + temporaryPath.split("/").map(encodeURIComponent).join("/"),
+      {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: uploadForm,
+      },
+    );
+    if (!upload.ok) throw new Error("UPLOAD_FAILED");
+
+    const convertUrl = new URL(
+      "https://api.aspose.cloud/v3.0/pdf/" + temporaryPath.split("/").map(encodeURIComponent).join("/") + "/convert/doc",
+    );
+    convertUrl.searchParams.set("format", "DocX");
+    convertUrl.searchParams.set("mode", "Flow");
+    const converted = await fetch(convertUrl, {
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: "multipart/form-data" },
+    });
+    if (!converted.ok) throw new Error("CONVERSION_FAILED");
+    const docx = await converted.arrayBuffer();
+    if (docx.byteLength < 100 || docx.byteLength > 30 * 1024 * 1024) throw new Error("OUTPUT_INVALID");
+
+    return new Response(docx, {
+      status: 200,
+      headers: {
+        ...corsHeaders,
+        "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "Content-Disposition": 'attachment; filename="document-modifiable.docx"',
+      },
+    });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "UNKNOWN";
+    const messages: Record<string, string> = {
+      AUTH_FAILED: "Le service de conversion n'a pas pu s'authentifier.",
+      OCR_SUBMIT_FAILED: "La reconnaissance du PDF scanné n'a pas pu démarrer.",
+      OCR_RESULT_FAILED: "Impossible de récupérer le résultat OCR.",
+      OCR_EMPTY: "Aucun résultat OCR exploitable n'a été produit.",
+      OCR_FAILED: "La reconnaissance du document a échoué.",
+      OCR_TIMEOUT: "La reconnaissance prend trop de temps. Réessayez plus tard.",
+      UPLOAD_FAILED: "Impossible de préparer temporairement le document.",
+      CONVERSION_FAILED: "La conversion Word a échoué.",
+      OUTPUT_INVALID: "Le fichier Word généré est invalide.",
+    };
+    return json({ error: messages[code] || "La conversion a échoué. Réessayez avec un autre PDF." }, 502);
+  } finally {
+    if (temporaryPath && accessToken) {
+      try {
+        const deleteUrl = "https://api.aspose.cloud/v3.0/pdf/storage/file/" +
+          temporaryPath.split("/").map(encodeURIComponent).join("/");
+        await fetch(deleteUrl, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+      } catch {
+        // Aspose's configured storage retention remains the fallback cleanup.
+      }
+    }
+  }
+});
