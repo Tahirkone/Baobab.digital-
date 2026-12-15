@@ -5064,3 +5064,9 @@ body { overflow: hidden; }
   .app.app-client .client-free-tools-icon { flex-basis:40px; width:40px; height:40px; }
   .app.app-client .client-free-tools-copy b { font-size:12px; }
 }
+
+
+/* Icônes et repères de gratuité des cartes Outils documents. */
+.app.app-client .document-tool-icon { flex:0 0 48px; width:48px; height:48px; display:grid; place-items:center; border-radius:14px; }
+.app.app-client .document-tool-icon svg { width:25px; height:25px; display:block; }
+.app.app-client .document-tool-free-badge { display:inline-flex; align-items:center; padding:4px 7px; border-radius:20px; background:#e7f7ed; color:#187443; font-size:9px; font-weight:900; letter-spacing:.35px; }
