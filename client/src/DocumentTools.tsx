@@ -453,7 +453,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     if (!ocrFile) throw new Error("Choisissez une photo JPG/PNG ou un PDF scanné.");
     if (ocrFile.size > 15 * 1024 * 1024) throw new Error("Maximum 15 Mo pour le fichier OCR.");
     const isPdf = ocrFile.type === "application/pdf" || ocrFile.name.toLowerCase().endsWith(".pdf");
-    const isImage = ["image/jpeg", "image/png"].includes(ocrFile.type);
+    const isImage = ["image/jpeg", "image/png"].includes(ocrFile.type) || /\\.(jpe?g|png)$/i.test(ocrFile.name);
     if (!isPdf && !isImage) throw new Error("Formats acceptés : PDF, JPG et PNG.");
 
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -464,105 +464,28 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     }
 
     setOcrProgress(0);
-    setOcrStatus("Vérification de votre quota…");
-    let pageCount = 1;
-    if (isPdf) {
-      const countDocument = await pdfjsLib.getDocument({ data: new Uint8Array(await ocrFile.arrayBuffer()) }).promise;
-      pageCount = countDocument.numPages;
-      await countDocument.destroy();
-      if (pageCount > 10) throw new Error("Maximum 10 pages par traitement OCR.");
-    }
-
-    const { data: reserveData, error: reserveError } = await supabase.rpc("reserve_cyber_service_quota", {
-      p_service_code: "pdf_ocr",
-      p_units: pageCount,
-      p_reference_id: crypto.randomUUID(),
+    setOcrStatus("Envoi sécurisé au service OCR…");
+    const form = new FormData();
+    form.set("file", ocrFile, ocrFile.name);
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-ocr`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
     });
-    const reservation = Array.isArray(reserveData) ? reserveData[0] : reserveData;
-    if (reserveError || !reservation || reservation.allowed !== true || typeof reservation.reservation_id !== "string") {
-      const reason = typeof reservation?.reason === "string" ? reservation.reason : "unknown";
-      const messages: Record<string, string> = {
-        quota_exceeded: "Votre quota OCR est épuisé.",
-        not_included_in_plan: "La reconnaissance OCR n'est pas comprise dans votre formule.",
-        action_limit_reached: "Ce document dépasse la limite de pages autorisée pour une opération.",
-        authentication_required: "Connectez-vous à votre compte CYBER.",
-        no_active_plan: "Aucune formule active n'est disponible pour votre compte.",
-      };
-      throw new Error(messages[reason] || "Impossible de vérifier votre quota OCR. Réessayez.");
-    }
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "La reconnaissance OCR a échoué. Réessayez.");
+    if (typeof result.text !== "string" || !result.text.trim()) throw new Error("Aucun texte n'a été reconnu.");
 
-    const reservationId = reservation.reservation_id as string;
-    let worker: Awaited<ReturnType<(typeof import("tesseract.js"))["createWorker"]>> | null = null;
-    let committed = false;
-    try {
-      setOcrStatus("Préparation du moteur OCR français…");
-      const Tesseract = await import("tesseract.js");
-      worker = await Tesseract.createWorker("fra", 1, {
-        logger: (message) => {
-          if (message.status) setOcrStatus(message.status === "recognizing text" ? "Lecture du texte…" : "Préparation : " + message.status);
-          if (typeof message.progress === "number") setOcrProgress(Math.min(99, Math.round(message.progress * 100)));
-        },
-      });
-
-      const results: string[] = [];
-      if (isImage) {
-        setOcrStatus("Lecture de la photo…");
-        const result = await worker.recognize(ocrFile);
-        results.push(result.data.text.trim());
-      } else {
-        const pdfDocument = await pdfjsLib.getDocument({ data: new Uint8Array(await ocrFile.arrayBuffer()) }).promise;
-        try {
-          for (let index = 1; index <= pdfDocument.numPages; index++) {
-            setOcrStatus("Lecture de la page " + index + " sur " + pdfDocument.numPages + "…");
-            const page = await pdfDocument.getPage(index);
-            const viewport = page.getViewport({ scale: 1.5 });
-            const canvas = document.createElement("canvas");
-            const context = canvas.getContext("2d");
-            if (!context) throw new Error("Impossible de préparer une page du PDF.");
-            canvas.width = Math.ceil(viewport.width);
-            canvas.height = Math.ceil(viewport.height);
-            await page.render({ canvasContext: context, viewport }).promise;
-            const result = await worker.recognize(canvas);
-            results.push("PAGE " + index + "\n" + result.data.text.trim());
-            canvas.width = 0;
-            canvas.height = 0;
-            page.cleanup();
-            setOcrProgress(Math.round(index / pdfDocument.numPages * 100));
-          }
-        } finally {
-          await pdfDocument.destroy();
-        }
-      }
-
-      const text = results.filter(Boolean).join("\n\n");
-      if (!text.trim()) throw new Error("Aucun texte reconnu. Essayez une photo plus nette et bien éclairée.");
-      const baseName = ocrFile.name.replace(/\.(pdf|jpe?g|png)$/i, "") || "document";
-      const textFile = new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" });
-      const editableText = new Document({ sections: [{ children: text.split(/\n+/).map(line => new Paragraph(line || " ")) }] });
-      const wordFile = await Packer.toBlob(editableText);
-
-      setOcrStatus("Validation de votre consommation…");
-      const { data: commitData, error: commitError } = await supabase.rpc("commit_cyber_service_reservation", {
-        p_reservation_id: reservationId,
-      });
-      if (commitError || !["committed", "already_committed"].includes(String(commitData))) {
-        throw new Error("Impossible de confirmer le quota OCR. Les fichiers ne seront pas délivrés. Réessayez.");
-      }
-      committed = true;
-      saveBlob(textFile, baseName + "-texte-reconnu.txt");
-      saveBlob(wordFile, baseName + "-texte-reconnu.docx");
-      setOcrProgress(100);
-      setOcrStatus("Reconnaissance terminée.");
-    } finally {
-      if (worker) await worker.terminate();
-      if (!committed) {
-        try {
-          await supabase.rpc("release_cyber_service_reservation", { p_reservation_id: reservationId });
-        } catch {
-          // The reservation expires automatically after 15 minutes if release is unavailable.
-        }
-      }
-    }
+    setOcrStatus("Préparation des fichiers à télécharger…");
+    setOcrProgress(100);
+    const text = result.text.trim();
+    const baseName = ocrFile.name.replace(/\\.(pdf|jpe?g|png)$/i, "") || "document";
+    const textFile = new Blob(["\\uFEFF" + text], { type: "text/plain;charset=utf-8" });
+    const editableText = new Document({ sections: [{ children: text.split(/\\n+/).map((line: string) => new Paragraph(line || " ")) }] });
+    const wordFile = await Packer.toBlob(editableText);
+    saveBlob(textFile, baseName + "-texte-reconnu.txt");
+    saveBlob(wordFile, baseName + "-texte-reconnu.docx");
+    setOcrStatus("Reconnaissance terminée.");
   });
 
   const saveWordOutput = async () => {
