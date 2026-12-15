@@ -2163,8 +2163,8 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           <button className="small" style={{ marginTop: 8, color: "var(--primary)", background: "transparent", border: 0, padding: 0, textDecoration: "underline" }} onClick={() => setTab(4)}>Retrouver les réglages des notifications</button>
         </div>}
 
-        <button type="button" className="card" style={{ width: "100%", textAlign: "left", margin: "12px 0", border: "1px solid var(--line)" }} onClick={() => setTab(6)}><b style={{ display: "block" }}>⭐ Formules GRATUIT, BASIC et PREMIUM</b><span className="small muted">Découvrez les offres CYBER et les services inclus dans chaque formule.</span><span className="small" style={{ display: "block", color: "var(--primary)", marginTop: 6 }}>Voir les formules →</span></button>
-        {guest && <button type="button" className="card" style={{ width: "100%", textAlign: "left", margin: "12px 0", border: "1px solid var(--line)" }} onClick={() => setTab(5)}><b style={{ display: "block" }}>📁 Outils documents</b><span className="small muted">Fusionner, extraire, tourner et signer vos PDF gratuitement.</span><span className="small" style={{ display: "block", color: "var(--primary)", marginTop: 6 }}>Ouvrir les outils →</span></button>}
+        <button type="button" className="card" style={{ width: "100%", textAlign: "left", margin: "12px 0", border: "1px solid var(--line)" }} onClick={() => setTab(6)}><b style={{ display: "block" }}>Formules BASIC et PREMIUM</b><span className="small muted">Comparez les avantages et choisissez la formule qui vous convient.</span><span className="small" style={{ display: "block", color: "var(--primary)", marginTop: 6 }}>Voir les formules →</span></button>
+        <button type="button" className="client-free-tools-promo" onClick={() => setTab(5)}><span className="client-free-tools-icon"><TechIcon name="doc"/></span><span className="client-free-tools-copy"><small>À DÉCOUVRIR · SANS FRAIS</small><b>Outils gratuits pour vos documents</b><span>Fusionner, diviser, tourner et numéroter vos PDF directement sur votre téléphone.</span><strong>Découvrir les outils <i>→</i></strong></span><span className="client-free-tools-arrow">›</span></button>
         <div className="tech-search-row">
           <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
           <button className="tech-filter" aria-label="Voir les catégories" onClick={() => { setCatalogCategory("tout"); setTab(3); }}><ManagedClientIcon src={s.clientIconConfig.search_filter}><TabIcon label="Catégories"/></ManagedClientIcon></button>
@@ -2431,6 +2431,8 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     return <ClientSettings s={s} user={user} me={me} ini={ini} toast={toast} reload={reload} />;
   };
 
+  const headerContext = detail ? "Détails de commande" : checkout ? "Finaliser ma commande" : ({0:"Accueil",1:"Mes commandes",2:"Messagerie",3:"Commander",4:"Mon compte",5:"Outils documents",6:"Formules et abonnements"} as Record<number,string>)[tab] || "CYBER";
+
   return (
     <>
       <div className="tech-topbar client-shared-topbar">
@@ -2439,12 +2441,12 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
           </ManagedClientIcon>
         </button>}
-        <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
+        <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{headerContext}</small></div></div>
         {guest
           ? <div className="guest-auth-actions">
               <button className="btn small second" onClick={() => onAuth?.(false)}>Se connecter</button>
               <button className="btn small" onClick={() => onAuth?.(true)}>Créer un compte</button>
-              <button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
+              <button className="icon-btn guest-cart-icon" aria-label="Mon panier" onClick={() => setSheet("panier")}><TabIcon label="Panier"/>{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
             </div>
           : <div className="tech-top-actions">
               <button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button>
