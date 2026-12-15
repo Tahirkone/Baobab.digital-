@@ -455,59 +455,109 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     const isPdf = ocrFile.type === "application/pdf" || ocrFile.name.toLowerCase().endsWith(".pdf");
     const isImage = ["image/jpeg", "image/png"].includes(ocrFile.type);
     if (!isPdf && !isImage) throw new Error("Formats acceptés : PDF, JPG et PNG.");
+
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour utiliser la reconnaissance OCR.");
+    }
+
     setOcrProgress(0);
-    setOcrStatus("Chargement du moteur OCR français…");
-    const Tesseract = await import("tesseract.js");
-    const worker = await Tesseract.createWorker("fra", 1, {
-      logger: (message) => {
-        if (message.status) setOcrStatus(message.status === "recognizing text" ? "Lecture du texte…" : "Préparation : " + message.status);
-        if (typeof message.progress === "number") setOcrProgress(Math.min(99, Math.round(message.progress * 100)));
-      },
+    setOcrStatus("Vérification de votre quota…");
+    let pageCount = 1;
+    if (isPdf) {
+      const countDocument = await pdfjsLib.getDocument({ data: new Uint8Array(await ocrFile.arrayBuffer()) }).promise;
+      pageCount = countDocument.numPages;
+      await countDocument.destroy();
+      if (pageCount > 10) throw new Error("Maximum 10 pages par traitement OCR.");
+    }
+
+    const { data: reserveData, error: reserveError } = await supabase.rpc("reserve_cyber_service_quota", {
+      p_service_code: "pdf_ocr",
+      p_units: pageCount,
+      p_reference_id: crypto.randomUUID(),
     });
+    const reservation = Array.isArray(reserveData) ? reserveData[0] : reserveData;
+    if (reserveError || !reservation || reservation.allowed !== true || typeof reservation.reservation_id !== "string") {
+      const reason = typeof reservation?.reason === "string" ? reservation.reason : "unknown";
+      const messages: Record<string, string> = {
+        quota_exceeded: "Votre quota OCR est épuisé.",
+        not_included_in_plan: "La reconnaissance OCR n'est pas comprise dans votre formule.",
+        action_limit_reached: "Ce document dépasse la limite de pages autorisée pour une opération.",
+        authentication_required: "Connectez-vous à votre compte CYBER.",
+        no_active_plan: "Aucune formule active n'est disponible pour votre compte.",
+      };
+      throw new Error(messages[reason] || "Impossible de vérifier votre quota OCR. Réessayez.");
+    }
+
+    const reservationId = reservation.reservation_id as string;
+    let worker: Awaited<ReturnType<(typeof import("tesseract.js"))["createWorker"]>> | null = null;
+    let committed = false;
     try {
+      setOcrStatus("Préparation du moteur OCR français…");
+      const Tesseract = await import("tesseract.js");
+      worker = await Tesseract.createWorker("fra", 1, {
+        logger: (message) => {
+          if (message.status) setOcrStatus(message.status === "recognizing text" ? "Lecture du texte…" : "Préparation : " + message.status);
+          if (typeof message.progress === "number") setOcrProgress(Math.min(99, Math.round(message.progress * 100)));
+        },
+      });
+
       const results: string[] = [];
-      const visualPages: VisualPage[] = [];
       if (isImage) {
         setOcrStatus("Lecture de la photo…");
         const result = await worker.recognize(ocrFile);
         results.push(result.data.text.trim());
-        const bitmap = await createImageBitmap(ocrFile);
-        visualPages.push({ data: new Uint8Array(await ocrFile.arrayBuffer()), width: bitmap.width, height: bitmap.height, pageWidthPt: 595.28, pageHeightPt: 841.89 });
-        bitmap.close();
       } else {
         const pdfDocument = await pdfjsLib.getDocument({ data: new Uint8Array(await ocrFile.arrayBuffer()) }).promise;
-        if (pdfDocument.numPages > 10) throw new Error("Maximum 10 pages par traitement OCR pour préserver les performances du téléphone.");
-        for (let index = 1; index <= pdfDocument.numPages; index++) {
-          setOcrStatus("Lecture de la page " + index + " sur " + pdfDocument.numPages + "…");
-          const page = await pdfDocument.getPage(index);
-          const viewport = page.getViewport({ scale: 1.5 });
-          const canvas = document.createElement("canvas");
-          const context = canvas.getContext("2d");
-          if (!context) throw new Error("Impossible de préparer une page du PDF.");
-          canvas.width = Math.ceil(viewport.width);
-          canvas.height = Math.ceil(viewport.height);
-          await page.render({ canvasContext: context, viewport }).promise;
-          const result = await worker.recognize(canvas);
-          results.push("PAGE " + index + "\n" + result.data.text.trim());
-          visualPages.push({ data: canvasPngBytes(canvas), width: canvas.width, height: canvas.height, pageWidthPt: viewport.width / 1.5, pageHeightPt: viewport.height / 1.5 });
-          canvas.width = 0;
-          canvas.height = 0;
-          page.cleanup();
-          setOcrProgress(Math.round(index / pdfDocument.numPages * 100));
+        try {
+          for (let index = 1; index <= pdfDocument.numPages; index++) {
+            setOcrStatus("Lecture de la page " + index + " sur " + pdfDocument.numPages + "…");
+            const page = await pdfDocument.getPage(index);
+            const viewport = page.getViewport({ scale: 1.5 });
+            const canvas = document.createElement("canvas");
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("Impossible de préparer une page du PDF.");
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            await page.render({ canvasContext: context, viewport }).promise;
+            const result = await worker.recognize(canvas);
+            results.push("PAGE " + index + "\n" + result.data.text.trim());
+            canvas.width = 0;
+            canvas.height = 0;
+            page.cleanup();
+            setOcrProgress(Math.round(index / pdfDocument.numPages * 100));
+          }
+        } finally {
+          await pdfDocument.destroy();
         }
-        await pdfDocument.destroy();
       }
+
       const text = results.filter(Boolean).join("\n\n");
       if (!text.trim()) throw new Error("Aucun texte reconnu. Essayez une photo plus nette et bien éclairée.");
       const baseName = ocrFile.name.replace(/\.(pdf|jpe?g|png)$/i, "") || "document";
-      saveBlob(new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" }), baseName + "-texte-reconnu.txt");
+      const textFile = new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" });
       const editableText = new Document({ sections: [{ children: text.split(/\n+/).map(line => new Paragraph(line || " ")) }] });
-      saveBlob(await Packer.toBlob(editableText), baseName + "-texte-reconnu.docx");
+      const wordFile = await Packer.toBlob(editableText);
 
+      setOcrStatus("Validation de votre consommation…");
+      const { data: commitData, error: commitError } = await supabase.rpc("commit_cyber_service_reservation", {
+        p_reservation_id: reservationId,
+      });
+      if (commitError || !["committed", "already_committed"].includes(String(commitData))) {
+        throw new Error("Impossible de confirmer le quota OCR. Les fichiers ne seront pas délivrés. Réessayez.");
+      }
+      committed = true;
+      saveBlob(textFile, baseName + "-texte-reconnu.txt");
+      saveBlob(wordFile, baseName + "-texte-reconnu.docx");
       setOcrProgress(100);
       setOcrStatus("Reconnaissance terminée.");
     } finally {
-      await worker.terminate();
+      if (worker) await worker.terminate();
+      if (!committed) {
+        await supabase.rpc("release_cyber_service_reservation", { p_reservation_id: reservationId });
+      }
     }
   });
 
