@@ -80,3 +80,4 @@ jobs:
           deno check supabase/functions/product-download/index.ts
           deno check supabase/functions/document-preview/index.ts
           deno check supabase/functions/cyber-pdf-to-word/index.ts
+          deno check supabase/functions/cyber-pdf-merge/index.ts
