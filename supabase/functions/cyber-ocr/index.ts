@@ -48,7 +48,7 @@ async function recognize(endpoint: "RecognizePdf" | "RecognizeImage", bytes: Uin
     const result = await response.json();
     if (result.taskStatus === "Completed") {
       const texts = Array.isArray(result.results)
-        ? result.results.filter((item: { type?: string }) => item.type === "Text" && typeof item.data === "string")
+        ? result.results.filter((item: { type?: string; data?: string }) => item.type === "Text" && typeof item.data === "string")
         : [];
       const decoded = texts.map((item: { data: string }) => atob(item.data));
       const text = decoded.join("\n\n").trim();
