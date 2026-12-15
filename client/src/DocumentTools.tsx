@@ -453,7 +453,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     if (!ocrFile) throw new Error("Choisissez une photo JPG/PNG ou un PDF scanné.");
     if (ocrFile.size > 15 * 1024 * 1024) throw new Error("Maximum 15 Mo pour le fichier OCR.");
     const isPdf = ocrFile.type === "application/pdf" || ocrFile.name.toLowerCase().endsWith(".pdf");
-    const isImage = ["image/jpeg", "image/png"].includes(ocrFile.type) || /\\.(jpe?g|png)$/i.test(ocrFile.name);
+    const isImage = ["image/jpeg", "image/png"].includes(ocrFile.type) || /\.(jpe?g|png)$/i.test(ocrFile.name);
     if (!isPdf && !isImage) throw new Error("Formats acceptés : PDF, JPG et PNG.");
 
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -479,9 +479,9 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     setOcrStatus("Préparation des fichiers à télécharger…");
     setOcrProgress(100);
     const text = result.text.trim();
-    const baseName = ocrFile.name.replace(/\\.(pdf|jpe?g|png)$/i, "") || "document";
-    const textFile = new Blob(["\\uFEFF" + text], { type: "text/plain;charset=utf-8" });
-    const editableText = new Document({ sections: [{ children: text.split(/\\n+/).map((line: string) => new Paragraph(line || " ")) }] });
+    const baseName = ocrFile.name.replace(/\.(pdf|jpe?g|png)$/i, "") || "document";
+    const textFile = new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" });
+    const editableText = new Document({ sections: [{ children: text.split(/\n+/).map((line: string) => new Paragraph(line || " ")) }] });
     const wordFile = await Packer.toBlob(editableText);
     saveBlob(textFile, baseName + "-texte-reconnu.txt");
     saveBlob(wordFile, baseName + "-texte-reconnu.docx");
