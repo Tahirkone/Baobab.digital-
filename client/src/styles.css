@@ -5148,3 +5148,34 @@ body { overflow: hidden; }
 .app.app-client .messages-inbox-title b { font-size:17px !important; }
 .app.app-client .messages-inbox-title span { font-size:10px !important; }
 .app.app-client .messages-inbox-mark { font-size:9px !important; }
+
+
+/* CYBER CLIENT — home shortcuts and clear discussion navigation */
+.app.app-client .client-tools-shortcuts { margin:14px 0 18px; padding:15px; border:1px solid #e3eaf5; border-radius:20px; background:linear-gradient(145deg,#ffffff 0%,#f5f8ff 100%); box-shadow:0 8px 22px rgba(31,67,122,.07); }
+.app.app-client .client-tools-shortcuts-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:13px; }
+.app.app-client .client-tools-shortcuts-heading > div { min-width:0; }
+.app.app-client .client-tools-shortcuts-heading small { color:#2874d5; font-size:9px; font-weight:900; letter-spacing:1.1px; }
+.app.app-client .client-tools-shortcuts-heading h2 { margin:3px 0 2px; color:#18385f; font-size:19px; font-weight:900; }
+.app.app-client .client-tools-shortcuts-heading p { margin:0; color:#74849b; font-size:11px; }
+.app.app-client .client-tools-shortcuts-heading > button { flex:0 0 auto; border:0; border-radius:99px; padding:8px 11px; background:#e8f1ff; color:#1769d4; font-size:11px; font-weight:850; }
+.app.app-client .client-tools-shortcuts-heading > button span { font-size:17px; margin-left:3px; }
+.app.app-client .client-tools-shortcuts-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.app.app-client .client-tools-shortcuts-grid > button { min-width:0; min-height:105px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:9px 3px; border:1px solid #e6edf7; border-radius:15px; background:#fff; color:#203d62; box-shadow:0 3px 9px rgba(28,55,95,.045); }
+.app.app-client .client-shortcut-icon { width:46px; height:46px; display:grid; place-items:center; border-radius:14px; font-size:25px; line-height:1; }
+.app.app-client .shortcut-pdf { background:#fff0f0; }
+.app.app-client .shortcut-merge { background:#edf3ff; }
+.app.app-client .shortcut-split { background:#fff6e8; }
+.app.app-client .shortcut-convert { background:#eaf8f1; }
+.app.app-client .client-tools-shortcuts-grid b { font-size:11px; font-weight:900; line-height:1.1; }
+.app.app-client .client-tools-shortcuts-grid small { color:#8290a4; font-size:9px; line-height:1; }
+.app.app-client .client-tools-all-link { width:100%; display:flex; justify-content:space-between; align-items:center; margin-top:11px; padding:10px 3px 0; border:0; border-top:1px solid #e7edf6; background:transparent; color:#2467bb; font-size:11px; font-weight:800; }
+.app.app-client .client-tools-all-link span { font-size:17px; }
+.app.app-client .messages-inbox-title { display:flex; align-items:center; gap:10px; }
+.app.app-client .messages-inbox-return { flex:0 0 34px; width:34px; height:34px; display:grid; place-items:center; border:1px solid #e1eaf6; border-radius:11px; background:#f3f7ff; color:#1769d4; font-size:27px; line-height:1; font-weight:500; }
+@media(max-width:380px) {
+ .app.app-client .client-tools-shortcuts { padding:11px; }
+ .app.app-client .client-tools-shortcuts-grid { gap:5px; }
+ .app.app-client .client-tools-shortcuts-grid > button { min-height:96px; }
+ .app.app-client .client-shortcut-icon { width:40px; height:40px; font-size:22px; }
+ .app.app-client .client-tools-shortcuts-grid b { font-size:10px; }
+}
