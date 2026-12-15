@@ -1,4 +1,4 @@
-import { PDFDocument, degrees } from "npm:pdf-lib@1.17.1";
+import { PDFDocument, degrees, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
 const allowedOrigin = "https://cyber-client-live.konetahir10.workers.dev";
 const corsHeaders = {
@@ -40,7 +40,7 @@ Deno.serve(async (request) => {
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   const action = form?.get("action");
-  if (!(file instanceof File) || (action !== "rotate" && action !== "delete")) return json({ error: "Envoyez un PDF et choisissez une modification." }, 400);
+  if (!(file instanceof File) || (action !== "rotate" && action !== "delete" && action !== "number")) return json({ error: "Envoyez un PDF et choisissez une modification." }, 400);
   if (file.size < 8 || file.size > 25 * 1024 * 1024) return json({ error: "Taille maximale du PDF : 25 Mo." }, 413);
   if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) return json({ error: "Sélectionnez un fichier PDF." }, 415);
 
@@ -48,6 +48,7 @@ Deno.serve(async (request) => {
   let pageCount = 0;
   let units = 0;
   let angle = 90;
+  let firstNumber = 1;
   let indexes: number[] = [];
   try {
     input = new Uint8Array(await file.arrayBuffer());
@@ -58,6 +59,10 @@ Deno.serve(async (request) => {
     if (action === "rotate") {
       angle = Number(form?.get("angle"));
       if (![90, 180, 270, -90].includes(angle)) return json({ error: "Choisissez une rotation de 90, 180 ou 270 degrés." }, 400);
+      units = pageCount;
+    } else if (action === "number") {
+      firstNumber = Number(form?.get("first"));
+      if (!Number.isInteger(firstNumber) || firstNumber < 1 || firstNumber > 999999 || firstNumber + pageCount - 1 > 999999) return json({ error: "Indiquez un numéro de départ valide." }, 400);
       units = pageCount;
     } else {
       const raw = form?.get("pages");
@@ -79,7 +84,7 @@ Deno.serve(async (request) => {
     const reserveResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/reserve_cyber_service_quota`, {
       method: "POST",
       headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_service_code: "pdf_rotate_delete", p_units: units, p_reference_id: crypto.randomUUID() }),
+      body: JSON.stringify({ p_service_code: action === "number" ? "pdf_page_numbers" : "pdf_rotate_delete", p_units: units, p_reference_id: crypto.randomUUID() }),
     });
     if (!reserveResponse.ok) return json({ error: "Le contrôle de votre formule est temporairement indisponible." }, 503);
     const reserveData = await reserveResponse.json();
@@ -90,6 +95,14 @@ Deno.serve(async (request) => {
     const source = await PDFDocument.load(input, { ignoreEncryption: false, updateMetadata: false });
     if (action === "rotate") {
       source.getPages().forEach((page) => page.setRotation(degrees((page.getRotation().angle + angle + 360) % 360)));
+    } else if (action === "number") {
+      const font = await source.embedFont(StandardFonts.Helvetica);
+      source.getPages().forEach((page, index) => {
+        const label = String(firstNumber + index);
+        const size = 10;
+        const width = font.widthOfTextAtSize(label, size);
+        page.drawText(label, { x: (page.getWidth() - width) / 2, y: 22, size, font, color: rgb(0.35, 0.38, 0.43) });
+      });
     } else {
       [...indexes].sort((a,b) => b-a).forEach((index) => source.removePage(index));
     }
