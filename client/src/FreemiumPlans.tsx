@@ -88,6 +88,31 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       .cyber-plans .cp-current { border:1px solid #bde8d1; background:#f1fbf5; border-radius:17px; padding:15px; margin-bottom:18px; }
       .cyber-plans .cp-notice { padding:13px 14px; border-radius:13px; background:#eef3ff; color:#243b76; font-size:13px; line-height:1.5; margin:12px 0; }
       .cyber-plans .cp-foot { color:var(--cp-muted); font-size:11px; line-height:1.5; text-align:center; margin:18px 8px 0; }
+
+      /* Compact, app-native plan selector: benefits first, simple price comparison. */
+      .cyber-plans .cp-hero { padding:17px 17px 18px; margin:4px 0 13px; border-radius:20px; box-shadow:0 9px 22px rgba(28,48,104,.15); }
+      .cyber-plans .cp-kicker { font-size:9px; padding:5px 9px; }
+      .cyber-plans .cp-hero h1 { font-size:23px; margin:11px 0 6px; }
+      .cyber-plans .cp-hero p { font-size:12px; line-height:1.45; }
+      .cyber-plans .cp-free-note { padding:10px 12px; margin-bottom:16px; border-radius:14px; font-size:11px; gap:9px; }
+      .cyber-plans .cp-free-icon { flex-basis:27px; width:27px; height:27px; font-size:14px; }
+      .cyber-plans .cp-section-title { font-size:17px; margin:17px 2px 3px; }
+      .cyber-plans .cp-section-sub { font-size:11px; margin-bottom:10px; }
+      .cyber-plans .cp-card { padding:15px 14px 13px; margin-bottom:11px; border-radius:18px; box-shadow:0 5px 16px rgba(25,39,76,.055); }
+      .cyber-plans .cp-card-premium { border:1.5px solid #8c75e8; box-shadow:0 8px 20px rgba(100,70,190,.12); }
+      .cyber-plans .cp-plan-name { font-size:20px; margin-bottom:3px; }
+      .cyber-plans .cp-desc { font-size:11px; line-height:1.35; }
+      .cyber-plans .cp-tag { padding:6px 8px; font-size:9px; }
+      .cyber-plans .cp-price-row { margin:12px 0 2px; }
+      .cyber-plans .cp-price { font-size:24px; }
+      .cyber-plans .cp-period { font-size:11px; }
+      .cyber-plans .cp-divider { margin:12px 0 10px; }
+      .cyber-plans .cp-includes { font-size:10px; margin-bottom:8px; }
+      .cyber-plans .cp-services { gap:7px; }
+      .cyber-plans .cp-services li { font-size:11px; gap:7px; }
+      .cyber-plans .cp-check { flex-basis:17px; width:17px; height:17px; font-size:10px; }
+      .cyber-plans .cp-choose { padding:12px 14px; margin-top:13px; border-radius:12px; font-size:12px; }
+      .cyber-plans .cp-foot { font-size:10px; }
     `}</style>
     <div className="cyber-plans">
       <button className="back" onClick={onBack}>‹ Retour</button>
