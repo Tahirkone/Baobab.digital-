@@ -5070,3 +5070,81 @@ body { overflow: hidden; }
 .app.app-client .document-tool-icon { flex:0 0 48px; width:48px; height:48px; display:grid; place-items:center; border-radius:14px; }
 .app.app-client .document-tool-icon svg { width:25px; height:25px; display:block; }
 .app.app-client .document-tool-free-badge { display:inline-flex; align-items:center; padding:4px 7px; border-radius:20px; background:#e7f7ed; color:#187443; font-size:9px; font-weight:900; letter-spacing:.35px; }
+
+
+/* CYBER CLIENT — présentation visuelle des outils sans abonnement */
+.app.app-client .client-free-tools-promo {
+  width:100%; display:flex; flex-direction:column; gap:12px; padding:15px;
+  text-align:left; border:1px solid #d8e6ff; border-radius:20px;
+  background:linear-gradient(135deg,#f1f7ff 0%,#ffffff 48%,#f0f2ff 100%);
+  box-shadow:0 9px 24px rgba(34,91,170,.10); overflow:hidden; position:relative;
+}
+.app.app-client .client-free-tools-promo::after {
+  content:""; position:absolute; width:130px; height:130px; border-radius:50%;
+  right:-48px; top:-58px; background:rgba(91,139,231,.08); pointer-events:none;
+}
+.app.app-client .client-free-tools-top { display:flex; align-items:center; gap:11px; width:100%; position:relative; z-index:1; }
+.app.app-client .client-free-tools-icon {
+  flex:0 0 48px; width:48px; height:48px; display:grid; place-items:center;
+  border-radius:16px; background:linear-gradient(145deg,#2879e8,#725fe0);
+  color:#fff; box-shadow:0 6px 14px rgba(52,108,209,.22);
+}
+.app.app-client .client-free-tools-icon svg { width:25px; height:25px; stroke:currentColor; }
+.app.app-client .client-free-tools-copy { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.app.app-client .client-free-tools-copy small { display:flex; align-items:center; gap:6px; color:#24704e; font-size:9px; font-weight:900; letter-spacing:.8px; }
+.app.app-client .client-free-tools-live-dot { width:7px; height:7px; display:inline-block; border-radius:50%; background:#20ad70; box-shadow:0 0 0 3px rgba(32,173,112,.13); }
+.app.app-client .client-free-tools-copy b { color:#173f72; font-size:16px; line-height:1.15; }
+.app.app-client .client-free-tools-copy > span { color:#6d7f95; font-size:11px; line-height:1.35; }
+.app.app-client .client-free-tools-arrow { flex:0 0 28px; width:28px; height:28px; display:grid; place-items:center; border-radius:50%; background:#e4efff; color:#1769d4; font-size:22px; }
+.app.app-client .client-free-tools-icons { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; width:100%; position:relative; z-index:1; }
+.app.app-client .client-free-tool-symbol { min-width:0; min-height:65px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; border-radius:14px; border:1px solid rgba(61,111,185,.10); background:#fff; box-shadow:0 3px 9px rgba(35,75,125,.05); }
+.app.app-client .client-free-tool-symbol b { font-size:18px; line-height:1.05; color:#1769d4; }
+.app.app-client .client-free-tool-symbol small { font-size:23px; line-height:1.1; }
+.app.app-client .client-free-tool-symbol.pdf b { font-size:13px; font-weight:900; color:#e34e55; }
+.app.app-client .client-free-tool-symbol.merge b { color:#258b70; }
+.app.app-client .client-free-tool-symbol.split b { color:#d18a25; }
+.app.app-client .client-free-tool-symbol.convert b { color:#745fda; }
+.app.app-client .client-free-tools-action { display:flex; justify-content:center; align-items:center; gap:8px; width:100%; padding:10px 12px; border-radius:12px; background:linear-gradient(100deg,#1769d4,#6c62d9); color:#fff; font-size:10px; font-weight:900; letter-spacing:.65px; position:relative; z-index:1; }
+.app.app-client .client-free-tools-action i { font-style:normal; font-size:17px; line-height:10px; }
+@media(max-width:380px) {
+  .app.app-client .client-free-tools-promo { padding:12px; gap:9px; }
+  .app.app-client .client-free-tools-icon { flex-basis:42px; width:42px; height:42px; }
+  .app.app-client .client-free-tools-copy b { font-size:14px; }
+  .app.app-client .client-free-tool-symbol { min-height:58px; }
+}
+
+/* CYBER CLIENT — en-tête compact pour laisser la place au contenu. */
+.app.app-client .client-shared-topbar {
+  padding:calc(4px + env(safe-area-inset-top,0px)) 11px 4px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand { gap:7px !important; min-height:34px !important; }
+.app.app-client .client-shared-topbar .tech-brand .logo {
+  width:30px !important; height:30px !important; flex-basis:30px !important; border-radius:9px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand b { font-size:14px !important; line-height:1.1 !important; }
+.app.app-client .client-shared-topbar .tech-brand small { font-size:8px !important; line-height:1.1 !important; margin-top:2px !important; }
+.app.app-client .client-shared-topbar .tech-menu {
+  width:32px !important; height:32px !important; min-width:32px !important; border-radius:10px !important;
+}
+.app.app-client .client-shared-topbar .tech-top-actions button,
+.app.app-client .client-shared-topbar .guest-cart-icon {
+  width:32px !important; height:32px !important; min-width:32px !important;
+}
+.app.app-client .client-shared-topbar .tech-top-actions svg,
+.app.app-client .client-shared-topbar .guest-cart-icon svg { width:18px !important; height:18px !important; }
+
+/* Discussions : titre sans flèche de retour et bandeau plus bas. */
+.app.app-client .messages-inbox-title {
+  min-height:58px !important; height:auto !important;
+  display:flex !important; align-items:center !important; gap:10px !important;
+  padding:8px 14px !important; border-radius:0 0 16px 16px !important;
+}
+.app.app-client .messages-inbox-title-icon {
+  width:36px; height:36px; flex:0 0 36px; display:grid; place-items:center;
+  border-radius:12px; color:#1769d4; background:linear-gradient(145deg,#e6f1ff,#eef0ff);
+}
+.app.app-client .messages-inbox-title-icon svg { width:20px; height:20px; }
+.app.app-client .messages-inbox-title > div { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+.app.app-client .messages-inbox-title b { font-size:17px !important; }
+.app.app-client .messages-inbox-title span { font-size:10px !important; }
+.app.app-client .messages-inbox-mark { font-size:9px !important; }
