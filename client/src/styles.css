@@ -5161,7 +5161,8 @@ body { overflow: hidden; }
 .app.app-client .client-tools-shortcuts-heading > button span { font-size:17px; margin-left:3px; }
 .app.app-client .client-tools-shortcuts-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
 .app.app-client .client-tools-shortcuts-grid > button { min-width:0; min-height:105px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:9px 3px; border:1px solid #e6edf7; border-radius:15px; background:#fff; color:#203d62; box-shadow:0 3px 9px rgba(28,55,95,.045); }
-.app.app-client .client-shortcut-icon { width:46px; height:46px; display:grid; place-items:center; border-radius:14px; font-size:25px; line-height:1; }
+.app.app-client .client-shortcut-icon { width:46px; height:46px; display:grid; place-items:center; border-radius:14px; line-height:1; }
+.app.app-client .client-shortcut-icon svg { width:25px; height:25px; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; fill:none; }
 .app.app-client .shortcut-pdf { background:#fff0f0; }
 .app.app-client .shortcut-merge { background:#edf3ff; }
 .app.app-client .shortcut-split { background:#fff6e8; }
@@ -5176,6 +5177,7 @@ body { overflow: hidden; }
  .app.app-client .client-tools-shortcuts { padding:11px; }
  .app.app-client .client-tools-shortcuts-grid { gap:5px; }
  .app.app-client .client-tools-shortcuts-grid > button { min-height:96px; }
- .app.app-client .client-shortcut-icon { width:40px; height:40px; font-size:22px; }
+ .app.app-client .client-shortcut-icon { width:40px; height:40px; }
+ .app.app-client .client-shortcut-icon svg { width:22px; height:22px; }
  .app.app-client .client-tools-shortcuts-grid b { font-size:10px; }
 }

@@ -36,6 +36,7 @@ const toolIconPaths: Record<Tool, string> = {
   ocr: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 9h10M7 12h10M7 15h7"
 };
 const ToolIcon = ({ id }: { id: Tool }) => <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={toolIconPaths[id]}/></svg>;
+export const DocumentToolShortcutIcon = ({ id }: { id: "pdf-word" | "merge" | "split" | "word-pdf" }) => <ToolIcon id={id}/>;
 const styles: Record<string, React.CSSProperties> = {
   wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "var(--text, #17243a)" },
   hero: { borderRadius: 0, padding: "8px 4px 18px", background: "transparent", color: "#34343d", marginBottom: 8 },
