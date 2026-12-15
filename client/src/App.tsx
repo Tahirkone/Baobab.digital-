@@ -2436,10 +2436,8 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   return (
     <>
       <div className="tech-topbar client-shared-topbar">
-        {!guest && <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}>
-          <ManagedClientIcon src={s.clientIconConfig.menu_hamburger}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-          </ManagedClientIcon>
+        {(!guest || tab === 5) && <button className="tech-menu" aria-label={tab === 5 ? "Retour à l’accueil" : "Ouvrir le menu"} onClick={() => tab === 5 ? setTab(0) : setSheet("menu")}>
+          {tab === 5 ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> : <ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon>}
         </button>}
         <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{headerContext}</small></div></div>
         {guest
