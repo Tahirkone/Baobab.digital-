@@ -2164,7 +2164,16 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>}
 
         <button type="button" className="card" style={{ width: "100%", textAlign: "left", margin: "12px 0", border: "1px solid var(--line)" }} onClick={() => setTab(6)}><b style={{ display: "block" }}>Formules BASIC et PREMIUM</b><span className="small muted">Comparez les avantages et choisissez la formule qui vous convient.</span><span className="small" style={{ display: "block", color: "var(--primary)", marginTop: 6 }}>Voir les formules →</span></button>
-        <button type="button" className="client-free-tools-promo" onClick={() => setTab(5)}><span className="client-free-tools-icon"><TechIcon name="doc"/></span><span className="client-free-tools-copy"><small>SANS ABONNEMENT · QUOTA INCLUS</small><b>Outils gratuits pour vos documents</b><span>Fusionner, diviser, modifier et convertir vos documents avec les quotas disponibles.</span><strong>Découvrir les outils <i>→</i></strong></span><span className="client-free-tools-arrow">›</span></button>
+        <button type="button" className="client-free-tools-promo" onClick={() => setTab(5)} aria-label="Découvrir les outils documents accessibles sans abonnement">
+          <span className="client-free-tools-visual" aria-hidden="true">
+            <span className="client-free-tools-sheet client-free-tools-sheet-back"></span>
+            <span className="client-free-tools-sheet client-free-tools-sheet-front"><svg viewBox="0 0 48 48"><path d="M13 7h15l8 8v26H13z"/><path d="M28 7v9h8M19 24h11M19 30h11M19 36h7"/></svg></span>
+            <span className="client-free-tools-check"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span>
+            <span className="client-free-tools-zero">0</span>
+          </span>
+          <span className="client-free-tools-copy"><small>OUTILS DOCUMENTS</small><b>Vos outils PDF</b><span>Fusionner · convertir · signer · modifier</span><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg> Sans abonnement payant <i>→</i></strong></span>
+          <span className="client-free-tools-arrow" aria-hidden="true">›</span>
+        </button>
         <div className="tech-search-row">
           <label className="tech-search"><span>⌕</span><input value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} placeholder="Rechercher des services et du matériel…" /><button aria-label="Effacer la recherche" onClick={() => setHomeSearch("")}>×</button></label>
           <button className="tech-filter" aria-label="Voir les catégories" onClick={() => { setCatalogCategory("tout"); setTab(3); }}><ManagedClientIcon src={s.clientIconConfig.search_filter}><TabIcon label="Catégories"/></ManagedClientIcon></button>
@@ -2351,7 +2360,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       const selected = mine.find((o) => o.num === messageOrderNum);
       if (supportOpen) return <SupportChat user={user} toast={toast} onBack={() => setSupportOpen(false)} />;
       if (!selected) return <div className="screen messages-inbox-full">
-        <div className="messages-inbox-title"><button type="button" className="messages-inbox-back" aria-label="Retour à l’onglet précédent" title="Retour" onClick={() => { setMessageOrderNum(null); setSupportOpen(false); setMsg(""); setOrderReplyTo(null); setTab(discussionReturnTab.current); }}>‹</button><div><b>Messages</b><span>Vos conversations avec CYBER</span></div><span className="messages-inbox-mark">CYBER</span></div>
+        <div className="messages-inbox-title"><span className="messages-inbox-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg></span><div><b>Messages</b><span>Vos conversations avec CYBER</span></div><span className="messages-inbox-mark">CYBER</span></div>
         <button type="button" className="messages-thread-row" onClick={() => setSupportOpen(true)}>
           <div className="wa-avatar">C</div><div className="messages-thread-copy"><b>Équipe CYBER</b><span>Assistance et renseignements</span></div><span className="messages-thread-arrow">›</span>
         </button>
