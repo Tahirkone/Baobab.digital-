@@ -404,11 +404,33 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
   });
   const signPdf = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
-    const canvas = canvasRef.current; if (!canvas || !signature) throw new Error("Dessinez d'abord votre signature.");
-    const doc = await pdf(files[0]); const png = await doc.embedPng(await (await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => b ? resolve(b) : reject(new Error("Signature indisponible.")), "image/png"))).arrayBuffer());
-    const page = doc.getPages()[0]; const width = Math.min(180, page.getWidth() * .35); const height = width * png.height / png.width;
-    page.drawImage(png, { x: 42, y: 38, width, height });
-    await exportPdf(doc, safeName(files[0].name) + "-signe.pdf");
+    if (files[0].size > 25 * 1024 * 1024) throw new Error("Maximum 25 Mo.");
+    const canvas = canvasRef.current;
+    if (!canvas || !signature) throw new Error("Dessinez d'abord votre signature.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour signer un PDF.");
+    }
+    const signatureBlob = await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Signature indisponible.")), "image/png")
+    );
+    const form = new FormData();
+    form.append("file", files[0], files[0].name);
+    form.append("signature", signatureBlob, "signature.png");
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-sign`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La signature du PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le PDF signé reçu est invalide.");
+    saveBlob(output, safeName(files[0].name) + "-signe.pdf");
   });
 
   const addPageNumbers = () => run(async () => {
