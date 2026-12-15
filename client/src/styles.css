@@ -5513,3 +5513,13 @@ body { overflow: hidden; }
 }
 .app.app-client .client-shared-topbar .tech-brand b { font-size:16px !important; }
 .app.app-client .client-shared-topbar .tech-brand small { font-size:9px !important; }
+
+
+/* CYBER CLIENT — remonter nettement le bandeau supérieur sur iPhone.
+   Correction renforcée après retour utilisateur : déplacement de 24px vers le haut.
+   Les tailles de texte et les commandes restent inchangées. */
+.app.app-client .client-shared-topbar,
+.app.app-client .tech-topbar.client-shared-topbar {
+  top:-24px !important;
+  margin-bottom:-24px !important;
+}
