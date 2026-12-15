@@ -5520,6 +5520,6 @@ body { overflow: hidden; }
    Les tailles de texte et les commandes restent inchangées. */
 .app.app-client .client-shared-topbar,
 .app.app-client .tech-topbar.client-shared-topbar {
-  top:-24px !important;
-  margin-bottom:-24px !important;
+  top:-40px !important;
+  margin-bottom:-40px !important;
 }
