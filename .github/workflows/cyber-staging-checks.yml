@@ -88,3 +88,4 @@ jobs:
           deno check supabase/functions/cyber-word-to-pdf/index.ts
           deno check supabase/functions/cyber-excel-to-pdf/index.ts
           deno check supabase/functions/cyber-pdf-compress/index.ts
+          deno check supabase/functions/cyber-ocr/index.ts
