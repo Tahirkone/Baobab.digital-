@@ -5070,3 +5070,80 @@ body { overflow: hidden; }
 .app.app-client .document-tool-icon { flex:0 0 48px; width:48px; height:48px; display:grid; place-items:center; border-radius:14px; }
 .app.app-client .document-tool-icon svg { width:25px; height:25px; display:block; }
 .app.app-client .document-tool-free-badge { display:inline-flex; align-items:center; padding:4px 7px; border-radius:20px; background:#e7f7ed; color:#187443; font-size:9px; font-weight:900; letter-spacing:.35px; }
+
+
+/* CYBER CLIENT — boîte de discussions au style messagerie moderne. */
+.app.app-client .messages-inbox-title {
+  min-height:108px !important;
+  display:flex !important;align-items:center !important;justify-content:space-between !important;
+  padding:calc(20px + env(safe-area-inset-top,0px)) 19px 16px !important;
+  border:0 !important;border-radius:0 0 24px 24px !important;
+  background:linear-gradient(135deg,#ffffff 0%,#f0f6ff 62%,#f2f0ff 100%) !important;
+  box-shadow:0 8px 24px rgba(35,91,158,.07) !important;
+}
+.app.app-client .messages-inbox-heading { display:flex;flex-direction:column;gap:5px;min-width:0; }
+.app.app-client .messages-inbox-heading .messages-inbox-kicker {
+  color:#4382d2 !important;font-size:9px !important;font-weight:900 !important;letter-spacing:1.7px !important;
+}
+.app.app-client .messages-inbox-heading b {
+  color:#173f72 !important;font-size:27px !important;line-height:1.1 !important;letter-spacing:-.8px !important;
+}
+.app.app-client .messages-inbox-heading > span:last-child {
+  color:#7189a7 !important;font-size:11px !important;line-height:1.4 !important;
+}
+.app.app-client .messages-inbox-title .messages-inbox-mark {
+  width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;
+  border-radius:15px;background:linear-gradient(145deg,#1769e8,#795ce0);
+  color:#fff !important;box-shadow:0 7px 16px rgba(39,103,205,.2);
+}
+.app.app-client .messages-inbox-title .messages-inbox-mark svg { width:23px;height:23px;stroke:#fff; }
+.app.app-client .messages-inbox-section {
+  margin:12px 16px 9px !important;padding:0 2px 0 !important;
+  color:#6682a7 !important;font-size:10px !important;letter-spacing:1.2px !important;
+}
+.app.app-client .messages-thread-row {
+  position:relative !important;min-height:84px !important;
+  margin:0 13px 10px !important;width:calc(100% - 26px) !important;
+  padding:12px 13px !important;gap:11px !important;
+  border:1px solid #e1eafb !important;border-radius:20px !important;
+  background:linear-gradient(145deg,#fff 0%,#f9fbff 100%) !important;
+  box-shadow:0 7px 20px rgba(35,91,158,.065) !important;
+  transition:transform .16s ease,box-shadow .16s ease !important;
+}
+.app.app-client .messages-thread-row:active {
+  transform:scale(.985) !important;background:#edf5ff !important;
+  box-shadow:0 3px 10px rgba(35,91,158,.08) !important;
+}
+.app.app-client .messages-thread-row .wa-avatar {
+  flex:0 0 48px !important;width:48px !important;height:48px !important;
+  border:3px solid #edf4ff !important;border-radius:17px !important;
+  background:linear-gradient(145deg,#1769e8,#8061e8) !important;
+  color:#fff !important;font-size:17px !important;
+  box-shadow:0 4px 12px rgba(37,103,208,.15) !important;
+}
+.app.app-client .messages-thread-copy { gap:7px !important; }
+.app.app-client .messages-thread-copy b {
+  color:#173f72 !important;font-size:13px !important;font-weight:850 !important;
+}
+.app.app-client .messages-thread-copy .messages-thread-preview {
+  display:block !important;max-width:100% !important;width:fit-content !important;
+  padding:6px 10px !important;border:1px solid #e7eef9 !important;
+  border-radius:4px 13px 13px 13px !important;background:#f1f6ff !important;
+  color:#6c809d !important;font-size:10px !important;line-height:1.35 !important;
+  white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;
+}
+.app.app-client .messages-thread-arrow {
+  width:26px;height:26px;flex:0 0 26px;display:grid;place-items:center;
+  border-radius:50%;background:#edf4ff;color:#3979cc !important;font-size:19px !important;
+}
+.app.app-client .messages-inbox-full > .empty {
+  margin:16px 14px !important;padding:28px 18px !important;
+  border:1px dashed #cdddf3 !important;border-radius:20px !important;
+  background:#fff !important;color:#7189a7 !important;
+}
+.app.app-client .messages-inbox-full > .empty span { color:#6d9bd8 !important; }
+@media(max-width:380px) {
+  .app.app-client .messages-inbox-title { min-height:100px !important;padding-inline:15px !important; }
+  .app.app-client .messages-inbox-heading b { font-size:24px !important; }
+  .app.app-client .messages-thread-row { margin-inline:10px !important;width:calc(100% - 20px) !important;padding:10px !important; }
+}
