@@ -151,7 +151,7 @@ function ScanThumbnail({ file }: { file: File }) {
   return <img src={src} alt={file.name} loading="lazy" style={{ width: 54, height: 66, objectFit: "cover", borderRadius: 8, border: "1px solid #d6d7df", background: "#f1f3f5", flex: "0 0 54px" }} />;
 }
 
-export default function DocumentTools({ onBack, toast, logo, brandName, slogan, onAuth }: { onBack: () => void; toast: (message: string) => void; logo?: string | null; brandName?: string; slogan?: string; onAuth?: () => void }) {
+export default function DocumentTools({ toast, onAuth }: { onBack: () => void; toast: (message: string) => void; logo?: string | null; brandName?: string; slogan?: string; onAuth?: () => void }) {
   const [tool, setTool] = useState<Tool | null>(null);
   const [category, setCategory] = useState("Tout");
   const [files, setFiles] = useState<File[]>([]);
