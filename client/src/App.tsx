@@ -2351,13 +2351,13 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       const selected = mine.find((o) => o.num === messageOrderNum);
       if (supportOpen) return <SupportChat user={user} toast={toast} onBack={() => setSupportOpen(false)} />;
       if (!selected) return <div className="screen messages-inbox-full">
-        <div className="messages-inbox-title"><button type="button" className="messages-inbox-back" aria-label="Retour à l’onglet précédent" title="Retour" onClick={() => { setMessageOrderNum(null); setSupportOpen(false); setMsg(""); setOrderReplyTo(null); setTab(discussionReturnTab.current); }}>‹</button><div><b>Messages</b><span>Vos conversations avec CYBER</span></div><span className="messages-inbox-mark">CYBER</span></div>
+        <div className="messages-inbox-title"><div className="messages-inbox-heading"><span className="messages-inbox-kicker">ESPACE DE MESSAGERIE</span><b>Discussions</b><span>Retrouvez ici tous vos échanges avec CYBER.</span></div><span className="messages-inbox-mark" aria-hidden="true"><TabIcon label="Messagerie"/></span></div>
         <button type="button" className="messages-thread-row" onClick={() => setSupportOpen(true)}>
           <div className="wa-avatar">C</div><div className="messages-thread-copy"><b>Équipe CYBER</b><span>Assistance et renseignements</span></div><span className="messages-thread-arrow">›</span>
         </button>
         <div className="messages-inbox-section">Discussions de commandes</div>
         {mine.length === 0 ? <Empty text="Vos discussions de commande apparaîtront ici" /> : mine.map((o) => <button key={o.num} className="messages-thread-row" onClick={() => setMessageOrderNum(o.num)}>
-          <div className="wa-avatar">📄</div><div className="messages-thread-copy"><b>{o.num}</b><span>{o.msgs.length ? (o.msgs[o.msgs.length - 1].kind === "file" ? "📎 " + (o.msgs[o.msgs.length - 1].fileName || "Document joint") : o.msgs[o.msgs.length - 1].kind === "voice" ? "🎤 Message vocal" : o.msgs[o.msgs.length - 1].text || "Message") : "Démarrer la discussion"}</span></div><span className="messages-thread-arrow">›</span>
+          <div className="wa-avatar">📄</div><div className="messages-thread-copy"><b>{o.num}</b><span className="messages-thread-preview">{o.msgs.length ? (o.msgs[o.msgs.length - 1].kind === "file" ? "📎 " + (o.msgs[o.msgs.length - 1].fileName || "Document joint") : o.msgs[o.msgs.length - 1].kind === "voice" ? "🎤 Message vocal" : o.msgs[o.msgs.length - 1].text || "Message") : "Démarrer la discussion"}</span></div><span className="messages-thread-arrow">›</span>
         </button>)}
       </div>;
       return <div className="screen messages-screen messages-fullscreen">
