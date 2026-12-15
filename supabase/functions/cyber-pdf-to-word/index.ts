@@ -235,6 +235,20 @@ Deno.serve(async (request) => {
   }
 
   const inputBytes = new Uint8Array(await file.arrayBuffer());
+
+  const authorization = request.headers.get("Authorization") || "";
+  const userAccessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!userAccessToken || !supabaseUrl || !supabaseAnonKey) {
+    return json({ error: "Connectez-vous à votre compte CYBER pour utiliser cette conversion." }, 401);
+  }
+  const userCheck = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: { apikey: supabaseAnonKey, Authorization: `Bearer ${userAccessToken}` },
+  }).catch(() => null);
+  if (!userCheck?.ok) {
+    return json({ error: "Votre session a expiré. Reconnectez-vous puis réessayez." }, 401);
+  }
   if (String.fromCharCode(...inputBytes.slice(0, 5)) !== "%PDF-") {
     return json({ error: "Le fichier sélectionné n'est pas un PDF valide." }, 400);
   }
@@ -264,6 +278,7 @@ Deno.serve(async (request) => {
   let temporaryPath = "";
   let ocrTemporaryPath = "";
   let accessToken = "";
+  let quotaReservationId: string | null = null;
   try {
     accessToken = await getAsposeToken(clientId, clientSecret);
     temporaryPath = `cyber-temp/${crypto.randomUUID()}.pdf`;
@@ -298,6 +313,28 @@ Deno.serve(async (request) => {
     if (!Array.isArray(pageWordCounts) || pageWordCounts.length === 0) {
       throw new Error("TEXT_EXTRACTION_FAILED");
     }
+    const reserveResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/reserve_cyber_service_quota`, {
+      method: "POST",
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${userAccessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        p_service_code: "pdf_to_word",
+        p_units: pageWordCounts.length,
+        p_reference_id: crypto.randomUUID(),
+      }),
+    });
+    if (!reserveResponse.ok) throw new Error("QUOTA_SERVICE_UNAVAILABLE");
+    const reserveData = await reserveResponse.json();
+    const reservation = Array.isArray(reserveData) ? reserveData[0] : reserveData;
+    if (!reservation || reservation.allowed !== true || typeof reservation.reservation_id !== "string") {
+      const reason = typeof reservation?.reason === "string" ? reservation.reason : "unknown";
+      throw new Error("PLAN_QUOTA_" + reason.toUpperCase());
+    }
+    quotaReservationId = reservation.reservation_id;
+
     // If at least one page has no extractable words, OCR the complete PDF so mixed
     // documents (text pages + scanned pages) are not silently left without OCR.
     const needsOcr = pageWordCounts.some(
@@ -330,6 +367,22 @@ Deno.serve(async (request) => {
       docxSignature[3] !== 0x04
     ) throw new Error("OUTPUT_INVALID");
 
+    const commitResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/commit_cyber_service_reservation`, {
+      method: "POST",
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${userAccessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ p_reservation_id: quotaReservationId }),
+    });
+    if (!commitResponse.ok) throw new Error("QUOTA_COMMIT_FAILED");
+    const commitStatus = await commitResponse.json();
+    if (commitStatus !== "committed" && commitStatus !== "already_committed") {
+      throw new Error("QUOTA_COMMIT_FAILED");
+    }
+    quotaReservationId = null;
+
     return new Response(docx, {
       status: 200,
       headers: {
@@ -339,6 +392,21 @@ Deno.serve(async (request) => {
       },
     });
   } catch (error) {
+    if (quotaReservationId && supabaseUrl && supabaseAnonKey && userAccessToken) {
+      try {
+        await fetch(`${supabaseUrl}/rest/v1/rpc/release_cyber_service_reservation`, {
+          method: "POST",
+          headers: {
+            apikey: supabaseAnonKey,
+            Authorization: `Bearer ${userAccessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ p_reservation_id: quotaReservationId }),
+        });
+      } catch {
+        // The reservation expires automatically after 15 minutes if release is unavailable.
+      }
+    }
     const code = error instanceof Error ? error.message : "UNKNOWN";
     const messages: Record<string, string> = {
       AUTH_FAILED: "Le service de conversion n'a pas pu s'authentifier.",
@@ -353,6 +421,14 @@ Deno.serve(async (request) => {
       OUTPUT_INVALID: "Le fichier Word généré est invalide.",
       RATE_LIMIT_CONFIG: "La protection anti-abus n'est pas configurée.",
       RATE_LIMIT_UNAVAILABLE: "La protection anti-abus est temporairement indisponible.",
+      QUOTA_SERVICE_UNAVAILABLE: "Le contrôle de votre formule est temporairement indisponible. Réessayez.",
+      QUOTA_COMMIT_FAILED: "Impossible de confirmer la consommation du quota. Le fichier ne sera pas livré. Réessayez.",
+      PLAN_QUOTA_NOT_INCLUDED_IN_PLAN: "Cette conversion n'est pas comprise dans votre formule actuelle.",
+      PLAN_QUOTA_QUOTA_EXCEEDED: "Votre quota de conversion PDF vers Word est épuisé.",
+      PLAN_QUOTA_ACTION_LIMIT_REACHED: "Ce PDF dépasse la limite de pages autorisée par opération.",
+      PLAN_QUOTA_AUTHENTICATION_REQUIRED: "Connectez-vous à votre compte CYBER pour utiliser cette conversion.",
+      PLAN_QUOTA_NO_ACTIVE_PLAN: "Aucune formule active n'est disponible pour votre compte.",
+      PLAN_QUOTA_SERVICE_UNAVAILABLE: "Ce service est temporairement indisponible.",
     };
     return json({ error: messages[code] || "La conversion a échoué. Réessayez avec un autre PDF." }, 502);
   } finally {

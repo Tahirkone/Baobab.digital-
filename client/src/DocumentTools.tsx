@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { PDFDocument, degrees, rgb } from "pdf-lib";
+import { PDFDocument, rgb } from "pdf-lib";
 import { Document, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./lib/supabase";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, supabase } from "./lib/supabase";
 
 declare global {
   interface Window {
@@ -133,7 +133,7 @@ function ScanThumbnail({ file }: { file: File }) {
   return <img src={src} alt={file.name} loading="lazy" style={{ width: 54, height: 66, objectFit: "cover", borderRadius: 8, border: "1px solid #d6d7df", background: "#f1f3f5", flex: "0 0 54px" }} />;
 }
 
-export default function DocumentTools({ onBack, toast, logo, brandName, slogan }: { onBack: () => void; toast: (message: string) => void; logo?: string | null; brandName?: string; slogan?: string }) {
+export default function DocumentTools({ onBack, toast, logo, brandName, slogan, onAuth }: { onBack: () => void; toast: (message: string) => void; logo?: string | null; brandName?: string; slogan?: string; onAuth?: () => void }) {
   const [tool, setTool] = useState<Tool | null>(null);
   const [category, setCategory] = useState("Tout");
   const [files, setFiles] = useState<File[]>([]);
@@ -248,61 +248,128 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
     saveBlob(new Blob([bytes as BlobPart], { type: "application/pdf" }), name);
   };
   const merge = () => run(async () => {
-    if (files.length < 2) throw new Error("Choisissez au moins deux PDF, dans l'ordre souhaité.");
-    const out = await PDFDocument.create();
-    for (const file of files) { const source = await pdf(file); const pages = await out.copyPages(source, source.getPageIndices()); pages.forEach((page) => out.addPage(page)); }
-    await exportPdf(out, "cyber-fusion.pdf");
+    if (files.length < 2 || files.length > 10) throw new Error("Choisissez entre 2 et 10 PDF.");
+    const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > 20 * 1024 * 1024 || files.some((file) => file.size > 12 * 1024 * 1024)) {
+      throw new Error("Taille totale maximale : 20 Mo ; chaque PDF doit faire 12 Mo maximum.");
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour fusionner des PDF.");
+    }
+    const form = new FormData();
+    files.forEach((file) => form.append("files", file, file.name));
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-merge`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La fusion des PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le fichier fusionné reçu est invalide.");
+    saveBlob(output, "cyber-fusion.pdf");
   });
   const split = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
-    const source = await pdf(files[0]); const indexes = rangeIndexes(range, source.getPageCount());
-    const out = await PDFDocument.create(); const pages = await out.copyPages(source, indexes); pages.forEach((page) => out.addPage(page));
-    await exportPdf(out, safeName(files[0].name) + "-extrait.pdf");
+    if (files[0].size > 25 * 1024 * 1024) throw new Error("Fichier trop volumineux : maximum 25 Mo.");
+    const indexes = rangeIndexes(range, (await pdf(files[0])).getPageCount());
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour extraire des pages.");
+    }
+    const form = new FormData();
+    form.append("file", files[0], files[0].name);
+    form.append("range", range);
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-split`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "L'extraction des pages a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le fichier extrait reçu est invalide.");
+    saveBlob(output, safeName(files[0].name) + "-extrait.pdf");
   });
+  const submitPageEdit = async (action: "rotate" | "delete" | "number", fields: Record<string, string>, outputName: string) => {
+    if (files[0].size > 25 * 1024 * 1024) throw new Error("Fichier trop volumineux : maximum 25 Mo.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour modifier les pages.");
+    }
+    const form = new FormData();
+    form.append("file", files[0], files[0].name);
+    form.append("action", action);
+    Object.entries(fields).forEach(([key, value]) => form.append(key, value));
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-pages`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La modification du PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le fichier PDF reçu est invalide.");
+    saveBlob(output, outputName);
+  };
   const rotate = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
-    const doc = await pdf(files[0]); const turn = Number(angle);
+    const turn = Number(angle);
     if (![90, 180, 270, -90].includes(turn)) throw new Error("Choisissez 90, 180 ou 270 degrés.");
-    doc.getPages().forEach((page) => page.setRotation(degrees((page.getRotation().angle + turn + 360) % 360)));
-    await exportPdf(doc, safeName(files[0].name) + "-rotation.pdf");
+    await submitPageEdit("rotate", { angle: String(turn) }, safeName(files[0].name) + "-rotation.pdf");
   });
   const removePages = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
-    const doc = await pdf(files[0]); const indexes = pageNumbers.split(",").map((v) => Number(v.trim()) - 1);
+    const doc = await pdf(files[0]);
+    const indexes = pageNumbers.split(",").map((v) => Number(v.trim()) - 1);
     if (!indexes.length || indexes.some((n) => !Number.isInteger(n) || n < 0 || n >= doc.getPageCount())) throw new Error("Listez les pages à supprimer, par exemple 2,4.");
     if (new Set(indexes).size >= doc.getPageCount()) throw new Error("Un PDF doit conserver au moins une page.");
-    [...new Set(indexes)].sort((a,b) => b-a).forEach((n) => doc.removePage(n));
-    await exportPdf(doc, safeName(files[0].name) + "-pages-retirees.pdf");
+    if (new Set(indexes).size !== indexes.length) throw new Error("Ne répétez pas une même page.");
+    await submitPageEdit("delete", { pages: pageNumbers }, safeName(files[0].name) + "-pages-retirees.pdf");
   });
   const optimize = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
     if (files[0].size > 25 * 1024 * 1024) throw new Error("Maximum 25 Mo.");
     const source = await pdfjsLib.getDocument({ data: new Uint8Array(await files[0].arrayBuffer()) }).promise;
-    if (source.numPages > 50) throw new Error("Maximum 50 pages pour cette compression.");
-    const quality = Number(compressionQuality);
-    let output: jsPDF | null = null;
-    for (let index = 1; index <= source.numPages; index++) {
-      const page = await source.getPage(index);
-      const viewport = page.getViewport({ scale: 1.25 });
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Impossible de préparer une page du PDF.");
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      await page.render({ canvasContext: context, viewport }).promise;
-      const image = canvas.toDataURL("image/jpeg", quality);
-      const width = viewport.width / 1.25;
-      const height = viewport.height / 1.25;
-      if (!output) output = new jsPDF({ unit: "pt", format: [width, height], compress: true });
-      else output.addPage([width, height]);
-      output.addImage(image, "JPEG", 0, 0, width, height, undefined, "FAST");
-      canvas.width = 0;
-      canvas.height = 0;
-      page.cleanup();
+    if (source.numPages > 50) {
+      await source.destroy();
+      throw new Error("Maximum 50 pages pour cette compression.");
     }
-    if (!output) throw new Error("Le PDF ne contient aucune page.");
-    saveBlob(output.output("blob"), safeName(files[0].name) + "-compresse.pdf");
     await source.destroy();
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour compresser un PDF.");
+    }
+    const form = new FormData();
+    form.append("file", files[0], files[0].name);
+    form.append("quality", String(Math.round(Number(compressionQuality) * 100)));
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-compress`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La compression du PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le fichier PDF compressé reçu est invalide.");
+    saveBlob(output, safeName(files[0].name) + "-compresse.pdf");
   });
   const addScanImages = (picked: File[]) => {
     const valid = picked.filter(file => ["image/jpeg", "image/png"].includes(file.type));
@@ -321,105 +388,104 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
   const imageToPdf = () => run(async () => {
     if (!images.length) throw new Error("Choisissez au moins une photo.");
     if (images.length > 30) throw new Error("Maximum 30 photos par PDF.");
-    if (images.some(file => file.size > 15 * 1024 * 1024)) throw new Error("Chaque photo doit faire 15 Mo maximum.");
+    if (images.some(file => !["image/jpeg", "image/png"].includes(file.type) || file.size > 15 * 1024 * 1024)) throw new Error("Chaque photo doit être JPG ou PNG et faire 15 Mo maximum.");
     const total = images.reduce((sum, file) => sum + file.size, 0);
     if (total > 60 * 1024 * 1024) throw new Error("La taille totale des photos ne doit pas dépasser 60 Mo.");
-    const doc = await PDFDocument.create();
-    for (const file of images) {
-      if (!["image/jpeg", "image/png"].includes(file.type)) throw new Error("Utilisez uniquement des photos JPG ou PNG.");
-      const bytes = await file.arrayBuffer();
-      const embedded = file.type === "image/png" ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-      const page = doc.addPage([595.28, 841.89]);
-      const scale = Math.min(555 / embedded.width, 801 / embedded.height);
-      const w = embedded.width * scale, h = embedded.height * scale;
-      page.drawImage(embedded, { x: (595.28-w)/2, y: (841.89-h)/2, width: w, height: h });
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour créer un PDF depuis des photos.");
     }
-    await exportPdf(doc, "photos-cyber.pdf");
+    const form = new FormData();
+    images.forEach((file) => form.append("images", file, file.name));
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-photos-to-pdf`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La création du PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 80 * 1024 * 1024) throw new Error("Le PDF reçu est invalide.");
+    saveBlob(output, "photos-cyber.pdf");
   });
   const signPdf = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
-    const canvas = canvasRef.current; if (!canvas || !signature) throw new Error("Dessinez d'abord votre signature.");
-    const doc = await pdf(files[0]); const png = await doc.embedPng(await (await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => b ? resolve(b) : reject(new Error("Signature indisponible.")), "image/png"))).arrayBuffer());
-    const page = doc.getPages()[0]; const width = Math.min(180, page.getWidth() * .35); const height = width * png.height / png.width;
-    page.drawImage(png, { x: 42, y: 38, width, height });
-    await exportPdf(doc, safeName(files[0].name) + "-signe.pdf");
+    if (files[0].size > 25 * 1024 * 1024) throw new Error("Maximum 25 Mo.");
+    const canvas = canvasRef.current;
+    if (!canvas || !signature) throw new Error("Dessinez d'abord votre signature.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour signer un PDF.");
+    }
+    const signatureBlob = await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Signature indisponible.")), "image/png")
+    );
+    const form = new FormData();
+    form.append("file", files[0], files[0].name);
+    form.append("signature", signatureBlob, "signature.png");
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-sign`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La signature du PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le PDF signé reçu est invalide.");
+    saveBlob(output, safeName(files[0].name) + "-signe.pdf");
   });
 
   const addPageNumbers = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
-    const doc = await pdf(files[0]);
     const first = Number(firstPageNumber);
     if (!Number.isInteger(first) || first < 1 || first > 999999) throw new Error("Indiquez un numéro de départ valide.");
-    const font = await doc.embedFont("Helvetica");
-    const gray = rgb(0.35, 0.38, 0.43);
-    doc.getPages().forEach((page, index) => {
-      const label = String(first + index);
-      const size = 10;
-      const width = font.widthOfTextAtSize(label, size);
-      page.drawText(label, { x: (page.getWidth() - width) / 2, y: 22, size, font, color: gray });
-    });
-    await exportPdf(doc, safeName(files[0].name) + "-numerote.pdf");
+    await submitPageEdit("number", { first: String(first) }, safeName(files[0].name) + "-numerote.pdf");
   });
   const recognizeText = () => run(async () => {
     if (!ocrFile) throw new Error("Choisissez une photo JPG/PNG ou un PDF scanné.");
     if (ocrFile.size > 15 * 1024 * 1024) throw new Error("Maximum 15 Mo pour le fichier OCR.");
     const isPdf = ocrFile.type === "application/pdf" || ocrFile.name.toLowerCase().endsWith(".pdf");
-    const isImage = ["image/jpeg", "image/png"].includes(ocrFile.type);
+    const isImage = ["image/jpeg", "image/png"].includes(ocrFile.type) || /\.(jpe?g|png)$/i.test(ocrFile.name);
     if (!isPdf && !isImage) throw new Error("Formats acceptés : PDF, JPG et PNG.");
-    setOcrProgress(0);
-    setOcrStatus("Chargement du moteur OCR français…");
-    const Tesseract = await import("tesseract.js");
-    const worker = await Tesseract.createWorker("fra", 1, {
-      logger: (message) => {
-        if (message.status) setOcrStatus(message.status === "recognizing text" ? "Lecture du texte…" : "Préparation : " + message.status);
-        if (typeof message.progress === "number") setOcrProgress(Math.min(99, Math.round(message.progress * 100)));
-      },
-    });
-    try {
-      const results: string[] = [];
-      const visualPages: VisualPage[] = [];
-      if (isImage) {
-        setOcrStatus("Lecture de la photo…");
-        const result = await worker.recognize(ocrFile);
-        results.push(result.data.text.trim());
-        const bitmap = await createImageBitmap(ocrFile);
-        visualPages.push({ data: new Uint8Array(await ocrFile.arrayBuffer()), width: bitmap.width, height: bitmap.height, pageWidthPt: 595.28, pageHeightPt: 841.89 });
-        bitmap.close();
-      } else {
-        const pdfDocument = await pdfjsLib.getDocument({ data: new Uint8Array(await ocrFile.arrayBuffer()) }).promise;
-        if (pdfDocument.numPages > 10) throw new Error("Maximum 10 pages par traitement OCR pour préserver les performances du téléphone.");
-        for (let index = 1; index <= pdfDocument.numPages; index++) {
-          setOcrStatus("Lecture de la page " + index + " sur " + pdfDocument.numPages + "…");
-          const page = await pdfDocument.getPage(index);
-          const viewport = page.getViewport({ scale: 1.5 });
-          const canvas = document.createElement("canvas");
-          const context = canvas.getContext("2d");
-          if (!context) throw new Error("Impossible de préparer une page du PDF.");
-          canvas.width = Math.ceil(viewport.width);
-          canvas.height = Math.ceil(viewport.height);
-          await page.render({ canvasContext: context, viewport }).promise;
-          const result = await worker.recognize(canvas);
-          results.push("PAGE " + index + "\n" + result.data.text.trim());
-          visualPages.push({ data: canvasPngBytes(canvas), width: canvas.width, height: canvas.height, pageWidthPt: viewport.width / 1.5, pageHeightPt: viewport.height / 1.5 });
-          canvas.width = 0;
-          canvas.height = 0;
-          page.cleanup();
-          setOcrProgress(Math.round(index / pdfDocument.numPages * 100));
-        }
-        await pdfDocument.destroy();
-      }
-      const text = results.filter(Boolean).join("\n\n");
-      if (!text.trim()) throw new Error("Aucun texte reconnu. Essayez une photo plus nette et bien éclairée.");
-      const baseName = ocrFile.name.replace(/\.(pdf|jpe?g|png)$/i, "") || "document";
-      saveBlob(new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" }), baseName + "-texte-reconnu.txt");
-      const editableText = new Document({ sections: [{ children: text.split(/\n+/).map(line => new Paragraph(line || " ")) }] });
-      saveBlob(await Packer.toBlob(editableText), baseName + "-texte-reconnu.docx");
 
-      setOcrProgress(100);
-      setOcrStatus("Reconnaissance terminée.");
-    } finally {
-      await worker.terminate();
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour utiliser la reconnaissance OCR.");
     }
+
+    setOcrProgress(0);
+    setOcrStatus("Envoi sécurisé au service OCR…");
+    const form = new FormData();
+    form.set("file", ocrFile, ocrFile.name);
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-ocr`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "La reconnaissance OCR a échoué. Réessayez.");
+    if (typeof result.text !== "string" || !result.text.trim()) throw new Error("Aucun texte n'a été reconnu.");
+
+    setOcrStatus("Préparation des fichiers à télécharger…");
+    setOcrProgress(100);
+    const text = result.text.trim();
+    const baseName = ocrFile.name.replace(/\.(pdf|jpe?g|png)$/i, "") || "document";
+    const textFile = new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" });
+    const editableText = new Document({ sections: [{ children: text.split(/\n+/).map((line: string) => new Paragraph(line || " ")) }] });
+    const wordFile = await Packer.toBlob(editableText);
+    saveBlob(textFile, baseName + "-texte-reconnu.txt");
+    saveBlob(wordFile, baseName + "-texte-reconnu.docx");
+    setOcrStatus("Reconnaissance terminée.");
   });
 
   const saveWordOutput = async () => {
@@ -463,6 +529,13 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
 
     const scanned = pagesWithoutText > 0;
     setOcrStatus(scanned ? "PDF scanné détecté : reconnaissance française en préparation…" : "PDF avec texte détecté : conversion Word…");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour utiliser la conversion PDF vers Word.");
+    }
+
     const form = new FormData();
     form.set("file", conversionFile, conversionFile.name);
     form.set("scanned", String(scanned));
@@ -470,6 +543,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
       method: "POST",
       headers: {
         apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${accessToken}`,
         "x-turnstile-token": turnstileToken,
       },
       body: form,
@@ -490,27 +564,50 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
   const wordToPdf = () => run(async () => {
     if (!conversionFile) throw new Error("Choisissez un fichier Word DOCX.");
     if (conversionFile.size > 15 * 1024 * 1024) throw new Error("Maximum 15 Mo.");
-    const result = await mammoth.extractRawText({ arrayBuffer: await conversionFile.arrayBuffer() });
-    if (!result.value.trim()) throw new Error("Aucun texte lisible trouvé.");
-    const doc = new jsPDF({ unit: "mm", format: "a4" }); const lines = doc.splitTextToSize(result.value, 180); let y = 18;
-    for (const line of lines) { if (y > 280) { doc.addPage(); y = 18; } doc.text(line, 15, y); y += 6; }
-    saveBlob(doc.output("blob"), conversionFile.name.replace(/\.docx?$/i, "") + "-converti.pdf");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour convertir un document Word.");
+    }
+    const form = new FormData();
+    form.append("file", conversionFile, conversionFile.name);
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-word-to-pdf`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La conversion Word vers PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le PDF reçu est invalide.");
+    saveBlob(output, conversionFile.name.replace(/\.docx?$/i, "") + "-converti.pdf");
   });
   const excelToPdf = () => run(async () => {
     if (!conversionFile) throw new Error("Choisissez un fichier Excel ou CSV.");
     if (conversionFile.size > 15 * 1024 * 1024) throw new Error("Maximum 15 Mo.");
-    const book = XLSX.read(await conversionFile.arrayBuffer(), { type: "array" }); const sheet = book.Sheets[book.SheetNames[0]];
-    if (!sheet) throw new Error("Aucune feuille Excel trouvée.");
-    const rows = XLSX.utils.sheet_to_json<any[]>(sheet, { header: 1, raw: false });
-    if (!rows.length) throw new Error("La feuille est vide.");
-    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-    const margin = 10, width = (doc.internal.pageSize.getWidth() - 20) / Math.min(8, Math.max(...rows.map(row => row.length)));
-    const cols = Math.min(8, Math.max(...rows.map(row => row.length))); let y = 10;
-    rows.forEach((row, ri) => { const vals = Array.from({ length: cols }, (_, i) => String(row[i] ?? "").slice(0, 55)); const cells = vals.map(v => doc.splitTextToSize(v, width - 2)); const h = Math.max(8, ...cells.map(c => c.length * 4 + 3));
-      if (y + h > doc.internal.pageSize.getHeight() - 10) { doc.addPage(); y = 10; }
-      cells.forEach((cell, ci) => { const x = margin + ci * width; doc.setDrawColor(190); doc.rect(x, y, width, h); doc.setFont("helvetica", ri === 0 ? "bold" : "normal"); doc.text(cell, x + 1, y + 4); }); y += h;
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour convertir un tableur.");
+    }
+    const form = new FormData();
+    form.append("file", conversionFile, conversionFile.name);
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-excel-to-pdf`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
     });
-    saveBlob(doc.output("blob"), conversionFile.name.replace(/\.(xlsx?|csv)$/i, "") + "-converti.pdf");
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La conversion Excel vers PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le PDF reçu est invalide.");
+    saveBlob(output, conversionFile.name.replace(/\\.(xlsx?|csv)$/i, "") + "-converti.pdf");
   });
   const toolCards: { id: Tool; icon: string; title: string; detail: string; category: string; tone: string }[] = [
     { id: "merge", icon: "↘", title: "Fusionner PDF", detail: "Fusionner et combiner plusieurs fichiers PDF dans l'ordre souhaité.", category: "Organiser PDF", tone: "#ff704f" },
@@ -546,7 +643,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
         </span>
         <span style={{ display: "block", minWidth: 0 }}><b style={{ display: "block", margin: "1px 0 8px", fontSize: 17, lineHeight: 1.3 }}>{item.title}</b><small style={{ display: "block", color: "#777984", fontSize: 14, lineHeight: 1.45 }}>{item.detail}</small></span>
       </button>)}</div>
-      <section style={styles.panel}><h3 style={{ marginTop: 0 }}>Autres outils</h3><p style={{ marginBottom: 6 }}>Suppression d'arrière-plan IA, OCR, conversion PDF vers Word/Excel, protection par mot de passe et traduction IA.</p><small style={{ color: "var(--muted,#64748b)" }}>Ces fonctions avancées ne sont pas activées : elles nécessitent un moteur et des tests supplémentaires. CYBER ne prétend pas les traiter pour le moment.</small></section>
+      <section style={styles.panel}><h3 style={{ marginTop: 0 }}>Autres outils</h3><p style={{ marginBottom: 6 }}>Suppression d'arrière-plan IA, conversion PDF vers Word/Excel, protection par mot de passe et traduction IA.</p><small style={{ color: "var(--muted,#64748b)" }}>Ces fonctions avancées ne sont pas activées : elles nécessitent un moteur et des tests supplémentaires. CYBER ne prétend pas les traiter pour le moment.</small></section>
     </> : <>
       <button type="button" onClick={() => setTool(null)} style={{ border: 0, background: "transparent", color: "#1769e8", padding: "8px 0", fontWeight: 700 }}>‹ Tous les outils</button>
       <section style={styles.panel}>
@@ -556,9 +653,9 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan }
         {tool === "rotate" ? <>{choose("application/pdf,.pdf")}<select style={styles.input} value={angle} onChange={(e) => setAngle(e.target.value)}><option value="90">90° à droite</option><option value="180">180°</option><option value="270">270° à droite</option></select><button style={styles.button} disabled={busy} onClick={rotate}>Tourner le PDF</button></> : null}
         {tool === "delete" ? <>{choose("application/pdf,.pdf")}<input style={styles.input} value={pageNumbers} onChange={(e) => setPageNumbers(e.target.value)} placeholder="Pages à supprimer : 2,4" /><button style={styles.button} disabled={busy} onClick={removePages}>Supprimer les pages</button></> : null}
         {tool === "number" ? <><p className="muted">Ajoute une numérotation simple en bas au centre de chaque page. Le fichier est traité sur cet appareil.</p>{choose("application/pdf,.pdf")}<label style={{ display: "block", marginTop: 10 }}>Commencer à partir du numéro</label><input style={styles.input} type="number" min="1" max="999999" value={firstPageNumber} onChange={(e) => setFirstPageNumber(e.target.value)} /><button style={styles.button} disabled={busy} onClick={addPageNumbers}>Numéroter le PDF</button></> : null}
-        {tool === "compress" ? <><p className="muted">Réduit le poids en transformant chaque page en image. Le texte ne sera plus sélectionnable et les formulaires/liens ne seront pas conservés. Le résultat dépend du document d’origine.</p>{choose("application/pdf,.pdf")}<label style={{ display: "block", marginTop: 10 }}>Qualité du résultat</label><select style={styles.input} value={compressionQuality} onChange={(e) => setCompressionQuality(e.target.value)}><option value="0.45">Petite taille — qualité réduite</option><option value="0.65">Équilibrée — recommandée</option><option value="0.82">Meilleure qualité — fichier plus lourd</option></select><small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>Limite : 25 Mo et 50 pages. Traitement local sur votre appareil.</small><button style={styles.button} disabled={busy} onClick={optimize}>{busy ? "Compression…" : "Compresser le PDF"}</button></> : null}
+        {tool === "compress" ? <><p className="muted">Réduit le poids du PDF en optimisant les images et les ressources intégrées. Le texte et la structure du document sont conservés autant que possible ; le gain dépend du fichier d’origine.</p>{choose("application/pdf,.pdf")}<label style={{ display: "block", marginTop: 10 }}>Qualité du résultat</label><select style={styles.input} value={compressionQuality} onChange={(e) => setCompressionQuality(e.target.value)}><option value="0.45">Petite taille — qualité réduite</option><option value="0.65">Équilibrée — recommandée</option><option value="0.82">Meilleure qualité — fichier plus lourd</option></select><small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>Limite : 25 Mo et 50 pages. Traitement sécurisé côté serveur. Connexion requise.</small><button style={styles.button} disabled={busy} onClick={optimize}>{busy ? "Compression…" : "Compresser le PDF"}</button></> : null}
         {tool === "image" ? <><p className="muted">Photographiez chaque page ou choisissez des images dans votre galerie. Vous pourrez vérifier l’ordre et retirer une photo avant de créer un seul PDF. Maximum 30 photos, 15 Mo par photo et 60 Mo au total.</p><label style={{ display: "block", fontWeight: 700, marginTop: 12 }}>Prendre une photo</label><input style={styles.input} type="file" accept="image/jpeg,image/png" capture="environment" onChange={(e) => { addScanImages(Array.from(e.target.files || [])); e.currentTarget.value = ""; }} /><label style={{ display: "block", fontWeight: 700, marginTop: 14 }}>Ajouter depuis la galerie</label><input style={styles.input} type="file" accept="image/jpeg,image/png" multiple onChange={(e) => { addScanImages(Array.from(e.target.files || [])); e.currentTarget.value = ""; }} /><small style={{ display: "block", marginTop: 10, color: "var(--muted,#64748b)" }}>{images.length} / 30 page(s) sélectionnée(s)</small>{images.map((file, index) => <div key={file.name + file.lastModified + index} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 0", borderBottom: "1px solid var(--line,#e2e8f0)" }}><ScanThumbnail file={file} /><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{index + 1}. {file.name}</span><button type="button" aria-label="Monter la page" disabled={index === 0} onClick={() => moveScanImage(index, -1)} style={{ padding: 8 }}>↑</button><button type="button" aria-label="Descendre la page" disabled={index === images.length - 1} onClick={() => moveScanImage(index, 1)} style={{ padding: 8 }}>↓</button><button type="button" aria-label="Retirer la photo" onClick={() => setImages(current => current.filter((_, i) => i !== index))} style={{ padding: 8, color: "#b42318" }}>Retirer</button></div>)}<button style={styles.button} disabled={busy || !images.length} onClick={imageToPdf}>Créer le PDF de {images.length} page(s)</button><small style={{ display: "block", marginTop: 10, color: "var(--muted,#64748b)" }}>Les photos restent sur votre appareil. Le scanner ne redresse pas automatiquement les bords du papier.</small></> : null}
-        {tool === "ocr" ? <><p className="muted">Reconnaît le texte français et fournit un fichier Word avec du vrai texte modifiable ainsi qu’une copie texte simple. La reconnaissance peut prendre du temps. Le modèle français est téléchargé au premier usage.</p><input style={styles.input} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png" onChange={e => { setOcrFile(e.target.files?.[0] || null); setOcrProgress(0); setOcrStatus(""); }} /><small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>Limite : 15 Mo et 10 pages PDF. Traitement sur cet appareil ; aucun document n’est envoyé aux serveurs CYBER. Le fichier Word contient du vrai texte modifiable, pas des photos des pages.</small>{busy && <div style={{ marginTop: 12 }}><div style={{ height: 8, background: "#e5e7eb", borderRadius: 8, overflow: "hidden" }}><div style={{ height: "100%", width: ocrProgress + "%", background: "#1769e8", transition: "width .2s" }} /></div><small style={{ display: "block", marginTop: 6 }}>{ocrStatus} {ocrProgress > 0 ? ocrProgress + "%" : ""}</small></div>}<button style={styles.button} disabled={busy || !ocrFile} onClick={recognizeText}>{busy ? "Reconnaissance en cours…" : "Extraire le texte"}</button></> : null}
+        {tool === "ocr" ? <><p className="muted">Reconnaît le texte français d’une photo ou d’un PDF scanné. Le fichier est envoyé temporairement au service OCR sécurisé pour traitement, puis le texte reconnu est préparé en fichiers Word et TXT.</p><input style={styles.input} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png" onChange={e => { setOcrFile(e.target.files?.[0] || null); setOcrProgress(0); setOcrStatus(""); }} /><small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>Limite : 15 Mo et 10 pages PDF. Connexion requise ; le quota OCR est vérifié avant le traitement et débité après réussite (par page PDF ou par photo). Le fichier est transmis au service OCR pour reconnaissance. Le fichier Word contient du vrai texte modifiable, pas des photos des pages.</small>{busy && <div style={{ marginTop: 12 }}><div style={{ height: 8, background: "#e5e7eb", borderRadius: 8, overflow: "hidden" }}><div style={{ height: "100%", width: ocrProgress + "%", background: "#1769e8", transition: "width .2s" }} /></div><small style={{ display: "block", marginTop: 6 }}>{ocrStatus} {ocrProgress > 0 ? ocrProgress + "%" : ""}</small></div>}<button style={styles.button} disabled={busy || !ocrFile} onClick={recognizeText}>{busy ? "Reconnaissance en cours…" : "Extraire le texte"}</button></> : null}
         {tool === "pdf-word" ? <><p className="muted">Convertit votre PDF en document Word réellement modifiable. Les pages scannées sont détectées et passent par une reconnaissance OCR française. Le document est envoyé temporairement au service de conversion pour être traité ; évitez les fichiers contenant des informations très sensibles. Maximum 12 Mo.</p><input style={styles.input} type="file" accept=".pdf,application/pdf" onChange={e => { setConversionFile(e.target.files?.[0] || null); setWordOutput(null); setOcrStatus(""); }} /><div ref={turnstileContainerRef} style={{ marginTop: 12, minHeight: 66 }} />{turnstileError ? <small role="alert" style={{ display: "block", color: "#b42318", marginTop: 8 }}>{turnstileError}</small> : null}{ocrStatus ? <small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>{ocrStatus}</small> : null}{wordOutput && wordOutputUrl ? <><a href={wordOutputUrl} download={wordOutput.name} style={{ display: "block", textAlign: "center", marginTop: 12, padding: 14, borderRadius: 12, background: "#e8f1ff", color: "#1456b8", fontWeight: 700, textDecoration: "none" }}>Ouvrir / télécharger le fichier Word</a><button type="button" style={styles.button} onClick={saveWordOutput}>Enregistrer ou partager sur iPhone</button></> : null}<button style={styles.button} disabled={busy || !conversionFile || !turnstileToken || !turnstileReady} onClick={pdfToWord}>{busy ? "Conversion en cours…" : "Convertir en Word"}</button></> : null}
         {tool === "word-pdf" ? <><p className="muted">Convertit le texte d’un document DOCX. Les images et la mise en page avancée ne sont pas conservées.</p><input style={styles.input} type="file" accept=".docx" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={wordToPdf}>Convertir en PDF</button></> : null}
         {tool === "excel-pdf" ? <><p className="muted">Convertit la première feuille Excel ou CSV en PDF paysage. Maximum 8 colonnes exportées.</p><input style={styles.input} type="file" accept=".xlsx,.xls,.csv" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={excelToPdf}>Convertir en PDF</button></> : null}
