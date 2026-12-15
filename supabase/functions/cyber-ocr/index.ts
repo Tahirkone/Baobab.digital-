@@ -76,7 +76,7 @@ Deno.serve(async (request) => {
   if (!supabaseUrl || !anonKey || !clientId || !clientSecret) return json({ error: "Configuration serveur incomplète." }, 503);
 
   const bearer = request.headers.get("Authorization") || "";
-  const userToken = bearer.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const userToken = bearer.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!userToken) return json({ error: "Connectez-vous à votre compte CYBER." }, 401);
   const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
     headers: { apikey: anonKey, Authorization: `Bearer ${userToken}` },
@@ -89,7 +89,7 @@ Deno.serve(async (request) => {
     return json({ error: "Fichier invalide ou supérieur à 15 Mo." }, 400);
   }
   const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-  const isImage = ["image/jpeg", "image/png"].includes(file.type) || /\\.(jpe?g|png)$/i.test(file.name);
+  const isImage = ["image/jpeg", "image/png"].includes(file.type) || /\.(jpe?g|png)$/i.test(file.name);
   if (!isPdf && !isImage) return json({ error: "Formats acceptés : PDF, JPG et PNG." }, 415);
   const bytes = new Uint8Array(await file.arrayBuffer());
   let units = 1;
