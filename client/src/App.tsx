@@ -2152,14 +2152,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         .slice(0, 4);
       const openCategory = (category: string) => { setCatalogCategory(category); setTab(3); setOpen(null); };
       return <div className="screen tech-home">
-        <div className="tech-topbar">
-          {!guest && <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon></button>}
-          <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
-          {guest ? <div className="guest-auth-actions"><button className="btn small second" onClick={() => onAuth?.(false)}>Se connecter</button><button className="btn small" onClick={() => onAuth?.(true)}>Créer un compte</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button></div> : <div className="tech-top-actions">
-            <button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button>
-            <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
-          </div>}
-        </div>
         {!guest && homePushChecked && !homePushEnabled && <div className="card" style={{ margin: "12px 0", border: "2px solid var(--primary)", background: "var(--soft)" }}>
           <div className="row between" style={{ alignItems: "center", gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -2312,14 +2304,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>);
       return (
         <div className="screen client-catalog-screen">
-          <div className="tech-topbar">
-            {guest ? <button className="btn small second" onClick={() => setTab(0)}>‹ Accueil</button> : <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon></button>}
-            <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
-            {guest ? <div className="guest-auth-actions"><button className="btn small second" onClick={() => onAuth?.(false)}>Connexion</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button></div> : <div className="tech-top-actions">
-              <button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button>
-              <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
-            </div>}
-          </div>
           <section className="catalog-hero">
             <div className="catalog-hero-orb" aria-hidden="true">✦</div>
             <span className="catalog-eyebrow"><i /> {s.catalogEyebrow}</span>
@@ -2449,18 +2433,24 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
   return (
     <>
-      {tab === 4 ? <div className="tech-topbar client-account-topbar">
-  <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}><ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon></button>
-  <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
-  <div className="tech-top-actions">
-    <button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button>
-    <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
-  </div>
-</div> : tab === 1 ? <div className="tech-topbar">
-  <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")} style={{display:"flex",alignItems:"center",justifyContent:"center",visibility:"visible",opacity:1,color:"#174b3a",width:42,minWidth:42,height:42,padding:6,flexShrink:0}}><svg viewBox="0 0 24 24" aria-hidden="true" width="27" height="27" style={{display:"block",width:27,height:27,overflow:"visible",stroke:"#174b3a",fill:"none",strokeWidth:2.4,strokeLinecap:"round"}}><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
-  <div className="tech-top-actions"><button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button><button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button></div>
-</div> : tab !== 2 && tab !== 0 && tab !== 3 && tab !== 5 && <Header centered sub={s.slogan || "Vos documents, notre expertise"} right={<><button className="icon-btn" aria-label="Notifications" onClick={() => setSheet("notifications")}><TabIcon label="Notifications" />{s.unread > 0 && <b className="count">{s.unread}</b>}</button><button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}><TabIcon label="Panier" />{cart.length > 0 && <b className="count">{cart.length}</b>}</button></>} />}
+      <div className="tech-topbar client-shared-topbar">
+        {!guest && <button className="tech-menu" aria-label="Ouvrir le menu" onClick={() => setSheet("menu")}>
+          <ManagedClientIcon src={s.clientIconConfig.menu_hamburger}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </ManagedClientIcon>
+        </button>}
+        <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{s.slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div>
+        {guest
+          ? <div className="guest-auth-actions">
+              <button className="btn small second" onClick={() => onAuth?.(false)}>Se connecter</button>
+              <button className="btn small" onClick={() => onAuth?.(true)}>Créer un compte</button>
+              <button className="icon-btn" aria-label="Mon panier" onClick={() => setSheet("panier")}>🛒{cart.length > 0 && <b className="count">{cart.length}</b>}</button>
+            </div>
+          : <div className="tech-top-actions">
+              <button aria-label="Notifications" onClick={() => setSheet("notifications")}><ManagedClientIcon src={s.clientIconConfig.top_notifications}><TabIcon label="Notifications"/></ManagedClientIcon>{s.unread > 0 && <i>{s.unread}</i>}</button>
+              <button aria-label="Panier" onClick={() => setSheet("panier")}><ManagedClientIcon src={s.clientIconConfig.top_cart}><TabIcon label="Panier"/></ManagedClientIcon>{cart.length > 0 && <i>{cart.length}</i>}</button>
+            </div>}
+      </div>
       {body()}
       {!guest && <nav className="tech-tabbar" aria-label="Navigation principale"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_home}><TabIcon label="Accueil"/></ManagedClientIcon></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_categories}><TabIcon label="Catégories"/></ManagedClientIcon></span>Commander</button><button aria-label="Mes commandes" className={tab === 1 ? "active" : ""} onClick={() => {setTab(1);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TabIcon label="Mes commandes"/></ManagedClientIcon></span>Commandes</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_messages}><TabIcon label="Messagerie"/></ManagedClientIcon></span>Messages</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_account}><TabIcon label="Compte"/></ManagedClientIcon></span>Compte</button></nav>}
       {sheet && (!guest || sheet === "panier") && <Sheet title={({ menu: "Menu CYBER", prest: "Prestations", panier: "Mon panier", aide: "Assistance CYBER", msgs: "Messages", news: "Actualités et offres", promotions: "Promotions CYBER", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
