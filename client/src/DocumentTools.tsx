@@ -45,9 +45,6 @@ const styles: Record<string, React.CSSProperties> = {
   button: { width: "100%", border: 0, borderRadius: 12, minHeight: 48, padding: "10px 14px", background: "#1769e8", color: "#fff", fontWeight: 700, marginTop: 12 },
   input: { width: "100%", boxSizing: "border-box", minHeight: 46, padding: 12, border: "1px solid #cbd5e1", borderRadius: 10, background: "var(--card,#fff)", color: "inherit", marginTop: 8 },
 };
-.document-tool-icon { flex:0 0 48px; width:48px; height:48px; display:grid; place-items:center; border-radius:14px; }
-.document-tool-icon svg { width:25px; height:25px; display:block; }
-.document-tool-free-badge { display:inline-flex; align-items:center; padding:4px 7px; border-radius:20px; background:#e7f7ed; color:#187443; font-size:9px; font-weight:900; letter-spacing:.35px; }
 const saveBlob = (blob: Blob, name: string) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = name; a.rel = "noopener";
