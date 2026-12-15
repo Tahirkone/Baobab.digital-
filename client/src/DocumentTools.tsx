@@ -21,6 +21,21 @@ declare global {
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "pdf-word" | "word-pdf" | "excel-pdf" | "number" | "ocr";
+const toolIconPaths: Record<Tool, string> = {
+  merge: "M8 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M16 4h3a2 2 0 0 1 2 2v5M8 12h8m-3-3 3 3-3 3M12 16v4",
+  split: "M12 3v18M5 7h5l2 5 2-5h5M5 17h5l2-5 2 5h5",
+  rotate: "M20 7v5h-5M20 12a8 8 0 1 1-2.3-5.7L20 9",
+  delete: "M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3",
+  compress: "M12 3v12m-5-5 5 5 5-5M4 20h16",
+  image: "M4 4h16v16H4zM4 15l5-5 4 4 3-3 4 4M9 8h.01",
+  sign: "M4 20h4l11-11a2.1 2.1 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4",
+  "pdf-word": "M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5",
+  "word-pdf": "M6 3h8l5 5v5M14 3v5h5M6 14v7h13v-7M10 17l2 2 4-4",
+  "excel-pdf": "M4 4h16v16H4zM4 10h16M10 4v16M15 14l3 3m0-3-3 3",
+  number: "M4 6h3M5.5 4v4M4 13h3l-3 4h3M11 6h9M11 12h9M11 18h9",
+  ocr: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 9h10M7 12h10M7 15h7"
+};
+const ToolIcon = ({ id }: { id: Tool }) => <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={toolIconPaths[id]}/></svg>;
 const styles: Record<string, React.CSSProperties> = {
   wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "var(--text, #17243a)" },
   hero: { borderRadius: 0, padding: "8px 4px 18px", background: "transparent", color: "#34343d", marginBottom: 8 },
@@ -30,6 +45,9 @@ const styles: Record<string, React.CSSProperties> = {
   button: { width: "100%", border: 0, borderRadius: 12, minHeight: 48, padding: "10px 14px", background: "#1769e8", color: "#fff", fontWeight: 700, marginTop: 12 },
   input: { width: "100%", boxSizing: "border-box", minHeight: 46, padding: 12, border: "1px solid #cbd5e1", borderRadius: 10, background: "var(--card,#fff)", color: "inherit", marginTop: 8 },
 };
+.document-tool-icon { flex:0 0 48px; width:48px; height:48px; display:grid; place-items:center; border-radius:14px; }
+.document-tool-icon svg { width:25px; height:25px; display:block; }
+.document-tool-free-badge { display:inline-flex; align-items:center; padding:4px 7px; border-radius:20px; background:#e7f7ed; color:#187443; font-size:9px; font-weight:900; letter-spacing:.35px; }
 const saveBlob = (blob: Blob, name: string) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = name; a.rel = "noopener";
@@ -609,24 +627,23 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le PDF reçu est invalide.");
     saveBlob(output, conversionFile.name.replace(/\\.(xlsx?|csv)$/i, "") + "-converti.pdf");
   });
-  const toolCards: { id: Tool; icon: string; title: string; detail: string; category: string; tone: string }[] = [
-    { id: "merge", icon: "↘", title: "Fusionner PDF", detail: "Fusionner et combiner plusieurs fichiers PDF dans l'ordre souhaité.", category: "Organiser PDF", tone: "#ff704f" },
-    { id: "split", icon: "↗", title: "Diviser PDF", detail: "Extraire une page ou une plage de pages dans un nouveau PDF.", category: "Organiser PDF", tone: "#ff704f" },
-    { id: "rotate", icon: "↻", title: "Tourner PDF", detail: "Faire pivoter les pages de votre document.", category: "Modifier PDF", tone: "#ff704f" },
-    { id: "delete", icon: "−", title: "Supprimer des pages", detail: "Retirer les pages dont vous n'avez plus besoin.", category: "Modifier PDF", tone: "#ff704f" },
-    { id: "compress", icon: "↓", title: "Optimiser PDF", detail: "Réenregistrer votre document avec une structure optimisée.", category: "Optimiser le PDF", tone: "#5ca66b" },
-    { id: "image", icon: "↘", title: "Photo vers PDF", detail: "Scanner un document avec votre appareil photo ou choisir une image.", category: "Convertir PDF", tone: "#5ca66b" },
-    { id: "sign", icon: "✎", title: "Signer PDF", detail: "Ajouter votre signature sur la première page du document.", category: "Modifier PDF", tone: "#a65b91" },
-    { id: "pdf-word", icon: "W", title: "PDF en Word", detail: "Convertir le PDF en un seul document Word avec texte modifiable et OCR français si nécessaire.", category: "Convertir PDF", tone: "#5b83c9" },
-    { id: "word-pdf", icon: "↘", title: "Word en PDF", detail: "Convertir un document Word DOCX en fichier PDF.", category: "Convertir PDF", tone: "#5b83c9" },
-    { id: "excel-pdf", icon: "↘", title: "Excel en PDF", detail: "Convertir la première feuille Excel ou CSV en PDF.", category: "Convertir PDF", tone: "#5ca66b" },
-    { id: "number", icon: "1", title: "Numéroter les pages", detail: "Ajouter un numéro en bas de chaque page PDF.", category: "Modifier PDF", tone: "#a65b91" },
-    { id: "ocr", icon: "OCR", title: "Reconnaître le texte (OCR)", detail: "Extraire le texte français d’une photo ou d’un PDF scanné.", category: "Convertir PDF", tone: "#5b83c9" },
+  const toolCards: { id: Tool; icon: string; title: string; detail: string; category: string; tone: string; free: boolean }[] = [
+    { id: "merge", icon: "↘", title: "Fusionner PDF", detail: "Fusionner et combiner plusieurs fichiers PDF dans l'ordre souhaité.", category: "Organiser PDF", tone: "#ff704f", free: true },
+    { id: "split", icon: "↗", title: "Diviser PDF", detail: "Extraire une page ou une plage de pages dans un nouveau PDF.", category: "Organiser PDF", tone: "#ff704f", free: true },
+    { id: "rotate", icon: "↻", title: "Tourner PDF", detail: "Faire pivoter les pages de votre document.", category: "Modifier PDF", tone: "#ff704f", free: true },
+    { id: "delete", icon: "−", title: "Supprimer des pages", detail: "Retirer les pages dont vous n'avez plus besoin.", category: "Modifier PDF", tone: "#ff704f", free: true },
+    { id: "compress", icon: "↓", title: "Optimiser PDF", detail: "Réenregistrer votre document avec une structure optimisée.", category: "Optimiser le PDF", tone: "#5ca66b", free: false },
+    { id: "image", icon: "↘", title: "Photo vers PDF", detail: "Scanner un document avec votre appareil photo ou choisir une image.", category: "Convertir PDF", tone: "#5ca66b", free: false },
+    { id: "sign", icon: "✎", title: "Signer PDF", detail: "Ajouter votre signature sur la première page du document.", category: "Modifier PDF", tone: "#a65b91", free: false },
+    { id: "pdf-word", icon: "W", title: "PDF en Word", detail: "Convertir le PDF en un seul document Word avec texte modifiable et OCR français si nécessaire.", category: "Convertir PDF", tone: "#5b83c9", free: false },
+    { id: "word-pdf", icon: "↘", title: "Word en PDF", detail: "Convertir un document Word DOCX en fichier PDF.", category: "Convertir PDF", tone: "#5b83c9", free: false },
+    { id: "excel-pdf", icon: "↘", title: "Excel en PDF", detail: "Convertir la première feuille Excel ou CSV en PDF.", category: "Convertir PDF", tone: "#5ca66b", free: false },
+    { id: "number", icon: "1", title: "Numéroter les pages", detail: "Ajouter un numéro en bas de chaque page PDF.", category: "Modifier PDF", tone: "#a65b91", free: true },
+    { id: "ocr", icon: "OCR", title: "Reconnaître le texte (OCR)", detail: "Extraire le texte français d’une photo ou d’un PDF scanné.", category: "Convertir PDF", tone: "#5b83c9", free: false },
   ];
   const categories = ["Tout", "Organiser PDF", "Optimiser le PDF", "Convertir PDF", "Modifier PDF"];
   const visibleTools = toolCards.filter((item) => category === "Tout" || item.category === category);
   return <main style={styles.wrap}>
-    <div className="tech-topbar" style={{ margin: "-16px -14px 16px", position: "sticky", top: 0, zIndex: 5, background: "var(--bg,#f3f7ff)" }}><button className="tech-menu" aria-label="Retour à l’accueil" onClick={onBack}><svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: "rotate(180deg)" }}><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div className="tech-brand"><div className="logo" style={{ width: 39, height: 39, borderRadius: 12, backgroundImage: `url("${logo || "/cyber-logo.png?v=2"}")`, backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent" }} /><div><b>{brandName || "CYBER"}</b><small>{slogan || "LE NUMÉRIQUE À VOTRE PORTÉE"}</small></div></div></div>
     <section style={styles.hero}><h1 style={{ margin: "2px 0 8px", fontSize: 23 }}>Outils documents</h1><p style={{ margin: 0, opacity: .85, lineHeight: 1.45 }}>Modifiez vos PDF et préparez vos documents directement sur cet appareil.</p><small style={{ display: "block", marginTop: 9, opacity: .72 }}>{tool === "pdf-word" ? "Pour PDF vers Word, le fichier est envoyé temporairement au service de conversion. Pour les autres outils, le traitement reste sur cet appareil." : "Traitement local : vos fichiers ne sont pas envoyés aux serveurs CYBER."}</small></section>
     {!tool ? <>
       <div style={{ textAlign: "center", padding: "10px 6px 20px" }}>
@@ -637,12 +654,9 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
         {categories.map((item) => <button key={item} type="button" onClick={() => setCategory(item)} style={{ border: category === item ? "1px solid #292830" : "1px solid #d7d8e0", borderRadius: 28, padding: "10px 16px", background: category === item ? "#292830" : "#fff", color: category === item ? "#fff" : "#484852", fontWeight: 650, fontSize: 14 }}>{item}</button>)}
       </div>
       <div style={styles.grid}>{visibleTools.map((item) => <button key={item.id} type="button" style={styles.card} onClick={() => { setTool(item.id); setFiles([]); setSignature(false); }}>
-        <span style={{ position: "relative", display: "inline-flex", flex: "0 0 58px", width: 58, height: 48, marginTop: 1 }}>
-          <span style={{ position: "absolute", left: 0, top: 0, width: 35, height: 35, borderRadius: 5, background: item.tone + "35", color: item.tone, display: "grid", placeItems: "center", fontSize: 18, fontWeight: 800 }}>{item.id === "pdf-word" ? "↘" : item.id === "word-pdf" ? "W" : item.id === "excel-pdf" ? "X" : "PDF"}</span>
-          <span style={{ position: "absolute", left: 22, top: 19, width: 35, height: 35, borderRadius: 5, background: item.tone, color: "#fff", display: "grid", placeItems: "center", fontSize: 17, fontWeight: 800, border: "2px solid #fff" }}>{item.id === "pdf-word" ? "W" : item.id === "word-pdf" ? "↘" : item.id === "excel-pdf" ? "↘" : item.icon}</span>
-        </span>
-        <span style={{ display: "block", minWidth: 0 }}><b style={{ display: "block", margin: "1px 0 8px", fontSize: 17, lineHeight: 1.3 }}>{item.title}</b><small style={{ display: "block", color: "#777984", fontSize: 14, lineHeight: 1.45 }}>{item.detail}</small></span>
-      </button>)}</div>
+         <span className="document-tool-icon" style={{ background: item.tone + "18", color: item.tone }}><ToolIcon id={item.id}/></span>
+         <span style={{ display: "block", minWidth: 0, flex: 1 }}><span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 7, margin: "1px 0 8px" }}><b style={{ fontSize: 16, lineHeight: 1.3 }}>{item.title}</b>{item.free && <small className="document-tool-free-badge">GRATUIT</small>}</span><small style={{ display: "block", color: "#777984", fontSize: 13, lineHeight: 1.45 }}>{item.detail}</small></span>
+       </button>)}</div>
       <section style={styles.panel}><h3 style={{ marginTop: 0 }}>Autres outils</h3><p style={{ marginBottom: 6 }}>Suppression d'arrière-plan IA, conversion PDF vers Word/Excel, protection par mot de passe et traduction IA.</p><small style={{ color: "var(--muted,#64748b)" }}>Ces fonctions avancées ne sont pas activées : elles nécessitent un moteur et des tests supplémentaires. CYBER ne prétend pas les traiter pour le moment.</small></section>
     </> : <>
       <button type="button" onClick={() => setTool(null)} style={{ border: 0, background: "transparent", color: "#1769e8", padding: "8px 0", fontWeight: 700 }}>‹ Tous les outils</button>
