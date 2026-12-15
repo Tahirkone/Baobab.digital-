@@ -31,7 +31,7 @@ Deno.serve(async (request) => {
   let reservationId: string | null = null;
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const extracted = await mammoth.extractRawText({ buffer: bytes });
+    const extracted = await mammoth.extractRawText({ arrayBuffer: bytes.buffer as ArrayBuffer });
     const text = String(extracted.value || "").replace(/\r/g, "").trim();
     if (!text) return json({ error: "Aucun texte lisible trouvé dans ce document Word." }, 422);
     const lines = text.split("\n");
