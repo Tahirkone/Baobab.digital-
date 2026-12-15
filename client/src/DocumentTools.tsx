@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { PDFDocument, degrees, rgb } from "pdf-lib";
+import { PDFDocument, rgb } from "pdf-lib";
 import { Document, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
@@ -330,12 +330,6 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     const turn = Number(angle);
     if (![90, 180, 270, -90].includes(turn)) throw new Error("Choisissez 90, 180 ou 270 degrés.");
     await submitPageEdit("rotate", { angle: String(turn) }, safeName(files[0].name) + "-rotation.pdf");
-  });
-    if (!files[0]) throw new Error("Choisissez un PDF.");
-    const doc = await pdf(files[0]); const turn = Number(angle);
-    if (![90, 180, 270, -90].includes(turn)) throw new Error("Choisissez 90, 180 ou 270 degrés.");
-    doc.getPages().forEach((page) => page.setRotation(degrees((page.getRotation().angle + turn + 360) % 360)));
-    await exportPdf(doc, safeName(files[0].name) + "-rotation.pdf");
   });
   const removePages = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
