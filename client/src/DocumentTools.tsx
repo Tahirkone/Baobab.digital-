@@ -300,7 +300,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le fichier extrait reçu est invalide.");
     saveBlob(output, safeName(files[0].name) + "-extrait.pdf");
   });
-  const submitPageEdit = async (action: "rotate" | "delete", fields: Record<string, string>, outputName: string) => {
+  const submitPageEdit = async (action: "rotate" | "delete" | "number", fields: Record<string, string>, outputName: string) => {
     if (files[0].size > 25 * 1024 * 1024) throw new Error("Fichier trop volumineux : maximum 25 Mo.");
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     const accessToken = sessionData.session?.access_token;
@@ -413,18 +413,9 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
 
   const addPageNumbers = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
-    const doc = await pdf(files[0]);
     const first = Number(firstPageNumber);
     if (!Number.isInteger(first) || first < 1 || first > 999999) throw new Error("Indiquez un numéro de départ valide.");
-    const font = await doc.embedFont("Helvetica");
-    const gray = rgb(0.35, 0.38, 0.43);
-    doc.getPages().forEach((page, index) => {
-      const label = String(first + index);
-      const size = 10;
-      const width = font.widthOfTextAtSize(label, size);
-      page.drawText(label, { x: (page.getWidth() - width) / 2, y: 22, size, font, color: gray });
-    });
-    await exportPdf(doc, safeName(files[0].name) + "-numerote.pdf");
+    await submitPageEdit("number", { first: String(first) }, safeName(files[0].name) + "-numerote.pdf");
   });
   const recognizeText = () => run(async () => {
     if (!ocrFile) throw new Error("Choisissez une photo JPG/PNG ou un PDF scanné.");
