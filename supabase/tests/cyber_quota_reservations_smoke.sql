@@ -83,7 +83,7 @@ on conflict (plan_id,service_id) do update set quota=3,max_units_per_action=3,en
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
-do $
+do $$
 declare v_reservation record; v_status text; v_used bigint;
 begin
   select * into v_reservation from public.reserve_cyber_service_quota('pdf_optimize',2,'test-pdf-optimize-001');
@@ -101,7 +101,7 @@ begin
   if v_reservation.allowed or v_reservation.reason <> 'quota_exceeded' then
     raise exception 'PDF compression over-quota request was accepted';
   end if;
-end;
+$$;
 $;
 reset role;
 
