@@ -1,2 +1,5 @@
 [functions.cyber-pdf-to-word]
 verify_jwt = false
+
+[functions.cyber-pdf-merge]
+verify_jwt = false
