@@ -300,7 +300,37 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le fichier extrait reçu est invalide.");
     saveBlob(output, safeName(files[0].name) + "-extrait.pdf");
   });
+  const submitPageEdit = async (action: "rotate" | "delete", fields: Record<string, string>, outputName: string) => {
+    if (files[0].size > 25 * 1024 * 1024) throw new Error("Fichier trop volumineux : maximum 25 Mo.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour modifier les pages.");
+    }
+    const form = new FormData();
+    form.append("file", files[0], files[0].name);
+    form.append("action", action);
+    Object.entries(fields).forEach(([key, value]) => form.append(key, value));
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-pages`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La modification du PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le fichier PDF reçu est invalide.");
+    saveBlob(output, outputName);
+  };
   const rotate = () => run(async () => {
+    if (!files[0]) throw new Error("Choisissez un PDF.");
+    const turn = Number(angle);
+    if (![90, 180, 270, -90].includes(turn)) throw new Error("Choisissez 90, 180 ou 270 degrés.");
+    await submitPageEdit("rotate", { angle: String(turn) }, safeName(files[0].name) + "-rotation.pdf");
+  });
     if (!files[0]) throw new Error("Choisissez un PDF.");
     const doc = await pdf(files[0]); const turn = Number(angle);
     if (![90, 180, 270, -90].includes(turn)) throw new Error("Choisissez 90, 180 ou 270 degrés.");
@@ -309,11 +339,12 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
   });
   const removePages = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
-    const doc = await pdf(files[0]); const indexes = pageNumbers.split(",").map((v) => Number(v.trim()) - 1);
+    const doc = await pdf(files[0]);
+    const indexes = pageNumbers.split(",").map((v) => Number(v.trim()) - 1);
     if (!indexes.length || indexes.some((n) => !Number.isInteger(n) || n < 0 || n >= doc.getPageCount())) throw new Error("Listez les pages à supprimer, par exemple 2,4.");
     if (new Set(indexes).size >= doc.getPageCount()) throw new Error("Un PDF doit conserver au moins une page.");
-    [...new Set(indexes)].sort((a,b) => b-a).forEach((n) => doc.removePage(n));
-    await exportPdf(doc, safeName(files[0].name) + "-pages-retirees.pdf");
+    if (new Set(indexes).size !== indexes.length) throw new Error("Ne répétez pas une même page.");
+    await submitPageEdit("delete", { pages: pageNumbers }, safeName(files[0].name) + "-pages-retirees.pdf");
   });
   const optimize = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
