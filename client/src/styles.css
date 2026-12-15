@@ -5208,3 +5208,135 @@ body { overflow: hidden; }
 .app.app-client .messages-inbox-full {
   padding-top:14px !important;
 }
+
+/* CYBER CLIENT — correction structurelle de la boîte Discussions sur iPhone.
+   La boîte était en position fixed avec inset:0 : elle passait donc sous
+   l'en-tête partagé. On réserve explicitement la hauteur de cet en-tête. */
+.app.app-client .client-shared-topbar {
+  box-sizing:border-box !important;
+  min-height:calc(44px + env(safe-area-inset-top, 0px)) !important;
+  height:calc(44px + env(safe-area-inset-top, 0px)) !important;
+  padding:env(safe-area-inset-top, 0px) 11px 0 !important;
+}
+.app.app-client .client-shared-topbar .tech-brand {
+  min-height:34px !important;
+}
+.app.app-client .messages-inbox-full {
+  top:calc(44px + env(safe-area-inset-top, 0px)) !important;
+  height:calc(var(--cyber-stable-height, 100dvh) - 44px - env(safe-area-inset-top, 0px)) !important;
+  min-height:0 !important;
+  max-height:calc(var(--cyber-stable-height, 100dvh) - 44px - env(safe-area-inset-top, 0px)) !important;
+  padding:8px 0 calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  overflow-y:auto !important;
+  box-sizing:border-box !important;
+}
+
+
+/* CYBER CLIENT — en-tête partagé plus fin et plus élégant sur tous les onglets. */
+.app.app-client .client-shared-topbar {
+  position:relative !important;
+  z-index:80 !important;
+  display:grid !important;
+  grid-template-columns:34px minmax(0,1fr) auto !important;
+  align-items:center !important;
+  gap:7px !important;
+  background:linear-gradient(112deg,rgba(255,255,255,.98) 0%,rgba(239,247,255,.97) 58%,rgba(246,243,255,.96) 100%) !important;
+  border-bottom:1px solid rgba(67,126,202,.16) !important;
+  border-radius:0 0 15px 15px !important;
+  box-shadow:0 5px 17px rgba(31,76,139,.08) !important;
+  backdrop-filter:blur(16px) saturate(1.15) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.15) !important;
+}
+.app.app-client .client-shared-topbar .tech-menu {
+  width:32px !important;
+  min-width:32px !important;
+  height:32px !important;
+  min-height:32px !important;
+  padding:5px !important;
+  border-radius:10px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand {
+  justify-self:center !important;
+  gap:7px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand .logo {
+  width:29px !important;
+  height:29px !important;
+  flex-basis:29px !important;
+  border-radius:9px !important;
+  box-shadow:0 2px 7px rgba(22,70,130,.12) !important;
+}
+.app.app-client .client-shared-topbar .tech-brand b {
+  color:#123f83 !important;
+  font-size:13px !important;
+  line-height:1.05 !important;
+  letter-spacing:.35px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand small {
+  color:#6683a8 !important;
+  font-size:7px !important;
+  letter-spacing:.55px !important;
+  line-height:1.05 !important;
+}
+.app.app-client .client-shared-topbar .tech-top-actions {
+  gap:4px !important;
+}
+.app.app-client .client-shared-topbar .tech-top-actions button,
+.app.app-client .client-shared-topbar .guest-cart-icon {
+  width:31px !important;
+  min-width:31px !important;
+  height:31px !important;
+  min-height:31px !important;
+  border-radius:10px !important;
+  color:#1769c9 !important;
+  border:1px solid rgba(77,147,226,.18) !important;
+  background:linear-gradient(145deg,#fff,#edf5ff) !important;
+  box-shadow:0 3px 9px rgba(35,104,190,.08) !important;
+}
+.app.app-client .client-shared-topbar .tech-top-actions svg,
+.app.app-client .client-shared-topbar .guest-cart-icon svg {
+  width:17px !important;
+  height:17px !important;
+}
+.app.app-client .client-shared-topbar .guest-auth-actions {
+  display:flex !important;
+  align-items:center !important;
+  gap:4px !important;
+}
+.app.app-client .client-shared-topbar .guest-auth-actions .btn {
+  min-height:29px !important;
+  padding:5px 7px !important;
+  border-radius:9px !important;
+  font-size:9px !important;
+  white-space:nowrap !important;
+}
+@media(max-width:380px) {
+  .app.app-client .client-shared-topbar {
+    grid-template-columns:31px minmax(0,1fr) auto !important;
+    gap:4px !important;
+  }
+  .app.app-client .client-shared-topbar .tech-brand { gap:5px !important; }
+  .app.app-client .client-shared-topbar .tech-brand b { font-size:12px !important; }
+  .app.app-client .client-shared-topbar .tech-brand small { font-size:6px !important; }
+  .app.app-client .client-shared-topbar .guest-auth-actions .btn { padding:4px 5px !important; font-size:8px !important; }
+}
+
+
+/* CYBER CLIENT — défilement fiable des écrans, notamment Commander, sur iPhone.
+   Le conteneur flex doit pouvoir rétrécir pour laisser son contenu défiler. */
+.app.app-client > .screen,
+.app.app-client .screen {
+  flex:1 1 0% !important;
+  min-height:0 !important;
+  max-height:100% !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  -webkit-overflow-scrolling:touch !important;
+  overscroll-behavior-y:contain !important;
+  touch-action:pan-y !important;
+  padding-bottom:calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing:border-box !important;
+}
+.app.app-client .client-shared-topbar {
+  flex:0 0 auto !important;
+}
