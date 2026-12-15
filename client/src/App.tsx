@@ -5,6 +5,7 @@ const LazyQRCode = lazy(() => import("qrcode.react").then((m) => ({ default: m.Q
 const LazyDocumentTools = lazy(() => import("./DocumentTools"));
 import "./styles.css";
 import FreemiumPlans from "./FreemiumPlans";
+import { DocumentToolShortcutIcon } from "./DocumentTools";
 import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type Service, type AssistantMessage, type SupportMessage, type DeliveryMethod } from "./store";
 
@@ -2166,10 +2167,10 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         <section className="client-tools-shortcuts" aria-label="Outils gratuits pour les documents">
           <div className="client-tools-shortcuts-heading"><div><small>ACCÈS DIRECT</small><h2>Outils gratuits</h2><p>Choisissez un outil en touchant son icône.</p></div><button type="button" onClick={() => setTab(5)}>Tout voir <span>›</span></button></div>
           <div className="client-tools-shortcuts-grid">
-            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-pdf">📄</span><b>PDF</b><small>Modifier</small></button>
-            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-merge">🧩</span><b>Fusionner</b><small>PDF</small></button>
-            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-split">✂️</span><b>Découper</b><small>PDF</small></button>
-            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-convert">🔄</span><b>Convertir</b><small>Fichiers</small></button>
+            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-pdf"><DocumentToolShortcutIcon id="pdf-word" /></span><b>PDF</b><small>Modifier</small></button>
+            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-merge"><DocumentToolShortcutIcon id="merge" /></span><b>Fusionner</b><small>PDF</small></button>
+            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-split"><DocumentToolShortcutIcon id="split" /></span><b>Découper</b><small>PDF</small></button>
+            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-convert"><DocumentToolShortcutIcon id="word-pdf" /></span><b>Convertir</b><small>Fichiers</small></button>
           </div>
           <button type="button" className="client-tools-all-link" onClick={() => setTab(5)}>Ouvrir tous les outils documents <span>→</span></button>
         </section>
