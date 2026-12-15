@@ -102,7 +102,9 @@ Deno.serve(async (request) => {
     if (committed !== "committed" && committed !== "already_committed") throw new Error("QUOTA_COMMIT_FAILED");
     reservationId = null;
 
-    return new Response(result, { status: 200, headers: {
+    const responseBytes = new Uint8Array(result.byteLength);
+    responseBytes.set(result);
+    return new Response(responseBytes.buffer, { status: 200, headers: {
       ...corsHeaders,
       "Content-Type": "application/pdf",
       "Content-Disposition": 'attachment; filename="cyber-fusion.pdf"',
