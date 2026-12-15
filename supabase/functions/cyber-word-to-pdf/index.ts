@@ -41,7 +41,7 @@ Deno.serve(async (request) => {
     const reserve = await fetch(`${url}/rest/v1/rpc/reserve_cyber_service_quota`, {
       method: "POST",
       headers: { apikey: anon, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_service_code: "word_to_pdf", p_units: estimatedPages, p_reference_id: crypto.randomUUID() }),
+      body: JSON.stringify({ p_service_code: "word_to_pdf", p_units: 1, p_reference_id: crypto.randomUUID() }),
     });
     if (!reserve.ok) return json({ error: "Contrôle du quota temporairement indisponible." }, 503);
     const raw = await reserve.json();
