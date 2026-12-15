@@ -248,10 +248,31 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     saveBlob(new Blob([bytes as BlobPart], { type: "application/pdf" }), name);
   };
   const merge = () => run(async () => {
-    if (files.length < 2) throw new Error("Choisissez au moins deux PDF, dans l'ordre souhaité.");
-    const out = await PDFDocument.create();
-    for (const file of files) { const source = await pdf(file); const pages = await out.copyPages(source, source.getPageIndices()); pages.forEach((page) => out.addPage(page)); }
-    await exportPdf(out, "cyber-fusion.pdf");
+    if (files.length < 2 || files.length > 10) throw new Error("Choisissez entre 2 et 10 PDF.");
+    const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > 20 * 1024 * 1024 || files.some((file) => file.size > 12 * 1024 * 1024)) {
+      throw new Error("Taille totale maximale : 20 Mo ; chaque PDF doit faire 12 Mo maximum.");
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour fusionner des PDF.");
+    }
+    const form = new FormData();
+    files.forEach((file) => form.append("files", file, file.name));
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-merge`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La fusion des PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le fichier fusionné reçu est invalide.");
+    saveBlob(output, "cyber-fusion.pdf");
   });
   const split = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
