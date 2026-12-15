@@ -5496,3 +5496,20 @@ body { overflow: hidden; }
   .app.app-client .client-shared-topbar .tech-brand b { font-size:15px !important; }
   .app.app-client .client-shared-topbar .tech-brand small { font-size:8px !important; }
 }
+
+
+/* CYBER CLIENT — remonter visuellement le bandeau sur iPhone.
+   La zone de sécurité iOS reste intacte; on retire le surplus de décalage
+   et on conserve les tailles lisibles du logo et des textes de marque. */
+.app.app-client .client-shared-topbar,
+.app.app-client .tech-topbar.client-shared-topbar {
+  position:relative !important;
+  top:-8px !important;
+  margin-bottom:-8px !important;
+  height:calc(48px + env(safe-area-inset-top, 0px)) !important;
+  min-height:calc(48px + env(safe-area-inset-top, 0px)) !important;
+  max-height:calc(48px + env(safe-area-inset-top, 0px)) !important;
+  padding-top:0 !important;
+}
+.app.app-client .client-shared-topbar .tech-brand b { font-size:16px !important; }
+.app.app-client .client-shared-topbar .tech-brand small { font-size:9px !important; }
