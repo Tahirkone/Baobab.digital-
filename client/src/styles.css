@@ -5340,3 +5340,71 @@ body { overflow: hidden; }
 .app.app-client .client-shared-topbar {
   flex:0 0 auto !important;
 }
+
+
+/* CYBER CLIENT — verrouillage réel de la hauteur de l'en-tête sur PWA iOS.
+   Les anciennes règles .tech-topbar (54/56/68px) ne doivent plus agrandir
+   le bandeau partagé. La zone de sécurité iOS reste réservée au-dessus. */
+.app.app-client .client-shared-topbar,
+.app.app-client .tech-topbar.client-shared-topbar {
+  box-sizing:border-box !important;
+  display:grid !important;
+  grid-template-columns:30px minmax(0,1fr) auto !important;
+  align-items:center !important;
+  align-content:center !important;
+  gap:5px !important;
+  height:calc(36px + env(safe-area-inset-top, 0px)) !important;
+  min-height:calc(36px + env(safe-area-inset-top, 0px)) !important;
+  max-height:calc(36px + env(safe-area-inset-top, 0px)) !important;
+  padding:env(safe-area-inset-top, 0px) 8px 0 !important;
+  margin:0 !important;
+  overflow:hidden !important;
+  flex:0 0 auto !important;
+}
+.app.app-client .client-shared-topbar .tech-menu {
+  width:28px !important; min-width:28px !important;
+  height:28px !important; min-height:28px !important;
+  max-height:28px !important; padding:4px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand {
+  min-height:0 !important; height:30px !important; max-height:30px !important;
+  gap:5px !important; justify-self:center !important; align-self:center !important;
+  overflow:hidden !important;
+}
+.app.app-client .client-shared-topbar .tech-brand .logo {
+  width:25px !important; height:25px !important; min-width:25px !important;
+  min-height:25px !important; max-height:25px !important; flex-basis:25px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand b {
+  font-size:11px !important; line-height:1 !important; margin:0 !important;
+}
+.app.app-client .client-shared-topbar .tech-brand small {
+  font-size:6px !important; line-height:1 !important; margin:2px 0 0 !important;
+  letter-spacing:.35px !important;
+}
+.app.app-client .client-shared-topbar .tech-top-actions {
+  min-height:0 !important; height:28px !important; gap:3px !important;
+}
+.app.app-client .client-shared-topbar .tech-top-actions button,
+.app.app-client .client-shared-topbar .guest-cart-icon {
+  width:28px !important; min-width:28px !important;
+  height:28px !important; min-height:28px !important; max-height:28px !important;
+  padding:4px !important; border-radius:8px !important;
+}
+.app.app-client .client-shared-topbar .tech-top-actions svg,
+.app.app-client .client-shared-topbar .guest-cart-icon svg {
+  width:15px !important; height:15px !important;
+}
+.app.app-client .client-shared-topbar .guest-auth-actions {
+  height:28px !important; min-height:0 !important; gap:3px !important;
+}
+.app.app-client .client-shared-topbar .guest-auth-actions .btn {
+  height:26px !important; min-height:26px !important; max-height:26px !important;
+  padding:3px 5px !important; font-size:8px !important; line-height:1 !important;
+}
+@media(max-width:380px) {
+  .app.app-client .client-shared-topbar {
+    grid-template-columns:28px minmax(0,1fr) auto !important;
+    gap:3px !important;
+  }
+}
