@@ -50,7 +50,11 @@ async function recognize(endpoint: "RecognizePdf" | "RecognizeImage", bytes: Uin
       const texts = Array.isArray(result.results)
         ? result.results.filter((item: { type?: string; data?: string }) => item.type === "Text" && typeof item.data === "string")
         : [];
-      const decoded = texts.map((item: { data: string }) => {\n        const binary = atob(item.data);\n        const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));\n        return new TextDecoder("utf-8").decode(bytes);\n      });
+      const decoded = texts.map((item: { data: string }) => {
+        const binary = atob(item.data);
+        const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+        return new TextDecoder("utf-8").decode(bytes);
+      });
       const text = decoded.join("\n\n").trim();
       if (!text) throw new Error("OCR_EMPTY");
       return text;
