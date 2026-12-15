@@ -2360,7 +2360,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       const selected = mine.find((o) => o.num === messageOrderNum);
       if (supportOpen) return <SupportChat user={user} toast={toast} onBack={() => setSupportOpen(false)} />;
       if (!selected) return <div className="screen messages-inbox-full">
-        <div className="messages-inbox-title"><button type="button" className="messages-inbox-return" aria-label="Retour à l'écran précédent" onClick={() => { const target = discussionReturnTab.current === 2 ? 0 : discussionReturnTab.current; setTab(target); setMessageOrderNum(null); setSupportOpen(false); setMsg(""); setOrderReplyTo(null); setOpen(null); }}>‹</button><span className="messages-inbox-title-icon" aria-hidden="true"><TabIcon label="Messagerie"/></span><div><b>Discussions</b><span>Vos conversations avec CYBER</span></div><span className="messages-inbox-mark">CYBER</span></div>
         <button type="button" className="messages-thread-row" onClick={() => setSupportOpen(true)}>
           <div className="wa-avatar">C</div><div className="messages-thread-copy"><b>Équipe CYBER</b><span>Assistance et renseignements</span></div><span className="messages-thread-arrow">›</span>
         </button>
@@ -2440,15 +2439,25 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     return <ClientSettings s={s} user={user} me={me} ini={ini} toast={toast} reload={reload} />;
   };
 
+  const isDiscussionInbox = tab === 2 && !messageOrderNum && !supportOpen;
   const headerContext = detail ? "Détails de commande" : checkout ? "Finaliser ma commande" : ({0:"Accueil",1:"Mes commandes",2:"Messagerie",3:"Commander",4:"Mon compte",5:"Outils documents",6:"Formules et abonnements"} as Record<number,string>)[tab] || "CYBER";
+  const returnFromDiscussionInbox = () => {
+    const target = discussionReturnTab.current === 2 ? 0 : discussionReturnTab.current;
+    setTab(target);
+    setMessageOrderNum(null);
+    setSupportOpen(false);
+    setMsg("");
+    setOrderReplyTo(null);
+    setOpen(null);
+  };
 
   return (
     <>
       <div className="tech-topbar client-shared-topbar">
-        {(!guest || tab === 5) && <button className="tech-menu" aria-label={tab === 5 ? "Retour à l’accueil" : "Ouvrir le menu"} onClick={() => tab === 5 ? setTab(0) : setSheet("menu")}>
-          {tab === 5 ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> : <ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon>}
+        {(!guest || tab === 5) && <button className={`tech-menu ${tab === 5 || isDiscussionInbox ? "tech-menu-return" : ""}`} aria-label={tab === 5 ? "Retour à l’accueil" : isDiscussionInbox ? "Retour à l’écran précédent" : "Ouvrir le menu"} onClick={() => tab === 5 ? setTab(0) : isDiscussionInbox ? returnFromDiscussionInbox() : setSheet("menu")}>
+          {tab === 5 || isDiscussionInbox ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> : <ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon>}
         </button>}
-        <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{brand.name || "CYBER"}</b><small>{headerContext}</small></div></div>
+        <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{isDiscussionInbox ? "Discussions" : brand.name || "CYBER"}</b><small>{isDiscussionInbox ? "Vos conversations avec CYBER" : headerContext}</small></div></div>
         {guest
           ? <div className="guest-auth-actions">
               <button className="btn small second" onClick={() => onAuth?.(false)}>Se connecter</button>
