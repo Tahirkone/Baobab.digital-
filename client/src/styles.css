@@ -5208,3 +5208,25 @@ body { overflow: hidden; }
 .app.app-client .messages-inbox-full {
   padding-top:14px !important;
 }
+
+/* CYBER CLIENT — correction structurelle de la boîte Discussions sur iPhone.
+   La boîte était en position fixed avec inset:0 : elle passait donc sous
+   l'en-tête partagé. On réserve explicitement la hauteur de cet en-tête. */
+.app.app-client .client-shared-topbar {
+  box-sizing:border-box !important;
+  min-height:calc(44px + env(safe-area-inset-top, 0px)) !important;
+  height:calc(44px + env(safe-area-inset-top, 0px)) !important;
+  padding:env(safe-area-inset-top, 0px) 11px 0 !important;
+}
+.app.app-client .client-shared-topbar .tech-brand {
+  min-height:34px !important;
+}
+.app.app-client .messages-inbox-full {
+  top:calc(44px + env(safe-area-inset-top, 0px)) !important;
+  height:calc(var(--cyber-stable-height, 100dvh) - 44px - env(safe-area-inset-top, 0px)) !important;
+  min-height:0 !important;
+  max-height:calc(var(--cyber-stable-height, 100dvh) - 44px - env(safe-area-inset-top, 0px)) !important;
+  padding:8px 0 calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  overflow-y:auto !important;
+  box-sizing:border-box !important;
+}
