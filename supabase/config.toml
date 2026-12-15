@@ -21,3 +21,6 @@ verify_jwt = false
 
 [functions.cyber-excel-to-pdf]
 verify_jwt = false
+
+[functions.cyber-pdf-compress]
+verify_jwt = false
