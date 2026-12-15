@@ -51,7 +51,7 @@ end;
 $$;
 reset role;
 
-do $
+do $$
 declare v_reservation record; v_status text; v_used bigint;
 begin
   select * into v_reservation from public.reserve_cyber_service_quota('pdf_page_numbers',2,'test-page-numbering-001');
@@ -70,6 +70,6 @@ begin
     raise exception 'PDF page numbering over-quota request was accepted';
   end if;
 end;
-$;
+$$;
 
 select 'CYBER quota reservation smoke tests passed' as result;
