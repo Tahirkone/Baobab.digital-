@@ -38,7 +38,7 @@ Deno.serve(async (request) => {
   if (request.headers.get("Origin") !== allowedOrigin) return json({ error: "Origine non autorisée." }, 403);
 
   const authorization = request.headers.get("Authorization") || "";
-  const accessToken = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const accessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const clientId = Deno.env.get("ASPOSE_CLIENT_ID");
