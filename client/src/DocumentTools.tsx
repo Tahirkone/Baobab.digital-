@@ -632,19 +632,19 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     { id: "split", icon: "↗", title: "Diviser PDF", detail: "Extraire une page ou une plage de pages dans un nouveau PDF.", category: "Organiser PDF", tone: "#ff704f", free: true },
     { id: "rotate", icon: "↻", title: "Tourner PDF", detail: "Faire pivoter les pages de votre document.", category: "Modifier PDF", tone: "#ff704f", free: true },
     { id: "delete", icon: "−", title: "Supprimer des pages", detail: "Retirer les pages dont vous n'avez plus besoin.", category: "Modifier PDF", tone: "#ff704f", free: true },
-    { id: "compress", icon: "↓", title: "Optimiser PDF", detail: "Réenregistrer votre document avec une structure optimisée.", category: "Optimiser le PDF", tone: "#5ca66b", free: false },
-    { id: "image", icon: "↘", title: "Photo vers PDF", detail: "Scanner un document avec votre appareil photo ou choisir une image.", category: "Convertir PDF", tone: "#5ca66b", free: false },
-    { id: "sign", icon: "✎", title: "Signer PDF", detail: "Ajouter votre signature sur la première page du document.", category: "Modifier PDF", tone: "#a65b91", free: false },
-    { id: "pdf-word", icon: "W", title: "PDF en Word", detail: "Convertir le PDF en un seul document Word avec texte modifiable et OCR français si nécessaire.", category: "Convertir PDF", tone: "#5b83c9", free: false },
-    { id: "word-pdf", icon: "↘", title: "Word en PDF", detail: "Convertir un document Word DOCX en fichier PDF.", category: "Convertir PDF", tone: "#5b83c9", free: false },
-    { id: "excel-pdf", icon: "↘", title: "Excel en PDF", detail: "Convertir la première feuille Excel ou CSV en PDF.", category: "Convertir PDF", tone: "#5ca66b", free: false },
+    { id: "compress", icon: "↓", title: "Optimiser PDF", detail: "Réenregistrer votre document avec une structure optimisée.", category: "Optimiser le PDF", tone: "#5ca66b", free: true },
+    { id: "image", icon: "↘", title: "Photo vers PDF", detail: "Scanner un document avec votre appareil photo ou choisir une image.", category: "Convertir PDF", tone: "#5ca66b", free: true },
+    { id: "sign", icon: "✎", title: "Signer PDF", detail: "Ajouter votre signature sur la première page du document.", category: "Modifier PDF", tone: "#a65b91", free: true },
+    { id: "pdf-word", icon: "W", title: "PDF en Word", detail: "Convertir le PDF en un seul document Word avec texte modifiable et OCR français si nécessaire.", category: "Convertir PDF", tone: "#5b83c9", free: true },
+    { id: "word-pdf", icon: "↘", title: "Word en PDF", detail: "Convertir un document Word DOCX en fichier PDF.", category: "Convertir PDF", tone: "#5b83c9", free: true },
+    { id: "excel-pdf", icon: "↘", title: "Excel en PDF", detail: "Convertir la première feuille Excel ou CSV en PDF.", category: "Convertir PDF", tone: "#5ca66b", free: true },
     { id: "number", icon: "1", title: "Numéroter les pages", detail: "Ajouter un numéro en bas de chaque page PDF.", category: "Modifier PDF", tone: "#a65b91", free: true },
-    { id: "ocr", icon: "OCR", title: "Reconnaître le texte (OCR)", detail: "Extraire le texte français d’une photo ou d’un PDF scanné.", category: "Convertir PDF", tone: "#5b83c9", free: false },
+    { id: "ocr", icon: "OCR", title: "Reconnaître le texte (OCR)", detail: "Extraire le texte français d’une photo ou d’un PDF scanné.", category: "Convertir PDF", tone: "#5b83c9", free: true },
   ];
   const categories = ["Tout", "Organiser PDF", "Optimiser le PDF", "Convertir PDF", "Modifier PDF"];
   const visibleTools = toolCards.filter((item) => category === "Tout" || item.category === category);
   return <main style={styles.wrap}>
-    <section style={styles.hero}><h1 style={{ margin: "2px 0 8px", fontSize: 23 }}>Outils documents</h1><p style={{ margin: 0, opacity: .85, lineHeight: 1.45 }}>Modifiez vos PDF et préparez vos documents directement sur cet appareil.</p><small style={{ display: "block", marginTop: 9, opacity: .72 }}>{tool === "pdf-word" ? "Pour PDF vers Word, le fichier est envoyé temporairement au service de conversion. Pour les autres outils, le traitement reste sur cet appareil." : "Traitement local : vos fichiers ne sont pas envoyés aux serveurs CYBER."}</small></section>
+    <section style={styles.hero}><h1 style={{ margin: "2px 0 8px", fontSize: 23 }}>Outils documents</h1><p style={{ margin: 0, opacity: .85, lineHeight: 1.45 }}>Modifiez vos PDF et préparez vos documents directement sur cet appareil.</p><small style={{ display: "block", marginTop: 9, opacity: .72 }}>{tool === "pdf-word" ? "Pour PDF vers Word, le fichier est envoyé temporairement au service de conversion. Pour les autres outils, le traitement reste sur cet appareil." : "Les opérations sont traitées par les services CYBER. Le mode de traitement dépend de l’outil choisi."}</small></section>
     {!tool ? <>
       <div style={{ textAlign: "center", padding: "10px 6px 20px" }}>
         <h2 style={{ fontSize: 25, lineHeight: 1.25, margin: "4px 0 10px", color: "#34343d" }}>Tous les outils nécessaires pour travailler sur vos PDF, en un seul endroit</h2>
@@ -655,8 +655,9 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
       </div>
       <div style={styles.grid}>{visibleTools.map((item) => <button key={item.id} type="button" style={styles.card} onClick={() => { setTool(item.id); setFiles([]); setSignature(false); }}>
          <span className="document-tool-icon" style={{ background: item.tone + "18", color: item.tone }}><ToolIcon id={item.id}/></span>
-         <span style={{ display: "block", minWidth: 0, flex: 1 }}><span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 7, margin: "1px 0 8px" }}><b style={{ fontSize: 16, lineHeight: 1.3 }}>{item.title}</b>{item.free && <small className="document-tool-free-badge">GRATUIT</small>}</span><small style={{ display: "block", color: "#777984", fontSize: 13, lineHeight: 1.45 }}>{item.detail}</small></span>
+         <span style={{ display: "block", minWidth: 0, flex: 1 }}><span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 7, margin: "1px 0 8px" }}><b style={{ fontSize: 16, lineHeight: 1.3 }}>{item.title}</b>{item.free && <small className="document-tool-free-badge">SANS ABONNEMENT*</small>}</span><small style={{ display: "block", color: "#777984", fontSize: 13, lineHeight: 1.45 }}>{item.detail}</small></span>
        </button>)}</div>
+      <p style={{ color: "#64748b", fontSize: 11, lineHeight: 1.45, margin: "12px 2px" }}>* Accès sans abonnement dans la limite des quotas disponibles. Une connexion au compte CYBER est nécessaire pour lancer les traitements.</p>
       <section style={styles.panel}><h3 style={{ marginTop: 0 }}>Autres outils</h3><p style={{ marginBottom: 6 }}>Suppression d'arrière-plan IA, conversion PDF vers Word/Excel, protection par mot de passe et traduction IA.</p><small style={{ color: "var(--muted,#64748b)" }}>Ces fonctions avancées ne sont pas activées : elles nécessitent un moteur et des tests supplémentaires. CYBER ne prétend pas les traiter pour le moment.</small></section>
     </> : <>
       <button type="button" onClick={() => setTool(null)} style={{ border: 0, background: "transparent", color: "#1769e8", padding: "8px 0", fontWeight: 700 }}>‹ Tous les outils</button>
