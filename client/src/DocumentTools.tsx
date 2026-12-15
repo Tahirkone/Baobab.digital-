@@ -586,11 +586,26 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
   const wordToPdf = () => run(async () => {
     if (!conversionFile) throw new Error("Choisissez un fichier Word DOCX.");
     if (conversionFile.size > 15 * 1024 * 1024) throw new Error("Maximum 15 Mo.");
-    const result = await mammoth.extractRawText({ arrayBuffer: await conversionFile.arrayBuffer() });
-    if (!result.value.trim()) throw new Error("Aucun texte lisible trouvé.");
-    const doc = new jsPDF({ unit: "mm", format: "a4" }); const lines = doc.splitTextToSize(result.value, 180); let y = 18;
-    for (const line of lines) { if (y > 280) { doc.addPage(); y = 18; } doc.text(line, 15, y); y += 6; }
-    saveBlob(doc.output("blob"), conversionFile.name.replace(/\.docx?$/i, "") + "-converti.pdf");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour convertir un document Word.");
+    }
+    const form = new FormData();
+    form.append("file", conversionFile, conversionFile.name);
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-word-to-pdf`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La conversion Word vers PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le PDF reçu est invalide.");
+    saveBlob(output, conversionFile.name.replace(/\.docx?$/i, "") + "-converti.pdf");
   });
   const excelToPdf = () => run(async () => {
     if (!conversionFile) throw new Error("Choisissez un fichier Excel ou CSV.");
