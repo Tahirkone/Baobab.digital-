@@ -72,4 +72,37 @@ begin
 end;
 $$;
 
+
+insert into public.cyber_subscription_services(code,name,unit_label,active)
+values ('pdf_optimize','Optimiser un PDF','page',true)
+on conflict (code) do update set active=true;
+insert into public.cyber_plan_entitlements(plan_id,service_id,quota,max_units_per_action,enabled)
+select p.id,s.id,3,3,true from public.cyber_subscription_plans p,public.cyber_subscription_services s
+where p.code='gratuit' and s.code='pdf_optimize'
+on conflict (plan_id,service_id) do update set quota=3,max_units_per_action=3,enabled=true;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+do $
+declare v_reservation record; v_status text; v_used bigint;
+begin
+  select * into v_reservation from public.reserve_cyber_service_quota('pdf_optimize',2,'test-pdf-optimize-001');
+  if not v_reservation.allowed or v_reservation.reason <> 'reserved' then
+    raise exception 'PDF compression quota reservation failed: %',v_reservation.reason;
+  end if;
+  v_status := public.commit_cyber_service_reservation(v_reservation.reservation_id);
+  if v_status <> 'committed' then raise exception 'PDF compression quota commit failed: %',v_status; end if;
+  select coalesce(sum(u.units),0) into v_used
+  from public.cyber_service_usage u
+  join public.cyber_subscription_services s on s.id=u.service_id
+  where u.client_id='11111111-1111-4111-8111-111111111111' and s.code='pdf_optimize';
+  if v_used <> 2 then raise exception 'Expected 2 compressed pages to consume quota, got %',v_used; end if;
+  select * into v_reservation from public.reserve_cyber_service_quota('pdf_optimize',2,'test-pdf-optimize-over-quota-002');
+  if v_reservation.allowed or v_reservation.reason <> 'quota_exceeded' then
+    raise exception 'PDF compression over-quota request was accepted';
+  end if;
+end;
+$;
+reset role;
+
 select 'CYBER quota reservation smoke tests passed' as result;
