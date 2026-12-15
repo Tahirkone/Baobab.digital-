@@ -4953,3 +4953,21 @@ body { overflow: hidden; }
 .guest-auth-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .guest-auth-actions .btn{white-space:nowrap;padding:9px 10px;font-size:12px}
 @media(max-width:390px){.guest-auth-actions{gap:4px}.guest-auth-actions .btn{padding:8px 7px;font-size:11px}}
+
+
+/* En-tête unique CYBER CLIENT : partagé par l'accueil et tous les onglets. */
+.client-shared-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+  box-sizing: border-box;
+  background: rgba(255,255,255,.97);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(23,52,85,.08);
+}
+.tech-home { padding-top: 8px !important; }
