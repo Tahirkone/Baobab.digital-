@@ -610,18 +610,26 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
   const excelToPdf = () => run(async () => {
     if (!conversionFile) throw new Error("Choisissez un fichier Excel ou CSV.");
     if (conversionFile.size > 15 * 1024 * 1024) throw new Error("Maximum 15 Mo.");
-    const book = XLSX.read(await conversionFile.arrayBuffer(), { type: "array" }); const sheet = book.Sheets[book.SheetNames[0]];
-    if (!sheet) throw new Error("Aucune feuille Excel trouvée.");
-    const rows = XLSX.utils.sheet_to_json<any[]>(sheet, { header: 1, raw: false });
-    if (!rows.length) throw new Error("La feuille est vide.");
-    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-    const margin = 10, width = (doc.internal.pageSize.getWidth() - 20) / Math.min(8, Math.max(...rows.map(row => row.length)));
-    const cols = Math.min(8, Math.max(...rows.map(row => row.length))); let y = 10;
-    rows.forEach((row, ri) => { const vals = Array.from({ length: cols }, (_, i) => String(row[i] ?? "").slice(0, 55)); const cells = vals.map(v => doc.splitTextToSize(v, width - 2)); const h = Math.max(8, ...cells.map(c => c.length * 4 + 3));
-      if (y + h > doc.internal.pageSize.getHeight() - 10) { doc.addPage(); y = 10; }
-      cells.forEach((cell, ci) => { const x = margin + ci * width; doc.setDrawColor(190); doc.rect(x, y, width, h); doc.setFont("helvetica", ri === 0 ? "bold" : "normal"); doc.text(cell, x + 1, y + 4); }); y += h;
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour convertir un tableur.");
+    }
+    const form = new FormData();
+    form.append("file", conversionFile, conversionFile.name);
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-excel-to-pdf`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
     });
-    saveBlob(doc.output("blob"), conversionFile.name.replace(/\.(xlsx?|csv)$/i, "") + "-converti.pdf");
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La conversion Excel vers PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le PDF reçu est invalide.");
+    saveBlob(output, conversionFile.name.replace(/\\.(xlsx?|csv)$/i, "") + "-converti.pdf");
   });
   const toolCards: { id: Tool; icon: string; title: string; detail: string; category: string; tone: string }[] = [
     { id: "merge", icon: "↘", title: "Fusionner PDF", detail: "Fusionner et combiner plusieurs fichiers PDF dans l'ordre souhaité.", category: "Organiser PDF", tone: "#ff704f" },
