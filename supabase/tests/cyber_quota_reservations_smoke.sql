@@ -101,8 +101,8 @@ begin
   if v_reservation.allowed or v_reservation.reason <> 'quota_exceeded' then
     raise exception 'PDF compression over-quota request was accepted';
   end if;
+end;
 $$;
-$;
 reset role;
 
 select 'CYBER quota reservation smoke tests passed' as result;
