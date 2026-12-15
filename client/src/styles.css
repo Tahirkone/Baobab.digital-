@@ -4971,3 +4971,46 @@ body { overflow: hidden; }
   border-bottom: 1px solid rgba(23,52,85,.08);
 }
 .tech-home { padding-top: 8px !important; }
+
+
+/* CYBER CLIENT — accès aux outils gratuits et icônes cohérentes */
+.cyber-free-tools-entry {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  min-height: 88px;
+  box-shadow: 0 4px 14px rgba(21, 84, 232, .07);
+}
+.cyber-free-tools-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--primary);
+  background: rgba(21, 84, 232, .09);
+}
+.cyber-free-tools-icon svg,
+.tech-menu-free-tools > svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tech-menu-list .tech-menu-free-tools {
+  background: var(--soft, #f2f6ff);
+  border: 1px solid var(--line, #dce3ee);
+  border-radius: 14px;
+}
+.tech-menu-list .tech-menu-free-tools .badge {
+  margin-left: auto;
+  white-space: nowrap;
+}
+@media (max-width: 390px) {
+  .cyber-free-tools-entry .badge { font-size: 10px; padding: 4px 6px; }
+  .tech-menu-list .tech-menu-free-tools .badge { display: none; }
+}

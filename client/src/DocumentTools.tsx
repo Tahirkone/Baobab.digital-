@@ -25,7 +25,7 @@ const styles: Record<string, React.CSSProperties> = {
   wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "var(--text, #17243a)" },
   hero: { borderRadius: 0, padding: "8px 4px 18px", background: "transparent", color: "#34343d", marginBottom: 8 },
   grid: { display: "grid", gridTemplateColumns: "1fr", gap: 14 },
-  card: { display: "flex", alignItems: "flex-start", gap: 15, width: "100%", boxSizing: "border-box", border: "1px solid #d6d7df", background: "#fff", borderRadius: 22, padding: "19px 18px", textAlign: "left", minHeight: 112, color: "#34343d", boxShadow: "0 1px 0 rgba(20,20,40,.02)" },
+  card: { display: "flex", alignItems: "center", gap: 13, width: "100%", boxSizing: "border-box", border: "1px solid #d6d7df", background: "#fff", borderRadius: 17, padding: "15px 14px", textAlign: "left", minHeight: 94, color: "#34343d", boxShadow: "0 1px 0 rgba(20,20,40,.02)" },
   panel: { border: "1px solid var(--line,#dce3ee)", background: "var(--card,#fff)", borderRadius: 16, padding: 16, marginTop: 14 },
   button: { width: "100%", border: 0, borderRadius: 12, minHeight: 48, padding: "10px 14px", background: "#1769e8", color: "#fff", fontWeight: 700, marginTop: 12 },
   input: { width: "100%", boxSizing: "border-box", minHeight: 46, padding: 12, border: "1px solid #cbd5e1", borderRadius: 10, background: "var(--card,#fff)", color: "inherit", marginTop: 8 },
@@ -631,17 +631,15 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
     {!tool ? <>
       <div style={{ textAlign: "center", padding: "10px 6px 20px" }}>
         <h2 style={{ fontSize: 25, lineHeight: 1.25, margin: "4px 0 10px", color: "#34343d" }}>Tous les outils nécessaires pour travailler sur vos PDF, en un seul endroit</h2>
-        <p style={{ margin: 0, color: "#666873", lineHeight: 1.5 }}>Organisez, convertissez et modifiez vos documents facilement depuis votre téléphone.</p>
+        <p style={{ margin: 0, color: "#666873", lineHeight: 1.5 }}>Organisez, convertissez et modifiez vos documents facilement depuis votre téléphone.</p><div style={{ display: "inline-flex", alignItems: "center", gap: 7, marginTop: 12, padding: "8px 12px", borderRadius: 22, background: "#e8f5ec", color: "#237044", fontSize: 12, fontWeight: 750 }}>✓ OUTILS ACCESSIBLES SANS ABONNEMENT</div>
       </div>
+      <p style={{ margin: "-8px 2px 16px", textAlign: "center", color: "#777984", fontSize: 12, lineHeight: 1.45 }}>Certains traitements nécessitent une connexion et utilisent le quota gratuit de votre compte.</p>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 9, margin: "0 0 22px" }}>
         {categories.map((item) => <button key={item} type="button" onClick={() => setCategory(item)} style={{ border: category === item ? "1px solid #292830" : "1px solid #d7d8e0", borderRadius: 28, padding: "10px 16px", background: category === item ? "#292830" : "#fff", color: category === item ? "#fff" : "#484852", fontWeight: 650, fontSize: 14 }}>{item}</button>)}
       </div>
       <div style={styles.grid}>{visibleTools.map((item) => <button key={item.id} type="button" style={styles.card} onClick={() => { setTool(item.id); setFiles([]); setSignature(false); }}>
-        <span style={{ position: "relative", display: "inline-flex", flex: "0 0 58px", width: 58, height: 48, marginTop: 1 }}>
-          <span style={{ position: "absolute", left: 0, top: 0, width: 35, height: 35, borderRadius: 5, background: item.tone + "35", color: item.tone, display: "grid", placeItems: "center", fontSize: 18, fontWeight: 800 }}>{item.id === "pdf-word" ? "↘" : item.id === "word-pdf" ? "W" : item.id === "excel-pdf" ? "X" : "PDF"}</span>
-          <span style={{ position: "absolute", left: 22, top: 19, width: 35, height: 35, borderRadius: 5, background: item.tone, color: "#fff", display: "grid", placeItems: "center", fontSize: 17, fontWeight: 800, border: "2px solid #fff" }}>{item.id === "pdf-word" ? "W" : item.id === "word-pdf" ? "↘" : item.id === "excel-pdf" ? "↘" : item.icon}</span>
-        </span>
-        <span style={{ display: "block", minWidth: 0 }}><b style={{ display: "block", margin: "1px 0 8px", fontSize: 17, lineHeight: 1.3 }}>{item.title}</b><small style={{ display: "block", color: "#777984", fontSize: 14, lineHeight: 1.45 }}>{item.detail}</small></span>
+        <span aria-hidden="true" style={{ display: "inline-flex", flex: "0 0 46px", width: 46, height: 46, alignItems: "center", justifyContent: "center", borderRadius: 13, background: item.tone + "18", color: item.tone, fontSize: 23, fontWeight: 750 }}>{item.id === "merge" ? "⇄" : item.id === "split" ? "✂" : item.id === "rotate" ? "↻" : item.id === "delete" ? "−" : item.id === "compress" ? "↓" : item.id === "image" ? "▧" : item.id === "sign" ? "✎" : item.id === "pdf-word" ? "W" : item.id === "word-pdf" ? "W" : item.id === "excel-pdf" ? "X" : item.id === "number" ? "1" : "Aa"}</span>
+        <span style={{ display: "block", minWidth: 0, flex: 1 }}><b style={{ display: "block", margin: "1px 0 5px", fontSize: 16, lineHeight: 1.3 }}>{item.title}</b><small style={{ display: "block", color: "#777984", fontSize: 13, lineHeight: 1.4 }}>{item.detail}</small><small style={{ display: "inline-block", marginTop: 7, padding: "3px 8px", borderRadius: 20, background: "#e8f5ec", color: "#237044", fontSize: 11, fontWeight: 750 }}>SANS ABONNEMENT</small></span>
       </button>)}</div>
       <section style={styles.panel}><h3 style={{ marginTop: 0 }}>Autres outils</h3><p style={{ marginBottom: 6 }}>Suppression d'arrière-plan IA, conversion PDF vers Word/Excel, protection par mot de passe et traduction IA.</p><small style={{ color: "var(--muted,#64748b)" }}>Ces fonctions avancées ne sont pas activées : elles nécessitent un moteur et des tests supplémentaires. CYBER ne prétend pas les traiter pour le moment.</small></section>
     </> : <>
