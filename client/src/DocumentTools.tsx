@@ -643,7 +643,7 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
         </span>
         <span style={{ display: "block", minWidth: 0 }}><b style={{ display: "block", margin: "1px 0 8px", fontSize: 17, lineHeight: 1.3 }}>{item.title}</b><small style={{ display: "block", color: "#777984", fontSize: 14, lineHeight: 1.45 }}>{item.detail}</small></span>
       </button>)}</div>
-      <section style={styles.panel}><h3 style={{ marginTop: 0 }}>Autres outils</h3><p style={{ marginBottom: 6 }}>Suppression d'arrière-plan IA, OCR, conversion PDF vers Word/Excel, protection par mot de passe et traduction IA.</p><small style={{ color: "var(--muted,#64748b)" }}>Ces fonctions avancées ne sont pas activées : elles nécessitent un moteur et des tests supplémentaires. CYBER ne prétend pas les traiter pour le moment.</small></section>
+      <section style={styles.panel}><h3 style={{ marginTop: 0 }}>Autres outils</h3><p style={{ marginBottom: 6 }}>Suppression d'arrière-plan IA, conversion PDF vers Word/Excel, protection par mot de passe et traduction IA.</p><small style={{ color: "var(--muted,#64748b)" }}>Ces fonctions avancées ne sont pas activées : elles nécessitent un moteur et des tests supplémentaires. CYBER ne prétend pas les traiter pour le moment.</small></section>
     </> : <>
       <button type="button" onClick={() => setTool(null)} style={{ border: 0, background: "transparent", color: "#1769e8", padding: "8px 0", fontWeight: 700 }}>‹ Tous les outils</button>
       <section style={styles.panel}>
