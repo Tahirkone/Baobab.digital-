@@ -83,3 +83,4 @@ jobs:
           deno check supabase/functions/cyber-pdf-merge/index.ts
           deno check supabase/functions/cyber-pdf-split/index.ts
           deno check supabase/functions/cyber-pdf-pages/index.ts
+          deno check supabase/functions/cyber-pdf-sign/index.ts
