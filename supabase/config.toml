@@ -24,3 +24,6 @@ verify_jwt = false
 
 [functions.cyber-pdf-compress]
 verify_jwt = false
+
+[functions.cyber-ocr]
+verify_jwt = false
