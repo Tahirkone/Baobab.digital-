@@ -5408,3 +5408,91 @@ body { overflow: hidden; }
     gap:3px !important;
   }
 }
+
+
+/* CYBER CLIENT — barre d'en-tête plus basse, identité et textes lisibles.
+   On réduit l'espace vertical du bandeau sans réduire la typographie du contenu. */
+.app.app-client .client-shared-topbar,
+.app.app-client .tech-topbar.client-shared-topbar {
+  box-sizing:border-box !important;
+  height:calc(48px + env(safe-area-inset-top, 0px)) !important;
+  min-height:calc(48px + env(safe-area-inset-top, 0px)) !important;
+  max-height:calc(48px + env(safe-area-inset-top, 0px)) !important;
+  padding:env(safe-area-inset-top, 0px) 10px 0 !important;
+  grid-template-columns:36px minmax(0,1fr) auto !important;
+  gap:7px !important;
+  overflow:hidden !important;
+}
+.app.app-client .client-shared-topbar .tech-menu {
+  width:34px !important;
+  min-width:34px !important;
+  height:34px !important;
+  min-height:34px !important;
+  max-height:34px !important;
+  padding:5px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand {
+  height:38px !important;
+  min-height:38px !important;
+  max-height:38px !important;
+  gap:7px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand .logo {
+  width:33px !important;
+  height:33px !important;
+  min-width:33px !important;
+  min-height:33px !important;
+  max-height:33px !important;
+  flex-basis:33px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand b {
+  font-size:16px !important;
+  line-height:1.1 !important;
+  letter-spacing:.2px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand small {
+  font-size:9px !important;
+  line-height:1.15 !important;
+  letter-spacing:.4px !important;
+  margin-top:2px !important;
+}
+.app.app-client .client-shared-topbar .tech-top-actions {
+  height:34px !important;
+  min-height:34px !important;
+  gap:5px !important;
+}
+.app.app-client .client-shared-topbar .tech-top-actions button,
+.app.app-client .client-shared-topbar .guest-cart-icon {
+  width:34px !important;
+  min-width:34px !important;
+  height:34px !important;
+  min-height:34px !important;
+  max-height:34px !important;
+  padding:5px !important;
+}
+.app.app-client .client-shared-topbar .tech-top-actions svg,
+.app.app-client .client-shared-topbar .guest-cart-icon svg {
+  width:19px !important;
+  height:19px !important;
+}
+.app.app-client .client-shared-topbar .guest-auth-actions {
+  height:34px !important;
+  min-height:34px !important;
+  gap:4px !important;
+}
+.app.app-client .client-shared-topbar .guest-auth-actions .btn {
+  height:32px !important;
+  min-height:32px !important;
+  max-height:32px !important;
+  padding:5px 8px !important;
+  font-size:11px !important;
+  line-height:1.1 !important;
+}
+@media(max-width:380px) {
+  .app.app-client .client-shared-topbar {
+    grid-template-columns:34px minmax(0,1fr) auto !important;
+    gap:5px !important;
+  }
+  .app.app-client .client-shared-topbar .tech-brand b { font-size:15px !important; }
+  .app.app-client .client-shared-topbar .tech-brand small { font-size:8px !important; }
+}
