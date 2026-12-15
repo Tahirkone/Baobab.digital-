@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.cyber-pdf-sign]
 verify_jwt = false
+
+[functions.cyber-photos-to-pdf]
+verify_jwt = false
