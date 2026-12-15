@@ -387,20 +387,29 @@ export default function DocumentTools({ onBack, toast, logo, brandName, slogan, 
   const imageToPdf = () => run(async () => {
     if (!images.length) throw new Error("Choisissez au moins une photo.");
     if (images.length > 30) throw new Error("Maximum 30 photos par PDF.");
-    if (images.some(file => file.size > 15 * 1024 * 1024)) throw new Error("Chaque photo doit faire 15 Mo maximum.");
+    if (images.some(file => !["image/jpeg", "image/png"].includes(file.type) || file.size > 15 * 1024 * 1024)) throw new Error("Chaque photo doit être JPG ou PNG et faire 15 Mo maximum.");
     const total = images.reduce((sum, file) => sum + file.size, 0);
     if (total > 60 * 1024 * 1024) throw new Error("La taille totale des photos ne doit pas dépasser 60 Mo.");
-    const doc = await PDFDocument.create();
-    for (const file of images) {
-      if (!["image/jpeg", "image/png"].includes(file.type)) throw new Error("Utilisez uniquement des photos JPG ou PNG.");
-      const bytes = await file.arrayBuffer();
-      const embedded = file.type === "image/png" ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-      const page = doc.addPage([595.28, 841.89]);
-      const scale = Math.min(555 / embedded.width, 801 / embedded.height);
-      const w = embedded.width * scale, h = embedded.height * scale;
-      page.drawImage(embedded, { x: (595.28-w)/2, y: (841.89-h)/2, width: w, height: h });
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      onAuth?.();
+      throw new Error("Connectez-vous à votre compte CYBER pour créer un PDF depuis des photos.");
     }
-    await exportPdf(doc, "photos-cyber.pdf");
+    const form = new FormData();
+    images.forEach((file) => form.append("images", file, file.name));
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-photos-to-pdf`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(typeof result?.error === "string" ? result.error : "La création du PDF a échoué.");
+    }
+    const output = await response.blob();
+    if (output.size < 8 || output.size > 80 * 1024 * 1024) throw new Error("Le PDF reçu est invalide.");
+    saveBlob(output, "photos-cyber.pdf");
   });
   const signPdf = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
