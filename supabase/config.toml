@@ -15,3 +15,6 @@ verify_jwt = false
 
 [functions.cyber-photos-to-pdf]
 verify_jwt = false
+
+[functions.cyber-word-to-pdf]
+verify_jwt = false
