@@ -5181,3 +5181,30 @@ body { overflow: hidden; }
  .app.app-client .client-shortcut-icon svg { width:22px; height:22px; }
  .app.app-client .client-tools-shortcuts-grid b { font-size:10px; }
 }
+
+
+/* CYBER CLIENT — en-tête unique et retour clair pour la boîte Discussions. */
+.app.app-client .client-shared-topbar .tech-menu-return {
+  background:#f1f6ff !important;
+  border:1px solid #dce7f8 !important;
+  color:#1769d4 !important;
+}
+.app.app-client .client-shared-topbar .tech-menu-return svg {
+  width:20px !important;
+  height:20px !important;
+}
+.app.app-client .client-shared-topbar .tech-brand {
+  min-width:0 !important;
+}
+.app.app-client .client-shared-topbar .tech-brand > div {
+  min-width:0 !important;
+}
+.app.app-client .client-shared-topbar .tech-brand b,
+.app.app-client .client-shared-topbar .tech-brand small {
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+}
+.app.app-client .messages-inbox-full {
+  padding-top:14px !important;
+}
