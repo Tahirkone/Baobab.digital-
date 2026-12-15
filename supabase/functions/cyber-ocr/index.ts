@@ -36,13 +36,13 @@ async function recognize(endpoint: "RecognizePdf" | "RecognizeImage", bytes: Uin
     }),
   });
   if (!submitted.ok) throw new Error("OCR_SUBMIT");
-  const taskId = (await submitted.text()).trim().replace(/^"|"$/g, "");
+  const taskId = (await submitted.text()).trim().replace(/^\"|\"$/g, "");
   if (!/^[0-9a-f-]{20,}$/i.test(taskId)) throw new Error("OCR_SUBMIT");
   const deadline = Date.now() + 50_000;
   while (Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 1800));
     const response = await fetch(`https://api.aspose.cloud/v5.0/ocr/${endpoint}?id=${encodeURIComponent(taskId)}`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      headers: { Authorization: `Bearer ${token}`, Accept: "text/plain" },
     });
     if (!response.ok) throw new Error("OCR_FETCH");
     const result = await response.json();
@@ -76,7 +76,7 @@ Deno.serve(async (request) => {
   if (!supabaseUrl || !anonKey || !clientId || !clientSecret) return json({ error: "Configuration serveur incomplète." }, 503);
 
   const bearer = request.headers.get("Authorization") || "";
-  const userToken = bearer.match(/^Bearer\s+(.+)$/i)?.[1];
+  const userToken = bearer.match(/^Bearer\\s+(.+)$/i)?.[1];
   if (!userToken) return json({ error: "Connectez-vous à votre compte CYBER." }, 401);
   const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
     headers: { apikey: anonKey, Authorization: `Bearer ${userToken}` },
@@ -89,7 +89,7 @@ Deno.serve(async (request) => {
     return json({ error: "Fichier invalide ou supérieur à 15 Mo." }, 400);
   }
   const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-  const isImage = ["image/jpeg", "image/png"].includes(file.type) || /\.(jpe?g|png)$/i.test(file.name);
+  const isImage = ["image/jpeg", "image/png"].includes(file.type) || /\\.(jpe?g|png)$/i.test(file.name);
   if (!isPdf && !isImage) return json({ error: "Formats acceptés : PDF, JPG et PNG." }, 415);
   const bytes = new Uint8Array(await file.arrayBuffer());
   let units = 1;
