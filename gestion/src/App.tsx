@@ -730,7 +730,21 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const running = s.orders.filter((o) => o.status === "en_cours").length;
   const toProcess = s.orders.filter((o) => o.pay === "confirme" && !o.hasDeliverable && o.status !== "annulee").length;
   const detail = s.orders.find((o) => o.id === open);
+  const isRevisionOrder = Boolean(detail?.desc.includes("DEMANDE DE MODIFICATION DU DOCUMENT"));
   const revisionDocumentId = detail?.desc.match(/Référence du document\s*:\s*([0-9a-f-]{36})/i)?.[1] || null;
+  const revisionReason = detail?.desc.match(/Motif demandé\s*:\s*([\s\S]*?)(?:$)/i)?.[1]?.trim() || "";
+  const updateOrderStatus = async (orderId: string, st: Status) => {
+    const result = await act.setStatus(orderId, st);
+    if (result.error) { toast(result.error.message); return; }
+    if (isRevisionOrder && (st === "en_cours" || st === "nouvelle_demande")) {
+      const { error } = await sb.from("cyber_document_revision_requests")
+        .update({ status: st === "en_cours" ? "in_progress" : "requested" })
+        .eq("order_id", orderId);
+      if (error) { toast("Commande mise à jour, mais le suivi de modification n’a pas été synchronisé : " + error.message); await reload(); return; }
+    }
+    toast("Statut mis à jour · client notifié");
+    await reload();
+  };
   const decide = async (o: Order, v: "confirme" | "refuse") => { if (o.payId) ok(act.decide(o.payId, v, user.id), v === "confirme" ? "Paiement confirmé" : "Paiement refusé"); };
   const name = user.first_name || "Admin";
 
@@ -792,8 +806,10 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {detail.status === "annulee" && <button className="btn danger" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par CYBER.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Retirer cette commande de ma liste</button>}
 
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
-          <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></div>
-        <div className="card"><h2>Détails de la demande</h2><div>{detail.item}</div>
+          <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => void updateOrderStatus(detail.id, st)}>{LABEL[st]}</button>)}</div></div>
+        <div className="card"><h2>{isRevisionOrder ? "Demande de modification du document" : "Détails de la demande"}</h2>
+          {isRevisionOrder && <div className="notice"><b>Correction demandée par le client</b><p className="small">{revisionReason || "Aucun motif indiqué."}</p><p className="small muted">Le prix définitif doit être confirmé ici. Le client devra régler ce montant avant de télécharger la nouvelle version.</p></div>}
+          <div>{detail.item}</div>
           {!detail.priceFinalized && <div className="notice">Cette commande attend votre validation du prix. Vérifiez ou modifiez le montant, puis quittez le champ pour enregistrer le prix définitif.</div>}
           {(detail.pay === "non_confirme" || detail.pay === "confirme") && <div className="notice">Le montant est verrouillé car un paiement est en attente ou déjà confirmé.</div>}
           <Field label={detail.priceFinalized ? "Prix définitif (FCFA)" : "Confirmer le prix définitif (FCFA)"}><input type="number" min="0" disabled={detail.pay === "non_confirme" || detail.pay === "confirme"} key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix définitif enregistré")} /></Field>
