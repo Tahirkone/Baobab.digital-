@@ -4,7 +4,6 @@ import { jsPDF } from "jspdf";
 import { sb } from "./supabase";
 import type { Service } from "./store";
 import CVVisualEditor, { type CVDesign } from "./CVVisualEditor";
-import CVGuidedForm from "./CVGuidedForm";
 
 type CVData = {
   firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
@@ -274,11 +273,10 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
 
   return <div className="screen">
     <button className="back" onClick={onBack}>‹ Retour</button>
-    <div className="account-page-heading"><span>OUTIL CYBER</span><h1>Créer un CV</h1><p>Renseignez vos informations, choisissez un modèle et préparez votre CV sur votre téléphone.</p></div>
+    <div className="account-page-heading"><span>OUTIL CYBER</span><h1>Créer un CV</h1><p>Choisissez un modèle, puis créez votre CV dans un espace de conception visuelle.</p></div>
     {notice && <div className="notice" role="status">{notice}</div>}
     {guest ? <div className="card"><p>Connectez-vous ou créez un compte pour enregistrer votre CV et retrouver votre commande.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <>
       <form className="card" onSubmit={create}>
-        <CVGuidedForm value={form} onChange={setForm} />
         <div id="cv-visual-editor"><CVVisualEditor value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} /></div>
         <p className="small muted" role="status">{saveState === "saving" ? "Sauvegarde automatique…" : saveState === "saved" ? "Brouillon sauvegardé automatiquement." : saveState === "error" ? "Sauvegarde en attente : vérifiez votre connexion." : "Vos modifications seront sauvegardées automatiquement."}</p>
         <p className="small muted">Le tarif sera confirmé par CYBER GESTION avant le paiement. Le téléchargement sera débloqué après confirmation du paiement.</p>
