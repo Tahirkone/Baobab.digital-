@@ -58,6 +58,15 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
     onDesignChange({ ...design, elements: elements.filter(item => item.id !== selected) });
     setSelected(null);
   };
+  const changeLayer = (direction: -1 | 1) => {
+    if (!selected) return;
+    const index = elements.findIndex(item => item.id === selected);
+    const next = index + direction;
+    if (index < 0 || next < 0 || next >= elements.length) return;
+    const reordered = [...elements];
+    [reordered[index], reordered[next]] = [reordered[next], reordered[index]];
+    onDesignChange({ ...design, elements: reordered });
+  };
   const duplicate = () => {
     if (!active) return;
     const copy = { ...active, id: "cv-" + Date.now().toString(36), x: Math.min(88, active.x + 3), y: Math.min(94, active.y + 3) };
@@ -122,7 +131,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
           {active.type !== "image" && <label>Couleur<input type="color" value={active.color || "#263342"} onChange={event => update(active.id, { color: event.target.value })}/></label>}
           {(active.type === "text" || active.type === "heading") && <label>Taille du texte<input type="range" min="8" max="42" value={active.fontSize || 14} onChange={event => update(active.id, { fontSize: Number(event.target.value) })}/></label>}
           {active.type === "shape" && <label>Couleur de fond<input type="color" value={active.background || "#dce7f5"} onChange={event => update(active.id, { background: event.target.value })}/></label>}
-          <div className="cv-free-property-actions"><button type="button" onClick={duplicate}>Dupliquer</button><button type="button" onClick={remove}>Supprimer</button></div>
+          <div className="cv-free-property-actions"><button type="button" onClick={() => changeLayer(1)}>Avancer</button><button type="button" onClick={() => changeLayer(-1)}>Reculer</button><button type="button" onClick={duplicate}>Dupliquer</button><button type="button" onClick={remove}>Supprimer</button></div>
         </> : <p className="cv-free-empty">Aucun élément sélectionné. Choisissez un élément sur la page pour le modifier.</p>}
         <div className="cv-free-layer-list"><b>Calques ({elements.length})</b>{elements.map((item, index) => <button type="button" key={item.id} className={selected === item.id ? "active" : ""} onClick={() => setSelected(item.id)}>{index + 1}. {item.type === "heading" ? "Titre" : item.type === "text" ? (item.content || "Texte").slice(0, 22) : item.type === "section" ? item.label : item.type === "shape" ? "Forme" : "Image"}</button>)}</div>
       </aside>
