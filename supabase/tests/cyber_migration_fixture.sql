@@ -42,6 +42,7 @@ CREATE TABLE public.orders (
   number text NOT NULL DEFAULT ('TEST-' || gen_random_uuid()::text),
   client_id uuid NOT NULL,
   status text NOT NULL DEFAULT 'nouvelle_demande',
+  cancellation_reason text,
   description text,
   total_fcfa integer NOT NULL DEFAULT 0,
   delivery_fee_fcfa integer NOT NULL DEFAULT 0,
