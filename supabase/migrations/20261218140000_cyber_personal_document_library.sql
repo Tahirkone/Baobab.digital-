@@ -32,18 +32,15 @@ with check (
   or (public.is_admin() and source in ('staff_delivery','imported'))
 );
 
-drop policy if exists cyber_personal_documents_update on public.cyber_personal_documents;
-create policy cyber_personal_documents_update on public.cyber_personal_documents
-for update to authenticated
-using (owner_id = auth.uid() or public.is_admin())
-with check (owner_id = auth.uid() or public.is_admin());
+-- No client-side row updates: immutable ownership, storage path and source metadata.
+revoke update on public.cyber_personal_documents from authenticated;
 
 drop policy if exists cyber_personal_documents_delete on public.cyber_personal_documents;
 create policy cyber_personal_documents_delete on public.cyber_personal_documents
 for delete to authenticated
 using (owner_id = auth.uid() or public.is_admin());
 
-grant select, insert, update, delete on public.cyber_personal_documents to authenticated;
+grant select, insert, delete on public.cyber_personal_documents to authenticated;
 
 -- Files remain in the existing private order-files bucket. A user can only
 -- upload beneath their own UUID folder; reading/deleting requires a library row.
