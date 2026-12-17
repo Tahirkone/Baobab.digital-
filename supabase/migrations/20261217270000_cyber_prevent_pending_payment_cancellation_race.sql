@@ -158,5 +158,8 @@ revoke all on function public.guard_cyber_order_cancellation_payment() from publ
 revoke all on function public.guard_cyber_payment_order_state() from public, anon, authenticated;
 revoke all on function public.restore_cyber_quota_on_order_cancellation() from public, anon, authenticated;
 
+revoke all on function public.cancel_order(uuid, text) from public, anon;
+grant execute on function public.cancel_order(uuid, text) to authenticated;
+
 comment on function public.cancel_order(uuid, text) is
   'Cancels only unpaid orders with no pending payment; locks the order to serialize cancellation against payment creation.';
