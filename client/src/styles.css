@@ -5909,3 +5909,15 @@ body { overflow: hidden; }
 .cv-gallery-caption small{font-size:9px;line-height:1.3;color:var(--muted)}
 .cv-gallery-check{position:absolute;top:12px;right:12px;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:var(--primary);color:white;font-size:12px;font-weight:800}
 @media(max-width:560px){.cv-gallery-content{padding:9px!important}.cv-template-gallery{gap:9px}.cv-gallery-card{padding:6px}.cv-gallery-card.active{padding:5px}.cv-gallery-caption b{font-size:12px}}
+
+/* Edition directement sur la feuille A4 */
+.cv-direct-edit [contenteditable="true"],.cv-inline-content[contenteditable="true"]{outline:1px dashed transparent;outline-offset:3px;border-radius:3px;cursor:text;transition:outline-color .15s,background .15s}
+.cv-direct-edit [contenteditable="true"]:hover,.cv-inline-content[contenteditable="true"]:hover{outline-color:#7d9bd0}
+.cv-direct-edit [contenteditable="true"]:focus,.cv-inline-content[contenteditable="true"]:focus{outline:2px solid #3677d5;background:#ffffffb8}
+.cv-direct-edit [contenteditable="true"]:empty:before,.cv-inline-content:empty:before{content:attr(data-placeholder);opacity:.55}
+.cv-contact-edit{display:flex;flex-wrap:wrap;gap:3px}
+.cv-inline-content{min-height:24px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cv-direct-edit-section{cursor:grab}
+.cv-direct-edit-section:active{cursor:grabbing}
+.cv-page-section[draggable="true"]{touch-action:pan-y}
+@media(max-width:560px){.cv-canvas-area{overflow-x:auto}.cv-page{transform-origin:top center}.cv-direct-edit [contenteditable="true"]:focus,.cv-inline-content:focus{outline-width:2px}}
