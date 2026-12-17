@@ -730,6 +730,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const running = s.orders.filter((o) => o.status === "en_cours").length;
   const toProcess = s.orders.filter((o) => o.pay === "confirme" && !o.hasDeliverable && o.status !== "annulee").length;
   const detail = s.orders.find((o) => o.id === open);
+  const revisionDocumentId = detail?.desc.match(/Référence du document\\s*:\\s*([0-9a-f-]{36})/i)?.[1] || null;
   const decide = async (o: Order, v: "confirme" | "refuse") => { if (o.payId) ok(act.decide(o.payId, v, user.id), v === "confirme" ? "Paiement confirmé" : "Paiement refusé"); };
   const name = user.first_name || "Admin";
 
@@ -797,7 +798,15 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {(detail.pay === "non_confirme" || detail.pay === "confirme") && <div className="notice">Le montant est verrouillé car un paiement est en attente ou déjà confirmé.</div>}
           <Field label={detail.priceFinalized ? "Prix définitif (FCFA)" : "Confirmer le prix définitif (FCFA)"}><input type="number" min="0" disabled={detail.pay === "non_confirme" || detail.pay === "confirme"} key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix définitif enregistré")} /></Field>
           <p className="small muted">SebPay accepte les paiements de 200 à 1 000 000 FCFA par transaction. Un montant de 0 FCFA ne nécessite aucun paiement. Pour un montant hors de cette plage, contactez le client avant de confirmer.</p>
-          {detail.desc && <p className="muted">« {detail.desc} »</p>}</div>
+          {detail.desc && <p className="muted">« {detail.desc} »</p>}
+          {revisionDocumentId && <button className="btn second" onClick={async () => {
+            try {
+              const { data, error } = await sb.from("cyber_personal_documents").select("storage_path").eq("id", revisionDocumentId).maybeSingle();
+              if (error || !data?.storage_path) throw error ?? new Error("Document original introuvable dans la bibliothèque.");
+              const url = await downloadUrl(data.storage_path);
+              window.open(url, "_blank", "noopener,noreferrer");
+            } catch (error: any) { toast(error?.message || "Ouverture du document original impossible."); }
+          }}>Ouvrir le document original à corriger</button>}</div>
         <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Document envoyé dans Messages")}>Ajouter</button></div>
           <b className="small">Documents envoyés par le client ({detail.files.filter((x) => x.kind === "client_upload").length})</b>
           {detail.files.filter((x) => x.kind === "client_upload").length === 0 ? <p className="muted small">Aucun document reçu du client</p> : detail.files.filter((x) => x.kind === "client_upload").map((x) => <AttachmentCard key={x.id} name={x.name} label="Document reçu du client" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}
