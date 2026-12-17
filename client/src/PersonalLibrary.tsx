@@ -103,11 +103,12 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
   const removeDocument = async (row: DocumentRow) => {
     if (!window.confirm("Supprimer définitivement ce document de votre bibliothèque ?")) return;
     try {
+      // Remove the private object while its owner-scoped metadata row still authorizes Storage deletion.
+      const { error: storageError } = await sb.storage.from("order-files").remove([row.storage_path]);
+      if (storageError) throw storageError;
       const { error } = await sb.from("cyber_personal_documents").delete().eq("id", row.id).eq("owner_id", userId);
       if (error) throw error;
-      const { error: storageError } = await sb.storage.from("order-files").remove([row.storage_path]);
-      if (storageError) toast("Document retiré de la bibliothèque, mais le fichier doit être nettoyé par l’équipe.");
-      else toast("Document supprimé.");
+      toast("Document supprimé.");
       await load();
     } catch (error: any) {
       toast(error?.message || "Suppression impossible.");
