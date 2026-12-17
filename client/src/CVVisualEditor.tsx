@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import * as mammoth from "mammoth";
 import * as pdfjs from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import CVFreeCanvas from "./CVFreeCanvas";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
 
@@ -10,7 +11,7 @@ export type CVEditorData = {
   city: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
-export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string };
+export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string; elements?: import("./CVFreeCanvas").CVCanvasElement[] };
 const sections = [
   { id: "summary", label: "Profil", title: "PROFIL" },
   { id: "experience", label: "Expérience", title: "EXPÉRIENCE PROFESSIONNELLE" },
@@ -117,6 +118,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
   const [tab, setTab] = useState<"model" | "style" | "sections">("model");
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
+  const [showFreeCanvas, setShowFreeCanvas] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const previewSections = useMemo(() => design.sectionOrder.map(id => sections.find(x => x.id === id)).filter(Boolean), [design.sectionOrder]);
   const setField = (key: keyof CVEditorData, text: string) => onChange({ ...value, [key]: text });
@@ -148,7 +150,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
   return <section className="cv-canva">
     <div className="cv-canva-top">
       <div><b>Éditeur visuel de CV</b><small>Personnalisez votre document en direct</small></div>
-      <div className="cv-top-actions"><button type="button" className="cv-import-btn" onClick={() => photoRef.current?.click()}>＋ Photo de profil</button>{design.photoDataUrl && <button type="button" className="cv-remove-photo" onClick={() => onDesignChange({...design,photoDataUrl:undefined})}>Retirer</button>}<button type="button" className="cv-import-btn" onClick={() => fileRef.current?.click()} disabled={importing}>{importing ? "Importation…" : "＋ Importer un CV"}</button></div>
+      <div className="cv-top-actions"><button type="button" className="cv-import-btn cv-open-free-canvas" onClick={() => setShowFreeCanvas(true)}>Ouvrir l’espace pleine page</button><button type="button" className="cv-import-btn" onClick={() => photoRef.current?.click()}>＋ Photo de profil</button>{design.photoDataUrl && <button type="button" className="cv-remove-photo" onClick={() => onDesignChange({...design,photoDataUrl:undefined})}>Retirer</button>}<button type="button" className="cv-import-btn" onClick={() => fileRef.current?.click()} disabled={importing}>{importing ? "Importation…" : "＋ Importer un CV"}</button></div>
       <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>10*1024*1024){setMessage("La photo ne doit pas dépasser 10 Mo.");e.target.value="";return;}try{const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("Impossible de lire cette photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("Format de photo non pris en charge. Choisissez une image JPG ou PNG."));img.onload=()=>{const canvas=document.createElement("canvas");const scale=Math.min(1,480/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext("2d");if(!ctx){reject(new Error("Traitement de la photo impossible."));return;}ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.78));};img.src=String(reader.result);};reader.readAsDataURL(file);});onDesignChange({...design,photoDataUrl:data});setMessage("Photo ajoutée au CV.");}catch(err){setMessage(err instanceof Error?err.message:"Impossible d’ajouter cette photo.");}finally{e.target.value="";}}}/>\n      <input ref={fileRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e => void importCV(e.target.files?.[0])}/>
     </div>
     {message && <p className="cv-import-message" role="status">{message}</p>}
@@ -198,5 +200,6 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
         </article>
       </div>
     </div>
+    {showFreeCanvas && <CVFreeCanvas design={design} onDesignChange={onDesignChange} onClose={() => setShowFreeCanvas(false)} />}
   </section>;
 }
