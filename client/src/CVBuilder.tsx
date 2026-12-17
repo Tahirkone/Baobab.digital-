@@ -11,7 +11,7 @@ type CVData = {
 };
 type Draft = { id: string; order_id: string; template: "classic" | "modern" | "student"; data: CVData; created_at: string };
 type Order = { id: string; number: string; total_fcfa: number; price_finalized: boolean; status: string };
-type Payment = { order_id: string; status: string };
+type Payment = { order_id: string; status: string; amount_fcfa: number };
 const emptyCV: CVData = {
   firstName: "", lastName: "", jobTitle: "", phone: "", email: "", city: "",
   summary: "", education: "", experience: "", skills: "", languages: "", interests: "",
@@ -46,7 +46,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       if (!ids.length) { setOrders({}); setPayments([]); return; }
       const [o,p] = await Promise.all([
         sb.from("orders").select("id,number,total_fcfa,price_finalized,status").in("id",ids),
-        sb.from("payments").select("order_id,status").in("order_id",ids),
+        sb.from("payments").select("order_id,status,amount_fcfa").in("order_id",ids),
       ]);
       if (o.error || p.error) throw o.error || p.error;
       setOrders(Object.fromEntries(((o.data || []) as Order[]).map(x => [x.id,x])));
@@ -79,8 +79,11 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     finally { setBusy(false); }
   };
 
-  const isPaid = (orderId: string) => payments.some(p => p.order_id === orderId && p.status === "confirme") ||
-    (orders[orderId]?.price_finalized === true && orders[orderId]?.total_fcfa === 0);
+  const isPaid = (orderId: string) => {
+    const order = orders[orderId];
+    return Boolean(order?.price_finalized && order.total_fcfa > 0 &&
+      payments.some(p => p.order_id === orderId && p.status === "confirme" && p.amount_fcfa >= order.total_fcfa));
+  };
 
   const sections = (d: CVData) => [
     ["PROFIL",d.summary],["EXPÉRIENCE PROFESSIONNELLE",d.experience],
