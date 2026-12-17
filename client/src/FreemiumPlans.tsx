@@ -141,7 +141,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
 
       <div className="cp-free-note">
         <span className="cp-free-icon">✓</span>
-        <div><strong>Utilisez CYBER sans abonnement</strong><br />Vous pouvez accéder à l'application sans acheter de formule. Les formules payantes débloquent des avantages et des quotas supplémentaires.</div>
+        <div><strong>Accédez à CYBER sans abonnement</strong><br />Vous pouvez consulter l’application sans souscrire de formule. Les prestations et outils soumis à quota sont disponibles uniquement si une formule active ou un droit d’accès configuré les inclut.</div>
       </div>
 
       {!guest && subscription && <div className="cp-current">
