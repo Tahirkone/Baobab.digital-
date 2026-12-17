@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import * as mammoth from "mammoth";
 import * as pdfjs from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import CVFreeCanvas from "./CVFreeCanvas";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
 
@@ -10,7 +11,7 @@ export type CVEditorData = {
   city: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
-export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string };
+export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string; elements?: import("./CVFreeCanvas").CVCanvasElement[] };
 const sections = [
   { id: "summary", label: "Profil", title: "PROFIL" },
   { id: "experience", label: "Expérience", title: "EXPÉRIENCE PROFESSIONNELLE" },
@@ -96,7 +97,7 @@ async function extractFile(file: File): Promise<string> {
         previousY = y;
       }
       if (currentLine.trim()) pageLines.push(currentLine.trim());
-      pages.push(pageLines.join("\\n"));
+      pages.push(pageLines.join("\n"));
     }
     return pages.join("\n");
   }
@@ -117,6 +118,22 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
   const [tab, setTab] = useState<"model" | "style" | "sections">("model");
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
+  const [showFreeCanvas, setShowFreeCanvas] = useState(false);
+  const openFreeCanvas = () => {
+    const fields = [
+      ["summary", "PROFIL"], ["experience", "EXPÉRIENCE PROFESSIONNELLE"],
+      ["education", "FORMATION"], ["skills", "COMPÉTENCES"],
+      ["languages", "LANGUES"], ["interests", "CENTRES D’INTÉRÊT"],
+    ] as const;
+    const existing = design.elements || [];
+    const sectionsToAdd = fields.filter(([field]) => !existing.some(item => item.type === "section" && item.field === field))
+      .map(([field, label], index) => ({
+        id: "cv-section-" + field, type: "section" as const, field, label,
+        x: 8, y: 21 + index * 12, w: 84, h: 10, color: design.accentColor, fontSize: 12,
+      }));
+    if (sectionsToAdd.length) onDesignChange({ ...design, elements: [...existing, ...sectionsToAdd] });
+    setShowFreeCanvas(true);
+  };
   const [dragging, setDragging] = useState<string | null>(null);
   const previewSections = useMemo(() => design.sectionOrder.map(id => sections.find(x => x.id === id)).filter(Boolean), [design.sectionOrder]);
   const setField = (key: keyof CVEditorData, text: string) => onChange({ ...value, [key]: text });
@@ -148,8 +165,9 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
   return <section className="cv-canva">
     <div className="cv-canva-top">
       <div><b>Éditeur visuel de CV</b><small>Personnalisez votre document en direct</small></div>
-      <div className="cv-top-actions"><button type="button" className="cv-import-btn" onClick={() => photoRef.current?.click()}>＋ Photo de profil</button>{design.photoDataUrl && <button type="button" className="cv-remove-photo" onClick={() => onDesignChange({...design,photoDataUrl:undefined})}>Retirer</button>}<button type="button" className="cv-import-btn" onClick={() => fileRef.current?.click()} disabled={importing}>{importing ? "Importation…" : "＋ Importer un CV"}</button></div>
-      <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>10*1024*1024){setMessage("La photo ne doit pas dépasser 10 Mo.");e.target.value="";return;}try{const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("Impossible de lire cette photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("Format de photo non pris en charge. Choisissez une image JPG ou PNG."));img.onload=()=>{const canvas=document.createElement("canvas");const scale=Math.min(1,480/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext("2d");if(!ctx){reject(new Error("Traitement de la photo impossible."));return;}ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.78));};img.src=String(reader.result);};reader.readAsDataURL(file);});onDesignChange({...design,photoDataUrl:data});setMessage("Photo ajoutée au CV.");}catch(err){setMessage(err instanceof Error?err.message:"Impossible d’ajouter cette photo.");}finally{e.target.value="";}}}/>\n      <input ref={fileRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e => void importCV(e.target.files?.[0])}/>
+      <div className="cv-top-actions"><button type="button" className="cv-import-btn cv-open-free-canvas" onClick={openFreeCanvas}>Ouvrir l’espace pleine page</button><button type="button" className="cv-import-btn" onClick={() => photoRef.current?.click()}>＋ Photo de profil</button>{design.photoDataUrl && <button type="button" className="cv-remove-photo" onClick={() => onDesignChange({...design,photoDataUrl:undefined})}>Retirer</button>}<button type="button" className="cv-import-btn" onClick={() => fileRef.current?.click()} disabled={importing}>{importing ? "Importation…" : "＋ Importer un CV"}</button></div>
+      <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>10*1024*1024){setMessage("La photo ne doit pas dépasser 10 Mo.");e.target.value="";return;}try{const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("Impossible de lire cette photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("Format de photo non pris en charge. Choisissez une image JPG ou PNG."));img.onload=()=>{const canvas=document.createElement("canvas");const scale=Math.min(1,480/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext("2d");if(!ctx){reject(new Error("Traitement de la photo impossible."));return;}ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.78));};img.src=String(reader.result);};reader.readAsDataURL(file);});onDesignChange({...design,photoDataUrl:data});setMessage("Photo ajoutée au CV.");}catch(err){setMessage(err instanceof Error?err.message:"Impossible d’ajouter cette photo.");}finally{e.target.value="";}}}/>
+      <input ref={fileRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e => void importCV(e.target.files?.[0])}/>
     </div>
     {message && <p className="cv-import-message" role="status">{message}</p>}
     <div className="cv-canva-workspace">
@@ -173,7 +191,9 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
           </div>
         </div>}
         {tab === "style" && <div className="cv-tool-content"><b>Couleur principale</b><div className="cv-color-list">{presets.map(p=><button type="button" key={p.value} title={p.name} aria-label={p.name} className={design.accentColor===p.value?"selected":""} style={{background:p.value}} onClick={()=>onDesignChange({...design,accentColor:p.value})}/>)}</div>
-          <label className="cv-style-label">Police du CV<select value={design.fontFamily} onChange={e=>onDesignChange({...design,fontFamily:e.target.value})}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Times New Roman</option></select></label>\n          <label className="cv-style-label">Taille du texte<select value={design.fontSize ?? 10} onChange={e=>onDesignChange({...design,fontSize:Number(e.target.value)})}><option value={9}>Petit</option><option value={10}>Normal</option><option value={11}>Moyen</option><option value={12}>Grand</option><option value={13}>Très grand</option></select></label>\n          <label className="cv-style-label">Alignement du texte<select value={design.textAlign ?? "left"} onChange={e=>onDesignChange({...design,textAlign:e.target.value as "left"|"center"|"right"})}><option value="left">À gauche</option><option value="center">Centré</option><option value="right">À droite</option></select></label>
+          <label className="cv-style-label">Police du CV<select value={design.fontFamily} onChange={e=>onDesignChange({...design,fontFamily:e.target.value})}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Times New Roman</option></select></label>
+          <label className="cv-style-label">Taille du texte<select value={design.fontSize ?? 10} onChange={e=>onDesignChange({...design,fontSize:Number(e.target.value)})}><option value={9}>Petit</option><option value={10}>Normal</option><option value={11}>Moyen</option><option value={12}>Grand</option><option value={13}>Très grand</option></select></label>
+          <label className="cv-style-label">Alignement du texte<select value={design.textAlign ?? "left"} onChange={e=>onDesignChange({...design,textAlign:e.target.value as "left"|"center"|"right"})}><option value="left">À gauche</option><option value="center">Centré</option><option value="right">À droite</option></select></label>
         </div>}
         {tab === "sections" && <div className="cv-tool-content"><b>Organiser les blocs</b><small>Glissez les blocs pour changer leur ordre, ou utilisez les flèches.</small>
           {previewSections.map((section:any,index:number)=><div className="cv-section-order" key={section.id} draggable onDragStart={()=>setDragging(section.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>reorder(section.id)}><span>⠿ {section.label}</span><span><button type="button" disabled={index===0} onClick={()=>move(section.id,-1)}>↑</button><button type="button" disabled={index===previewSections.length-1} onClick={()=>move(section.id,1)}>↓</button></span></div>)}
@@ -191,12 +211,14 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
               <span contentEditable suppressContentEditableWarning data-placeholder="Ville" onBlur={e=>setField("city",e.currentTarget.innerText.trim())}>{value.city}</span>
             </small>
           </header>
-          {previewSections.map((section:any)=><section className="cv-page-section cv-direct-edit-section" key={section.id} draggable onDragStart={()=>setDragging(section.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>reorder(section.id)}>
+          {!(design.elements || []).some(item => item.type === "section") && previewSections.map((section:any)=><section className="cv-page-section cv-direct-edit-section" key={section.id} draggable onDragStart={()=>setDragging(section.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>reorder(section.id)}>
             <h4 className="cv-page-section-heading"><span>{section.title}</span><span className="cv-page-section-actions"><button type="button" aria-label={"Monter "+section.label} title="Monter" onClick={()=>move(section.id,-1)} disabled={design.sectionOrder.indexOf(section.id)===0}>↑</button><button type="button" aria-label={"Descendre "+section.label} title="Descendre" onClick={()=>move(section.id,1)} disabled={design.sectionOrder.indexOf(section.id)===design.sectionOrder.length-1}>↓</button></span></h4>
             <div className="cv-inline-content" contentEditable suppressContentEditableWarning data-placeholder={"Cliquez pour saisir votre "+section.label.toLocaleLowerCase("fr")} onBlur={e=>setField(section.id as keyof CVEditorData,e.currentTarget.innerText.replace(/\n+$/,""))}>{value[section.id as keyof CVEditorData] || ""}</div>
           </section>)}
+          {(design.elements || []).filter(item => item.type !== "section" || !!item.field).map(item => <div key={item.id} className="cv-preview-custom" style={{left:item.x+"%",top:item.y+"%",width:item.w+"%",height:item.h+"%",color:item.color||"#263342",fontSize:item.fontSize||14,background:item.type==="shape"?(item.background||"#dce7f5"):"transparent"}}>{item.type==="image"?<img src={item.src} alt="Élément du CV"/>:item.type==="shape"?null:item.type==="section" && item.field?<div className="cv-preview-section"><b>{item.label}</b><span>{value[item.field]}</span></div>:item.content}</div>)}
         </article>
       </div>
     </div>
+    {showFreeCanvas && <CVFreeCanvas design={design} value={value} onDesignChange={onDesignChange} onValueChange={onChange} onClose={() => setShowFreeCanvas(false)} />}
   </section>;
 }
