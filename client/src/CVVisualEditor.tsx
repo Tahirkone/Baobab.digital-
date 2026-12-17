@@ -178,7 +178,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
           {previewSections.map((section:any,index:number)=><div className="cv-section-order" key={section.id} draggable onDragStart={()=>setDragging(section.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>reorder(section.id)}><span>⠿ {section.label}</span><span><button type="button" disabled={index===0} onClick={()=>move(section.id,-1)}>↑</button><button type="button" disabled={index===previewSections.length-1} onClick={()=>move(section.id,1)}>↓</button></span></div>)}
         </div>}
       </aside>
-      <div className="cv-canvas-area"><div className="cv-canvas-hint">APERÇU A4 · MODIFICATION EN DIRECT</div>
+      <div className="cv-canvas-area"><div className="cv-canvas-hint">APERÇU A4 · Touchez directement un texte pour le modifier. Utilisez « Blocs » pour réorganiser les rubriques.</div>
         <article className={"cv-page cv-page-"+template} style={{fontFamily:design.fontFamily,"--cv-accent":design.accentColor} as React.CSSProperties}>
           <header className="cv-page-header cv-direct-edit">
             <h3><span contentEditable suppressContentEditableWarning data-placeholder="Prénom" onBlur={e=>setField("firstName",e.currentTarget.innerText.trim())}>{value.firstName}</span>{" "}<span contentEditable suppressContentEditableWarning data-placeholder="Nom" onBlur={e=>setField("lastName",e.currentTarget.innerText.trim())}>{value.lastName}</span></h3>
@@ -196,14 +196,5 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
         </article>
       </div>
     </div>
-    <div className="cv-edit-fields"><b>Modifier le contenu du CV</b><div className="cv-edit-grid">
-      <label>Prénom<input value={value.firstName} onChange={e=>setField("firstName",e.target.value)} maxLength={80}/></label>
-      <label>Nom<input value={value.lastName} onChange={e=>setField("lastName",e.target.value)} maxLength={80}/></label>
-      <label className="wide">Poste recherché<input value={value.jobTitle} onChange={e=>setField("jobTitle",e.target.value)} maxLength={120}/></label>
-      <label>Téléphone<input value={value.phone} onChange={e=>setField("phone",e.target.value)} maxLength={30}/></label>
-      <label>E-mail<input value={value.email} onChange={e=>setField("email",e.target.value)} maxLength={120}/></label>
-      <label>Ville<input value={value.city} onChange={e=>setField("city",e.target.value)} maxLength={80}/></label>
-      {sections.map(section=><label className="wide" key={section.id}>{section.label}<textarea rows={section.id==="experience"||section.id==="education"?4:3} value={value[section.id as keyof CVEditorData]} onChange={e=>setField(section.id as keyof CVEditorData,e.target.value)}/></label>)}
-    </div></div>
   </section>;
 }
