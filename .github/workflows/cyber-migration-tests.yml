@@ -62,6 +62,7 @@ jobs:
             supabase/migrations/20261214221000_cyber_quota_reservations.sql \
             supabase/migrations/20261218100000_cyber_cv_autosave.sql \
             supabase/migrations/20261218120000_cyber_cv_version_history.sql
+            supabase/migrations/20261218140000_cyber_personal_document_library.sql
           do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
@@ -70,6 +71,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_cv_autosave_smoke.sql
       - name: Test CV version history ownership and restore
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_cv_version_history_smoke.sql
+      - name: Test private personal document library policies
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_personal_document_library_smoke.sql
       - name: Test price, payment, Storage and two-PDG controls
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_migration_smoke.sql
       - name: Test client complaint ownership and admin isolation
