@@ -118,29 +118,47 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
 insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
-values ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '33333333-3333-4333-8333-333333333333', 0, 500);
+values ('77777777-7777-4777-8777-777777777777', '33333333-3333-4333-8333-333333333333', 0, 500);
 insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
 values
-  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 5, 'CV professionnel', 5000, 1),
-  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 77, 'Produit test', 3000, 1);
-update public.orders set total_fcfa = 8000 where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  ('77777777-7777-4777-8777-777777777777', 5, 'CV professionnel', 5000, 1),
+  ('77777777-7777-4777-8777-777777777777', 77, 'Produit test', 3000, 1);
+update public.orders set total_fcfa = 8000 where id = '77777777-7777-4777-8777-777777777777';
 
 do $$
 begin
-  if (select unit_price_fcfa from public.order_items where order_id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' and service_id = 5) <> 0 then
+  if (select unit_price_fcfa from public.order_items where order_id = '77777777-7777-4777-8777-777777777777' and service_id = 5) <> 0 then
     raise exception 'Covered CV in a mixed order must be free';
   end if;
-  if (select unit_price_fcfa from public.order_items where order_id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' and service_id = 77) <> 3000 then
+  if (select unit_price_fcfa from public.order_items where order_id = '77777777-7777-4777-8777-777777777777' and service_id = 77) <> 3000 then
     raise exception 'Non-covered product in a mixed order must retain its price';
   end if;
-  if (select total_fcfa from public.orders where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd') <> 3500 then
+  if (select total_fcfa from public.orders where id = '77777777-7777-4777-8777-777777777777') <> 3500 then
     raise exception 'Mixed order total must equal product price plus delivery fee';
   end if;
-  if (select price_finalized from public.orders where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd') is distinct from false then
+  if (select price_finalized from public.orders where id = '77777777-7777-4777-8777-777777777777') is distinct from false then
     raise exception 'Mixed order must await admin final price confirmation';
   end if;
 end;
 $$;
+reset role;
+
+-- An active plan that does not include letters must leave them normally payable.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
+insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
+values ('88888888-8888-4888-8888-888888888888', '33333333-3333-4333-8333-333333333333', 0, 0);
+insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
+values ('88888888-8888-4888-8888-888888888888', 6, 'Lettre de motivation', 2000, 1);
+update public.orders set total_fcfa = 2000 where id = '88888888-8888-4888-8888-888888888888';
+
+do $
+begin
+  if (select unit_price_fcfa from public.order_items where order_id = '88888888-8888-4888-8888-888888888888') <> 2000 then
+    raise exception 'A service excluded from the active plan must retain its normal price';
+  end if;
+end;
+$;
 reset role;
 
 select 'CYBER subscription pricing regression tests passed' as result;
