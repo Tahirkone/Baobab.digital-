@@ -19,5 +19,8 @@ begin
     select 1 from pg_indexes
     where schemaname='public' and indexname='cyber_personal_documents_owner_created_idx'
   ) then raise exception 'owner index missing'; end if;
+  if has_table_privilege('authenticated','public.cyber_personal_documents','UPDATE') then
+    raise exception 'clients must not be able to update immutable document ownership or storage metadata';
+  end if;
 end $$;
 rollback;
