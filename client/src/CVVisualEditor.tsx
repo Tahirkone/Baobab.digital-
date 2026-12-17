@@ -190,7 +190,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
             </small>
           </header>
           {previewSections.map((section:any)=><section className="cv-page-section cv-direct-edit-section" key={section.id} draggable onDragStart={()=>setDragging(section.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>reorder(section.id)}>
-            <h4>{section.title}</h4>
+            <h4 className="cv-page-section-heading"><span>{section.title}</span><span className="cv-page-section-actions"><button type="button" aria-label={"Monter "+section.label} title="Monter" onClick={()=>move(section.id,-1)} disabled={design.sectionOrder.indexOf(section.id)===0}>↑</button><button type="button" aria-label={"Descendre "+section.label} title="Descendre" onClick={()=>move(section.id,1)} disabled={design.sectionOrder.indexOf(section.id)===design.sectionOrder.length-1}>↓</button></span></h4>
             <div className="cv-inline-content" contentEditable suppressContentEditableWarning data-placeholder={"Cliquez pour saisir votre "+section.label.toLocaleLowerCase("fr")} onBlur={e=>setField(section.id as keyof CVEditorData,e.currentTarget.innerText.replace(/\n+$/,""))}>{value[section.id as keyof CVEditorData] || ""}</div>
           </section>)}
         </article>
