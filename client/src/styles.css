@@ -5654,3 +5654,74 @@ body { overflow: hidden; }
 .app.app-client .client-messages-topbar .tech-top-actions svg,.app.app-client .client-messages-topbar .guest-cart-icon svg{width:14px!important;height:14px!important}
 .app.app-client .client-messages-topbar .guest-auth-actions{height:24px!important;min-height:24px!important;gap:3px!important}
 .app.app-client .client-messages-topbar .guest-auth-actions .btn{height:22px!important;min-height:22px!important;max-height:22px!important;padding:2px 4px!important;font-size:7px!important;line-height:1!important;border-radius:6px!important}
+
+
+/* CYBER CLIENT — correction définitive de la zone supérieure dans la PWA iOS.
+   La capture montre que l'inset iOS est appliqué deux fois et pousse le bandeau
+   très bas. On réserve une seule zone fixe pour la barre d'état, puis un bandeau
+   compact dans le flux normal : aucun chevauchement avec la carte Discussions. */
+@media (display-mode: standalone) {
+  .app.app-client {
+    padding-top: 52px !important;
+    padding-bottom: 0 !important;
+  }
+  .app.app-client > .client-shared-topbar,
+  .app.app-client > .tech-topbar.client-shared-topbar,
+  .app.app-client > .client-messages-topbar {
+    position: relative !important;
+    inset: auto !important;
+    top: 0 !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+    display: grid !important;
+    flex: 0 0 46px !important;
+    width: 100% !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
+    margin: 0 !important;
+    padding: 2px 8px !important;
+    align-items: center !important;
+    overflow: visible !important;
+    z-index: 100 !important;
+  }
+  .app.app-client > .client-messages-topbar {
+    grid-template-columns: 30px minmax(0,1fr) auto !important;
+    gap: 5px !important;
+  }
+  .app.app-client > .client-messages-topbar .tech-menu,
+  .app.app-client > .client-messages-topbar .tech-top-actions button,
+  .app.app-client > .client-messages-topbar .guest-cart-icon {
+    width: 28px !important;
+    min-width: 28px !important;
+    max-width: 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    padding: 4px !important;
+  }
+  .app.app-client > .client-messages-topbar .tech-brand {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    gap: 5px !important;
+  }
+  .app.app-client > .client-messages-topbar .tech-brand .logo {
+    width: 25px !important;
+    height: 25px !important;
+    min-width: 25px !important;
+    min-height: 25px !important;
+    max-height: 25px !important;
+    flex-basis: 25px !important;
+  }
+  .app.app-client > .client-messages-topbar .tech-brand b {
+    font-size: 12px !important;
+    line-height: 1.05 !important;
+  }
+  .app.app-client > .client-messages-topbar .tech-brand small {
+    margin-top: 2px !important;
+    font-size: 8px !important;
+    line-height: 1.05 !important;
+    letter-spacing: .2px !important;
+  }
+}
