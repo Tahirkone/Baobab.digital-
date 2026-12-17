@@ -42,6 +42,7 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
   const [revisionFor, setRevisionFor] = useState<string | null>(null);
   const [revisionReason, setRevisionReason] = useState("");
   const [revisionBusy, setRevisionBusy] = useState(false);
+  const [revisionStates, setRevisionStates] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     if (guest || !userId) { setRows([]); setLoading(false); return; }
@@ -53,7 +54,22 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
       .limit(200);
     if (error) {
       toast("Impossible de charger votre bibliothèque. Réessayez.");
-    } else setRows((data ?? []) as DocumentRow[]);
+    } else {
+      const documents = (data ?? []) as DocumentRow[];
+      setRows(documents);
+      const { data: revisions, error: revisionError } = await sb.from("cyber_document_revision_requests")
+        .select("document_id,status,created_at")
+        .eq("owner_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(300);
+      if (!revisionError) {
+        const latest: Record<string, string> = {};
+        for (const revision of revisions ?? []) {
+          if (!latest[revision.document_id]) latest[revision.document_id] = revision.status;
+        }
+        setRevisionStates(latest);
+      }
+    }
     setLoading(false);
   }, [guest, userId, toast]);
 
@@ -194,9 +210,12 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
           {row.source === "client_upload" && <button className="btn small second" aria-label="Supprimer le document" onClick={() => void removeDocument(row)}>Supprimer</button>}
         </article>
         {(row.source === "staff_delivery" || row.source === "imported") && <>
+          {revisionStates[row.id] && <p className="small muted" style={{ margin: "6px 0 0", textAlign: "right" }}>
+            Suivi de modification : <b>{revisionStates[row.id] === "requested" ? "En attente d’examen" : revisionStates[row.id] === "in_progress" ? "En cours de traitement" : revisionStates[row.id] === "completed" ? "Nouvelle version livrée" : revisionStates[row.id] === "rejected" ? "Demande refusée" : revisionStates[row.id]}</b>
+          </p>}
           <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 6 }}>
-            <button className="btn small second" onClick={() => { setRevisionFor(revisionFor === row.id ? null : row.id); setRevisionReason(""); }}>
-              {revisionFor === row.id ? "Fermer" : "Demander une modification"}
+            <button className="btn small second" disabled={revisionStates[row.id] === "requested" || revisionStates[row.id] === "in_progress"} onClick={() => { setRevisionFor(revisionFor === row.id ? null : row.id); setRevisionReason(""); }}>
+              {revisionFor === row.id ? "Fermer" : revisionStates[row.id] === "completed" ? "Demander une nouvelle modification" : "Demander une modification"}
             </button>
           </div>
           {revisionFor === row.id && <div className="card" style={{ marginTop: 8 }}>
