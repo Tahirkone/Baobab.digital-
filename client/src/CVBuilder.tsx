@@ -97,6 +97,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       education:["FORMATION",d.education], skills:["COMPÉTENCES",d.skills],
       languages:["LANGUES",d.languages], interests:["CENTRES D’INTÉRÊT",d.interests],
     };
+    if ((selectedDesign.elements || []).some(item => item.type === "section")) return [];
     return selectedDesign.sectionOrder.map(key => labels[key]).filter((item): item is [string,string] => !!item && !!String(item[1] || "").trim());
   };
   const pdfColor = (hex: string): [number,number,number] => {
@@ -136,6 +137,14 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
         pdf.setFillColor(rgb[0],rgb[1],rgb[2]); pdf.rect(x,y,w,h,"F");
       } else if (item.type === "image" && item.src) {
         try { pdf.addImage(item.src, item.src.startsWith("data:image/png") ? "PNG" : "JPEG", x, y, w, h); } catch { /* image format unsupported by PDF renderer */ }
+      } else if (item.type === "section" && item.field) {
+        const rgb = pdfColor(item.color || selectedDesign.accentColor || "#263342");
+        pdf.setTextColor(rgb[0],rgb[1],rgb[2]); pdf.setFont(pdfFont,"bold"); pdf.setFontSize(10);
+        pdf.text(item.label || "",x+2,y+Math.min(h,5),{maxWidth:Math.max(5,w-4)});
+        pdf.setDrawColor(rgb[0],rgb[1],rgb[2]); pdf.line(x+2,y+Math.min(h,6),x+w-2,y+Math.min(h,6));
+        pdf.setTextColor(45,52,62); pdf.setFont(pdfFont,"normal"); pdf.setFontSize(item.fontSize || 10);
+        const wrapped = pdf.splitTextToSize(d[item.field] || "",w-4);
+        pdf.text(wrapped,x+2,y+Math.min(h,11),{maxWidth:Math.max(5,w-4)});
       } else if (item.content) {
         const rgb = pdfColor(item.color || "#263342");
         pdf.setTextColor(rgb[0],rgb[1],rgb[2]); pdf.setFont(pdfFont,item.type === "heading" ? "bold" : "normal");
@@ -161,6 +170,9 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     for (const item of selectedDesign.elements || []) {
       if (item.type === "text" || item.type === "heading") {
         children.push(new Paragraph({children:[new TextRun({text:item.content || "",bold:item.type === "heading",size:Math.max(16,(item.fontSize || 14)*2),color:(item.color || "#263342").replace("#","").toUpperCase()})],spacing:{before:120,after:80}}));
+      } else if (item.type === "section" && item.field) {
+        children.push(new Paragraph({children:[new TextRun({text:item.label || "",bold:true,size:22,color:(item.color || selectedDesign.accentColor || "#263342").replace("#","").toUpperCase()})],spacing:{before:220,after:90}}));
+        for (const line of lines(d[item.field] || "")) children.push(new Paragraph({text:line,spacing:{after:70}}));
       } else if (item.type === "image" && item.src) {
         try {
           const base64 = item.src.split(",")[1];
