@@ -198,7 +198,11 @@ select set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444
 insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
 values ('99999999-9999-4999-8999-999999999999', '44444444-4444-4444-8444-444444444444', 0, 0);
 insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
-values ('99999999-9999-4999-8999-999999999999', 5, 'CV professionnel', 5000, 1);
+values
+  ('99999999-9999-4999-8999-999999999999', 5, 'CV professionnel', 5000, 1),
+  ('99999999-9999-4999-8999-999999999999', 77, 'Produit test', 5000, 1);
+update public.orders set total_fcfa = 5000, price_finalized = true
+where id = '99999999-9999-4999-8999-999999999999';
 select public.cancel_order('99999999-9999-4999-8999-999999999999', 'Annulation de test');
 
 do $cancel_quota$
