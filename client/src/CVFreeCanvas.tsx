@@ -44,6 +44,8 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
   const active = elements.find(item => item.id === selected);
 
   const update = (id: string, patch: Partial<CVCanvasElement>) => {
+    const current = elements.find(item => item.id === id);
+    if (current?.type === "section" && current.field && patch.content !== undefined) onValueChange({ ...value, [current.field]: patch.content });
     onDesignChange({ ...design, elements: elements.map(item => item.id === id ? { ...item, ...patch } : item) });
   };
   const add = (type: CVCanvasElement["type"]) => {
