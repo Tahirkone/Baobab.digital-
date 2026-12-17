@@ -300,6 +300,33 @@ begin
   end if;
 end;
 $pending_cancel$;
+
+-- Once the provider confirms payment, cancellation must remain blocked as well.
+reset role;
+update public.payments set status = 'confirme', confirmed_at = now()
+where order_id = 'abababab-abab-4bab-8bab-abababababab';
+set role authenticated;
+
+do $confirmed_cancel$
+declare
+  v_blocked boolean := false;
+begin
+  begin
+    perform public.cancel_order('abababab-abab-4bab-8bab-abababababab', 'Annulation après paiement');
+  exception when others then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'Client cancellation must be blocked after payment confirmation';
+  end if;
+  if (select status from public.orders where id = 'abababab-abab-4bab-8bab-abababababab') = 'annulee' then
+    raise exception 'Paid order must remain active';
+  end if;
+  if (select reversed_at from public.cyber_service_usage where reference_id = 'abababab-abab-4bab-8bab-abababababab:5') is not null then
+    raise exception 'Quota must not be restored after payment confirmation';
+  end if;
+end;
+$confirmed_cancel$;
 reset role;
 
 select 'CYBER subscription pricing regression tests passed' as result;
