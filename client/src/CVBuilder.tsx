@@ -4,6 +4,7 @@ import { jsPDF } from "jspdf";
 import { sb } from "./supabase";
 import type { Service } from "./store";
 import CVVisualEditor, { type CVDesign } from "./CVVisualEditor";
+import type { CVCanvasElement } from "./CVFreeCanvas";
 
 type CVData = {
   firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
@@ -129,6 +130,20 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       y+=5;
     };
     for(const [heading,content] of sections(d,selectedDesign)) addBlock(String(heading),String(content));
+    for (const item of selectedDesign.elements || []) {
+      const x = item.x * 2.1, y = item.y * 2.97, w = item.w * 2.1, h = item.h * 2.97;
+      if (item.type === "shape") {
+        const rgb = pdfColor(item.background || "#dce7f5");
+        pdf.setFillColor(rgb[0],rgb[1],rgb[2]); pdf.rect(x,y,w,h,"F");
+      } else if (item.type === "image" && item.src) {
+        try { pdf.addImage(item.src, "JPEG", x, y, w, h); } catch { /* image format unsupported by PDF renderer */ }
+      } else if (item.content) {
+        const rgb = pdfColor(item.color || "#263342");
+        pdf.setTextColor(rgb[0],rgb[1],rgb[2]); pdf.setFont(pdfFont,item.type === "heading" ? "bold" : "normal");
+        pdf.setFontSize(item.fontSize || 14);
+        pdf.text(String(item.content),x+2,y+Math.min(h,8),{maxWidth:Math.max(5,w-4)});
+      }
+    }
     pdf.save(fileBase(d)+".pdf");
   };
 
@@ -144,6 +159,18 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
         ...lines(String(content)).map(line => new Paragraph({text:"• "+line,alignment:selectedDesign.textAlign === "center" ? "center" : selectedDesign.textAlign === "right" ? "right" : "left",spacing:{after:70},style:"Normal"})),
       ]),
     ];
+    for (const item of selectedDesign.elements || []) {
+      if (item.type === "text" || item.type === "heading") {
+        children.push(new Paragraph({children:[new TextRun({text:item.content || "",bold:item.type === "heading",size:Math.max(16,(item.fontSize || 14)*2),color:(item.color || "#263342").replace("#","").toUpperCase()})],spacing:{before:120,after:80}}));
+      } else if (item.type === "image" && item.src) {
+        try {
+          const base64 = item.src.split(",")[1];
+          const type = item.src.startsWith("data:image/png") ? "png" as const : "jpg" as const;
+          const bytes = Uint8Array.from(atob(base64),char=>char.charCodeAt(0));
+          children.push(new Paragraph({children:[new ImageRun({type,data:bytes,transformation:{width:Math.max(25,Math.min(160,item.w*1.5)),height:Math.max(25,Math.min(160,item.h*1.5))}})]}));
+        } catch { /* ignore unsupported image */ }
+      }
+    }
     const doc = new Document({sections:[{children}]});
     const blob = await Packer.toBlob(doc);
     const url = URL.createObjectURL(blob);
