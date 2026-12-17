@@ -141,17 +141,17 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
 
       <div className="cp-free-note">
         <span className="cp-free-icon">✓</span>
-        <div><strong>Utilisez CYBER sans abonnement</strong><br />Vous pouvez accéder à l'application sans acheter de formule. Les abonnements BASIC et PREMIUM débloquent des avantages et des quotas supplémentaires.</div>
+        <div><strong>Utilisez CYBER sans abonnement</strong><br />Vous pouvez accéder à l'application sans acheter de formule. Les formules payantes débloquent des avantages et des quotas supplémentaires.</div>
       </div>
 
       {!guest && subscription && <div className="cp-current">
-        <strong>Votre abonnement actuel · {planName(subscription.plan_id)}</strong>
-        <div style={{ marginTop: 5, fontSize: 13 }}>{money(subscription.price_paid_fcfa)} · {subscription.status === "active" ? "Actif" : "Suspendu"}</div>
+        <strong>{subscription.status === "pending" ? "Demande d’abonnement en attente" : "Votre abonnement · " + planName(subscription.plan_id)}</strong>
+        <div style={{ marginTop: 5, fontSize: 13 }}>{subscription.status === "pending" ? "Demande reçue. Le paiement n’a pas encore été effectué." : money(subscription.price_paid_fcfa) + " · " + (subscription.status === "active" ? "Actif" : "Suspendu")}</div>
         {subscription.ends_at && <p style={{ ...muted, margin: "6px 0 0" }}>Valable jusqu'au {new Date(subscription.ends_at).toLocaleDateString("fr-FR")}</p>}
       </div>}
 
       <h2 className="cp-section-title">Choisissez votre formule</h2>
-      <p className="cp-section-sub">Deux niveaux d'avantages, selon vos besoins.</p>
+      <p className="cp-section-sub">Des avantages adaptés à vos besoins.</p>
       {loading ? <p>Chargement des formules…</p> : error ? <div className="notice">{error}</div> : plans.length === 0 ? <div className="notice">Les formules BASIC et PREMIUM seront affichées dès qu'elles seront configurées par CYBER.</div> : plans.map(plan => {
         const included = entitlements.filter(x => x.plan_id === plan.id && x.enabled);
         const isPremium = plan.code === "premium";
@@ -170,7 +170,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
             const quota = ent.quota === null ? "Sans limite définie" : ent.quota + " " + service.unit_label + (ent.quota > 1 ? "s" : "");
             return <li key={ent.service_id}><span className="cp-check">✓</span><span><strong>{service.name}</strong><br /><span style={muted}>{quota}{ent.max_units_per_action !== null ? " · max. " + ent.max_units_per_action + " par opération" : ""}</span></span></li>;
           })}</ul>}
-          <button className={"cp-choose" + (isPremium ? " cp-choose-premium" : "")} disabled={!isConfigured} onClick={() => choosePlan(plan)}>{isConfigured ? "Choisir " + plan.name : "Bientôt disponible"}</button>
+          <button className={"cp-choose" + (isPremium ? " cp-choose-premium" : "")} disabled={!isConfigured || requesting || subscription?.status === "pending" || subscription?.status === "active"} onClick={() => void choosePlan(plan)}>{requesting && selectedPlan === plan.id ? "Enregistrement…" : subscription?.status === "pending" ? "Demande envoyée" : subscription?.status === "active" ? "Abonnement actif" : isConfigured ? "Demander " + plan.name : "Bientôt disponible"}</button>
           {!isConfigured && <p className="cp-foot">Le tarif et la durée seront bientôt publiés.</p>}
         </section>;
       })}
