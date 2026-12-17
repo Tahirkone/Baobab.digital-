@@ -527,7 +527,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
     else if (sub === "Mes points et récompenses") content = <>
       <h2>Mes points et récompenses</h2>
       {loyaltyLoading ? <p className="muted">Chargement de vos points…</p> : <>
-        {!loyaltyInfo.enabled && <div className="notice">"Les points ne sont plus attribués sur les commandes ordinaires. Les bonus de parrainage déjà reçus restent consultables et peuvent être utilisés pour les récompenses ci-dessous."</div>}
+        {!loyaltyInfo.enabled && <div className="notice">Les points ne sont plus attribués sur les commandes ordinaires. Les bonus de parrainage déjà reçus restent consultables et peuvent être utilisés pour les récompenses ci-dessous.</div>}
         <div className="card">
           <div className="muted small">Votre solde disponible</div>
           <div className="price" style={{fontSize:30}}>{loyaltyInfo.balance} points</div>
