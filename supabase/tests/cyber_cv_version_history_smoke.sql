@@ -1,10 +1,10 @@
 \set ON_ERROR_STOP on
 -- Exercises version creation, immutable snapshots, restoration and tenant isolation.
 INSERT INTO public.profiles(id, role) VALUES
- ('11111111-aaaa-4111-8111-111111111111','client'),
- ('22222222-bbbb-4222-8222-222222222222','client');
+ ('33333333-aaaa-4333-8333-333333333333','client'),
+ ('44444444-bbbb-4444-8444-444444444444','client');
 
-SELECT set_config('request.jwt.claim.sub','11111111-aaaa-4111-8111-111111111111',false);
+SELECT set_config('request.jwt.claim.sub','33333333-aaaa-4333-8333-333333333333',false);
 
 DO $$
 DECLARE
@@ -33,7 +33,7 @@ BEGIN
     RAISE EXCEPTION 'La restauration a supprimé des versions précédentes.';
   END IF;
 
-  PERFORM set_config('request.jwt.claim.sub','22222222-bbbb-4222-8222-222222222222',false);
+  PERFORM set_config('request.jwt.claim.sub','44444444-bbbb-4444-8444-444444444444',false);
   BEGIN
     PERFORM public.restore_cyber_cv_version(v_v1);
     RAISE EXCEPTION 'Un autre client a pu restaurer cette version.';
