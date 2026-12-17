@@ -499,7 +499,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const groups: [string, string[]][] = [
     ["Compte", ["Photo de profil", "Informations personnelles", "Changer mon mot de passe"]],
     ["Sécurité", ["Code PIN"]],
-    ["Fidélité", ["Mon parrainage"]],
+    ["Fidélité", ["Mon parrainage", "Mes points et récompenses"]],
     ["Assistance", ["Mes réclamations"]],
     ["Préférences", ["Notifications", "Fond d'écran de l'accueil"]],
     ["À propos", ["Mise à jour de l'application"]],
@@ -524,10 +524,28 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <Field label="E-mail"><input disabled={!edit} value={pf.email} onChange={(e) => setPf({ ...pf, email: e.target.value })} /></Field>
       <button className="btn second" onClick={() => setEdit(true)}>Modifier</button>
       <button className="btn" disabled={!edit} onClick={guard(async () => { await act.saveProfile(user.id, { last_name: pf.last, first_name: pf.first, birth_date: pf.birth || null, sex: pf.sex || null, id_document: pf.idDoc || null, email: pf.email || null }); setEdit(false); }, "Informations enregistrées")}>Enregistrer</button></>;
-    else if (sub === "Mes points et récompenses") content = <><h2>Mes points de fidélité</h2>{loyaltyLoading?<p className="muted">Chargement de vos points…</p>:!loyaltyInfo.enabled?<div className="notice">Le programme de fidélité n’est pas encore activé par CYBER.</div>:<><div className="card"><div className="muted small">Votre solde disponible</div><div className="price" style={{fontSize:30}}>{loyaltyInfo.balance} points</div><p className="small muted">Les points sont ajoutés après confirmation du paiement intégral d’une commande éligible.</p></div><h3>Récompenses disponibles</h3>{loyaltyInfo.rewards.length===0?<Empty text="Aucune récompense disponible pour le moment."/>:loyaltyInfo.rewards.map(r=><div className="card" key={r.id}><b>{r.title}</b><div className="row between"><span className="muted small">{r.description||"Avantage CYBER"}</span><b>{r.points_cost} points</b></div>{loyaltyInfo.balance>=r.points_cost?(loyaltyInfo.requests.some(x=>x.reward_id===r.id)?<span className="badge">Demande en attente</span>:<button className="btn small" onClick={async()=>{const {error}=await sb.from("cyber_loyalty_redemption_requests").insert({client_id:user.id,reward_id:r.id,points_cost:r.points_cost});if(error)toast(error.message);else{toast("Demande de récompense envoyée à CYBER.");setLoyaltyInfo(v=>({...v,requests:[...v.requests,{reward_id:r.id,status:"pending"}]}));}}}>Demander cette récompense</button>):<span className="muted small">Il vous manque {r.points_cost-loyaltyInfo.balance} points</span>}</div>)}<h3>Historique des points</h3>{loyaltyInfo.entries.length===0?<Empty text="Aucun mouvement de points."/>:loyaltyInfo.entries.map(e=><div className="list-row" key={e.id}><div className="grow"><b>{e.points_delta>0?"+":""}{e.points_delta} points</b><div className="muted small">{e.note||e.entry_type}</div></div><span className="small muted">{new Date(e.created_at).toLocaleDateString("fr-FR")}</span></div>)}</>}</>;
+    else if (sub === "Mes points et récompenses") content = <>
+      <h2>Mes points et récompenses</h2>
+      {loyaltyLoading ? <p className="muted">Chargement de vos points…</p> : <>
+        {!loyaltyInfo.enabled && <div className="notice">Les points ne sont plus attribués sur les commandes ordinaires. Les bonus de parrainage déjà reçus restent consultables et peuvent être utilisés pour les récompenses ci-dessous.</div>}
+        <div className="card">
+          <div className="muted small">Votre solde disponible</div>
+          <div className="price" style={{fontSize:30}}>{loyaltyInfo.balance} points</div>
+          <p className="small muted">{loyaltyInfo.enabled ? "Les points sont ajoutés après confirmation du paiement intégral d’une commande éligible." : "Votre solde conserve les points déjà acquis, notamment les bonus de parrainage."}</p>
+        </div>
+        <h3>Récompenses disponibles</h3>
+        {loyaltyInfo.rewards.length===0 ? <Empty text="Aucune récompense disponible pour le moment."/> : loyaltyInfo.rewards.map(r=><div className="card" key={r.id}>
+          <b>{r.title}</b>
+          <div className="row between"><span className="muted small">{r.description||"Avantage CYBER"}</span><b>{r.points_cost} points</b></div>
+          {loyaltyInfo.balance>=r.points_cost ? (loyaltyInfo.requests.some(x=>x.reward_id===r.id) ? <span className="badge">Demande en attente</span> : <button className="btn small" onClick={async()=>{const {error}=await sb.from("cyber_loyalty_redemption_requests").insert({client_id:user.id,reward_id:r.id,points_cost:r.points_cost});if(error)toast(error.message);else{toast("Demande de récompense envoyée à CYBER.");setLoyaltyInfo(v=>({...v,requests:[...v.requests,{reward_id:r.id,status:"pending"}]}));}}}>Demander cette récompense</button>) : <span className="muted small">Il vous manque {r.points_cost-loyaltyInfo.balance} points</span>}
+        </div>)}
+        <h3>Historique des points</h3>
+        {loyaltyInfo.entries.length===0 ? <Empty text="Aucun mouvement de points."/> : loyaltyInfo.entries.map(e=><div className="list-row" key={e.id}><div className="grow"><b>{e.points_delta>0?"+":""}{e.points_delta} points</b><div className="muted small">{e.note||e.entry_type}</div></div><span className="small muted">{new Date(e.created_at).toLocaleDateString("fr-FR")}</span></div>)}
+      </>}
+    </>;
     else if (sub === "Mon parrainage") content = <>
       <h2>Invitez vos proches</h2>
-      <p className="muted">Partagez votre code personnel. Lorsqu’un proche crée son compte avec ce code, puis termine et paie intégralement sa première commande, les bonus prévus sont ajoutés automatiquement.</p>
+      <p className="muted">Partagez votre code personnel. Si le programme est activé, lorsqu’un proche crée son compte avec ce code, puis termine et paie intégralement sa première commande, les bonus prévus sont ajoutés automatiquement. Retrouvez vos bonus dans « Mes points et récompenses ».</p>
       {referralLoading ? <p className="muted">Chargement de votre code…</p> : referralInfo ? <>
         <div className="card">
           <div className="small muted">Votre code de parrainage</div>
@@ -2054,6 +2072,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
               </div>
             </div>
             <div className="row between"><b>{loyaltyCard?.stamp_count || 0}/4 tampons</b><span className="small muted">Secrétariat uniquement</span></div>
+             <p className="small muted">Cette carte à 4 tampons est distincte des points de parrainage.</p>
             {loyaltyCard?.status === "reward_available" ? <>
               <p className="small" style={{ margin: "8px 0" }}>Bravo ! Choisissez votre cadeau gratuit :</p>
               <div style={{ display: "grid", gap: 7 }}>
