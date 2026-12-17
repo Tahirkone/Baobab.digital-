@@ -5938,3 +5938,11 @@ body { overflow: hidden; }
 .cv-inline-content{font-size:var(--cv-body-size,10px);text-align:var(--cv-text-align,left)}
 .cv-page-section-heading{ text-align:var(--cv-text-align,left) }
 .cv-page-header{text-align:var(--cv-text-align,left)}
+
+
+/* Photo de profil intégrée à l'aperçu CV */
+.cv-top-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cv-remove-photo{border:1px solid #d5dce7;background:#fff;color:#596579;border-radius:9px;padding:9px 11px;font-size:12px;font-weight:700}
+.cv-profile-photo{float:right;width:76px;height:76px;object-fit:cover;border-radius:50%;margin:0 0 8px 12px;border:2px solid #fff;box-shadow:0 1px 5px #17243a30}
+.cv-page-minimal .cv-profile-photo,.cv-page-academic .cv-profile-photo,.cv-page-sidebar .cv-profile-photo{border-color:var(--cv-accent)}
+@media(max-width:560px){.cv-profile-photo{width:62px;height:62px}}
