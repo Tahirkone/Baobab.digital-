@@ -66,7 +66,7 @@ BEGIN
   RETURNING id INTO v_order_id;
   RETURN v_order_id;
 END;
-$;
+$$;
 
 CREATE TABLE public.cyber_complaints (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
