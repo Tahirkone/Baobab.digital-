@@ -150,3 +150,47 @@
  .cv-free-properties{max-height:28vh}
  .cv-free-tools button{min-width:62px;padding:7px}
 }
+
+
+/* Mobile-first CV workspace correction: keep the A4 page visible and remove
+   the cramped stacked layout on small screens. */
+.cv-free-base-guides{display:none}
+.cv-free-page-base{background:#fff}
+.cv-free-base-header{gap:5px}
+.cv-free-base-header b{font-weight:800;letter-spacing:-.4px}
+.cv-free-object{font-family:Arial,sans-serif}
+.cv-free-section-object>b{font-size:clamp(9px,1.1vw,13px);letter-spacing:.25px}
+.cv-free-section-object>span{font-size:clamp(8px,.95vw,11px);line-height:1.3}
+@media(max-width:700px){
+  .cv-free-editor{height:100dvh;min-height:0}
+  .cv-free-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:8px 9px 6px}
+  .cv-free-brand{width:auto;min-width:0;flex:1;padding:0}
+  .cv-free-brand b{font-size:13px}
+  .cv-free-brand small{font-size:9px}
+  .cv-free-actions{position:absolute;right:8px;top:7px}
+  .cv-free-actions .cv-free-done{min-height:32px;font-size:11px}
+  .cv-free-tools{order:3;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;overflow:visible;padding:3px 0 0}
+  .cv-free-tools button{min-width:0;min-height:35px;padding:6px 3px;font-size:10px;border-radius:8px}
+  .cv-free-main{flex:1;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .cv-free-workspace{order:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:7px 5px}
+  .cv-free-stage-wrap{height:100%;width:100%;align-items:center}
+  .cv-free-stage{width:min(100%,calc((100dvh - 285px) * 210 / 297))!important;max-height:calc(100dvh - 285px);height:auto;box-shadow:0 5px 20px rgba(20,35,60,.16)}
+  .cv-free-properties{order:2;min-height:0;max-height:21dvh;padding:8px 9px;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border-top:1px solid #d8e0eb}
+  .cv-free-properties>b{font-size:12px}
+  .cv-free-properties>small{font-size:10px;line-height:1.3}
+  .cv-free-properties label{font-size:10px;gap:4px}
+  .cv-free-properties textarea{min-height:42px;padding:7px;font-size:12px}
+  .cv-free-property-actions{gap:4px}
+  .cv-free-property-actions button{min-height:30px;padding:5px 6px;font-size:9px}
+  .cv-free-layer-list{gap:4px}
+  .cv-free-layer-list>b{font-size:10px}
+  .cv-free-layer-list button{min-height:28px;padding:5px 7px;font-size:9px}
+  .cv-free-footer{min-height:42px;padding:5px 8px;justify-content:flex-end}
+  .cv-free-footer span{display:none}
+  .cv-free-footer button{width:100%;min-height:34px;font-size:11px}
+}
+@media(max-width:380px){
+  .cv-free-stage{width:min(100%,calc((100dvh - 275px) * 210 / 297))!important;max-height:calc(100dvh - 275px)}
+  .cv-free-properties{max-height:22dvh;padding:6px 7px}
+  .cv-free-tools button{font-size:9px}
+}
