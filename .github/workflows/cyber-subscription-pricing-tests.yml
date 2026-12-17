@@ -12,60 +12,9 @@ on:
       - "supabase/migrations/20261217190000_cyber_order_quota_enforcement.sql"
       - "supabase/migrations/20261217200000_cyber_subscription_covered_order_pricing.sql"
       - "supabase/migrations/20261217230000_cyber_consistent_subscription_pricing.sql"
-      - "supabase/migrations/20261217240000_cyber_restore_quota_on_cancel.sql"
-      - "supabase/migrations/20261217250000_cyber_reservation_ignore_reversed_usage.sql"
-      - "supabase/migrations/20261217260000_cyber_restrict_internal_quota_functions.sql"
-      - "supabase/tests/cyber_migration_fixture.sql"
-      - "supabase/tests/cyber_subscription_pricing_smoke.sql"
-      - ".github/workflows/cyber-subscription-pricing-tests.yml"
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-jobs:
-  postgres-subscription-pricing:
-    name: Test subscription coverage, paid fallback and mixed orders
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: cyber_test
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d cyber_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/cyber_test
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-      - name: Create disposable CYBER database fixture
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_migration_fixture.sql
-      - name: Apply subscription and order pricing migrations
-        run: |
-          for migration in \
-            supabase/migrations/20261211193000_cyber_finalize_order_pricing.sql \
-            supabase/migrations/20261214220000_cyber_freemium_subscriptions.sql \
-            supabase/migrations/20261214221000_cyber_quota_reservations.sql \
-            supabase/migrations/20261217130000_cyber_cv_builder.sql \
-            supabase/migrations/20261217150000_cyber_subscription_request_flow.sql \
-            supabase/migrations/20261217170000_cyber_subscription_pack_drafts.sql \
-            supabase/migrations/20261217190000_cyber_order_quota_enforcement.sql \
-            supabase/migrations/20261217200000_cyber_subscription_covered_order_pricing.sql \
-            supabase/migrations/20261217230000_cyber_consistent_subscription_pricing.sql \
-            supabase/migrations/20261217240000_cyber_restore_quota_on_cancel.sql \\
-            supabase/migrations/20261217260000_cyber_restrict_internal_quota_functions.sql \
-            supabase/migrations/20261217250000_cyber_reservation_ignore_reversed_usage.sql
+            supabase/migrations/20261217240000_cyber_restore_quota_on_cancel.sql \
+            supabase/migrations/20261217250000_cyber_reservation_ignore_reversed_usage.sql \
+            supabase/migrations/20261217260000_cyber_restrict_internal_quota_functions.sql
           do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
