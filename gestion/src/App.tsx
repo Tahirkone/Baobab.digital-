@@ -6,6 +6,7 @@ import "./style.css";
 import ManagementHub from "./ManagementHub";
 import CollaboratorPortal from "./CollaboratorPortal";
 import AgencyPortal from "./AgencyPortal";
+import SubscriptionAdmin from "./SubscriptionAdmin";
 import { sb, SUPABASE_URL, SUPABASE_ANON_KEY, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, removePushToken, registerWebPush, hasWebPushSubscription, unregisterWebPush, getSettings, downloadUrl, checkFile } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
 
@@ -736,6 +737,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     if (more === "organization") return <ManagementHub userId={user.id} />;
     if (more === "guest-orders") return <GuestOrdersAdmin toast={toast} back={() => setMore(null)} />;
     if (more === "client-programs") return <ClientProgramsAdmin s={s} user={user} toast={toast} reload={reload} back={() => setMore(null)} />;
+    if (more === "subscriptions") return <SubscriptionAdmin clients={s.clients} toast={toast} back={() => setMore(null)} />;
     if (more === "settings") return <AppSettings s={s} user={user} toast={toast} reload={reload} back={() => setMore(null)} />;
 
     if (more === "create") {
@@ -1002,7 +1004,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <h1>Plus</h1>
         <div className="hero"><div className="row"><div className="avatar">{name[0].toUpperCase()}</div><div><b>{name}</b><div className="small">Administrateur · {brand.name}</div></div></div></div>
-        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Demandes sans compte", () => setMore("guest-orders")], ["Fidélité, parrainage et avis", () => setMore("client-programs")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
+        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Demandes sans compte", () => setMore("guest-orders")], ["Fidélité, parrainage et avis", () => setMore("client-programs")], ["Abonnements", () => setMore("subscriptions")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
           <button key={r} className="list-row" onClick={fn}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
         <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
       </div>);
