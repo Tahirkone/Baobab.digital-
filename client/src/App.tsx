@@ -375,7 +375,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [pushStatus, setPushStatus] = useState<"idle" | "loading" | "registered" | "denied" | "error" | "unsupported">("idle");
   const [pushEnabled, setPushEnabled] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem("cyber_notifications_sound_" + user.id) !== "false");
-  const [loyaltyInfo,setLoyaltyInfo]=useState<{enabled:boolean;referralEnabled:boolean;balance:number;rewards:{id:string;title:string;description:string|null;points_cost:number}[];entries:{id:string;entry_type:string;points_delta:number;note:string|null;created_at:string}[];requests:{reward_id:string;status:string}[]}>({enabled:false,referralEnabled:false,balance:0,rewards:[],entries:[],requests:[]});
+  const [loyaltyInfo,setLoyaltyInfo]=useState<{enabled:boolean;balance:number;rewards:{id:string;title:string;description:string|null;points_cost:number}[];entries:{id:string;entry_type:string;points_delta:number;note:string|null;created_at:string}[];requests:{reward_id:string;status:string}[]}>({enabled:false,balance:0,rewards:[],entries:[],requests:[]});
   const [loyaltyLoading,setLoyaltyLoading]=useState(false);
   const [referralInfo,setReferralInfo]=useState<{code:string;total_referrals:number;rewarded_referrals:number;points_earned:number}|null>(null);
   const [referralLoading,setReferralLoading]=useState(false);
@@ -384,7 +384,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [complaintSaving,setComplaintSaving]=useState(false);
   const [complaintForm,setComplaintForm]=useState({subject:"",details:"",order_id:""});
   useEffect(()=>{if(sub!=="Mes réclamations")return;let alive=true;setComplaintLoading(true);void (async()=>{const {data,error}=await sb.rpc("get_my_cyber_complaints");if(!alive)return;if(error)toast(error.message);setComplaints(data||[]);setComplaintLoading(false);})();return()=>{alive=false;};},[sub,user.id]);
-  useEffect(()=>{if(sub!=="Mes points et récompenses")return;let alive=true;setLoyaltyLoading(true);void (async()=>{const [cfg,referralCfg,balance,rewards,entries,requests]=await Promise.all([sb.from("cyber_loyalty_settings").select("enabled").eq("singleton",true).maybeSingle(),sb.from("cyber_referral_settings").select("enabled").eq("singleton",true).maybeSingle(),sb.from("cyber_loyalty_balances").select("points_balance").eq("client_id",user.id).maybeSingle(),sb.from("cyber_loyalty_rewards").select("id,title,description,points_cost").eq("active",true).order("points_cost"),sb.from("cyber_loyalty_ledger").select("id,entry_type,points_delta,note,created_at").eq("client_id",user.id).order("created_at",{ascending:false}).limit(30),sb.from("cyber_loyalty_redemption_requests").select("reward_id,status").eq("client_id",user.id).eq("status","pending")]);if(!alive)return;const err=cfg.error||referralCfg.error||balance.error||rewards.error||entries.error||requests.error;if(err)toast(err.message);setLoyaltyInfo({enabled:!!cfg.data?.enabled,referralEnabled:!!referralCfg.data?.enabled,balance:Number(balance.data?.points_balance||0),rewards:rewards.data||[],entries:entries.data||[],requests:requests.data||[]});setLoyaltyLoading(false);})();return()=>{alive=false;};},[sub,user.id]);
+  useEffect(()=>{if(sub!=="Mes points et récompenses")return;let alive=true;setLoyaltyLoading(true);void (async()=>{const [cfg,balance,rewards,entries,requests]=await Promise.all([sb.from("cyber_loyalty_settings").select("enabled").eq("singleton",true).maybeSingle(),sb.from("cyber_loyalty_balances").select("points_balance").eq("client_id",user.id).maybeSingle(),sb.from("cyber_loyalty_rewards").select("id,title,description,points_cost").eq("active",true).order("points_cost"),sb.from("cyber_loyalty_ledger").select("id,entry_type,points_delta,note,created_at").eq("client_id",user.id).order("created_at",{ascending:false}).limit(30),sb.from("cyber_loyalty_redemption_requests").select("reward_id,status").eq("client_id",user.id).eq("status","pending")]);if(!alive)return;const err=cfg.error||balance.error||rewards.error||entries.error||requests.error;if(err)toast(err.message);setLoyaltyInfo({enabled:!!cfg.data?.enabled,balance:Number(balance.data?.points_balance||0),rewards:rewards.data||[],entries:entries.data||[],requests:requests.data||[]});setLoyaltyLoading(false);})();return()=>{alive=false;};},[sub,user.id]);
   useEffect(()=>{if(sub!=="Mon parrainage")return;let alive=true;setReferralLoading(true);void sb.rpc("get_my_cyber_referral_summary").then(({data,error})=>{if(!alive)return;if(error)toast(error.message||"Impossible de charger votre parrainage.");setReferralInfo(data||null);setReferralLoading(false);});return()=>{alive=false;};},[sub,user.id]);
 
   useEffect(() => {
@@ -527,7 +527,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
     else if (sub === "Mes points et récompenses") content = <>
       <h2>Mes points et récompenses</h2>
       {loyaltyLoading ? <p className="muted">Chargement de vos points…</p> : <>
-        {!loyaltyInfo.enabled && <div className="notice">{loyaltyInfo.referralEnabled ? "Les points ne sont plus attribués sur les commandes ordinaires. Les bonus de parrainage restent crédités et peuvent être utilisés pour les récompenses ci-dessous." : "L’attribution de nouveaux points est suspendue. Vos points déjà acquis restent consultables et peuvent être échangés lorsqu’une récompense est disponible."}</div>}
+        {!loyaltyInfo.enabled && <div className="notice">"Les points ne sont plus attribués sur les commandes ordinaires. Les bonus de parrainage déjà reçus restent consultables et peuvent être utilisés pour les récompenses ci-dessous."</div>}
         <div className="card">
           <div className="muted small">Votre solde disponible</div>
           <div className="price" style={{fontSize:30}}>{loyaltyInfo.balance} points</div>
@@ -545,7 +545,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
     </>;
     else if (sub === "Mon parrainage") content = <>
       <h2>Invitez vos proches</h2>
-      <p className="muted">Partagez votre code personnel. Lorsqu’un proche crée son compte avec ce code, puis termine et paie intégralement sa première commande, les bonus prévus sont ajoutés automatiquement. Retrouvez vos bonus dans « Mes points et récompenses ».</p>
+      <p className="muted">Partagez votre code personnel. Si le programme est activé, lorsqu’un proche crée son compte avec ce code, puis termine et paie intégralement sa première commande, les bonus prévus sont ajoutés automatiquement. Retrouvez vos bonus dans « Mes points et récompenses ».</p>
       {referralLoading ? <p className="muted">Chargement de votre code…</p> : referralInfo ? <>
         <div className="card">
           <div className="small muted">Votre code de parrainage</div>
