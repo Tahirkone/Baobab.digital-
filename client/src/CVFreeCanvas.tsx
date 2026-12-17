@@ -3,7 +3,9 @@ import type { CVDesign, CVEditorData } from "./CVVisualEditor";
 
 export type CVCanvasElement = {
   id: string;
-  type: "text" | "heading" | "shape" | "image";
+  type: "text" | "heading" | "shape" | "image" | "section";
+  field?: "summary" | "experience" | "education" | "skills" | "languages" | "interests";
+  label?: string;
   x: number;
   y: number;
   w: number;
@@ -19,6 +21,7 @@ type Props = {
   design: CVDesign;
   value: CVEditorData;
   onDesignChange: (design: CVDesign) => void;
+  onValueChange: (value: CVEditorData) => void;
   onClose: () => void;
 };
 
@@ -31,7 +34,7 @@ const makeElement = (type: CVCanvasElement["type"]): CVCanvasElement => ({
   color: "#263342", background: "#dce7f5", fontSize: type === "heading" ? 22 : 14,
 });
 
-export default function CVFreeCanvas({ design, value, onDesignChange, onClose }: Props) {
+export default function CVFreeCanvas({ design, value, onDesignChange, onValueChange, onClose }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -112,14 +115,14 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onClose }:
         <b>Éléments</b>
         <small>Ajoutez du contenu puis touchez-le pour le sélectionner et le déplacer.</small>
         {active ? <>
-          <div className="cv-free-selected">Élément sélectionné : {active.type === "heading" ? "Titre" : active.type === "text" ? "Texte" : active.type === "shape" ? "Forme" : "Image"}</div>
-          {(active.type === "text" || active.type === "heading") && <label>Contenu<textarea value={active.content || ""} onChange={event => update(active.id, { content: event.target.value })}/></label>}
+          <div className="cv-free-selected">Élément sélectionné : {active.type === "heading" ? "Titre" : active.type === "text" ? "Texte" : active.type === "section" ? active.label : active.type === "shape" ? "Forme" : "Image"}</div>
+          {(active.type === "text" || active.type === "heading" || active.type === "section") && <label>{active.type === "section" ? "Contenu de la rubrique" : "Contenu"}<textarea value={active.type === "section" && active.field ? value[active.field] : active.content || ""} onChange={event => update(active.id, { content: event.target.value })}/></label>}
           {active.type !== "image" && <label>Couleur<input type="color" value={active.color || "#263342"} onChange={event => update(active.id, { color: event.target.value })}/></label>}
           {(active.type === "text" || active.type === "heading") && <label>Taille du texte<input type="range" min="8" max="42" value={active.fontSize || 14} onChange={event => update(active.id, { fontSize: Number(event.target.value) })}/></label>}
           {active.type === "shape" && <label>Couleur de fond<input type="color" value={active.background || "#dce7f5"} onChange={event => update(active.id, { background: event.target.value })}/></label>}
           <div className="cv-free-property-actions"><button type="button" onClick={duplicate}>Dupliquer</button><button type="button" onClick={remove}>Supprimer</button></div>
         </> : <p className="cv-free-empty">Aucun élément sélectionné. Choisissez un élément sur la page pour le modifier.</p>}
-        <div className="cv-free-layer-list"><b>Calques ({elements.length})</b>{elements.map((item, index) => <button type="button" key={item.id} className={selected === item.id ? "active" : ""} onClick={() => setSelected(item.id)}>{index + 1}. {item.type === "heading" ? "Titre" : item.type === "text" ? (item.content || "Texte").slice(0, 22) : item.type === "shape" ? "Forme" : "Image"}</button>)}</div>
+        <div className="cv-free-layer-list"><b>Calques ({elements.length})</b>{elements.map((item, index) => <button type="button" key={item.id} className={selected === item.id ? "active" : ""} onClick={() => setSelected(item.id)}>{index + 1}. {item.type === "heading" ? "Titre" : item.type === "text" ? (item.content || "Texte").slice(0, 22) : item.type === "section" ? item.label : item.type === "shape" ? "Forme" : "Image"}</button>)}</div>
       </aside>
       <main className="cv-free-workspace">
         <div className="cv-free-stage-wrap">
@@ -128,12 +131,10 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onClose }:
               <div className="cv-free-base-header" style={{ background: design.accentColor }}>
                 <b>{[value.firstName,value.lastName].filter(Boolean).join(" ") || "Votre nom"}</b><small>{value.jobTitle || "Intitulé du poste"} · {[value.phone,value.email,value.city].filter(Boolean).join(" · ")}</small>
               </div>
-              <div className="cv-free-base-content">
-                {([{label:"PROFIL",text:value.summary},{label:"EXPÉRIENCE PROFESSIONNELLE",text:value.experience},{label:"FORMATION",text:value.education},{label:"COMPÉTENCES",text:value.skills},{label:"LANGUES",text:value.languages},{label:"CENTRES D’INTÉRÊT",text:value.interests}] as const).filter(section=>section.text.trim()).map(section=><section key={section.label}><b>{section.label}</b><p>{section.text}</p></section>)}
-              </div>
+              <div className="cv-free-base-guides"><span>Déplacez les rubriques et éléments sur cette page</span></div>
             </div>
             {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, background: item.type === "shape" ? item.background : "transparent" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); }}>
-              {item.type === "image" ? <img src={item.src} alt="Élément ajouté au CV"/> : item.type === "shape" ? null : <div>{item.content}</div>}
+              {item.type === "image" ? <img src={item.src} alt="Élément ajouté au CV"/> : item.type === "shape" ? null : item.type === "section" && item.field ? <div className="cv-free-section-object"><b>{item.label}</b><span>{value[item.field] || "Touchez pour saisir le contenu"}</span></div> : <div>{item.content}</div>}
               {selected === item.id && <button type="button" className="cv-free-resize" aria-label="Redimensionner" onPointerDown={event => begin(event, item, "resize")}>↘</button>}
             </div>)}
           </div>
