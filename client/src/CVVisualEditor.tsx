@@ -182,7 +182,8 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
       </aside>
       <div className="cv-canvas-area"><div className="cv-canvas-hint">APERÇU A4 · Touchez directement un texte pour le modifier. Utilisez « Blocs » pour réorganiser les rubriques.</div>
         <article className={"cv-page cv-page-"+template} style={{fontFamily:design.fontFamily,"--cv-accent":design.accentColor,"--cv-body-size":`${design.fontSize ?? 10}px`,"--cv-text-align":design.textAlign ?? "left"} as React.CSSProperties}>
-          <header className="cv-page-header cv-direct-edit">\n            {design.photoDataUrl && <img className="cv-profile-photo" src={design.photoDataUrl} alt="Photo de profil du CV" />}
+          <header className="cv-page-header cv-direct-edit">
+            {design.photoDataUrl && <img className="cv-profile-photo" src={design.photoDataUrl} alt="Photo de profil du CV" />}
             <h3><span contentEditable suppressContentEditableWarning data-placeholder="Prénom" onBlur={e=>setField("firstName",e.currentTarget.innerText.trim())}>{value.firstName}</span>{" "}<span contentEditable suppressContentEditableWarning data-placeholder="Nom" onBlur={e=>setField("lastName",e.currentTarget.innerText.trim())}>{value.lastName}</span></h3>
             <p contentEditable suppressContentEditableWarning data-placeholder="Intitulé du poste recherché" onBlur={e=>setField("jobTitle",e.currentTarget.innerText.trim())}>{value.jobTitle}</p>
             <small className="cv-contact-edit">
