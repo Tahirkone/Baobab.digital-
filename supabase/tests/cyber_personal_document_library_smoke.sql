@@ -1,0 +1,23 @@
+-- Smoke tests for the CYBER personal document library migration.
+begin;
+do $$
+begin
+  if to_regclass('public.cyber_personal_documents') is null then
+    raise exception 'cyber_personal_documents table missing';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='cyber_personal_documents'
+      and policyname='cyber_personal_documents_read'
+  ) then raise exception 'document read policy missing'; end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='cyber_personal_documents_storage_read'
+  ) then raise exception 'private storage read policy missing'; end if;
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname='public' and indexname='cyber_personal_documents_owner_created_idx'
+  ) then raise exception 'owner index missing'; end if;
+end $$;
+rollback;
