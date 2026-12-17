@@ -730,7 +730,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const running = s.orders.filter((o) => o.status === "en_cours").length;
   const toProcess = s.orders.filter((o) => o.pay === "confirme" && !o.hasDeliverable && o.status !== "annulee").length;
   const detail = s.orders.find((o) => o.id === open);
-  const revisionDocumentId = detail?.desc.match(/Référence du document\\s*:\\s*([0-9a-f-]{36})/i)?.[1] || null;
+  const revisionDocumentId = detail?.desc.match(/Référence du document\s*:\s*([0-9a-f-]{36})/i)?.[1] || null;
   const decide = async (o: Order, v: "confirme" | "refuse") => { if (o.payId) ok(act.decide(o.payId, v, user.id), v === "confirme" ? "Paiement confirmé" : "Paiement refusé"); };
   const name = user.first_name || "Admin";
 
