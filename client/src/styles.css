@@ -6000,3 +6000,7 @@ body { overflow: hidden; }
 .cv-free-section-object>b{font-size:.9em;font-weight:800;color:inherit;border-bottom:1px solid currentColor;padding-bottom:2px;flex:0 0 auto}
 .cv-free-section-object>span{font-size:.88em;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere;line-height:1.25}
 .cv-free-object.selected .cv-free-section-object{outline:0}
+
+.cv-preview-section{display:flex;flex-direction:column;gap:2px;width:100%;height:100%;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.2}
+.cv-preview-section>b{font-weight:800;border-bottom:1px solid currentColor;padding-bottom:2px}
+.cv-preview-section>span{overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
