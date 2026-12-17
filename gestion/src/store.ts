@@ -452,16 +452,21 @@ export const act = {
       order_id: orderId, uploader_id: userId, kind, file_name: file.name,
       mime_type: file.type, size_bytes: file.size, storage_path: path,
     }).select("id").single();
-    if (fileError) {
+    if (fileError || !savedFile) {
       await sb.storage.from("order-files").remove([path]);
-      throw fileError;
+      throw fileError ?? new Error("Le fichier n’a pas été enregistré.");
     }
     if (kind === "deliverable") {
+      const normalizedName = file.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+      const category = /\\bcv\\b|curriculum/.test(normalizedName) ? "cv"
+        : /motivation|candidature/.test(normalizedName) ? "lettre"
+        : /administratif|attestation|demande/.test(normalizedName) ? "administratif"
+        : /rapport|expose|memoire/.test(normalizedName) ? "rapport" : "autre";
       const { error: libraryError } = await sb.from("cyber_personal_documents").insert({
         owner_id: order.client_id,
         order_id: orderId,
         title: file.name.slice(0, 180),
-        category: "autre",
+        category,
         storage_path: path,
         mime_type: file.type || null,
         size_bytes: file.size,
