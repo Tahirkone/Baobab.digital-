@@ -107,7 +107,7 @@ begin
   end if;
 
   select coalesce(sum(u.units),0) into v_used from public.cyber_service_usage u
-    where u.client_id = v_client and u.service_id = v_service.id and u.period_start = v_period_start;
+    where u.client_id = v_client and u.service_id = v_service.id and u.period_start = v_period_start
       and u.reversed_at is null;
   v_used := v_used + coalesce((
     select sum(r.units) from public.cyber_service_reservations r
