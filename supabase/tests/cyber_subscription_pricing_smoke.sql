@@ -70,6 +70,14 @@ begin
      or has_function_privilege('authenticated', 'public.consume_cyber_service_quota(text,bigint,text)', 'EXECUTE') then
     raise exception 'Internal quota-consumption function is directly executable by API roles';
   end if;
+  if has_function_privilege('anon', 'public.guard_cyber_order_cancellation_payment()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.guard_cyber_order_cancellation_payment()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.guard_cyber_payment_order_state()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.guard_cyber_payment_order_state()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.restore_cyber_quota_on_order_cancellation()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.restore_cyber_quota_on_order_cancellation()', 'EXECUTE') then
+    raise exception 'Internal cancellation/payment trigger functions are directly executable by API roles';
+  end if;
 end;
 $privilege_test$;
 
