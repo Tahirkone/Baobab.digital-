@@ -26,18 +26,22 @@ const formatSize = (bytes: number) => bytes < 1024 * 1024
   ? Math.max(1, Math.round(bytes / 1024)) + " Ko"
   : (bytes / 1024 / 1024).toFixed(1) + " Mo";
 
-export default function PersonalLibrary({ userId, guest = false, onAuth, toast, onBack }: {
+export default function PersonalLibrary({ userId, guest = false, onAuth, toast, onBack, onOpenOrder }: {
   userId: string;
   guest?: boolean;
   onAuth?: () => void;
   toast: (message: string) => void;
   onBack: () => void;
+  onOpenOrder?: (orderId: string) => void;
 }) {
   const [rows, setRows] = useState<DocumentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState<string>("cv");
   const [filter, setFilter] = useState<string>("tous");
+  const [revisionFor, setRevisionFor] = useState<string | null>(null);
+  const [revisionReason, setRevisionReason] = useState("");
+  const [revisionBusy, setRevisionBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (guest || !userId) { setRows([]); setLoading(false); return; }
@@ -100,6 +104,26 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
     }
   };
 
+  const requestRevision = async (row: DocumentRow) => {
+    if (revisionReason.trim().length < 3 || revisionBusy) return;
+    setRevisionBusy(true);
+    try {
+      const { data, error } = await sb.rpc("request_cyber_document_revision", {
+        p_document_id: row.id,
+        p_reason: revisionReason.trim(),
+      });
+      if (error) throw error;
+      const orderId = typeof data === "string" ? data : data?.order_id;
+      if (!orderId) throw new Error("La demande a été créée, mais sa commande n’a pas pu être retrouvée.");
+      setRevisionFor(null);
+      setRevisionReason("");
+      toast("Demande envoyée. Le prix sera confirmé par l’équipe CYBER.");
+      onOpenOrder?.(orderId);
+    } catch (error: any) {
+      toast(error?.message || "Impossible d’envoyer la demande de modification.");
+    } finally { setRevisionBusy(false); }
+  };
+
   const removeDocument = async (row: DocumentRow) => {
     if (!window.confirm("Supprimer définitivement ce document de votre bibliothèque ?")) return;
     try {
@@ -158,15 +182,32 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
     </div>
     {loading ? <p className="muted">Chargement de vos documents…</p>
       : visible.length === 0 ? <div className="card"><p className="muted">Aucun document enregistré dans cette catégorie.</p></div>
-      : visible.map((row) => <article className="list-row" key={row.id}>
-        <span aria-hidden="true" style={{ fontSize: 24 }}>📄</span>
-        <div className="grow" style={{ minWidth: 0 }}>
-          <b style={{ overflowWrap: "anywhere" }}>{row.title}</b>
-          <div className="small muted">{CATEGORIES.find(([value]) => value === row.category)?.[1] || "Autre"} · {formatSize(row.size_bytes)}</div>
-          <div className="small muted">{new Date(row.created_at).toLocaleDateString("fr-FR")}{row.source === "staff_delivery" ? " · Livré par CYBER" : ""}</div>
-        </div>
-        <button className="btn small" onClick={() => void openDocument(row)}>Ouvrir</button>
-        {row.source === "client_upload" && <button className="btn small second" aria-label="Supprimer le document" onClick={() => void removeDocument(row)}>Supprimer</button>}
-      </article>)}
+      : visible.map((row) => <div key={row.id}>
+        <article className="list-row">
+          <span aria-hidden="true" style={{ fontSize: 24 }}>📄</span>
+          <div className="grow" style={{ minWidth: 0 }}>
+            <b style={{ overflowWrap: "anywhere" }}>{row.title}</b>
+            <div className="small muted">{CATEGORIES.find(([value]) => value === row.category)?.[1] || "Autre"} · {formatSize(row.size_bytes)}</div>
+            <div className="small muted">{new Date(row.created_at).toLocaleDateString("fr-FR")}{row.source === "staff_delivery" ? " · Livré par CYBER" : row.source === "imported" ? " · Document enregistré par CYBER" : ""}</div>
+          </div>
+          <button className="btn small" onClick={() => void openDocument(row)}>Ouvrir</button>
+          {row.source === "client_upload" && <button className="btn small second" aria-label="Supprimer le document" onClick={() => void removeDocument(row)}>Supprimer</button>}
+        </article>
+        {(row.source === "staff_delivery" || row.source === "imported") && <>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 6 }}>
+            <button className="btn small second" onClick={() => { setRevisionFor(revisionFor === row.id ? null : row.id); setRevisionReason(""); }}>
+              {revisionFor === row.id ? "Fermer" : "Demander une modification"}
+            </button>
+          </div>
+          {revisionFor === row.id && <div className="card" style={{ marginTop: 8 }}>
+            <h3>Quelle modification souhaitez-vous ?</h3>
+            <p className="small muted">Expliquez clairement ce qu’il faut corriger. L’équipe CYBER examinera votre demande et vous communiquera le prix avant tout paiement.</p>
+            <textarea rows={4} maxLength={1500} value={revisionReason} onChange={(event) => setRevisionReason(event.target.value)} placeholder="Exemple : corriger mon numéro de téléphone et modifier mon adresse…" style={{ width: "100%" }} />
+            <button className="btn" disabled={revisionBusy || revisionReason.trim().length < 3} onClick={() => void requestRevision(row)}>
+              {revisionBusy ? "Envoi…" : "Envoyer ma demande"}
+            </button>
+          </div>}
+        </>}
+      </div>)}
   </div>;
 }
