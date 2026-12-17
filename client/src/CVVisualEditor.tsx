@@ -1,0 +1,192 @@
+import React, { useMemo, useRef, useState } from "react";
+import * as mammoth from "mammoth";
+import * as pdfjs from "pdfjs-dist";
+import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+
+pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
+
+export type CVEditorData = {
+  firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
+  city: string; summary: string; education: string; experience: string;
+  skills: string; languages: string; interests: string;
+};
+export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[] };
+const sections = [
+  { id: "summary", label: "Profil", title: "PROFIL" },
+  { id: "experience", label: "Expérience", title: "EXPÉRIENCE PROFESSIONNELLE" },
+  { id: "education", label: "Formation", title: "FORMATION" },
+  { id: "skills", label: "Compétences", title: "COMPÉTENCES" },
+  { id: "languages", label: "Langues", title: "LANGUES" },
+  { id: "interests", label: "Centres d’intérêt", title: "CENTRES D’INTÉRÊT" },
+];
+const presets = [
+  { name: "Bleu professionnel", value: "#2457a7" },
+  { name: "Vert élégant", value: "#167653" },
+  { name: "Bordeaux", value: "#873b52" },
+  { name: "Noir sobre", value: "#263342" },
+  { name: "Orange", value: "#c66a22" },
+];
+const defaultDesign: CVDesign = { accentColor: "#2457a7", fontFamily: "Arial", sectionOrder: sections.map(x => x.id) };
+const templates = [
+  { id: "modern", name: "Moderne", detail: "Épuré et actuel" },
+  { id: "classic", name: "Classique", detail: "Sobre et professionnel" },
+  { id: "student", name: "Étudiant", detail: "Simple et lisible" },
+  { id: "minimal", name: "Minimaliste", detail: "Aéré et élégant" },
+  { id: "elegant", name: "Élégant", detail: "Raffiné et équilibré" },
+  { id: "creative", name: "Créatif", detail: "Original et dynamique" },
+  { id: "executive", name: "Cadre", detail: "Pour les profils expérimentés" },
+  { id: "compact", name: "Compact", detail: "Pour tenir sur une page" },
+  { id: "sidebar", name: "Colonne latérale", detail: "Informations en deux zones" },
+  { id: "academic", name: "Académique", detail: "Études et parcours détaillés" },
+] as const;
+
+function parseImportedText(text: string, base: CVEditorData): CVEditorData {
+  const result: CVEditorData = { ...base };
+  const rows = text.replace(/\r/g, "").split("\n").map(x => x.trim()).filter(Boolean);
+  if (!rows.length) return result;
+  const headingMap: Record<string, keyof CVEditorData> = {
+    profil: "summary", "à propos": "summary", "a propos": "summary", résumé: "summary", resume: "summary",
+    expérience: "experience", experience: "experience", "expérience professionnelle": "experience",
+    formation: "education", éducation: "education", education: "education", études: "education", etudes: "education",
+    compétences: "skills", competences: "skills", skills: "skills", langues: "languages",
+    "centres d'intérêt": "interests", "centres d’interet": "interests", intérêts: "interests",
+  };
+  let active: keyof CVEditorData | null = null;
+  const buckets: Partial<Record<keyof CVEditorData, string[]>> = {};
+  for (const row of rows) {
+    const normalized = row.toLocaleLowerCase("fr").replace(/[:：]$/, "").trim();
+    const matched = Object.entries(headingMap).find(([heading]) => normalized === heading || normalized.startsWith(heading + " "));
+    if (matched) { active = matched[1]; buckets[active] ||= []; continue; }
+    if (/^(téléphone|tel|phone)\s*[:：]/i.test(row)) result.phone = row.replace(/^[^:：]+[:：]\s*/, "");
+    else if (/^(e-?mail|courriel)\s*[:：]/i.test(row)) result.email = row.replace(/^[^:：]+[:：]\s*/, "");
+    else if (/^(ville|adresse|localisation)\s*[:：]/i.test(row)) result.city = row.replace(/^[^:：]+[:：]\s*/, "");
+    else if (active) (buckets[active] ||= []).push(row);
+  }
+  const nameLine = rows.find(x => x.split(/\s+/).length >= 2 && x.length < 65 && !/@|\d{3}/.test(x) && !/^(curriculum vitae|curriculum|cv|mon cv|résumé|resume)$/i.test(x));
+  if (nameLine && !result.firstName && !result.lastName) {
+    const parts = nameLine.split(/\s+/); result.firstName = parts.shift() || ""; result.lastName = parts.join(" ");
+  }
+  for (const [key, values] of Object.entries(buckets)) {
+    if (key) result[key as keyof CVEditorData] = values!.join("\n");
+  }
+  if (!Object.values(buckets).some(x => x?.length) && rows.length > 1) {
+    result.summary = rows.slice(1, 5).join(" ");
+  }
+  return result;
+}
+
+async function extractFile(file: File): Promise<string> {
+  const buffer = await file.arrayBuffer();
+  if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
+    const pages: string[] = [];
+    for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+      const pageLines: string[] = [];
+      let currentLine = "";
+      let previousY: number | null = null;
+      for (const item of content.items) {
+        if (!("str" in item)) continue;
+        const y: number | null = "transform" in item ? item.transform[5] : previousY;
+        if (previousY !== null && y !== null && Math.abs(y - previousY) > 3) {
+          if (currentLine.trim()) pageLines.push(currentLine.trim());
+          currentLine = item.str;
+        } else currentLine += (currentLine ? " " : "") + item.str;
+        previousY = y;
+      }
+      if (currentLine.trim()) pageLines.push(currentLine.trim());
+      pages.push(pageLines.join("\\n"));
+    }
+    return pages.join("\n");
+  }
+  if (/\.docx$/i.test(file.name) || file.type.includes("wordprocessingml")) {
+    const result = await mammoth.extractRawText({ arrayBuffer: buffer });
+    return result.value;
+  }
+  throw new Error("Format non pris en charge. Importez un PDF ou un fichier Word .docx.");
+}
+
+export default function CVVisualEditor({ value, onChange, template, onTemplateChange, design, onDesignChange }: {
+  value: CVEditorData; onChange: (value: CVEditorData) => void;
+  template: typeof templates[number]["id"]; onTemplateChange: (value: typeof templates[number]["id"]) => void;
+  design: CVDesign; onDesignChange: (value: CVDesign) => void;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [tab, setTab] = useState<"model" | "style" | "sections">("model");
+  const [importing, setImporting] = useState(false);
+  const [message, setMessage] = useState("");
+  const [dragging, setDragging] = useState<string | null>(null);
+  const previewSections = useMemo(() => design.sectionOrder.map(id => sections.find(x => x.id === id)).filter(Boolean), [design.sectionOrder]);
+  const setField = (key: keyof CVEditorData, text: string) => onChange({ ...value, [key]: text });
+  const move = (id: string, direction: -1 | 1) => {
+    const order = [...design.sectionOrder]; const index = order.indexOf(id); const next = index + direction;
+    if (index < 0 || next < 0 || next >= order.length) return;
+    [order[index], order[next]] = [order[next], order[index]];
+    onDesignChange({ ...design, sectionOrder: order });
+  };
+  const reorder = (target: string) => {
+    if (!dragging || dragging === target) return;
+    const order = [...design.sectionOrder]; const from = order.indexOf(dragging); const to = order.indexOf(target);
+    if (from < 0 || to < 0) return;
+    order.splice(from, 1); order.splice(to, 0, dragging);
+    onDesignChange({ ...design, sectionOrder: order }); setDragging(null);
+  };
+  const importCV = async (file?: File) => {
+    if (!file) return;
+    if (file.size > 12 * 1024 * 1024) { setMessage("Le fichier ne doit pas dépasser 12 Mo."); return; }
+    setImporting(true); setMessage("");
+    try {
+      const text = await extractFile(file);
+      if (!text.trim()) throw new Error("Aucun texte n’a pu être extrait. Le PDF est peut-être une image scannée.");
+      onChange(parseImportedText(text, value));
+      setMessage("Texte importé. Vérifiez les champs : la mise en page d’origine ne peut pas toujours être récupérée automatiquement.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Impossible de lire ce fichier."); }
+    finally { setImporting(false); if (fileRef.current) fileRef.current.value = ""; }
+  };
+  return <section className="cv-canva">
+    <div className="cv-canva-top">
+      <div><b>Éditeur visuel de CV</b><small>Personnalisez votre document en direct</small></div>
+      <button type="button" className="cv-import-btn" onClick={() => fileRef.current?.click()} disabled={importing}>{importing ? "Importation…" : "＋ Importer un CV"}</button>
+      <input ref={fileRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e => void importCV(e.target.files?.[0])}/>
+    </div>
+    {message && <p className="cv-import-message" role="status">{message}</p>}
+    <div className="cv-canva-workspace">
+      <aside className="cv-tools">
+        <div className="cv-tool-tabs">
+          <button type="button" className={tab==="model"?"active":""} onClick={()=>setTab("model")}>Modèles</button>
+          <button type="button" className={tab==="style"?"active":""} onClick={()=>setTab("style")}>Style</button>
+          <button type="button" className={tab==="sections"?"active":""} onClick={()=>setTab("sections")}>Blocs</button>
+        </div>
+        {tab === "model" && <div className="cv-tool-content"><b>Choisir un modèle</b>
+          {templates.map(item=><button type="button" key={item.id} className={"cv-model-choice "+(template===item.id?"active":"")} onClick={()=>onTemplateChange(item.id)}>
+            <span className={"cv-model-swatch "+item.id}></span><span><b>{item.name}</b><small>{item.detail}</small></span>
+          </button>)}
+        </div>}
+        {tab === "style" && <div className="cv-tool-content"><b>Couleur principale</b><div className="cv-color-list">{presets.map(p=><button type="button" key={p.value} title={p.name} aria-label={p.name} className={design.accentColor===p.value?"selected":""} style={{background:p.value}} onClick={()=>onDesignChange({...design,accentColor:p.value})}/>)}</div>
+          <label className="cv-style-label">Police du CV<select value={design.fontFamily} onChange={e=>onDesignChange({...design,fontFamily:e.target.value})}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Times New Roman</option></select></label>
+        </div>}
+        {tab === "sections" && <div className="cv-tool-content"><b>Organiser les blocs</b><small>Glissez les blocs pour changer leur ordre, ou utilisez les flèches.</small>
+          {previewSections.map((section:any,index:number)=><div className="cv-section-order" key={section.id} draggable onDragStart={()=>setDragging(section.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>reorder(section.id)}><span>⠿ {section.label}</span><span><button type="button" disabled={index===0} onClick={()=>move(section.id,-1)}>↑</button><button type="button" disabled={index===previewSections.length-1} onClick={()=>move(section.id,1)}>↓</button></span></div>)}
+        </div>}
+      </aside>
+      <div className="cv-canvas-area"><div className="cv-canvas-hint">APERÇU A4 · MODIFICATION EN DIRECT</div>
+        <article className={"cv-page cv-page-"+template} style={{fontFamily:design.fontFamily,"--cv-accent":design.accentColor} as React.CSSProperties}>
+          <header className="cv-page-header"><h3>{value.firstName || "Prénom"} {value.lastName || "Nom"}</h3><p>{value.jobTitle || "Intitulé du poste recherché"}</p><small>{[value.phone,value.email,value.city].filter(Boolean).join("  •  ") || "Téléphone · E-mail · Ville"}</small></header>
+          {previewSections.map((section:any)=><section className="cv-page-section" key={section.id}><h4>{section.title}</h4>
+            <div>{value[section.id as keyof CVEditorData]?.trim() ? value[section.id as keyof CVEditorData].split("\n").map((line:string,i:number)=><p key={i}>{line}</p>) : <p className="cv-placeholder">Ajoutez votre {section.label.toLocaleLowerCase("fr")} ici…</p>}</div>
+          </section>)}
+        </article>
+      </div>
+    </div>
+    <div className="cv-edit-fields"><b>Modifier le contenu du CV</b><div className="cv-edit-grid">
+      <label>Prénom<input value={value.firstName} onChange={e=>setField("firstName",e.target.value)} maxLength={80}/></label>
+      <label>Nom<input value={value.lastName} onChange={e=>setField("lastName",e.target.value)} maxLength={80}/></label>
+      <label className="wide">Poste recherché<input value={value.jobTitle} onChange={e=>setField("jobTitle",e.target.value)} maxLength={120}/></label>
+      <label>Téléphone<input value={value.phone} onChange={e=>setField("phone",e.target.value)} maxLength={30}/></label>
+      <label>E-mail<input value={value.email} onChange={e=>setField("email",e.target.value)} maxLength={120}/></label>
+      <label>Ville<input value={value.city} onChange={e=>setField("city",e.target.value)} maxLength={80}/></label>
+      {sections.map(section=><label className="wide" key={section.id}>{section.label}<textarea rows={section.id==="experience"||section.id==="education"?4:3} value={value[section.id as keyof CVEditorData]} onChange={e=>setField(section.id as keyof CVEditorData,e.target.value)}/></label>)}
+    </div></div>
+  </section>;
+}
