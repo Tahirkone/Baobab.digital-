@@ -26,7 +26,7 @@ const formatSize = (bytes: number) => bytes < 1024 * 1024
   ? Math.max(1, Math.round(bytes / 1024)) + " Ko"
   : (bytes / 1024 / 1024).toFixed(1) + " Mo";
 
-export default function PersonalLibrary({ userId, guest = false, onAuth, toast, onBack }: {
+export default function PersonalLibrary({ userId, guest = false, onAuth, toast, onBack, onOpenOrder }: {
   userId: string;
   guest?: boolean;
   onAuth?: () => void;
