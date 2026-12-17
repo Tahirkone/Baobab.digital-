@@ -81,8 +81,10 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
 
   const isPaid = (orderId: string) => {
     const order = orders[orderId];
-    return Boolean(order?.price_finalized && order.total_fcfa > 0 &&
-      payments.some(p => p.order_id === orderId && p.status === "confirme" && p.amount_fcfa >= order.total_fcfa));
+    if (!order?.price_finalized) return false;
+    // Une commande couverte par le forfait est finalisée à 0 FCFA : aucun paiement n'est requis.
+    if (order.total_fcfa === 0) return true;
+    return payments.some(p => p.order_id === orderId && p.status === "confirme" && p.amount_fcfa >= order.total_fcfa);
   };
 
   const sections = (d: CVData) => [
