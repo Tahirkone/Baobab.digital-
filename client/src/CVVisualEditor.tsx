@@ -71,7 +71,20 @@ async function extractFile(file: File): Promise<string> {
     for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
       const page = await pdf.getPage(pageNo);
       const content = await page.getTextContent();
-      pages.push(content.items.map(item => "str" in item ? item.str : "").join(" "));
+      const pageLines: string[] = [];
+      let currentLine = "";
+      let previousY: number | null = null;
+      for (const item of content.items) {
+        if (!("str" in item)) continue;
+        const y = "transform" in item ? item.transform[5] : previousY;
+        if (previousY !== null && y !== null && Math.abs(y - previousY) > 3) {
+          if (currentLine.trim()) pageLines.push(currentLine.trim());
+          currentLine = item.str;
+        } else currentLine += (currentLine ? " " : "") + item.str;
+        previousY = y;
+      }
+      if (currentLine.trim()) pageLines.push(currentLine.trim());
+      pages.push(pageLines.join("\\n"));
     }
     return pages.join("\n");
   }
