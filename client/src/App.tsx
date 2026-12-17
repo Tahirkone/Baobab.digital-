@@ -1976,7 +1976,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
   const body = () => {
     if (tab === 6) return <FreemiumPlans userId={guest ? "" : user.id} guest={guest} onAuth={() => onAuth?.(true)} onBack={() => setTab(0)} />;
-    if (tab === 7) return <div className="screen"><Suspense fallback={<div>Chargement du générateur de CV…</div>}><LazyCVBuilder userId={guest ? "" : user.id} guest={guest} services={s.services} onAuth={() => onAuth?.(true)} onBack={() => setTab(0)} onOpenOrder={(number) => { setTab(1); setOpen(number); void reload(); }} /></Suspense></div>;
+    if (tab === 7) return <div className="screen"><Suspense fallback={<div>Chargement du générateur de CV…</div>}><LazyCVBuilder userId={guest ? "" : user.id} guest={guest} services={s.services} onAuth={() => onAuth?.(true)} onBack={() => setTab(0)} onOpenOrder={async (number) => { await reload(); setTab(1); setOpen(number); }} /></Suspense></div>;
     if (tab === 5) return <div className="screen document-tools-screen"><Suspense fallback={<div>Chargement des outils documents…</div>}><LazyDocumentTools onBack={() => setTab(0)} toast={toast} logo={brand.logo} brandName={brand.name} slogan={s.slogan} onAuth={() => onAuth?.(false)} /></Suspense></div>;
     if (detail) return (
       <div className="screen">
