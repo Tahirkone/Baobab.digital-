@@ -70,6 +70,18 @@ begin
      or has_function_privilege('authenticated', 'public.consume_cyber_service_quota(text,bigint,text)', 'EXECUTE') then
     raise exception 'Internal quota-consumption function is directly executable by API roles';
   end if;
+  if not has_function_privilege('authenticated', 'public.cancel_order(uuid,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.cancel_order(uuid,text)', 'EXECUTE') then
+    raise exception 'Client cancellation RPC privileges are incorrect';
+  end if;
+  if has_function_privilege('anon', 'public.guard_cyber_order_cancellation_payment()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.guard_cyber_order_cancellation_payment()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.guard_cyber_payment_order_state()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.guard_cyber_payment_order_state()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.restore_cyber_quota_on_order_cancellation()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.restore_cyber_quota_on_order_cancellation()', 'EXECUTE') then
+    raise exception 'Internal cancellation/payment trigger functions are directly executable by API roles';
+  end if;
 end;
 $privilege_test$;
 
@@ -180,14 +192,14 @@ end;
 $letter_test$;
 reset role;
 
--- Client 4: cancelling an unpaid order restores the consumed quota without deleting its audit row.
+-- Client 4: an unpaid order cancellation restores quota and keeps its audit row.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444', false);
 insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
 values ('99999999-9999-4999-8999-999999999999', '44444444-4444-4444-8444-444444444444', 0, 0);
 insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
 values ('99999999-9999-4999-8999-999999999999', 5, 'CV professionnel', 5000, 1);
-update public.orders set status = 'annulee' where id = '99999999-9999-4999-8999-999999999999';
+select public.cancel_order('99999999-9999-4999-8999-999999999999', 'Annulation de test');
 
 do $cancel_quota$
 begin
@@ -196,6 +208,28 @@ begin
   end if;
 end;
 $cancel_quota$;
+
+-- A cancelled order must reject a late payment.
+reset role;
+do $late_payment$
+declare
+  v_blocked boolean := false;
+begin
+  begin
+    insert into public.payments(order_id, amount_fcfa, status, method)
+    values ('99999999-9999-4999-8999-999999999999', 5000, 'non_confirme', 'mobile_money');
+  exception when others then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'A payment must not be created after order cancellation';
+  end if;
+  if exists (select 1 from public.payments where order_id = '99999999-9999-4999-8999-999999999999') then
+    raise exception 'Rejected late payment must not leave a payment row';
+  end if;
+end;
+$late_payment$;
+set role authenticated;
 
 do $reservation_after_cancel$
 declare
@@ -218,6 +252,10 @@ insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
 values ('abababab-abab-4bab-8bab-abababababab', '44444444-4444-4444-8444-444444444444', 0, 0);
 insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
 values ('abababab-abab-4bab-8bab-abababababab', 5, 'CV professionnel', 5000, 1);
+reset role;
+insert into public.payments(order_id, amount_fcfa, status, method, provider, provider_ref)
+values ('abababab-abab-4bab-8bab-abababababab', 5000, 'non_confirme', 'mobile_money', 'sebpay', 'session-test');
+set role authenticated;
 
 do $quota_reused$
 begin
@@ -229,6 +267,39 @@ begin
   end if;
 end;
 $quota_reused$;
+
+do $pending_cancel$
+declare
+  v_blocked boolean := false;
+begin
+  begin
+    perform public.cancel_order('abababab-abab-4bab-8bab-abababababab', 'Annulation avec paiement en cours');
+  exception when others then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'Client cancellation must be blocked while payment is pending';
+  end if;
+
+  v_blocked := false;
+  begin
+    update public.orders set status = 'annulee'
+    where id = 'abababab-abab-4bab-8bab-abababababab';
+  exception when others then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'Direct order cancellation must be blocked while payment is pending';
+  end if;
+
+  if (select status from public.orders where id = 'abababab-abab-4bab-8bab-abababababab') = 'annulee' then
+    raise exception 'Order with pending payment must remain active';
+  end if;
+  if (select reversed_at from public.cyber_service_usage where reference_id = 'abababab-abab-4bab-8bab-abababababab:5') is not null then
+    raise exception 'Quota must not be restored while payment is pending';
+  end if;
+end;
+$pending_cancel$;
 reset role;
 
 select 'CYBER subscription pricing regression tests passed' as result;
