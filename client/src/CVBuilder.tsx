@@ -4,7 +4,6 @@ import { jsPDF } from "jspdf";
 import { sb } from "./supabase";
 import type { Service } from "./store";
 import CVVisualEditor, { type CVDesign } from "./CVVisualEditor";
-import type { CVCanvasElement } from "./CVFreeCanvas";
 
 type CVData = {
   firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
@@ -136,7 +135,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
         const rgb = pdfColor(item.background || "#dce7f5");
         pdf.setFillColor(rgb[0],rgb[1],rgb[2]); pdf.rect(x,y,w,h,"F");
       } else if (item.type === "image" && item.src) {
-        try { pdf.addImage(item.src, "JPEG", x, y, w, h); } catch { /* image format unsupported by PDF renderer */ }
+        try { pdf.addImage(item.src, item.src.startsWith("data:image/png") ? "PNG" : "JPEG", x, y, w, h); } catch { /* image format unsupported by PDF renderer */ }
       } else if (item.content) {
         const rgb = pdfColor(item.color || "#263342");
         pdf.setTextColor(rgb[0],rgb[1],rgb[2]); pdf.setFont(pdfFont,item.type === "heading" ? "bold" : "normal");
