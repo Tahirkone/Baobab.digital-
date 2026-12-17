@@ -21,7 +21,7 @@ export type Order = {
 };
 export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit" | "materiel"; filePath?: string | null; stockQuantity?: number | null; condition?: "neuf" | "occasion" | null };
 export type Store = {
-  services: Service[]; popularServices: { serviceId: number; orderCount: number; quantity: number }[]; orders: Order[]; clients: { id: string; name: string; phone: string }[];
+  services: Service[]; popularServices: { serviceId: number; orderCount: number; quantity: number }[]; showPopularServices: boolean; popularServicesMode: "automatic" | "manual"; popularServiceIds: number[]; showHardwareSection: boolean; orders: Order[]; clients: { id: string; name: string; phone: string }[];
   promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
   wallet: { id: string; kind: "credit" | "retrait"; amount: number; note: string; created_at: string }[]; discountPercent: number;
   pays: { id: string; amount: number; iso: string }[]; exps: { id: string; amount: number; iso: string }[];
@@ -34,7 +34,7 @@ export type Store = {
   cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
 const defaults: Store = {
-  services: [], popularServices: [], orders: [], clients: [], promotions: [], wallet: [], discountPercent: 0, pays: [], exps: [], expenses: [], news: [], ads: [],
+  services: [], popularServices: [], showPopularServices: true, popularServicesMode: "automatic", popularServiceIds: [], showHardwareSection: true, orders: [], clients: [], promotions: [], wallet: [], discountPercent: 0, pays: [], exps: [], expenses: [], news: [], ads: [],
   brand: "Cyber", slogan: "Vos documents, notre expertise digitale.",
   catalogEyebrow: "L’ESPACE CYBER", catalogTitle: "Services & produits",
   catalogDescription: "Tout ce qu’il vous faut, au même endroit. Choisissez vos articles ou prestations : notre équipe vous accompagne à chaque étape.",
@@ -158,7 +158,7 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
   return {
     ...defaults,
     services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: x.icon ?? "📄", active: x.active !== false, category: x.category ?? "secretariat_documents", kind: x.kind ?? "prestation", filePath: x.file_path ?? null, stockQuantity: x.stock_quantity ?? null, condition: x.condition ?? null })),
-    popularServices: (popular.data ?? []).map((x: any) => ({ serviceId: Number(x.service_id), orderCount: Number(x.order_count), quantity: Number(x.quantity) })),
+    popularServices: (popular.data ?? []).map((x: any) => ({ serviceId: Number(x.service_id), orderCount: Number(x.order_count), quantity: Number(x.quantity) })),\n     showPopularServices: st.show_popular_services !== false, popularServicesMode: st.popular_services_mode === "manual" ? "manual" : "automatic", popularServiceIds: Array.isArray(st.popular_service_ids) ? st.popular_service_ids.map(Number).filter(Number.isFinite) : [], showHardwareSection: st.show_hardware_section !== false,
     promotions: (promotions.data ?? []).map((p: any) => ({ id: p.id, label: p.label, percent: Number(p.percent), active: p.active !== false, starts_at: p.starts_at ?? null, ends_at: p.ends_at ?? null })),
     wallet: (wallet.data ?? []).map((w: any) => ({ id: w.id, kind: w.kind, amount: Number(w.amount_fcfa), note: w.note ?? "", created_at: w.created_at })),
     discountPercent: Math.max(0, ...(promotions.data ?? []).filter((p: any) => p.active && (!p.starts_at || new Date(p.starts_at).getTime() <= Date.now()) && (!p.ends_at || new Date(p.ends_at).getTime() >= Date.now())).map((p: any) => Number(p.percent) || 0)),
