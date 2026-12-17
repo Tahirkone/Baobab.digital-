@@ -50,7 +50,7 @@ function parseImportedText(text: string, base: CVEditorData): CVEditorData {
     else if (/^(ville|adresse|localisation)\s*[:：]/i.test(row)) result.city = row.replace(/^[^:：]+[:：]\s*/, "");
     else if (active) (buckets[active] ||= []).push(row);
   }
-  const nameLine = rows.find(x => x.split(/\s+/).length >= 2 && x.length < 65 && !/@|\d{3}/.test(x));
+  const nameLine = rows.find(x => x.split(/\s+/).length >= 2 && x.length < 65 && !/@|\d{3}/.test(x) && !/^(curriculum vitae|curriculum|cv|mon cv|résumé|resume)$/i.test(x));
   if (nameLine && !result.firstName && !result.lastName) {
     const parts = nameLine.split(/\s+/); result.firstName = parts.shift() || ""; result.lastName = parts.join(" ");
   }
