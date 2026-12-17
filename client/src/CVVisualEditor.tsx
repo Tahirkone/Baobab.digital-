@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
+import "./cv-redesign.css";
 import * as mammoth from "mammoth";
 import * as pdfjs from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
