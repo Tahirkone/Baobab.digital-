@@ -1140,7 +1140,8 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
           <Field label="Foncé"><input className="color-in" type="color" value={v.d} onChange={(e) => setV({ ...v, d: e.target.value })} /></Field>
           <Field label="Accent"><input className="color-in" type="color" value={v.a} onChange={(e) => setV({ ...v, a: e.target.value })} /></Field></div></div>
       <div className="card"><h2>Paiement et téléchargement</h2>
-        <Field label="Numéro Orange Money du bénéficiaire"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Numéro de paiement" /></Field>
+        <Field label="Numéro Orange Money (paiement manuel non intégré)"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Numéro de paiement" /></Field>
+        <p className="small muted">Ce numéro est enregistré dans les paramètres, mais il n'est pas utilisé par le paiement en ligne SebPay ni affiché dans le parcours de commande actuel.</p>
         <Field label="Lien de téléchargement de l'application"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
         <p className="small muted">Le numéro et le lien seront affichés dans CYBER CLIENT après enregistrement.</p>
       </div>
