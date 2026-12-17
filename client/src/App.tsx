@@ -2144,12 +2144,10 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         { label: "Impression", icon: "print", iconKey: "category_printing", category: "printing_reprography" },
         { label: "Assistance informatique", icon: "laptop", iconKey: "category_it", category: "it_assistance" },
       ];
-      const popularTemplates = s.popularServices
-        .map((popular) => {
-          const service = s.services.find((item) => item.id === popular.serviceId && item.active && item.kind === "prestation");
-          return service ? { ...service, orderCount: popular.orderCount } : null;
-        })
-        .filter((item): item is Service & { orderCount: number } => item !== null)
+      const popularTemplates = (s.popularServicesMode === "manual"
+        ? s.popularServiceIds.map((id) => ({ service: s.services.find((item) => item.id === id && item.active && item.kind === "prestation"), orderCount: 0 }))
+        : s.popularServices.map((popular) => ({ service: s.services.find((item) => item.id === popular.serviceId && item.active && item.kind === "prestation"), orderCount: popular.orderCount })))
+        .filter((item): item is { service: Service; orderCount: number } => item.service !== undefined)
         .slice(0, 4);
       const openCategory = (category: string) => { setCatalogCategory(category); setTab(3); setOpen(null); };
       return <div className="screen tech-home">
