@@ -457,8 +457,8 @@ export const act = {
       throw fileError ?? new Error("Le fichier n’a pas été enregistré.");
     }
     if (kind === "deliverable") {
-      const normalizedName = file.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
-      const category = /\\bcv\\b|curriculum/.test(normalizedName) ? "cv"
+      const normalizedName = file.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const category = /\bcv\b|curriculum/.test(normalizedName) ? "cv"
         : /motivation|candidature/.test(normalizedName) ? "lettre"
         : /administratif|attestation|demande/.test(normalizedName) ? "administratif"
         : /rapport|expose|memoire/.test(normalizedName) ? "rapport" : "autre";
