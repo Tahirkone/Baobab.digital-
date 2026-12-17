@@ -45,7 +45,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     if (guest || !userId) { setDrafts([]); return; }
     setLoading(true);
     try {
-      const {data,error} = await sb.from("cyber_cv_drafts").select("id,order_id,template,data,created_at").eq("client_id",userId).order("created_at",{ascending:false});
+      const {data,error} = await sb.from("cyber_cv_drafts").select("id,order_id,template,data,created_at").eq("client_id",userId).not("order_id","is",null).order("created_at",{ascending:false});
       if (error) throw error;
       const rows = (data || []) as Draft[];
       setDrafts(rows);
