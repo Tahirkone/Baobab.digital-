@@ -12,6 +12,10 @@ type Subscription = {
 };
 type Client = { id: string; name: string; phone: string };
 type PaymentForm = { method: string; reference: string };
+type Service = { id: string; code: string; name: string; unit_label: string; active: boolean };
+type Entitlement = { id: string; plan_id: string; service_id: string; quota: number | null; max_units_per_action: number | null; enabled: boolean };
+type EntitlementForm = { quota: string; max: string; enabled: boolean };
+const entitlementKey = (planId: string, serviceId: string) => planId + ":" + serviceId;
 
 const money = (value: number) => value.toLocaleString("fr-FR") + " FCFA";
 const methodLabel: Record<string,string> = { orange_money: "Orange Money", moov_money: "Moov Money", cash: "Espèces" };
@@ -25,19 +29,29 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
   const [loading,setLoading] = useState(true);
   const [busy,setBusy] = useState("");
   const [editing,setEditing] = useState<Record<string,{price:string;days:string;active:boolean;published:boolean}>>({});
+  const [services,setServices] = useState<Service[]>([]);
+  const [entitlementForms,setEntitlementForms] = useState<Record<string,EntitlementForm>>({});
 
   const refresh = async () => {
     setLoading(true);
     try {
-      const [p,s] = await Promise.all([
+      const [p,s,sv,ent] = await Promise.all([
         sb.from("cyber_subscription_plans").select("id,code,name,description,price_fcfa,duration_days,active,published").order("sort_order"),
-        sb.from("cyber_subscriptions").select("id,client_id,plan_id,status,price_paid_fcfa,starts_at,ends_at,payment_method,payment_reference,admin_note,created_at").order("created_at",{ascending:false}).limit(150)
+        sb.from("cyber_subscriptions").select("id,client_id,plan_id,status,price_paid_fcfa,starts_at,ends_at,payment_method,payment_reference,admin_note,created_at").order("created_at",{ascending:false}).limit(150),
+        sb.from("cyber_subscription_services").select("id,code,name,unit_label,active").order("name"),
+        sb.from("cyber_plan_entitlements").select("id,plan_id,service_id,quota,max_units_per_action,enabled")
       ]);
-      if (p.error || s.error) throw p.error || s.error;
+      if (p.error || s.error || sv.error || ent.error) throw p.error || s.error || sv.error || ent.error;
       const planRows = (p.data || []) as Plan[];
+      const serviceRows = (sv.data || []) as Service[];
+      const entitlementRows = (ent.data || []) as Entitlement[];
       setPlans(planRows);
+      setServices(serviceRows);
       setRequests((s.data || []) as Subscription[]);
       setEditing(Object.fromEntries(planRows.map(x=>[x.id,{price:x.price_fcfa===null?"":String(x.price_fcfa),days:x.duration_days===null?"":String(x.duration_days),active:x.active,published:x.published}])));
+      const byKey: Record<string,EntitlementForm> = {};
+      entitlementRows.forEach(x=>{byKey[entitlementKey(x.plan_id,x.service_id)]={quota:x.quota===null?"":String(x.quota),max:x.max_units_per_action===null?"":String(x.max_units_per_action),enabled:x.enabled};});
+      setEntitlementForms(byKey);
     } catch(e:any) { toast(e?.message || "Impossible de charger les abonnements."); }
     finally { setLoading(false); }
   };
@@ -51,6 +65,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
     if (price !== null && (!Number.isInteger(price) || price < 0)) { toast("Le prix doit être un nombre entier positif."); return; }
     if (days !== null && (!Number.isInteger(days) || days < 1 || days > 3660)) { toast("La durée doit être comprise entre 1 et 3660 jours."); return; }
     if (value.published && (!value.active || price === null || price <= 0 || days === null)) { toast("Pour publier une formule, activez-la et renseignez son prix et sa durée."); return; }
+    if (value.published && !services.some(service=>entitlementForms[entitlementKey(plan.id,service.id)]?.enabled)) { toast("Ajoutez au moins un service inclus avant de publier cette formule."); return; }
     setBusy("plan:"+plan.id);
     try {
       const {error} = await sb.from("cyber_subscription_plans").update({
@@ -60,6 +75,25 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
       toast("Formule enregistrée.");
       await refresh();
     } catch(e:any) { toast(e?.message || "Impossible d’enregistrer la formule."); }
+    finally { setBusy(""); }
+  };
+
+  const saveEntitlement = async (plan:Plan, service:Service) => {
+    const key=entitlementKey(plan.id,service.id);
+    const value=entitlementForms[key] || {quota:"",max:"",enabled:false};
+    const quota=value.quota.trim()===""?null:Number(value.quota);
+    const max=value.max.trim()===""?null:Number(value.max);
+    if(quota!==null && (!Number.isInteger(quota)||quota<0)) { toast("Le quota doit être un entier positif ou vide."); return; }
+    if(max!==null && (!Number.isInteger(max)||max<1)) { toast("La limite par action doit être un entier supérieur à zéro ou vide."); return; }
+    setBusy("ent:"+key);
+    try {
+      const {error}=await sb.from("cyber_plan_entitlements").upsert({
+        plan_id:plan.id,service_id:service.id,quota,max_units_per_action:max,enabled:value.enabled
+      },{onConflict:"plan_id,service_id"});
+      if(error) throw error;
+      toast("Droit du service enregistré.");
+      await refresh();
+    } catch(e:any) { toast(e?.message || "Impossible d’enregistrer ce quota."); }
     finally { setBusy(""); }
   };
 
@@ -119,6 +153,25 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
             <button className="btn small" disabled={busy==="plan:"+plan.id} onClick={()=>void savePlan(plan)}>{busy==="plan:"+plan.id?"Enregistrement…":"Enregistrer la formule"}</button>
           </article>;
         })}
+      </section>
+      <section className="card">
+        <h2>Services inclus et quotas</h2>
+        <p className="small muted">Configurez ce que chaque formule autorise. Un quota vide signifie illimité ; désactivez un service pour ne pas l’inclure. Les quotas sont calculés par période d’abonnement (ou par mois pour l’accès gratuit).</p>
+        {plans.filter(p=>p.code!=="gratuit").map(plan=><article key={plan.id} className="card" style={{margin:"12px 0",padding:14}}>
+          <b>{plan.name}</b>
+          {services.filter(service=>service.active).map(service=>{
+            const key=entitlementKey(plan.id,service.id);
+            const value=entitlementForms[key] || {quota:"",max:"",enabled:false};
+            return <div key={key} style={{borderTop:"1px solid var(--border, #ddd)",paddingTop:10,marginTop:10}}>
+              <label className="list-row"><input type="checkbox" checked={value.enabled} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...value,enabled:e.target.checked}}))}/><b>{service.name}</b><span className="small muted">({service.unit_label})</span></label>
+              <div className="grid-two">
+                <label className="field"><span>Quota par période</span><input inputMode="numeric" value={value.quota} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...value,quota:e.target.value}}))} placeholder="Vide = illimité"/></label>
+                <label className="field"><span>Maximum par action</span><input inputMode="numeric" value={value.max} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...value,max:e.target.value}}))} placeholder="Vide = sans limite"/></label>
+              </div>
+              <button className="btn small" disabled={busy==="ent:"+key} onClick={()=>void saveEntitlement(plan,service)}>{busy==="ent:"+key?"Enregistrement…":"Enregistrer ce service"}</button>
+            </div>;
+          })}
+        </article>)}
       </section>
       <section className="card">
         <h2>Demandes en attente ({pending.length})</h2>
