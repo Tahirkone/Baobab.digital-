@@ -391,7 +391,7 @@ export const act = {
   addFile: insertFile,
   sendVoice: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
     const path = await upload(file, orderId, "order-files");
-    const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
+    const { data: order, error: orderError } = await sb.from("orders").select("client_id,description").eq("id", orderId).single();
     if (orderError || !order) throw orderError ?? new Error("Commande introuvable");
     const { error } = await sb.from("messages").insert({
       order_id: orderId, client_id: order.client_id, body: "Message vocal", audio_path: path,
@@ -477,15 +477,17 @@ export const act = {
         await sb.storage.from("order-files").remove([path]);
         throw new Error("Le document n’a pas été ajouté à la bibliothèque du client : " + (libraryError?.message || "enregistrement introuvable"));
       }
-      const { error: revisionError } = await sb.from("cyber_document_revision_requests")
-        .update({ status: "completed", delivered_document_id: libraryDocument.id, completed_at: new Date().toISOString() })
-        .eq("order_id", orderId)
-        .in("status", ["requested", "in_progress"]);
-      if (revisionError) {
-        await sb.from("cyber_personal_documents").delete().eq("id", libraryDocument.id);
-        await sb.from("order_files").delete().eq("id", savedFile.id);
-        await sb.storage.from("order-files").remove([path]);
-        throw new Error("Le document est envoyé, mais la demande de modification n’a pas pu être clôturée : " + revisionError.message);
+      if ((order.description || "").includes("DEMANDE DE MODIFICATION DU DOCUMENT")) {
+        const { error: revisionError } = await sb.from("cyber_document_revision_requests")
+          .update({ status: "completed", delivered_document_id: libraryDocument.id, completed_at: new Date().toISOString() })
+          .eq("order_id", orderId)
+          .in("status", ["requested", "in_progress"]);
+        if (revisionError) {
+          await sb.from("cyber_personal_documents").delete().eq("id", libraryDocument.id);
+          await sb.from("order_files").delete().eq("id", savedFile.id);
+          await sb.storage.from("order-files").remove([path]);
+          throw new Error("Le document est envoyé, mais la demande de modification n’a pas pu être clôturée : " + revisionError.message);
+        }
       }
     }
     const { error } = await sb.from("messages").insert({
