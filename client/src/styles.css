@@ -5837,7 +5837,6 @@ body { overflow: hidden; }
 .cv-page-header h3{font-size:21px;line-height:1.2;font-weight:800}.cv-page-header p{font-size:12px;margin-top:6px}.cv-page-header small{display:block;font-size:9px;margin-top:10px;opacity:.9}
 .cv-page-section{margin-top:15px}.cv-page-section h4{font-size:10px;letter-spacing:.06em;color:var(--cv-accent);border-bottom:1px solid #e6eaf0;padding-bottom:5px;margin-bottom:6px}
 .cv-page-section p{font-size:10px;line-height:1.5;margin-top:3px;white-space:pre-wrap}.cv-page-section .cv-placeholder{color:#a0a8b5;font-style:italic}
-.cv-page-classic .cv-page-header{background:#263342}.cv-page-student .cv-page-header{background:#167653}
 .cv-edit-fields{margin-top:14px!important;background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px}
 .cv-edit-fields>b{display:block;font-size:13px;margin-bottom:10px}.cv-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cv-edit-grid label{display:grid;gap:5px;font-size:11px;font-weight:700;min-width:0}.cv-edit-grid label.wide{grid-column:1/-1}
