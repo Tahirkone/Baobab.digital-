@@ -1,0 +1,167 @@
+-- Regression tests for consistent CYBER subscription pricing.
+-- Runs only in the disposable PostgreSQL CI database.
+insert into public.profiles(id, role) values
+  ('11111111-1111-4111-8111-111111111111', 'client'),
+  ('22222222-2222-4222-8222-222222222222', 'client'),
+  ('33333333-3333-4333-8333-333333333333', 'client')
+on conflict (id) do nothing;
+
+insert into public.services(id, name, kind, active, indicative_price_fcfa) values
+  (77, 'Produit test', 'produit', true, 3000)
+on conflict (id) do update set active = true;
+
+update public.cyber_subscription_plans
+set active = true, published = true, price_fcfa = 1000, duration_days = 30
+where code = 'basic';
+
+insert into public.cyber_plan_entitlements(plan_id, service_id, quota, max_units_per_action, enabled)
+select p.id, s.id, 1, 1, true
+from public.cyber_subscription_plans p
+join public.cyber_subscription_services s on s.code = 'cv_creation'
+where p.code = 'basic'
+on conflict (plan_id, service_id) do update
+set quota = 1, max_units_per_action = 1, enabled = true;
+
+insert into public.cyber_subscriptions(client_id, plan_id, status, price_paid_fcfa, starts_at, ends_at)
+select v.client_id, p.id, 'active', 1000, now() - interval '1 day', now() + interval '29 days'
+from (values
+  ('11111111-1111-4111-8111-111111111111'::uuid),
+  ('33333333-3333-4333-8333-333333333333'::uuid)
+) as v(client_id)
+cross join public.cyber_subscription_plans p
+where p.code = 'basic';
+
+-- Hiding a plan from new sales must not cancel benefits already purchased.
+update public.cyber_subscription_plans set published = false where code = 'basic';
+
+-- Even an individual override cannot make a CV free without an active subscription.
+insert into public.cyber_client_service_overrides(client_id, service_id, quota, max_units_per_action, enabled, reason)
+select '22222222-2222-4222-8222-222222222222'::uuid, s.id, 5, 1, true, 'Regression test'
+from public.cyber_subscription_services s
+where s.code = 'cv_creation';
+
+-- The technical no-subscription plan must not include free CVs or letters.
+do $$
+begin
+  if exists (
+    select 1
+    from public.cyber_plan_entitlements e
+    join public.cyber_subscription_plans p on p.id = e.plan_id
+    join public.cyber_subscription_services s on s.id = e.service_id
+    where p.code = 'gratuit'
+      and s.code in ('cv_creation', 'letter_creation')
+      and e.enabled = true
+  ) then
+    raise exception 'The no-subscription plan still grants free CV/letter services';
+  end if;
+end;
+$$;
+
+-- Client 1: active subscription covers one CV; only delivery remains payable.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 0, 500);
+insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 5, 'CV professionnel', 5000, 1);
+update public.orders set total_fcfa = 5000 where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+do $$
+begin
+  if (select unit_price_fcfa from public.order_items where order_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 0 then
+    raise exception 'Covered CV line was not made free';
+  end if;
+  if (select total_fcfa from public.orders where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 500 then
+    raise exception 'Covered CV order must retain the 500 FCFA delivery fee';
+  end if;
+  if (select price_finalized from public.orders where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') is distinct from true then
+    raise exception 'Covered order should be finalized automatically';
+  end if;
+end;
+$$;
+
+-- The same client has exhausted the quota: the next CV remains payable normally.
+insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
+values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111111', 0, 0);
+insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
+values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 5, 'CV professionnel', 5000, 1);
+update public.orders set total_fcfa = 5000 where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+do $$
+begin
+  if (select unit_price_fcfa from public.order_items where order_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') <> 5000 then
+    raise exception 'CV after quota exhaustion must retain its normal price';
+  end if;
+  if (select total_fcfa from public.orders where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') <> 5000 then
+    raise exception 'CV after quota exhaustion must remain payable';
+  end if;
+end;
+$$;
+reset role;
+
+-- Client 2: no subscription, but an individual override exists; CV remains payable.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
+insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
+values ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '22222222-2222-4222-8222-222222222222', 0, 0);
+insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
+values ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 5, 'CV professionnel', 5000, 1);
+update public.orders set total_fcfa = 5000 where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+do $$
+begin
+  if (select unit_price_fcfa from public.order_items where order_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc') <> 5000 then
+    raise exception 'No-subscription client must not receive a free CV from an override';
+  end if;
+end;
+$$;
+reset role;
+
+-- Client 3: covered CV + ordinary product must produce a mixed total.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
+insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
+values ('77777777-7777-4777-8777-777777777777', '33333333-3333-4333-8333-333333333333', 0, 500);
+insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
+values
+  ('77777777-7777-4777-8777-777777777777', 5, 'CV professionnel', 5000, 1),
+  ('77777777-7777-4777-8777-777777777777', 77, 'Produit test', 3000, 1);
+update public.orders set total_fcfa = 8000 where id = '77777777-7777-4777-8777-777777777777';
+
+do $$
+begin
+  if (select unit_price_fcfa from public.order_items where order_id = '77777777-7777-4777-8777-777777777777' and service_id = 5) <> 0 then
+    raise exception 'Covered CV in a mixed order must be free';
+  end if;
+  if (select unit_price_fcfa from public.order_items where order_id = '77777777-7777-4777-8777-777777777777' and service_id = 77) <> 3000 then
+    raise exception 'Non-covered product in a mixed order must retain its price';
+  end if;
+  if (select total_fcfa from public.orders where id = '77777777-7777-4777-8777-777777777777') <> 3500 then
+    raise exception 'Mixed order total must equal product price plus delivery fee';
+  end if;
+  if (select price_finalized from public.orders where id = '77777777-7777-4777-8777-777777777777') is distinct from false then
+    raise exception 'Mixed order must await admin final price confirmation';
+  end if;
+end;
+$$;
+reset role;
+
+-- An active plan that does not include letters must leave them normally payable.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
+insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
+values ('88888888-8888-4888-8888-888888888888', '33333333-3333-4333-8333-333333333333', 0, 0);
+insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
+values ('88888888-8888-4888-8888-888888888888', 6, 'Lettre de motivation', 2000, 1);
+update public.orders set total_fcfa = 2000 where id = '88888888-8888-4888-8888-888888888888';
+
+do $letter_test$
+begin
+  if (select unit_price_fcfa from public.order_items where order_id = '88888888-8888-4888-8888-888888888888') <> 2000 then
+    raise exception 'A service excluded from the active plan must retain its normal price';
+  end if;
+end;
+$letter_test$;
+reset role;
+
+select 'CYBER subscription pricing regression tests passed' as result;

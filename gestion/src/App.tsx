@@ -796,6 +796,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {!detail.priceFinalized && <div className="notice">Cette commande attend votre validation du prix. Vérifiez ou modifiez le montant, puis quittez le champ pour enregistrer le prix définitif.</div>}
           {(detail.pay === "non_confirme" || detail.pay === "confirme") && <div className="notice">Le montant est verrouillé car un paiement est en attente ou déjà confirmé.</div>}
           <Field label={detail.priceFinalized ? "Prix définitif (FCFA)" : "Confirmer le prix définitif (FCFA)"}><input type="number" min="0" disabled={detail.pay === "non_confirme" || detail.pay === "confirme"} key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix définitif enregistré")} /></Field>
+          <p className="small muted">SebPay accepte les paiements de 200 à 1 000 000 FCFA par transaction. Un montant de 0 FCFA ne nécessite aucun paiement. Pour un montant hors de cette plage, contactez le client avant de confirmer.</p>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}</div>
         <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Document envoyé dans Messages")}>Ajouter</button></div>
           <b className="small">Documents envoyés par le client ({detail.files.filter((x) => x.kind === "client_upload").length})</b>
@@ -1004,7 +1005,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <h1>Plus</h1>
         <div className="hero"><div className="row"><div className="avatar">{name[0].toUpperCase()}</div><div><b>{name}</b><div className="small">Administrateur · {brand.name}</div></div></div></div>
-        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Demandes sans compte", () => setMore("guest-orders")], ["Fidélité, parrainage et avis", () => setMore("client-programs")], ["Abonnements", () => setMore("subscriptions")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
+        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Fidélité, parrainage et avis", () => setMore("client-programs")], ["Abonnements", () => setMore("subscriptions")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
           <button key={r} className="list-row" onClick={fn}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
         <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
       </div>);
@@ -1452,7 +1453,8 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
       </div>
       <div className="card"><h2>Paiement et téléchargement</h2>
         <p className="small muted">Ce numéro sera affiché aux clients dans Cyber Client. Il ne confirme jamais un paiement automatiquement.</p>
-        <Field label="Numéro Orange Money du bénéficiaire"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Ex. 70 00 00 00" /></Field>
+        <Field label="Numéro Orange Money (paiement manuel non intégré)"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Ex. 70 00 00 00" /></Field>
+        <p className="small muted">Ce numéro est enregistré dans les paramètres, mais il n'est pas utilisé par le paiement en ligne SebPay ni affiché dans le parcours de commande actuel.</p>
         <Field label="Lien de téléchargement de CYBER CLIENT"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
         <button className="btn" onClick={async () => { try { const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, app_download_url: appDownloadUrl.trim() || null }); if (error) throw error; toast("Paramètres de paiement et téléchargement enregistrés"); reload(); } catch (e: any) { toast(e?.message || "Impossible d'enregistrer les paramètres."); } }}>Enregistrer</button>
       </div>

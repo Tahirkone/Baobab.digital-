@@ -44,6 +44,7 @@ CREATE TABLE public.orders (
   status text NOT NULL DEFAULT 'nouvelle_demande',
   description text,
   total_fcfa integer NOT NULL DEFAULT 0,
+  delivery_fee_fcfa integer NOT NULL DEFAULT 0,
   created_by text DEFAULT 'client',
   created_at timestamptz DEFAULT now(),
   updated_at timestamptz DEFAULT now()
@@ -105,8 +106,17 @@ CREATE TABLE public.services (
   id integer PRIMARY KEY,
   name text,
   kind text,
-  file_path text
+  file_path text,
+  active boolean NOT NULL DEFAULT true,
+  indicative_price_fcfa integer
 );
+
+
+-- Service IDs used by the CYBER CV/letter quota mapping migration.
+INSERT INTO public.services(id, name, kind, active, indicative_price_fcfa) VALUES
+  (5, 'CV professionnel', 'prestation', true, 5000),
+  (6, 'Lettre de motivation', 'prestation', true, 2000),
+  (7, 'Lettre de demande de stage ou d’emploi', 'prestation', true, 2000);
 
 CREATE TABLE public.order_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -164,8 +174,8 @@ CREATE POLICY cyber_complaints_admin_all
 ON public.cyber_complaints FOR ALL TO authenticated
 USING (public.is_admin()) WITH CHECK (public.is_admin());
 GRANT SELECT, INSERT, UPDATE ON public.cyber_complaints TO authenticated;
-GRANT SELECT ON public.orders, public.payments, public.order_files, public.messages,
-  public.services, public.order_items TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.orders, public.order_items TO authenticated;
+GRANT SELECT ON public.payments, public.order_files, public.messages, public.services TO authenticated;
 GRANT SELECT, INSERT ON storage.objects TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.wallet_entries, public.expenses TO authenticated;
 
