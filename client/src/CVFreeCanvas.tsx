@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import type { CVDesign } from "./CVVisualEditor";
+import type { CVDesign, CVEditorData } from "./CVVisualEditor";
 
 export type CVCanvasElement = {
   id: string;
@@ -17,6 +17,7 @@ export type CVCanvasElement = {
 
 type Props = {
   design: CVDesign;
+  value: CVEditorData;
   onDesignChange: (design: CVDesign) => void;
   onClose: () => void;
 };
@@ -30,7 +31,7 @@ const makeElement = (type: CVCanvasElement["type"]): CVCanvasElement => ({
   color: "#263342", background: "#dce7f5", fontSize: type === "heading" ? 22 : 14,
 });
 
-export default function CVFreeCanvas({ design, onDesignChange, onClose }: Props) {
+export default function CVFreeCanvas({ design, value, onDesignChange, onClose }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -125,9 +126,11 @@ export default function CVFreeCanvas({ design, onDesignChange, onClose }: Props)
           <div className="cv-free-stage" ref={stageRef} style={{ width: `min(${zoom}%, 760px)` }} onPointerMove={movePointer} onPointerUp={finishPointer} onPointerCancel={finishPointer} onPointerDown={() => setSelected(null)}>
             <div className="cv-free-page-base">
               <div className="cv-free-base-header" style={{ background: design.accentColor }}>
-                <b>Votre CV</b><small>Ajoutez et organisez librement vos éléments</small>
+                <b>{[value.firstName,value.lastName].filter(Boolean).join(" ") || "Votre nom"}</b><small>{value.jobTitle || "Intitulé du poste"} · {[value.phone,value.email,value.city].filter(Boolean).join(" · ")}</small>
               </div>
-              <div className="cv-free-base-guides"><span>Zone de création A4</span></div>
+              <div className="cv-free-base-content">
+                {([{label:"PROFIL",text:value.summary},{label:"EXPÉRIENCE PROFESSIONNELLE",text:value.experience},{label:"FORMATION",text:value.education},{label:"COMPÉTENCES",text:value.skills},{label:"LANGUES",text:value.languages},{label:"CENTRES D’INTÉRÊT",text:value.interests}] as const).filter(section=>section.text.trim()).map(section=><section key={section.label}><b>{section.label}</b><p>{section.text}</p></section>)}
+              </div>
             </div>
             {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, background: item.type === "shape" ? item.background : "transparent" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); }}>
               {item.type === "image" ? <img src={item.src} alt="Élément ajouté au CV"/> : item.type === "shape" ? null : <div>{item.content}</div>}
