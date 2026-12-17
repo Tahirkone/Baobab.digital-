@@ -59,6 +59,20 @@ begin
 end;
 $$;
 
+-- Internal trigger/consumption functions must not be exposed as direct RPCs.
+do $privilege_test$
+begin
+  if has_function_privilege('anon', 'public.apply_cyber_subscription_covered_order_total()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.apply_cyber_subscription_covered_order_total()', 'EXECUTE') then
+    raise exception 'Internal order-total trigger function is directly executable by API roles';
+  end if;
+  if has_function_privilege('anon', 'public.consume_cyber_service_quota(text,bigint,text)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.consume_cyber_service_quota(text,bigint,text)', 'EXECUTE') then
+    raise exception 'Internal quota-consumption function is directly executable by API roles';
+  end if;
+end;
+$privilege_test$;
+
 -- Client 1: active subscription covers one CV; only delivery remains payable.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
