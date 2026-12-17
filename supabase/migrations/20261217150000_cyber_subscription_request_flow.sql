@@ -11,6 +11,7 @@ declare
   v_uid uuid := auth.uid();
   v_plan public.cyber_subscription_plans%rowtype;
   v_request_id uuid;
+  v_existing_plan uuid;
 begin
   if v_uid is null or not exists (
     select 1 from public.profiles p where p.id = v_uid and p.role = 'client'
@@ -38,13 +39,16 @@ begin
     raise exception 'Vous avez déjà un abonnement actif. Contactez CYBER pour le modifier.';
   end if;
 
-  select s.id into v_request_id
+  select s.id,s.plan_id into v_request_id,v_existing_plan
   from public.cyber_subscriptions s
   where s.client_id = v_uid and s.status = 'pending'
   order by s.created_at desc
   limit 1;
 
   if v_request_id is not null then
+    if v_existing_plan <> v_plan.id then
+      raise exception 'Vous avez déjà une demande en attente. Contactez CYBER pour la modifier.';
+    end if;
     return v_request_id;
   end if;
 
