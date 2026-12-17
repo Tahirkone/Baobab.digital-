@@ -2183,12 +2183,15 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           </button>)}
         </div>
         <div className="home-news-primary" aria-label="Actualités CYBER"><HomeNewsCarousel news={s.news} /></div>
+        {s.showPopularServices && <>
         <div className="tech-section-title"><h2>Prestations populaires</h2><button onClick={() => openCategory("tout")}>Toutes les prestations →</button></div>
         <div className="tech-template-grid">
-          {popularTemplates.length ? popularTemplates.map((item) => <button className="tech-template" key={item.id} onClick={() => { setCatalogCategory("tout"); setQ(item.name); setTab(3); setOpen(null); }}>
-            <span className="tech-template-art"><ServiceIcon value={item.icon}/></span><b>{item.name}</b><small className="popular-demand-count">{item.orderCount} demandes ces 30 derniers jours</small>
-          </button>) : <div className="tech-popular-empty">Les prestations les plus demandées apparaîtront ici automatiquement après plusieurs commandes.</div>}
+          {popularTemplates.length ? popularTemplates.map(({ service: item, orderCount }) => <button className="tech-template" key={item.id} onClick={() => { setCatalogCategory("tout"); setQ(item.name); setTab(3); setOpen(null); }}>
+            <span className="tech-template-art"><ServiceIcon value={item.icon}/></span><b>{item.name}</b><small className="popular-demand-count">{s.popularServicesMode === "manual" ? "Sélection CYBER" : orderCount + " demandes ces 30 derniers jours"}</small>
+          </button>) : <div className="tech-popular-empty">{s.popularServicesMode === "manual" ? "Les prestations choisies dans CYBER GESTION apparaîtront ici." : "Les prestations les plus demandées apparaîtront ici automatiquement après plusieurs commandes."}</div>}
         </div>
+        </>}
+        {s.showHardwareSection && <>
         <div className="tech-section-title"><h2>Matériels informatiques</h2><button onClick={() => openCategory("materiel_informatique")}>Voir tout →</button></div>
         <div className="tech-product-grid">
           {hardware.length ? hardware.map((item) => <article className="tech-product" key={item.id}>
@@ -2197,6 +2200,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             <div className="tech-product-bottom"><strong>{fcfa(discountedPrice(item.price))}</strong><button aria-label={"Ajouter " + item.name + " au panier"} onClick={() => { if (!cart.includes(item.id)) { setCart((items) => [...items, item.id]); setCartQty((current) => ({...current,[item.id]:1})); toast("Ajouté au panier"); } else setSheet("panier"); }}>🛒</button></div>
           </article>) : <div className="tech-empty-hardware">Les matériels disponibles apparaîtront ici.</div>}
         </div>
+        </>}
         <section className="home-news-secondary"><div className="tech-section-title"><h2>À la une chez CYBER</h2><span>Actualités</span></div><HomeNewsCarousel news={s.news} /></section>
       </div>;
     }
