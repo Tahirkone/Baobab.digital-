@@ -109,16 +109,17 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     const navy = pdfColor(selectedDesign.accentColor || (style === "classic" ? "#233041" : style === "student" ? "#187052" : "#204c82"));
     const left = 18, right = 192;
     pdf.setFillColor(navy[0],navy[1],navy[2]); pdf.rect(0,0,210,49,"F");
-    pdf.setTextColor(255,255,255); pdf.setFont("helvetica","bold"); pdf.setFontSize(23);
+    const pdfFont = selectedDesign.fontFamily === "Georgia" || selectedDesign.fontFamily === "Times New Roman" ? "times" : selectedDesign.fontFamily === "Verdana" ? "courier" : "helvetica";
+    pdf.setTextColor(255,255,255); pdf.setFont(pdfFont,"bold"); pdf.setFontSize(23);
     pdf.text((d.firstName+" "+d.lastName).trim(),left,20,{maxWidth:170});
-    pdf.setFont("helvetica","normal"); pdf.setFontSize(12); pdf.text(d.jobTitle,left,29,{maxWidth:170});
+    pdf.setFont(pdfFont,"normal"); pdf.setFontSize(12); pdf.text(d.jobTitle,left,29,{maxWidth:170});
     pdf.setFontSize(9); pdf.text([d.phone,d.email,d.city].filter(Boolean).join("  •  "),left,39,{maxWidth:174});
     let y=61;
     const addBlock=(heading:string,content:string)=>{
       if(!content.trim())return;
       if(y>260){pdf.addPage();y=20;}
-      pdf.setTextColor(navy[0],navy[1],navy[2]);pdf.setFont("helvetica","bold");pdf.setFontSize(11);pdf.text(heading,left,y);y+=6;
-      pdf.setTextColor(45,52,62);pdf.setFont("helvetica","normal");pdf.setFontSize(10);
+      pdf.setTextColor(navy[0],navy[1],navy[2]);pdf.setFont(pdfFont,"bold");pdf.setFontSize(11);pdf.text(heading,left,y);y+=6;
+      pdf.setTextColor(45,52,62);pdf.setFont(pdfFont,"normal");pdf.setFontSize(10);
       for(const line of lines(content)){
         const wrapped=pdf.splitTextToSize("• "+line,174);
         if(y+wrapped.length*5>280){pdf.addPage();y=20;}
@@ -133,8 +134,8 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const downloadWord = async (d: CVData, style: Draft["template"], selectedDesign: CVDesign = design) => {
     const color = (selectedDesign.accentColor || (style === "classic" ? "#233041" : style === "student" ? "#187052" : "#204C82")).replace("#","").toUpperCase();
     const children = [
-      new Paragraph({children:[new TextRun({text:(d.firstName+" "+d.lastName).trim(),bold:true,size:34,color})],spacing:{after:120}}),
-      new Paragraph({children:[new TextRun({text:d.jobTitle,bold:true,size:24,color})],spacing:{after:100}}),
+      new Paragraph({children:[new TextRun({text:(d.firstName+" "+d.lastName).trim(),bold:true,size:34,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:120}}),
+      new Paragraph({children:[new TextRun({text:d.jobTitle,bold:true,size:24,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:100}}),
       new Paragraph({children:[new TextRun({text:[d.phone,d.email,d.city].filter(Boolean).join("  |  "),size:18,color:"555555"})],spacing:{after:260}}),
       ...sections(d,selectedDesign).flatMap(([heading,content]) => [
         new Paragraph({children:[new TextRun({text:String(heading),bold:true,size:22,color})],spacing:{before:220,after:90}}),
