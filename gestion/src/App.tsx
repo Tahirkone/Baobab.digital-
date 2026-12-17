@@ -1453,7 +1453,8 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
       </div>
       <div className="card"><h2>Paiement et téléchargement</h2>
         <p className="small muted">Ce numéro sera affiché aux clients dans Cyber Client. Il ne confirme jamais un paiement automatiquement.</p>
-        <Field label="Numéro Orange Money du bénéficiaire"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Ex. 70 00 00 00" /></Field>
+        <Field label="Numéro Orange Money (paiement manuel non intégré)"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Ex. 70 00 00 00" /></Field>
+        <p className="small muted">Ce numéro est enregistré dans les paramètres, mais il n'est pas utilisé par le paiement en ligne SebPay ni affiché dans le parcours de commande actuel.</p>
         <Field label="Lien de téléchargement de CYBER CLIENT"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
         <button className="btn" onClick={async () => { try { const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, app_download_url: appDownloadUrl.trim() || null }); if (error) throw error; toast("Paramètres de paiement et téléchargement enregistrés"); reload(); } catch (e: any) { toast(e?.message || "Impossible d'enregistrer les paramètres."); } }}>Enregistrer</button>
       </div>
