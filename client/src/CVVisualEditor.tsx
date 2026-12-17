@@ -133,7 +133,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
   };
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
-  const [showFreeCanvas, setShowFreeCanvas] = useState(false);
+  const [showFreeCanvas, setShowFreeCanvas] = useState(true);
   const openFreeCanvas = () => {
     const fields = [
       ["summary", "PROFIL"], ["experience", "EXPÉRIENCE PROFESSIONNELLE"],
@@ -149,6 +149,20 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
     if (sectionsToAdd.length) onDesignChange({ ...design, elements: [...existing, ...sectionsToAdd] });
     setShowFreeCanvas(true);
   };
+  const freeCanvasDesign = useMemo(() => {
+    const existing = design.elements || [];
+    const fields = [
+      ["summary", "PROFIL"], ["experience", "EXPÉRIENCE PROFESSIONNELLE"],
+      ["education", "FORMATION"], ["skills", "COMPÉTENCES"],
+      ["languages", "LANGUES"], ["interests", "CENTRES D’INTÉRÊT"],
+    ] as const;
+    const missing = fields.filter(([field]) => !existing.some(item => item.type === "section" && item.field === field))
+      .map(([field, label], index) => ({
+        id: "cv-section-" + field, type: "section" as const, field, label,
+        x: 8, y: 21 + index * 12, w: 84, h: 10, color: design.accentColor, fontSize: 12,
+      }));
+    return missing.length ? { ...design, elements: [...existing, ...missing] } : design;
+  }, [design]);
   const [dragging, setDragging] = useState<string | null>(null);
   const previewSections = useMemo(() => design.sectionOrder.map(id => sections.find(x => x.id === id)).filter(Boolean), [design.sectionOrder]);
   const setField = (key: keyof CVEditorData, text: string) => onChange({ ...value, [key]: text });
@@ -250,6 +264,6 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
         </article>
       </div>
     </div>
-    {showFreeCanvas && <CVFreeCanvas design={design} value={value} onDesignChange={onDesignChange} onValueChange={onChange} onClose={() => setShowFreeCanvas(false)} />}
+    {showFreeCanvas && <CVFreeCanvas design={freeCanvasDesign} value={value} onDesignChange={onDesignChange} onValueChange={onChange} onClose={() => setShowFreeCanvas(false)} />}
   </section>;
 }
