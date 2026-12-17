@@ -10,14 +10,14 @@ type CVData = {
   city: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
-type Draft = { id: string; order_id: string; template: "classic" | "modern" | "student"; data: CVData & { _design?: CVDesign }; created_at: string };
+type Draft = { id: string; order_id: string; template: "classic" | "modern" | "student" | "minimal" | "elegant" | "creative" | "executive" | "compact" | "sidebar" | "academic"; data: CVData & { _design?: CVDesign }; created_at: string };
 type Order = { id: string; number: string; total_fcfa: number; price_finalized: boolean; status: string };
 type Payment = { order_id: string; status: string; amount_fcfa: number };
 const emptyCV: CVData = {
   firstName: "", lastName: "", jobTitle: "", phone: "", email: "", city: "",
   summary: "", education: "", experience: "", skills: "", languages: "", interests: "",
 };
-const labels: Record<Draft["template"], string> = { classic: "Classique", modern: "Moderne", student: "Étudiant" };
+const labels: Record<Draft["template"], string> = { classic: "Classique", modern: "Moderne", student: "Étudiant", minimal: "Minimaliste", elegant: "Élégant", creative: "Créatif", executive: "Cadre", compact: "Compact", sidebar: "Colonne latérale", academic: "Académique" };
 const money = (n: number) => n.toLocaleString("fr-FR") + " FCFA";
 const fileBase = (d: CVData) => ("CV-" + d.firstName + "-" + d.lastName).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9-]/gi,"-").replace(/-+/g,"-").replace(/^-|-$/g,"") || "CV-CYBER";
 const lines = (value: string) => value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
