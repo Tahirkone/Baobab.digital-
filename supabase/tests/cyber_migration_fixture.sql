@@ -55,14 +55,14 @@ CREATE TABLE public.orders (
 );
 
 CREATE OR REPLACE FUNCTION public.place_order_with_delivery(
-  p_items jsonb, p_description text, p_delivery_method text,
-  p_delivery_address text, p_delivery_city text, p_delivery_instructions text,
+  p_items jsonb, p_desc text, p_delivery_method text,
+  p_delivery_city text, p_delivery_address text, p_delivery_instructions text,
   p_pickup_point_id uuid
 ) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $
 DECLARE v_order_id uuid;
 BEGIN
   INSERT INTO public.orders(client_id, description, delivery_method)
-  VALUES (auth.uid(), p_description, p_delivery_method)
+  VALUES (auth.uid(), p_desc, p_delivery_method)
   RETURNING id INTO v_order_id;
   RETURN v_order_id;
 END;
