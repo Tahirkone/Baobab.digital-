@@ -1,16 +1,28 @@
-// The app icon is the exact uploaded CYBER logo image: /icon.jpg
-// App icon uses the exact uploaded logo image at /icon.jpg.
+// CYBER CLIENT PWA — privilégier les fichiers en ligne et garder le cache comme secours hors connexion.
 const CACHE_PREFIX = "cyber-client-";
-const CACHE = CACHE_PREFIX + "shell-v44";
+const CACHE = CACHE_PREFIX + "shell-v45";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/cyber-logo.png", "/brand-logo.svg"];
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).catch((error) => console.warn("CYBER offline shell cache skipped:", error)));
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(SHELL))
+      .catch((error) => console.warn("CYBER offline shell cache skipped:", error))
+  );
+  // Active immédiatement la nouvelle version du service worker.
   self.skipWaiting();
 });
+
 self.addEventListener("activate", (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key)))));
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
+
 self.addEventListener("push", (event) => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; }
@@ -50,27 +62,39 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (url.pathname === "/version.json" || url.pathname.startsWith("/rest/") || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/storage/")) return;
+
+  // Les API et le fichier de version ne doivent jamais être servis depuis le cache PWA.
+  if (url.pathname === "/version.json" || url.pathname.startsWith("/rest/") ||
+      url.pathname.startsWith("/auth/") || url.pathname.startsWith("/storage/")) return;
+
+  // JS/CSS et autres ressources : réseau d'abord pour récupérer chaque déploiement.
+  // Le cache n'est utilisé qu'en cas d'absence de réseau.
   if (url.pathname.startsWith("/assets/")) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match(request);
-      if (cached) return cached;
       try {
-        const response = await fetch(request);
-        if (response && response.ok && response.type === "basic") cache.put(request, response.clone()).catch(() => undefined);
-        return response;
-      } catch { return Response.error(); }
+        const response = await fetch(request, { cache: "no-store" });
+        if (response && response.ok && response.type === "basic") {
+          await cache.put(request, response.clone());
+        }
+        if (response && response.ok) return response;
+        const fallback = await cache.match(request);
+        return fallback || response;
+      } catch {
+        const fallback = await cache.match(request);
+        return fallback || Response.error();
+      }
     })());
     return;
   }
+
+  // Pages : réseau d'abord ; ancienne page uniquement si l'appareil est hors ligne.
   event.respondWith((async () => {
-    // Navigation réseau d'abord : une nouvelle version est affichée dès que
-    // la connexion fonctionne. Le cache reste le secours en mode hors ligne.
     try {
-      const response = await fetch(request);
+      const response = await fetch(request, { cache: "no-store" });
       if (response && response.ok && response.type === "basic") {
-        caches.open(CACHE).then((cache) => cache.put(request, response.clone())).catch(() => undefined);
+        const cache = await caches.open(CACHE);
+        cache.put(request, response.clone()).catch(() => undefined);
       }
       return response;
     } catch {
