@@ -70,6 +70,10 @@ begin
      or has_function_privilege('authenticated', 'public.consume_cyber_service_quota(text,bigint,text)', 'EXECUTE') then
     raise exception 'Internal quota-consumption function is directly executable by API roles';
   end if;
+  if not has_function_privilege('authenticated', 'public.cancel_order(uuid,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.cancel_order(uuid,text)', 'EXECUTE') then
+    raise exception 'Client cancellation RPC privileges are incorrect';
+  end if;
   if has_function_privilege('anon', 'public.guard_cyber_order_cancellation_payment()', 'EXECUTE')
      or has_function_privilege('authenticated', 'public.guard_cyber_order_cancellation_payment()', 'EXECUTE')
      or has_function_privilege('anon', 'public.guard_cyber_payment_order_state()', 'EXECUTE')
