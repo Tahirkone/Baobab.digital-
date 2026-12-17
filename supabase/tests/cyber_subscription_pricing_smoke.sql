@@ -267,7 +267,7 @@ set role authenticated;
 
 do $quota_reused$
 begin
-  if (select unit_price_fcfa from public.order_items where order_id = 'abababab-abab-4bab-8bab-abababababab') <> 0 then
+  if (select unit_price_fcfa from public.order_items where order_id = 'abababab-abab-4bab-8bab-abababababab' and service_id = 5) <> 0 then
     raise exception 'Quota must be available again after cancelling an unpaid order';
   end if;
   if (select count(*) from public.cyber_service_usage where client_id = '44444444-4444-4444-8444-444444444444') <> 2 then
