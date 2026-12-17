@@ -3,7 +3,8 @@
 insert into public.profiles(id, role) values
   ('11111111-1111-4111-8111-111111111111', 'client'),
   ('22222222-2222-4222-8222-222222222222', 'client'),
-  ('33333333-3333-4333-8333-333333333333', 'client')
+  ('33333333-3333-4333-8333-333333333333', 'client'),
+  ('44444444-4444-4444-8444-444444444444', 'client')
 on conflict (id) do nothing;
 
 insert into public.services(id, name, kind, active, indicative_price_fcfa) values
@@ -26,7 +27,8 @@ insert into public.cyber_subscriptions(client_id, plan_id, status, price_paid_fc
 select v.client_id, p.id, 'active', 1000, now() - interval '1 day', now() + interval '29 days'
 from (values
   ('11111111-1111-4111-8111-111111111111'::uuid),
-  ('33333333-3333-4333-8333-333333333333'::uuid)
+  ('33333333-3333-4333-8333-333333333333'::uuid),
+  ('44444444-4444-4444-8444-444444444444'::uuid)
 ) as v(client_id)
 cross join public.cyber_subscription_plans p
 where p.code = 'basic';
@@ -162,6 +164,40 @@ begin
   end if;
 end;
 $letter_test$;
+reset role;
+
+-- Client 4: cancelling an unpaid order restores the consumed quota without deleting its audit row.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444', false);
+insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
+values ('99999999-9999-4999-8999-999999999999', '44444444-4444-4444-8444-444444444444', 0, 0);
+insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
+values ('99999999-9999-4999-8999-999999999999', 5, 'CV professionnel', 5000, 1);
+update public.orders set status = 'annulee' where id = '99999999-9999-4999-8999-999999999999';
+
+do $cancel_quota$
+begin
+  if (select reversed_at from public.cyber_service_usage where reference_id = '99999999-9999-4999-8999-999999999999:5') is null then
+    raise exception 'Cancelled unpaid order must mark its quota usage as reversed';
+  end if;
+end;
+$cancel_quota$;
+
+insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
+values ('abababab-abab-4bab-8bab-abababababab', '44444444-4444-4444-8444-444444444444', 0, 0);
+insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
+values ('abababab-abab-4bab-8bab-abababababab', 5, 'CV professionnel', 5000, 1);
+
+do $quota_reused$
+begin
+  if (select unit_price_fcfa from public.order_items where order_id = 'abababab-abab-4bab-8bab-abababababab') <> 0 then
+    raise exception 'Quota must be available again after cancelling an unpaid order';
+  end if;
+  if (select count(*) from public.cyber_service_usage where client_id = '44444444-4444-4444-8444-444444444444') <> 2 then
+    raise exception 'Original usage and the later usage must both remain in audit history';
+  end if;
+end;
+$quota_reused$;
 reset role;
 
 select 'CYBER subscription pricing regression tests passed' as result;
