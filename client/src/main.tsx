@@ -40,16 +40,30 @@ if (rootElement) {
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    // Ne pas recharger la page lors du changement de contrôleur :
-    // skipWaiting/clients.claim suffit à activer la mise à jour sans double ouverture.
-    navigator.serviceWorker.register("/sw.js").then((registration) => {
-      const update = () => registration.update().catch(() => undefined);
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") update();
-      });
-      window.setInterval(update, 60 * 60 * 1000);
-    }).catch((error) => {
-      console.error("Service worker registration failed:", error);
+    let refreshing = false;
+
+    // Quand une nouvelle version prend le contrôle, recharge une seule fois
+    // pour afficher immédiatement les nouveaux fichiers dans la PWA.
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
     });
+
+    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
+      .then((registration) => {
+        // Vérifie la version en ligne dès l'ouverture, puis à chaque retour dans l'app.
+        const checkForUpdate = () => registration.update().catch((error) => {
+          console.warn("CYBER PWA update check failed:", error);
+        });
+        checkForUpdate();
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") checkForUpdate();
+        });
+        window.addEventListener("pageshow", checkForUpdate);
+      })
+      .catch((error) => {
+        console.error("Service worker registration failed:", error);
+      });
   });
 }
