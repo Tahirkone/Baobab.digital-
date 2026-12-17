@@ -2072,6 +2072,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
               </div>
             </div>
             <div className="row between"><b>{loyaltyCard?.stamp_count || 0}/4 tampons</b><span className="small muted">Secrétariat uniquement</span></div>
+             <p className="small muted">Cette carte à 4 tampons est distincte des points de parrainage.</p>
             {loyaltyCard?.status === "reward_available" ? <>
               <p className="small" style={{ margin: "8px 0" }}>Bravo ! Choisissez votre cadeau gratuit :</p>
               <div style={{ display: "grid", gap: 7 }}>
