@@ -437,7 +437,7 @@ export const act = {
     if (error) throw error;
   },
   sendFile: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
-    const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
+    const { data: order, error: orderError } = await sb.from("orders").select("client_id,description").eq("id", orderId).single();
     if (orderError || !order) throw orderError ?? new Error("Commande introuvable");
     const kind = role === "admin" ? "deliverable" : "client_upload";
     if (kind === "deliverable") {
