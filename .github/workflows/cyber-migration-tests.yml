@@ -59,11 +59,14 @@ jobs:
             supabase/migrations/20261212210000_cyber_client_complaint_resolution_visibility.sql \
             supabase/migrations/20261214195200_cyber_pdf_conversion_rate_limit.sql \
             supabase/migrations/20261214220000_cyber_freemium_subscriptions.sql \
-            supabase/migrations/20261214221000_cyber_quota_reservations.sql
+            supabase/migrations/20261214221000_cyber_quota_reservations.sql \
+            supabase/migrations/20261218100000_cyber_cv_autosave.sql
           do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
+      - name: Test CV autosave ownership and order attachment
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_cv_autosave_smoke.sql
       - name: Test price, payment, Storage and two-PDG controls
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_migration_smoke.sql
       - name: Test client complaint ownership and admin isolation

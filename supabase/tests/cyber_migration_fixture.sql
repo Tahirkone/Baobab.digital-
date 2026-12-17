@@ -45,11 +45,27 @@ CREATE TABLE public.orders (
   cancellation_reason text,
   description text,
   total_fcfa integer NOT NULL DEFAULT 0,
+  delivery_method text NOT NULL DEFAULT 'digital',
+  delivery_status text NOT NULL DEFAULT 'pending',
   delivery_fee_fcfa integer NOT NULL DEFAULT 0,
   created_by text DEFAULT 'client',
   created_at timestamptz DEFAULT now(),
   updated_at timestamptz DEFAULT now()
 );
+
+CREATE OR REPLACE FUNCTION public.place_order_with_delivery(
+  p_items jsonb, p_desc text, p_delivery_method text,
+  p_delivery_city text, p_delivery_address text, p_delivery_instructions text,
+  p_pickup_point_id uuid
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE v_order_id uuid;
+BEGIN
+  INSERT INTO public.orders(client_id, description, delivery_method)
+  VALUES (auth.uid(), p_desc, p_delivery_method)
+  RETURNING id INTO v_order_id;
+  RETURN v_order_id;
+END;
+$$;
 
 CREATE TABLE public.cyber_complaints (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -118,6 +134,16 @@ INSERT INTO public.services(id, name, kind, active, indicative_price_fcfa) VALUE
   (5, 'CV professionnel', 'prestation', true, 5000),
   (6, 'Lettre de motivation', 'prestation', true, 2000),
   (7, 'Lettre de demande de stage ou d’emploi', 'prestation', true, 2000);
+
+CREATE TABLE public.cyber_cv_drafts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_id uuid NOT NULL REFERENCES public.profiles(id),
+  order_id uuid NOT NULL REFERENCES public.orders(id),
+  template text NOT NULL CHECK (template IN ('classic','modern','student')),
+  data jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
 
 CREATE TABLE public.order_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
