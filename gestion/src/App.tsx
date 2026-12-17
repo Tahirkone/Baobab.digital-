@@ -713,6 +713,12 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   }, [reload]);
 
   const svc = (x: Parameters<typeof act.saveService>[0], m: string) => act.saveService(x).then(() => { toast(m); reload(); }).catch((e) => toast(e.message));
+  const updateHomeSections = async (values: Record<string, unknown>, message = "Rubriques de l'accueil mises à jour") => {
+    const { error } = await sb.from("app_settings").update(values).eq("id", 1);
+    if (error) { toast(error.message); return; }
+    toast(message);
+    await reload();
+  };
   const go = (t: number, m: string | null = null) => { setTab(t); setOpen(null); setMore(m); };
   const ok = (p: R, msg: string) => p.then((r) => { toast(r.error ? r.error.message : msg); if (!r.error) reload(); });
   const t0 = since(period);
@@ -1090,6 +1096,35 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       </Sheet>}
 
       {tab === 4 && more === "services" && <Sheet title="Services, produits et prix" close={() => setMore(null)}>
+        <section className="card">
+          <h2>Rubriques de l'accueil CYBER CLIENT</h2>
+          <p className="small muted">Choisissez les rubriques visibles et la façon de sélectionner les prestations mises en avant.</p>
+          <div className="row between"><b>Afficher « Prestations populaires »</b><Switch on={s.showPopularServices} set={(v) => void updateHomeSections({ show_popular_services: v })} /></div>
+          {s.showPopularServices && <>
+            <Field label="Sélection des prestations populaires">
+              <select value={s.popularServicesMode} onChange={(e) => void updateHomeSections({ popular_services_mode: e.target.value })}>
+                <option value="automatic">Automatique selon les commandes</option>
+                <option value="manual">Choisir manuellement</option>
+              </select>
+            </Field>
+            {s.popularServicesMode === "automatic"
+              ? <p className="small muted">CYBER CLIENT affichera automatiquement les prestations actives les plus commandées par les clients au cours des 30 derniers jours. Les commandes annulées ne comptent pas.</p>
+              : <div>
+                  <p className="small muted">Cochez les prestations à afficher. Elles apparaîtront dans l'ordre de sélection et jusqu'à quatre seront visibles.</p>
+                  {s.services.filter((x) => x.kind === "prestation" && x.active).map((x) => <label key={x.id} className="row" style={{alignItems:"center",gap:10,padding:"8px 0"}}>
+                    <input type="checkbox" checked={s.popularServiceIds.includes(x.id)} onChange={(e) => {
+                      const ids = e.target.checked ? [...s.popularServiceIds, x.id] : s.popularServiceIds.filter((id) => id !== x.id);
+                      void updateHomeSections({ popular_service_ids: ids });
+                    }} />
+                    <span className="grow">{x.name}</span>
+                  </label>)}
+                  {s.services.filter((x) => x.kind === "prestation" && x.active).length === 0 && <p className="small muted">Aucune prestation active à sélectionner.</p>}
+                </div>}
+          </>}
+          <div className="divider" />
+          <div className="row between"><b>Afficher « Matériels informatiques »</b><Switch on={s.showHardwareSection} set={(v) => void updateHomeSections({ show_hardware_section: v })} /></div>
+          <p className="small muted">Les matériels affichés sont ceux que vous ajoutez dans cette page avec le type « Matériel informatique à vendre » et qui sont actifs. Les modifications du stock, du prix et de la disponibilité sont reprises automatiquement.</p>
+        </section>
         {SERVICE_CATEGORIES.map((category) => {
           const categoryServices = s.services.filter((x) => (x.category || "secretariat_documents") === category.value);
           return <section className="card" key={category.value}>

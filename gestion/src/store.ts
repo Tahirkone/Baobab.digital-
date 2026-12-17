@@ -19,7 +19,7 @@ export type Order = {
 };
 export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit" | "materiel"; filePath?: string | null; stockQuantity?: number | null; condition?: "neuf" | "occasion" | null };
 export type Store = {
-  services: Service[]; orders: Order[]; clients: { id: string; name: string; phone: string; archivedAt: string | null }[];
+  services: Service[]; showPopularServices: boolean; popularServicesMode: "automatic" | "manual"; popularServiceIds: number[]; showHardwareSection: boolean; orders: Order[]; clients: { id: string; name: string; phone: string; archivedAt: string | null }[];
   promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
   wallet: { id: string; kind: "credit" | "retrait"; amount: number; note: string; created_at: string }[];
   withdrawalRequests: { id: string; amount: number; note: string; status: "pending" | "approved"; first_approved_by: string | null; requested_by: string; created_at: string }[];
@@ -34,7 +34,7 @@ export type Store = {
   cardShape: string; unread: number; notifications: { id: string; title: string; body: string; type: string; order_id: string | null; read_at: string | null; created_at: string }[]; recettes: number; depenses: number; months: { label: string; m: string; r: number; d: number }[];
 };
 const defaults: Store = {
-  services: [], orders: [], clients: [], promotions: [], wallet: [], withdrawalRequests: [], expenseRequests: [], discountPercent: 0, pays: [], exps: [], expenses: [], news: [], ads: [],
+  services: [], showPopularServices: true, popularServicesMode: "automatic", popularServiceIds: [], showHardwareSection: true, orders: [], clients: [], promotions: [], wallet: [], withdrawalRequests: [], expenseRequests: [], discountPercent: 0, pays: [], exps: [], expenses: [], news: [], ads: [],
   brand: "Cyber", slogan: "Vos documents, notre expertise digitale.", clientIconConfig: {},
   colors: { primary: "#1E5FE6", dark: "#0B2A6F", accent: "#F5A623" },
   logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
@@ -188,6 +188,7 @@ async function loadStore(role: string, userId: string): Promise<Store> {
     catalogTitle: st.catalog_title ?? defaults.catalogTitle,
     catalogDescription: st.catalog_description ?? defaults.catalogDescription,
     catalogTrustText: st.catalog_trust_text ?? defaults.catalogTrustText,
+     showPopularServices: st.show_popular_services !== false, popularServicesMode: st.popular_services_mode === "manual" ? "manual" : "automatic", popularServiceIds: Array.isArray(st.popular_service_ids) ? st.popular_service_ids.map(Number).filter(Number.isFinite) : [], showHardwareSection: st.show_hardware_section !== false,
     payPhone: st.pay_phone ?? "", payInstructions: st.pay_instructions ?? defaults.payInstructions, appDownloadUrl: st.app_download_url ?? "", whatsappPhone: st.whatsapp_phone ?? "", whatsappBusinessName: st.whatsapp_business_name ?? "CYBER", whatsappGreeting: st.whatsapp_greeting ?? defaults.whatsappGreeting, whatsappHours: st.whatsapp_hours ?? "", whatsappAbsenceMessage: st.whatsapp_absence_message ?? "",
     autoplay: st.ads_autoplay ?? true, interval: st.ads_interval_seconds ?? 4,
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
