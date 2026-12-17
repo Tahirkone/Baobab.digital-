@@ -13,8 +13,8 @@ on:
       - "supabase/migrations/20261217200000_cyber_subscription_covered_order_pricing.sql"
       - "supabase/migrations/20261217230000_cyber_consistent_subscription_pricing.sql"
       - "supabase/migrations/20261217240000_cyber_restore_quota_on_cancel.sql"
-      - "supabase/migrations/20261217260000_cyber_restrict_internal_quota_functions.sql"
       - "supabase/migrations/20261217250000_cyber_reservation_ignore_reversed_usage.sql"
+      - "supabase/migrations/20261217260000_cyber_restrict_internal_quota_functions.sql"
       - "supabase/tests/cyber_migration_fixture.sql"
       - "supabase/tests/cyber_subscription_pricing_smoke.sql"
       - ".github/workflows/cyber-subscription-pricing-tests.yml"
@@ -66,7 +66,6 @@ jobs:
             supabase/migrations/20261217240000_cyber_restore_quota_on_cancel.sql \
             supabase/migrations/20261217250000_cyber_reservation_ignore_reversed_usage.sql \
             supabase/migrations/20261217260000_cyber_restrict_internal_quota_functions.sql
-            supabase/migrations/20261217250000_cyber_reservation_ignore_reversed_usage.sql
           do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
