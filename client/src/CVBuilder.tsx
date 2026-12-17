@@ -4,6 +4,7 @@ import { jsPDF } from "jspdf";
 import { sb } from "./supabase";
 import type { Service } from "./store";
 import CVVisualEditor, { type CVDesign } from "./CVVisualEditor";
+import CVGuidedForm from "./CVGuidedForm";
 
 type CVData = {
   firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
@@ -277,7 +278,8 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     {notice && <div className="notice" role="status">{notice}</div>}
     {guest ? <div className="card"><p>Connectez-vous ou créez un compte pour enregistrer votre CV et retrouver votre commande.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <>
       <form className="card" onSubmit={create}>
-        <CVVisualEditor value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} />
+        <CVGuidedForm value={form} onChange={setForm} />
+        <div id="cv-visual-editor"><CVVisualEditor value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} /></div>
         <p className="small muted" role="status">{saveState === "saving" ? "Sauvegarde automatique…" : saveState === "saved" ? "Brouillon sauvegardé automatiquement." : saveState === "error" ? "Sauvegarde en attente : vérifiez votre connexion." : "Vos modifications seront sauvegardées automatiquement."}</p>
         <p className="small muted">Le tarif sera confirmé par CYBER GESTION avant le paiement. Le téléchargement sera débloqué après confirmation du paiement.</p>
         <button className="btn" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer mon CV et continuer"}</button>
