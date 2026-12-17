@@ -448,13 +448,35 @@ export const act = {
       }
     }
     const path = await upload(file, orderId, "order-files");
-    const { error: fileError } = await sb.from("order_files").insert({
+    const { data: savedFile, error: fileError } = await sb.from("order_files").insert({
       order_id: orderId, uploader_id: userId, kind, file_name: file.name,
       mime_type: file.type, size_bytes: file.size, storage_path: path,
-    });
-    if (fileError) {
+    }).select("id").single();
+    if (fileError || !savedFile) {
       await sb.storage.from("order-files").remove([path]);
-      throw fileError;
+      throw fileError ?? new Error("Le fichier n’a pas été enregistré.");
+    }
+    if (kind === "deliverable") {
+      const normalizedName = file.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const category = /\bcv\b|curriculum/.test(normalizedName) ? "cv"
+        : /motivation|candidature/.test(normalizedName) ? "lettre"
+        : /administratif|attestation|demande/.test(normalizedName) ? "administratif"
+        : /rapport|expose|memoire/.test(normalizedName) ? "rapport" : "autre";
+      const { error: libraryError } = await sb.from("cyber_personal_documents").insert({
+        owner_id: order.client_id,
+        order_id: orderId,
+        title: file.name.slice(0, 180),
+        category,
+        storage_path: path,
+        mime_type: file.type || null,
+        size_bytes: file.size,
+        source: "staff_delivery",
+      });
+      if (libraryError) {
+        await sb.from("order_files").delete().eq("id", savedFile.id);
+        await sb.storage.from("order-files").remove([path]);
+        throw new Error("Le document n’a pas été ajouté à la bibliothèque du client : " + libraryError.message);
+      }
     }
     const { error } = await sb.from("messages").insert({
       order_id: orderId, client_id: order.client_id, body: file.name, attachment_path: path,
