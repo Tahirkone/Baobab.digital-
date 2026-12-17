@@ -5921,3 +5921,14 @@ body { overflow: hidden; }
 .cv-direct-edit-section:active{cursor:grabbing}
 .cv-page-section[draggable="true"]{touch-action:pan-y}
 @media(max-width:560px){.cv-canvas-area{overflow-x:auto}.cv-page{transform-origin:top center}.cv-direct-edit [contenteditable="true"]:focus,.cv-inline-content:focus{outline-width:2px}}
+
+
+/* Commandes tactiles de réorganisation des rubriques dans l'aperçu CV */
+.cv-page-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cv-page-section-heading>span:first-child{min-width:0}
+.cv-page-section-actions{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}
+.cv-page-section-actions button{width:27px;height:27px;min-width:27px;border:1px solid #d8e0eb;border-radius:7px;background:#f5f7fb;color:#34445b;font-size:15px;font-weight:800;line-height:1}
+.cv-page-section-actions button:disabled{opacity:.25;cursor:not-allowed}
+.cv-page-section-actions button:active{background:#e4ebf7;transform:scale(.96)}
+@media(max-width:560px){.cv-page-section-actions button{width:32px;height:32px;min-width:32px;font-size:17px}}
+@media print{.cv-page-section-actions{display:none!important}}
