@@ -4,7 +4,8 @@ insert into public.profiles(id, role) values
   ('11111111-1111-4111-8111-111111111111', 'client'),
   ('22222222-2222-4222-8222-222222222222', 'client'),
   ('33333333-3333-4333-8333-333333333333', 'client'),
-  ('44444444-4444-4444-8444-444444444444', 'client')
+  ('44444444-4444-4444-8444-444444444444', 'client'),
+  ('55555555-5555-4555-8555-555555555555', 'admin')
 on conflict (id) do nothing;
 
 insert into public.services(id, name, kind, active, indicative_price_fcfa) values
@@ -311,8 +312,10 @@ $pending_cancel$;
 
 -- Once the provider confirms payment, cancellation must remain blocked as well.
 reset role;
+select set_config('request.jwt.claim.sub', '55555555-5555-4555-8555-555555555555', false);
 update public.payments set status = 'confirme', confirmed_at = now()
 where order_id = 'abababab-abab-4bab-8bab-abababababab';
+select set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444', false);
 set role authenticated;
 
 do $confirmed_cancel$
