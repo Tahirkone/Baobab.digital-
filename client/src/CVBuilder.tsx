@@ -13,6 +13,7 @@ type CVData = {
 type Draft = { id: string; order_id: string; template: "classic" | "modern" | "student" | "minimal" | "elegant" | "creative" | "executive" | "compact" | "sidebar" | "academic"; data: CVData & { _design?: CVDesign }; created_at: string };
 type Order = { id: string; number: string; total_fcfa: number; price_finalized: boolean; status: string };
 type Payment = { order_id: string; status: string; amount_fcfa: number };
+type CVVersion = { id: string; version_number: number; template: Draft["template"]; created_at: string };
 const emptyCV: CVData = {
   firstName: "", lastName: "", jobTitle: "", phone: "", email: "", city: "",
   summary: "", education: "", experience: "", skills: "", languages: "", interests: "",
@@ -37,6 +38,8 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const [draftId,setDraftId] = useState<string | null>(null);
   const [saveState,setSaveState] = useState<"idle"|"saving"|"saved"|"error">("idle");
   const [hasLoadedDraft,setHasLoadedDraft] = useState(false);
+  const [expandedHistoryId,setExpandedHistoryId] = useState<string | null>(null);
+  const [versions,setVersions] = useState<Record<string,CVVersion[]>>({});
   const saveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestSave = React.useRef(0);
   const cvService = useMemo(() => services.find(s => s.active && s.kind === "prestation" && /cv/i.test(s.name)),[services]);
@@ -126,6 +129,30 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       onOpenOrder(order.number);
     } catch (e: any) { setNotice(e?.message || "Impossible d'enregistrer votre CV."); }
     finally { setBusy(false); }
+  };
+
+  const loadVersions = async (id: string) => {
+    const {data,error} = await sb.from("cyber_cv_versions").select("id,version_number,template,created_at").eq("draft_id",id).order("version_number",{ascending:false});
+    if (error) { setNotice(error.message || "Impossible de charger l’historique."); return; }
+    setVersions(current => ({...current,[id]:(data || []) as CVVersion[]}));
+  };
+  const toggleHistory = async (id: string) => {
+    if (expandedHistoryId === id) { setExpandedHistoryId(null); return; }
+    setExpandedHistoryId(id);
+    await loadVersions(id);
+  };
+  const createVersion = async (id: string) => {
+    const {error} = await sb.rpc("create_cyber_cv_version",{p_draft_id:id});
+    if (error) { setNotice(error.message || "Impossible d’enregistrer cette version."); return; }
+    setNotice("Version enregistrée dans votre historique.");
+    await loadVersions(id);
+  };
+  const restoreVersion = async (versionId: string, draftId: string) => {
+    const {error} = await sb.rpc("restore_cyber_cv_version",{p_version_id:versionId});
+    if (error) { setNotice(error.message || "Impossible de restaurer cette version."); return; }
+    setNotice("Version restaurée. Les autres versions sont conservées.");
+    await reload();
+    await loadVersions(draftId);
   };
 
   const isPaid = (orderId: string) => {
@@ -253,6 +280,16 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
             <div><b>{d.data.firstName} {d.data.lastName}</b><small>{labels[d.template]} · {order?.number || "Commande en cours"}</small><small>{order?.price_finalized ? money(order.total_fcfa) : "Tarif à confirmer"}</small></div>
             {paid ? <div className="cv-download-actions"><button className="btn small" onClick={()=>downloadPDF(d.data,d.template,d.data._design || design)}>PDF</button><button className="btn small second" onClick={()=>void downloadWord(d.data,d.template,d.data._design || design)}>Word</button></div>
               : <button className="btn small second" disabled={!order} onClick={()=>order&&onOpenOrder(order.number)}>Voir / payer</button>}
+            <div className="cv-version-actions">
+              <button type="button" className="btn small second" onClick={()=>void createVersion(d.id)}>Enregistrer une version</button>
+              <button type="button" className="btn small second" onClick={()=>void toggleHistory(d.id)}>{expandedHistoryId===d.id?"Masquer l’historique":"Historique"}</button>
+            </div>
+            {expandedHistoryId===d.id && <div className="cv-version-history">
+              {(versions[d.id] || []).length===0 ? <small>Aucune version enregistrée. Créez une version pour conserver cet état du CV.</small> : (versions[d.id] || []).map(v=><div className="cv-version-row" key={v.id}>
+                <span><b>Version {v.version_number}</b><small>{new Date(v.created_at).toLocaleString("fr-FR")} · {labels[v.template]}</small></span>
+                <button type="button" className="btn small second" onClick={()=>void restoreVersion(v.id,d.id)}>Restaurer</button>
+              </div>)}
+            </div>}
           </div>;
         })}
       </section>
