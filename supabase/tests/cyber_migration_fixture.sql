@@ -45,7 +45,6 @@ CREATE TABLE public.orders (
   cancellation_reason text,
   description text,
   total_fcfa integer NOT NULL DEFAULT 0,
-  price_finalized boolean NOT NULL DEFAULT false,
   delivery_method text NOT NULL DEFAULT 'digital',
   delivery_status text NOT NULL DEFAULT 'pending',
   delivery_fee_fcfa integer NOT NULL DEFAULT 0,
