@@ -5582,3 +5582,60 @@ body { overflow: hidden; }
   position: fixed !important;
   z-index: 150 !important;
 }
+
+
+/* CYBER CLIENT — réduire fortement l'en-tête à l'intérieur des discussions.
+   La barre de conversation devient compacte sans masquer le bouton Retour. */
+.app.app-client .messages-fullscreen > .wa-header,
+.app.app-client .support-chat-fullscreen > .wa-header {
+  box-sizing:border-box !important;
+  min-height:42px !important;
+  height:42px !important;
+  max-height:42px !important;
+  flex:0 0 42px !important;
+  gap:6px !important;
+  padding:3px 7px !important;
+  border-radius:10px !important;
+}
+.app.app-client .messages-fullscreen > .wa-header .back,
+.app.app-client .support-chat-fullscreen > .wa-header .back {
+  width:32px !important;
+  min-width:32px !important;
+  max-width:32px !important;
+  height:32px !important;
+  min-height:32px !important;
+  max-height:32px !important;
+  flex:0 0 32px !important;
+  padding:0 !important;
+  font-size:24px !important;
+  border-radius:8px !important;
+}
+.app.app-client .messages-fullscreen > .wa-header .wa-avatar,
+.app.app-client .support-chat-fullscreen > .wa-header .wa-avatar {
+  width:28px !important;
+  min-width:28px !important;
+  height:28px !important;
+  min-height:28px !important;
+  flex:0 0 28px !important;
+  font-size:13px !important;
+}
+.app.app-client .messages-fullscreen > .wa-header .grow b,
+.app.app-client .support-chat-fullscreen > .wa-header .grow b {
+  font-size:12px !important;
+  line-height:1.1 !important;
+}
+.app.app-client .messages-fullscreen > .wa-header .grow .small,
+.app.app-client .support-chat-fullscreen > .wa-header .grow .small {
+  font-size:9px !important;
+  line-height:1.1 !important;
+  margin-top:2px !important;
+}
+.app.app-client .messages-fullscreen > .wa-header .icon-btn,
+.app.app-client .support-chat-fullscreen > .wa-header .icon-btn {
+  width:30px !important;
+  min-width:30px !important;
+  height:30px !important;
+  min-height:30px !important;
+  padding:4px !important;
+  font-size:15px !important;
+}
