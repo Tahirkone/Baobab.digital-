@@ -59,7 +59,6 @@ begin
     and sub.starts_at <= now()
     and (sub.ends_at is null or sub.ends_at > now())
     and p.active = true
-    and p.published = true
   order by sub.ends_at desc nulls first
   limit 1;
 
