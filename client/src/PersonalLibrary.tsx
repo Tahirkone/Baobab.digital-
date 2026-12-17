@@ -221,6 +221,7 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
           {revisionFor === row.id && <div className="card" style={{ marginTop: 8 }}>
             <h3>Quelle modification souhaitez-vous ?</h3>
             <p className="small muted">Expliquez clairement ce qu’il faut corriger. L’équipe CYBER examinera votre demande et vous communiquera le prix avant tout paiement.</p>
+            <p className="small muted">Après l’envoi, vous pourrez joindre des fichiers ou enregistrer un message vocal directement dans la conversation de votre demande.</p>
             <textarea rows={4} maxLength={1500} value={revisionReason} onChange={(event) => setRevisionReason(event.target.value)} placeholder="Exemple : corriger mon numéro de téléphone et modifier mon adresse…" style={{ width: "100%" }} />
             <button className="btn" disabled={revisionBusy || revisionReason.trim().length < 3} onClick={() => void requestRevision(row)}>
               {revisionBusy ? "Envoi…" : "Envoyer ma demande"}
