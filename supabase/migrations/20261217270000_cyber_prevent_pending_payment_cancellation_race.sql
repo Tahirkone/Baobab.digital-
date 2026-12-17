@@ -115,7 +115,7 @@ $function$;
 
 drop trigger if exists trg_guard_cyber_payment_order_state on public.payments;
 create trigger trg_guard_cyber_payment_order_state
-before insert or update of status, provider_ref, reference, proof_path on public.payments
+before insert or update on public.payments
 for each row
 execute function public.guard_cyber_payment_order_state();
 
