@@ -76,7 +76,7 @@ async function extractFile(file: File): Promise<string> {
       let previousY: number | null = null;
       for (const item of content.items) {
         if (!("str" in item)) continue;
-        const y = "transform" in item ? item.transform[5] : previousY;
+        const y: number | null = "transform" in item ? item.transform[5] : previousY;
         if (previousY !== null && y !== null && Math.abs(y - previousY) > 3) {
           if (currentLine.trim()) pageLines.push(currentLine.trim());
           currentLine = item.str;
