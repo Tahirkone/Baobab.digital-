@@ -91,7 +91,7 @@ as $function$
 declare
   v_order_status text;
 begin
-  if new.status not in ('non_confirme', 'confirme') then
+  if new.order_id is null or new.status not in ('non_confirme', 'confirme') then
     return new;
   end if;
 
