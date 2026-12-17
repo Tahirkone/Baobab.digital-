@@ -95,12 +95,27 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
   const addImage = (file?: File) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) return;
-    if (file.size > 8 * 1024 * 1024) { window.alert("Choisissez une image de moins de 8 Mo."); return; }
+    if (file.size > 8 * 1024 * 1024) { window.alert("Choisissez une image de moins de 8 Mo."); if (imageRef.current) imageRef.current.value = ""; return; }
     const reader = new FileReader();
+    reader.onerror = () => window.alert("Impossible de lire cette image. Essayez un autre fichier.");
     reader.onload = () => {
-      const item = { ...makeElement("image"), src: String(reader.result), w: 36, h: 28 };
-      onDesignChange({ ...design, elements: [...(design.elements || []), item] });
-      setSelected(item.id);
+      const image = new Image();
+      image.onerror = () => window.alert("Cette image ne peut pas être ouverte. Essayez un fichier JPG ou PNG.");
+      image.onload = () => {
+        const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) { window.alert("Impossible de préparer cette image."); return; }
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const item = { ...makeElement("image"), src: canvas.toDataURL("image/jpeg", 0.82), w: 36, h: 28 };
+        onDesignChange({ ...design, elements: [...(design.elements || []), item] });
+        setSelected(item.id);
+      };
+      image.src = String(reader.result);
     };
     reader.readAsDataURL(file);
     if (imageRef.current) imageRef.current.value = "";
