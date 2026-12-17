@@ -10,7 +10,7 @@ export type CVEditorData = {
   city: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
-export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[] };
+export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right" };
 const sections = [
   { id: "summary", label: "Profil", title: "PROFIL" },
   { id: "experience", label: "Expérience", title: "EXPÉRIENCE PROFESSIONNELLE" },
@@ -172,14 +172,14 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
           </div>
         </div>}
         {tab === "style" && <div className="cv-tool-content"><b>Couleur principale</b><div className="cv-color-list">{presets.map(p=><button type="button" key={p.value} title={p.name} aria-label={p.name} className={design.accentColor===p.value?"selected":""} style={{background:p.value}} onClick={()=>onDesignChange({...design,accentColor:p.value})}/>)}</div>
-          <label className="cv-style-label">Police du CV<select value={design.fontFamily} onChange={e=>onDesignChange({...design,fontFamily:e.target.value})}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Times New Roman</option></select></label>
+          <label className="cv-style-label">Police du CV<select value={design.fontFamily} onChange={e=>onDesignChange({...design,fontFamily:e.target.value})}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Times New Roman</option></select></label>\n          <label className="cv-style-label">Taille du texte<select value={design.fontSize ?? 10} onChange={e=>onDesignChange({...design,fontSize:Number(e.target.value)})}><option value={9}>Petit</option><option value={10}>Normal</option><option value={11}>Moyen</option><option value={12}>Grand</option><option value={13}>Très grand</option></select></label>\n          <label className="cv-style-label">Alignement du texte<select value={design.textAlign ?? "left"} onChange={e=>onDesignChange({...design,textAlign:e.target.value as "left"|"center"|"right"})}><option value="left">À gauche</option><option value="center">Centré</option><option value="right">À droite</option></select></label>
         </div>}
         {tab === "sections" && <div className="cv-tool-content"><b>Organiser les blocs</b><small>Glissez les blocs pour changer leur ordre, ou utilisez les flèches.</small>
           {previewSections.map((section:any,index:number)=><div className="cv-section-order" key={section.id} draggable onDragStart={()=>setDragging(section.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>reorder(section.id)}><span>⠿ {section.label}</span><span><button type="button" disabled={index===0} onClick={()=>move(section.id,-1)}>↑</button><button type="button" disabled={index===previewSections.length-1} onClick={()=>move(section.id,1)}>↓</button></span></div>)}
         </div>}
       </aside>
       <div className="cv-canvas-area"><div className="cv-canvas-hint">APERÇU A4 · Touchez directement un texte pour le modifier. Utilisez « Blocs » pour réorganiser les rubriques.</div>
-        <article className={"cv-page cv-page-"+template} style={{fontFamily:design.fontFamily,"--cv-accent":design.accentColor} as React.CSSProperties}>
+        <article className={"cv-page cv-page-"+template} style={{fontFamily:design.fontFamily,"--cv-accent":design.accentColor,"--cv-body-size":`${design.fontSize ?? 10}px`,"--cv-text-align":design.textAlign ?? "left"} as React.CSSProperties}>
           <header className="cv-page-header cv-direct-edit">
             <h3><span contentEditable suppressContentEditableWarning data-placeholder="Prénom" onBlur={e=>setField("firstName",e.currentTarget.innerText.trim())}>{value.firstName}</span>{" "}<span contentEditable suppressContentEditableWarning data-placeholder="Nom" onBlur={e=>setField("lastName",e.currentTarget.innerText.trim())}>{value.lastName}</span></h3>
             <p contentEditable suppressContentEditableWarning data-placeholder="Intitulé du poste recherché" onBlur={e=>setField("jobTitle",e.currentTarget.innerText.trim())}>{value.jobTitle}</p>
