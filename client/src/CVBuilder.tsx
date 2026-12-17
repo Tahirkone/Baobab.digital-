@@ -129,6 +129,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       y+=5;
     };
     for(const [heading,content] of sections(d,selectedDesign)) addBlock(String(heading),String(content));
+    for(const block of selectedDesign.customTextBlocks || []) addBlock("TEXTE PERSONNALISÉ",String(block.text || ""));
     pdf.save(fileBase(d)+".pdf");
   };
 
@@ -143,6 +144,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
         new Paragraph({children:[new TextRun({text:String(heading),bold:true,size:22,color})],spacing:{before:220,after:90}}),
         ...lines(String(content)).map(line => new Paragraph({text:"• "+line,alignment:selectedDesign.textAlign === "center" ? "center" : selectedDesign.textAlign === "right" ? "right" : "left",spacing:{after:70},style:"Normal"})),
       ]),
+      ...(selectedDesign.customTextBlocks || []).filter(block=>block.text.trim()).flatMap(block=>lines(block.text).map(line=>new Paragraph({text:line,alignment:selectedDesign.textAlign === "center" ? "center" : selectedDesign.textAlign === "right" ? "right" : "left",spacing:{after:90}}))),
     ];
     const doc = new Document({sections:[{children}]});
     const blob = await Packer.toBlob(doc);

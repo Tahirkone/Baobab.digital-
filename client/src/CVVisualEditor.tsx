@@ -10,7 +10,7 @@ export type CVEditorData = {
   city: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
-export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string };
+export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string; customTextBlocks?: { id: string; text: string }[] };
 const sections = [
   { id: "summary", label: "Profil", title: "PROFIL" },
   { id: "experience", label: "Expérience", title: "EXPÉRIENCE PROFESSIONNELLE" },
@@ -114,7 +114,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
-  const [tab, setTab] = useState<"model" | "style" | "sections">("model");
+  const [tab, setTab] = useState<"model" | "style" | "sections" | "text">("model");
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState<string | null>(null);
@@ -157,7 +157,8 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
         <div className="cv-tool-tabs">
           <button type="button" className={tab==="model"?"active":""} onClick={()=>setTab("model")}>Modèles</button>
           <button type="button" className={tab==="style"?"active":""} onClick={()=>setTab("style")}>Style</button>
-          <button type="button" className={tab==="sections"?"active":""} onClick={()=>setTab("sections")}>Blocs</button>
+          <button type="button" className={tab==="sections"?"active":""} onClick={()=>setTab("sections")}>Rubriques</button>
+          <button type="button" className={tab==="text"?"active":""} onClick={()=>setTab("text")}>Texte libre</button>
         </div>
         {tab === "model" && <div className="cv-tool-content cv-gallery-content">
           <div className="cv-gallery-heading"><b>Modèles de CV</b><small>Choisissez un design comme dans Canva</small></div>
@@ -178,6 +179,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
         {tab === "sections" && <div className="cv-tool-content"><b>Organiser les blocs</b><small>Glissez les blocs pour changer leur ordre, ou utilisez les flèches.</small>
           {previewSections.map((section:any,index:number)=><div className="cv-section-order" key={section.id} draggable onDragStart={()=>setDragging(section.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>reorder(section.id)}><span>⠿ {section.label}</span><span><button type="button" disabled={index===0} onClick={()=>move(section.id,-1)}>↑</button><button type="button" disabled={index===previewSections.length-1} onClick={()=>move(section.id,1)}>↓</button></span></div>)}
         </div>}
+        {tab === "text" && <div className="cv-tool-content cv-custom-text-tools"><b>Textes personnalisés</b><small>Ajoutez un texte libre, puis touchez-le directement sur la feuille A4 pour le modifier.</small><button type="button" className="cv-import-btn" onClick={()=>onDesignChange({...design,customTextBlocks:[...(design.customTextBlocks||[]),{id:Date.now().toString()+Math.random().toString(36).slice(2,6),text:""}]})}>＋ Ajouter un texte</button>{(design.customTextBlocks||[]).length===0 && <p className="muted">Aucun texte ajouté.</p>}{(design.customTextBlocks||[]).map((block,index)=><div className="cv-custom-text-row" key={block.id}><span>Texte {index+1}</span><button type="button" onClick={()=>onDesignChange({...design,customTextBlocks:(design.customTextBlocks||[]).filter(x=>x.id!==block.id)})}>Supprimer</button></div>)}</div>}
       </aside>
       <div className="cv-canvas-area"><div className="cv-canvas-hint">APERÇU A4 · Touchez directement un texte pour le modifier. Utilisez « Blocs » pour réorganiser les rubriques.</div>
         <article className={"cv-page cv-page-"+template} style={{fontFamily:design.fontFamily,"--cv-accent":design.accentColor,"--cv-body-size":`${design.fontSize ?? 10}px`,"--cv-text-align":design.textAlign ?? "left"} as React.CSSProperties}>
@@ -195,6 +197,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
             <h4 className="cv-page-section-heading"><span>{section.title}</span><span className="cv-page-section-actions"><button type="button" aria-label={"Monter "+section.label} title="Monter" onClick={()=>move(section.id,-1)} disabled={design.sectionOrder.indexOf(section.id)===0}>↑</button><button type="button" aria-label={"Descendre "+section.label} title="Descendre" onClick={()=>move(section.id,1)} disabled={design.sectionOrder.indexOf(section.id)===design.sectionOrder.length-1}>↓</button></span></h4>
             <div className="cv-inline-content" contentEditable suppressContentEditableWarning data-placeholder={"Cliquez pour saisir votre "+section.label.toLocaleLowerCase("fr")} onBlur={e=>setField(section.id as keyof CVEditorData,e.currentTarget.innerText.replace(/\n+$/,""))}>{value[section.id as keyof CVEditorData] || ""}</div>
           </section>)}
+          {(design.customTextBlocks||[]).map((block,index)=><section className="cv-custom-text-block" key={block.id}><div className="cv-custom-text-toolbar"><small>Texte personnalisé {index+1}</small><button type="button" onClick={()=>onDesignChange({...design,customTextBlocks:(design.customTextBlocks||[]).filter(x=>x.id!==block.id)})}>Supprimer</button></div><div className="cv-inline-content cv-custom-text-content" contentEditable suppressContentEditableWarning data-placeholder="Touchez ici pour écrire votre texte libre" onBlur={e=>onDesignChange({...design,customTextBlocks:(design.customTextBlocks||[]).map(x=>x.id===block.id?{...x,text:e.currentTarget.innerText.replace(/\n+$/,"")}:x)})}>{block.text}</div></section>)}
         </article>
       </div>
     </div>
