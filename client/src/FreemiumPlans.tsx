@@ -134,7 +134,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
     <div className="cyber-plans">
       <button className="back" onClick={onBack}>‹ Retour</button>
       <div className="cp-hero">
-        <span className="cp-kicker">✦ CYBER PREMIUM EXPERIENCE</span>
+        <span className="cp-kicker">✦ CYBER FORMULES ET ABONNEMENTS</span>
         <h1>Plus de possibilités.<br />Moins de limites.</h1>
         <p>Choisissez la formule qui accompagne votre rythme et profitez de davantage d'outils et de capacité.</p>
       </div>
@@ -152,7 +152,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
 
       <h2 className="cp-section-title">Choisissez votre formule</h2>
       <p className="cp-section-sub">Des avantages adaptés à vos besoins.</p>
-      {loading ? <p>Chargement des formules…</p> : error ? <div className="notice">{error}</div> : plans.length === 0 ? <div className="notice">Les formules BASIC et PREMIUM seront affichées dès qu'elles seront configurées par CYBER.</div> : plans.map(plan => {
+      {loading ? <p>Chargement des formules…</p> : error ? <div className="notice">{error}</div> : plans.length === 0 ? <div className="notice">Les formules seront affichées ici dès que leurs tarifs, durées et quotas auront été configurés par CYBER.</div> : plans.map(plan => {
         const included = entitlements.filter(x => x.plan_id === plan.id && x.enabled);
         const isPremium = plan.code === "premium";
         const isConfigured = plan.price_fcfa !== null && plan.duration_days !== null;
