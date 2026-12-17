@@ -1984,8 +1984,8 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>}
 
         <section className="card client-cv-quick-action"><div><span className="small" style={{fontWeight:800,color:"var(--primary)"}}>CANDIDATURE</span><h2 style={{margin:"4px 0"}}>Besoin d’un CV ?</h2><p className="small muted" style={{margin:"0 0 10px"}}>Renseignez vos informations et préparez votre CV en quelques étapes.</p></div><button className="btn" onClick={() => setTab(7)}>Créer un CV →</button></section>
-        <section className="client-tools-shortcuts" aria-label="Outils pour les documents">
-          <div className="client-tools-shortcuts-heading"><div><small>ACCÈS DIRECT</small><h2>Outils documents</h2><p>Choisissez un outil en touchant son icône.</p></div><button type="button" onClick={() => setTab(5)}>Tout voir <span>›</span></button></div>
+        <section className="client-tools-shortcuts" aria-label="Outils gratuits pour les documents">
+          <div className="client-tools-shortcuts-heading"><div><small>ACCÈS DIRECT</small><h2>Outils gratuits</h2><p>Choisissez un outil en touchant son icône.</p></div><button type="button" onClick={() => setTab(5)}>Tout voir <span>›</span></button></div>
           <div className="client-tools-shortcuts-grid">
             <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-pdf"><DocumentToolShortcutIcon id="pdf-word" /></span><b>PDF</b><small>Modifier</small></button>
             <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-merge"><DocumentToolShortcutIcon id="merge" /></span><b>Fusionner</b><small>PDF</small></button>
