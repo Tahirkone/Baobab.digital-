@@ -29,15 +29,15 @@ const presets = [
 ];
 const defaultDesign: CVDesign = { accentColor: "#2457a7", fontFamily: "Arial", sectionOrder: sections.map(x => x.id) };
 const templates = [
-  { id: "modern", name: "Moderne", detail: "Épuré et actuel" },
-  { id: "classic", name: "Classique", detail: "Sobre et professionnel" },
-  { id: "student", name: "Étudiant", detail: "Simple et lisible" },
-  { id: "minimal", name: "Minimaliste", detail: "Aéré et élégant" },
-  { id: "elegant", name: "Élégant", detail: "Raffiné et équilibré" },
-  { id: "creative", name: "Créatif", detail: "Original et dynamique" },
-  { id: "executive", name: "Cadre", detail: "Pour les profils expérimentés" },
-  { id: "compact", name: "Compact", detail: "Pour tenir sur une page" },
-  { id: "sidebar", name: "Colonne latérale", detail: "Informations en deux zones" },
+  { id: "modern", name: "Moderne", detail: "Épuré et actuel", category: "Professionnel" },
+  { id: "classic", name: "Classique", detail: "Sobre et professionnel", category: "Professionnel" },
+  { id: "student", name: "Étudiant", detail: "Simple et lisible", category: "Étudiant" },
+  { id: "minimal", name: "Minimaliste", detail: "Aéré et élégant", category: "Simple" },
+  { id: "elegant", name: "Élégant", detail: "Raffiné et équilibré", category: "Professionnel" },
+  { id: "creative", name: "Créatif", detail: "Original et dynamique", category: "Créatif" },
+  { id: "executive", name: "Cadre", detail: "Pour les profils expérimentés", category: "Professionnel" },
+  { id: "compact", name: "Compact", detail: "Pour tenir sur une page", category: "Simple" },
+  { id: "sidebar", name: "Colonne latérale", detail: "Informations en deux zones", category: "Créatif" },
   { id: "academic", name: "Académique", detail: "Études et parcours détaillés", category: "Étudiant" },
 ] as const;
 
