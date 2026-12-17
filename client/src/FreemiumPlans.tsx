@@ -4,7 +4,7 @@ import { sb } from "./supabase";
 type Plan = { id: string; code: string; name: string; description: string | null; price_fcfa: number | null; duration_days: number | null; active: boolean; published: boolean; sort_order: number };
 type Service = { id: string; name: string; unit_label: string };
 type Entitlement = { plan_id: string; service_id: string; quota: number | null; max_units_per_action: number | null; enabled: boolean };
-type Subscription = { plan_id: string; status: string; price_paid_fcfa: number; starts_at: string | null; ends_at: string | null };
+type Subscription = { id?: string; plan_id: string; status: string; price_paid_fcfa: number; starts_at: string | null; ends_at: string | null };
 
 const money = (value: number | null) => value === null ? "Prix bientôt disponible" : value.toLocaleString("fr-FR") + " FCFA";
 const muted: React.CSSProperties = { color: "#64748b", fontSize: 13 };
@@ -17,6 +17,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedPlan, setSelectedPlan] = useState("");
+  const [requesting, setRequesting] = useState(false);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       setServices((s.data || []) as Service[]);
       setEntitlements((e.data || []) as Entitlement[]);
       if (!guest && userId) {
-        const sub = await sb.from("cyber_subscriptions").select("plan_id,status,price_paid_fcfa,starts_at,ends_at").eq("client_id", userId).in("status", ["active", "suspended"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        const sub = await sb.from("cyber_subscriptions").select("plan_id,status,price_paid_fcfa,starts_at,ends_at").eq("client_id", userId).in("status", ["active", "suspended", "pending"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
         if (!live) return;
         if (!sub.error) setSubscription(sub.data as Subscription | null);
       }
@@ -45,14 +46,30 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
   }, [userId, guest]);
 
   const planName = (id: string) => plans.find(p => p.id === id)?.name || "Formule";
-  const choosePlan = (plan: Plan) => {
+  const choosePlan = async (plan: Plan) => {
     setSelectedPlan(plan.id);
     if (guest) {
       setNotice("Connectez-vous ou créez un compte pour demander cette formule.");
       onAuth?.();
       return;
     }
-    setNotice("Votre choix est noté. Pour l'instant, l'équipe CYBER active l'abonnement après vérification du paiement. Aucun paiement n'a été effectué dans l'application.");
+    if (subscription?.status === "active") {
+      setNotice("Vous avez déjà un abonnement actif. Contactez CYBER pour le modifier.");
+      return;
+    }
+    setRequesting(true);
+    setNotice("");
+    try {
+      const { data, error } = await sb.rpc("request_cyber_subscription", { p_plan_id: plan.id });
+      if (error) throw error;
+      if (!data) throw new Error("La demande n’a pas pu être enregistrée.");
+      setSubscription({ id: data, plan_id: plan.id, status: "pending", price_paid_fcfa: 0, starts_at: null, ends_at: null });
+      setNotice("Votre demande d’abonnement est enregistrée. L’équipe CYBER vous communiquera les instructions Orange Money ou Moov Money. Aucun paiement n’a encore été effectué.");
+    } catch (e: any) {
+      setNotice(e?.message || "Impossible d’enregistrer votre demande. Réessayez.");
+    } finally {
+      setRequesting(false);
+    }
   };
 
   return <div className="screen">
@@ -124,17 +141,17 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
 
       <div className="cp-free-note">
         <span className="cp-free-icon">✓</span>
-        <div><strong>Utilisez CYBER sans abonnement</strong><br />Vous pouvez accéder à l'application sans acheter de formule. Les abonnements BASIC et PREMIUM débloquent des avantages et des quotas supplémentaires.</div>
+        <div><strong>Utilisez CYBER sans abonnement</strong><br />Vous pouvez accéder à l'application sans acheter de formule. Les formules payantes débloquent des avantages et des quotas supplémentaires.</div>
       </div>
 
       {!guest && subscription && <div className="cp-current">
-        <strong>Votre abonnement actuel · {planName(subscription.plan_id)}</strong>
-        <div style={{ marginTop: 5, fontSize: 13 }}>{money(subscription.price_paid_fcfa)} · {subscription.status === "active" ? "Actif" : "Suspendu"}</div>
+        <strong>{subscription.status === "pending" ? "Demande d’abonnement en attente" : "Votre abonnement · " + planName(subscription.plan_id)}</strong>
+        <div style={{ marginTop: 5, fontSize: 13 }}>{subscription.status === "pending" ? "Demande reçue. Le paiement n’a pas encore été effectué." : money(subscription.price_paid_fcfa) + " · " + (subscription.status === "active" ? "Actif" : "Suspendu")}</div>
         {subscription.ends_at && <p style={{ ...muted, margin: "6px 0 0" }}>Valable jusqu'au {new Date(subscription.ends_at).toLocaleDateString("fr-FR")}</p>}
       </div>}
 
       <h2 className="cp-section-title">Choisissez votre formule</h2>
-      <p className="cp-section-sub">Deux niveaux d'avantages, selon vos besoins.</p>
+      <p className="cp-section-sub">Des avantages adaptés à vos besoins.</p>
       {loading ? <p>Chargement des formules…</p> : error ? <div className="notice">{error}</div> : plans.length === 0 ? <div className="notice">Les formules BASIC et PREMIUM seront affichées dès qu'elles seront configurées par CYBER.</div> : plans.map(plan => {
         const included = entitlements.filter(x => x.plan_id === plan.id && x.enabled);
         const isPremium = plan.code === "premium";
@@ -153,7 +170,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
             const quota = ent.quota === null ? "Sans limite définie" : ent.quota + " " + service.unit_label + (ent.quota > 1 ? "s" : "");
             return <li key={ent.service_id}><span className="cp-check">✓</span><span><strong>{service.name}</strong><br /><span style={muted}>{quota}{ent.max_units_per_action !== null ? " · max. " + ent.max_units_per_action + " par opération" : ""}</span></span></li>;
           })}</ul>}
-          <button className={"cp-choose" + (isPremium ? " cp-choose-premium" : "")} disabled={!isConfigured} onClick={() => choosePlan(plan)}>{isConfigured ? "Choisir " + plan.name : "Bientôt disponible"}</button>
+          <button className={"cp-choose" + (isPremium ? " cp-choose-premium" : "")} disabled={!isConfigured || requesting || subscription?.status === "pending" || subscription?.status === "active"} onClick={() => void choosePlan(plan)}>{requesting && selectedPlan === plan.id ? "Enregistrement…" : subscription?.status === "pending" ? "Demande envoyée" : subscription?.status === "active" ? "Abonnement actif" : isConfigured ? "Demander " + plan.name : "Bientôt disponible"}</button>
           {!isConfigured && <p className="cp-foot">Le tarif et la durée seront bientôt publiés.</p>}
         </section>;
       })}
