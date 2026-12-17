@@ -198,6 +198,7 @@ end;
 $cancel_quota$;
 
 -- A cancelled order must reject any later pending/confirmed payment.
+reset role;
 do $late_payment$
 declare
   v_blocked boolean := false;
@@ -216,6 +217,7 @@ begin
   end if;
 end;
 $late_payment$;
+set role authenticated;
 
 do $reservation_after_cancel$
 declare
@@ -238,8 +240,10 @@ insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
 values ('abababab-abab-4bab-8bab-abababababab', '44444444-4444-4444-8444-444444444444', 0, 0);
 insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
 values ('abababab-abab-4bab-8bab-abababababab', 5, 'CV professionnel', 5000, 1);
+reset role;
 insert into public.payments(order_id, amount_fcfa, status, method, provider, provider_ref, reference)
 values ('abababab-abab-4bab-8bab-abababababab', 5000, 'non_confirme', 'mobile_money', 'sebpay', 'session-test', 'reference-test');
+set role authenticated;
 
 do $quota_reused$
 begin
