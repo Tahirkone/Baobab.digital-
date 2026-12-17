@@ -69,11 +69,13 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     try {
       const {data,error} = await sb.rpc("create_cyber_cv_order",{p_service_id:cvService.id,p_template:template,p_data:form});
       if (error) throw error;
-      const {data:order,error:readError} = await sb.from("orders").select("number").eq("id",data).single();
+      const {data:order,error:readError} = await sb.from("orders").select("number,total_fcfa,price_finalized").eq("id",data).single();
       if (readError || !order) throw readError || new Error("Commande créée, mais sa référence est momentanément indisponible.");
       setForm(emptyCV);
       await reload();
-      setNotice("Votre CV est enregistré. CYBER doit confirmer le tarif avant le paiement.");
+      setNotice(order.price_finalized && Number(order.total_fcfa) === 0
+        ? "Votre forfait couvre cette création de CV : aucun paiement n’est nécessaire."
+        : "Votre CV est enregistré. CYBER doit confirmer le tarif avant le paiement.");
       onOpenOrder(order.number);
     } catch (e: any) { setNotice(e?.message || "Impossible d'enregistrer votre CV."); }
     finally { setBusy(false); }
@@ -81,8 +83,10 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
 
   const isPaid = (orderId: string) => {
     const order = orders[orderId];
-    return Boolean(order?.price_finalized && order.total_fcfa > 0 &&
-      payments.some(p => p.order_id === orderId && p.status === "confirme" && p.amount_fcfa >= order.total_fcfa));
+    if (!order?.price_finalized) return false;
+    // Une commande couverte par le forfait est finalisée à 0 FCFA : aucun paiement n'est requis.
+    if (order.total_fcfa === 0) return true;
+    return payments.some(p => p.order_id === orderId && p.status === "confirme" && p.amount_fcfa >= order.total_fcfa);
   };
 
   const sections = (d: CVData) => [
