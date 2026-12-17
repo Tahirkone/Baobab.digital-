@@ -462,7 +462,7 @@ export const act = {
         : /motivation|candidature/.test(normalizedName) ? "lettre"
         : /administratif|attestation|demande/.test(normalizedName) ? "administratif"
         : /rapport|expose|memoire/.test(normalizedName) ? "rapport" : "autre";
-      const { error: libraryError } = await sb.from("cyber_personal_documents").insert({
+      const { data: libraryDocument, error: libraryError } = await sb.from("cyber_personal_documents").insert({
         owner_id: order.client_id,
         order_id: orderId,
         title: file.name.slice(0, 180),
@@ -471,11 +471,21 @@ export const act = {
         mime_type: file.type || null,
         size_bytes: file.size,
         source: "staff_delivery",
-      });
-      if (libraryError) {
+      }).select("id").single();
+      if (libraryError || !libraryDocument) {
         await sb.from("order_files").delete().eq("id", savedFile.id);
         await sb.storage.from("order-files").remove([path]);
-        throw new Error("Le document n’a pas été ajouté à la bibliothèque du client : " + libraryError.message);
+        throw new Error("Le document n’a pas été ajouté à la bibliothèque du client : " + (libraryError?.message || "enregistrement introuvable"));
+      }
+      const { error: revisionError } = await sb.from("cyber_document_revision_requests")
+        .update({ status: "completed", delivered_document_id: libraryDocument.id, completed_at: new Date().toISOString() })
+        .eq("order_id", orderId)
+        .in("status", ["requested", "in_progress"]);
+      if (revisionError) {
+        await sb.from("cyber_personal_documents").delete().eq("id", libraryDocument.id);
+        await sb.from("order_files").delete().eq("id", savedFile.id);
+        await sb.storage.from("order-files").remove([path]);
+        throw new Error("Le document est envoyé, mais la demande de modification n’a pas pu être clôturée : " + revisionError.message);
       }
     }
     const { error } = await sb.from("messages").insert({
