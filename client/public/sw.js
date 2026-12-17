@@ -1,6 +1,6 @@
 // CYBER CLIENT PWA — privilégier les fichiers en ligne et garder le cache comme secours hors connexion.
 const CACHE_PREFIX = "cyber-client-";
-const CACHE = CACHE_PREFIX + "shell-v45";
+const CACHE = CACHE_PREFIX + "shell-v46";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/cyber-logo.png", "/brand-logo.svg"];
 
 self.addEventListener("install", (event) => {
@@ -71,18 +71,34 @@ self.addEventListener("fetch", (event) => {
   // Le cache n'est utilisé qu'en cas d'absence de réseau.
   if (url.pathname.startsWith("/assets/")) {
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE);
+      // Ne jamais bloquer le chargement d'un fichier sur une écriture du cache.
+      // Safari/iOS peut refuser cache.put (quota, stockage temporaire ou mémoire).
       try {
         const response = await fetch(request, { cache: "no-store" });
-        if (response && response.ok && response.type === "basic") {
-          await cache.put(request, response.clone());
+        if (response && response.ok) {
+          try {
+            const cache = await caches.open(CACHE);
+            await cache.put(request, response.clone());
+          } catch (cacheError) {
+            console.warn("CYBER asset cache skipped:", url.pathname, cacheError);
+          }
+          return response;
         }
-        if (response && response.ok) return response;
-        const fallback = await cache.match(request);
-        return fallback || response;
-      } catch {
-        const fallback = await cache.match(request);
-        return fallback || Response.error();
+        try {
+          const cache = await caches.open(CACHE);
+          const fallback = await cache.match(request);
+          return fallback || response;
+        } catch {
+          return response || Response.error();
+        }
+      } catch (networkError) {
+        try {
+          const cache = await caches.open(CACHE);
+          const fallback = await cache.match(request);
+          return fallback || Response.error();
+        } catch {
+          return Response.error();
+        }
       }
     })());
     return;
