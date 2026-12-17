@@ -5995,3 +5995,8 @@ body { overflow: hidden; }
 .cv-free-base-content section{font-size:clamp(7px,1.05vw,12px);line-height:1.35;overflow:hidden;white-space:pre-wrap}
 .cv-free-base-content section>b{display:block;color:#2457a7;font-size:1.05em;border-bottom:1px solid #dce2eb;padding-bottom:2px;margin-bottom:3px}
 .cv-free-base-content section>p{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.cv-free-section-object{width:100%;height:100%;display:flex;flex-direction:column;gap:4px;overflow:hidden;pointer-events:none}
+.cv-free-section-object>b{font-size:.9em;font-weight:800;color:inherit;border-bottom:1px solid currentColor;padding-bottom:2px;flex:0 0 auto}
+.cv-free-section-object>span{font-size:.88em;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere;line-height:1.25}
+.cv-free-object.selected .cv-free-section-object{outline:0}
