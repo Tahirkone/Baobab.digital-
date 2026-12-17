@@ -158,10 +158,18 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
           <button type="button" className={tab==="style"?"active":""} onClick={()=>setTab("style")}>Style</button>
           <button type="button" className={tab==="sections"?"active":""} onClick={()=>setTab("sections")}>Blocs</button>
         </div>
-        {tab === "model" && <div className="cv-tool-content"><b>Choisir un modèle</b>
-          {templates.map(item=><button type="button" key={item.id} className={"cv-model-choice "+(template===item.id?"active":"")} onClick={()=>onTemplateChange(item.id)}>
-            <span className={"cv-model-swatch "+item.id}></span><span><b>{item.name}</b><small>{item.detail}</small></span>
-          </button>)}
+        {tab === "model" && <div className="cv-tool-content cv-gallery-content">
+          <div className="cv-gallery-heading"><b>Modèles de CV</b><small>Choisissez un design comme dans Canva</small></div>
+          <div className="cv-template-gallery">
+            {templates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>onTemplateChange(item.id)} aria-pressed={template===item.id}>
+              <span className={"cv-gallery-paper cv-page-"+item.id}>
+                <span className="cv-gallery-paper-head"><i></i><i></i><i></i></span>
+                <span className="cv-gallery-paper-body"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              </span>
+              <span className="cv-gallery-caption"><b>{item.name}</b><small>{item.detail}</small></span>
+              {template===item.id && <span className="cv-gallery-check">✓</span>}
+            </button>)}
+          </div>
         </div>}
         {tab === "style" && <div className="cv-tool-content"><b>Couleur principale</b><div className="cv-color-list">{presets.map(p=><button type="button" key={p.value} title={p.name} aria-label={p.name} className={design.accentColor===p.value?"selected":""} style={{background:p.value}} onClick={()=>onDesignChange({...design,accentColor:p.value})}/>)}</div>
           <label className="cv-style-label">Police du CV<select value={design.fontFamily} onChange={e=>onDesignChange({...design,fontFamily:e.target.value})}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Times New Roman</option></select></label>
@@ -172,9 +180,18 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
       </aside>
       <div className="cv-canvas-area"><div className="cv-canvas-hint">APERÇU A4 · MODIFICATION EN DIRECT</div>
         <article className={"cv-page cv-page-"+template} style={{fontFamily:design.fontFamily,"--cv-accent":design.accentColor} as React.CSSProperties}>
-          <header className="cv-page-header"><h3>{value.firstName || "Prénom"} {value.lastName || "Nom"}</h3><p>{value.jobTitle || "Intitulé du poste recherché"}</p><small>{[value.phone,value.email,value.city].filter(Boolean).join("  •  ") || "Téléphone · E-mail · Ville"}</small></header>
-          {previewSections.map((section:any)=><section className="cv-page-section" key={section.id}><h4>{section.title}</h4>
-            <div>{value[section.id as keyof CVEditorData]?.trim() ? value[section.id as keyof CVEditorData].split("\n").map((line:string,i:number)=><p key={i}>{line}</p>) : <p className="cv-placeholder">Ajoutez votre {section.label.toLocaleLowerCase("fr")} ici…</p>}</div>
+          <header className="cv-page-header cv-direct-edit">
+            <h3><span contentEditable suppressContentEditableWarning data-placeholder="Prénom" onBlur={e=>setField("firstName",e.currentTarget.innerText.trim())}>{value.firstName}</span>{" "}<span contentEditable suppressContentEditableWarning data-placeholder="Nom" onBlur={e=>setField("lastName",e.currentTarget.innerText.trim())}>{value.lastName}</span></h3>
+            <p contentEditable suppressContentEditableWarning data-placeholder="Intitulé du poste recherché" onBlur={e=>setField("jobTitle",e.currentTarget.innerText.trim())}>{value.jobTitle}</p>
+            <small className="cv-contact-edit">
+              <span contentEditable suppressContentEditableWarning data-placeholder="Téléphone" onBlur={e=>setField("phone",e.currentTarget.innerText.trim())}>{value.phone}</span>{" · "}
+              <span contentEditable suppressContentEditableWarning data-placeholder="E-mail" onBlur={e=>setField("email",e.currentTarget.innerText.trim())}>{value.email}</span>{" · "}
+              <span contentEditable suppressContentEditableWarning data-placeholder="Ville" onBlur={e=>setField("city",e.currentTarget.innerText.trim())}>{value.city}</span>
+            </small>
+          </header>
+          {previewSections.map((section:any)=><section className="cv-page-section cv-direct-edit-section" key={section.id} draggable onDragStart={()=>setDragging(section.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>reorder(section.id)}>
+            <h4>{section.title}</h4>
+            <div className="cv-inline-content" contentEditable suppressContentEditableWarning data-placeholder={"Cliquez pour saisir votre "+section.label.toLocaleLowerCase("fr")} onBlur={e=>setField(section.id as keyof CVEditorData,e.currentTarget.innerText.replace(/\n+$/,""))}>{value[section.id as keyof CVEditorData] || ""}</div>
           </section>)}
         </article>
       </div>

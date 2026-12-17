@@ -5875,3 +5875,49 @@ body { overflow: hidden; }
 .cv-model-swatch.sidebar{background:linear-gradient(90deg,#2457a7 0 30%,#fff 30%)}
 .cv-model-swatch.academic{background:linear-gradient(180deg,#fff 0 20%,#263342 20% 22%,#fff 22%)}
 @media(max-width:560px){.cv-tool-content{grid-template-columns:1fr 1fr}.cv-model-choice{min-height:58px}}
+
+/* Galerie de modèles de CV — présentation visuelle inspirée des bibliothèques Canva */
+.cv-gallery-content{display:block!important;padding:12px!important}
+.cv-gallery-heading{display:grid;gap:4px;margin-bottom:12px}
+.cv-gallery-heading b{font-size:14px}
+.cv-gallery-heading small{font-size:11px;color:var(--muted)}
+.cv-template-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.cv-gallery-card{position:relative;display:flex;min-width:0;flex-direction:column;gap:7px;padding:8px;border:1px solid #e1e7ef;border-radius:12px;background:#fff;text-align:left;transition:border-color .15s,box-shadow .15s}
+.cv-gallery-card.active{border:2px solid var(--primary);padding:7px;box-shadow:0 0 0 2px #2464c51a}
+.cv-gallery-paper{position:relative;display:block;width:100%;aspect-ratio:210/297;overflow:hidden;padding:12% 10%;background:#fff;border:1px solid #e6eaf0;box-shadow:0 2px 7px #15223812}
+.cv-gallery-paper-head{display:flex;flex-direction:column;gap:5px;margin:-12% -12% 10px;padding:13% 12% 9%;background:#2457a7}
+.cv-gallery-paper-head i:first-child{width:68%;height:7px;background:#fff;border-radius:2px}
+.cv-gallery-paper-head i:nth-child(2){width:48%;height:4px;background:#ffffffc9;border-radius:2px}
+.cv-gallery-paper-head i:nth-child(3){width:82%;height:3px;background:#ffffffa8;border-radius:2px}
+.cv-gallery-paper-body{display:grid;gap:5px}
+.cv-gallery-paper-body i{display:block;width:100%;height:3px;border-radius:2px;background:#d8dee8}
+.cv-gallery-paper-body i:nth-child(4n+1){width:42%;height:4px;margin-top:5px;background:#2457a7}
+.cv-gallery-paper-body i:nth-child(3n){width:82%}
+.cv-gallery-paper.cv-page-classic .cv-gallery-paper-head{background:#263342}
+.cv-gallery-paper.cv-page-student .cv-gallery-paper-head{background:#167653}
+.cv-gallery-paper.cv-page-minimal .cv-gallery-paper-head,.cv-gallery-paper.cv-page-elegant .cv-gallery-paper-head,.cv-gallery-paper.cv-page-academic .cv-gallery-paper-head{background:#fff;border-bottom:2px solid #2457a7}
+.cv-gallery-paper.cv-page-minimal .cv-gallery-paper-head i,.cv-gallery-paper.cv-page-elegant .cv-gallery-paper-head i,.cv-gallery-paper.cv-page-academic .cv-gallery-paper-head i{background:#536174}
+.cv-gallery-paper.cv-page-creative .cv-gallery-paper-head{background:linear-gradient(120deg,#2457a7,#263342);border-radius:0 0 16px 0}
+.cv-gallery-paper.cv-page-executive .cv-gallery-paper-head{background:#182b49}
+.cv-gallery-paper.cv-page-compact .cv-gallery-paper-head{padding-top:8%;padding-bottom:6%;margin-bottom:6px}
+.cv-gallery-paper.cv-page-sidebar{border-left:7px solid #2457a7}
+.cv-gallery-paper.cv-page-sidebar .cv-gallery-paper-head{background:#edf1f6}
+.cv-gallery-paper.cv-page-sidebar .cv-gallery-paper-head i{background:#536174}
+.cv-gallery-paper.cv-page-elegant,.cv-gallery-paper.cv-page-academic{font-family:Georgia,serif}
+.cv-gallery-caption{display:grid;gap:3px;min-width:0}
+.cv-gallery-caption b{font-size:11px;line-height:1.2}
+.cv-gallery-caption small{font-size:9px;line-height:1.3;color:var(--muted)}
+.cv-gallery-check{position:absolute;top:12px;right:12px;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:var(--primary);color:white;font-size:12px;font-weight:800}
+@media(max-width:560px){.cv-gallery-content{padding:9px!important}.cv-template-gallery{gap:9px}.cv-gallery-card{padding:6px}.cv-gallery-card.active{padding:5px}.cv-gallery-caption b{font-size:12px}}
+
+/* Edition directement sur la feuille A4 */
+.cv-direct-edit [contenteditable="true"],.cv-inline-content[contenteditable="true"]{outline:1px dashed transparent;outline-offset:3px;border-radius:3px;cursor:text;transition:outline-color .15s,background .15s}
+.cv-direct-edit [contenteditable="true"]:hover,.cv-inline-content[contenteditable="true"]:hover{outline-color:#7d9bd0}
+.cv-direct-edit [contenteditable="true"]:focus,.cv-inline-content[contenteditable="true"]:focus{outline:2px solid #3677d5;background:#ffffffb8}
+.cv-direct-edit [contenteditable="true"]:empty:before,.cv-inline-content:empty:before{content:attr(data-placeholder);opacity:.55}
+.cv-contact-edit{display:flex;flex-wrap:wrap;gap:3px}
+.cv-inline-content{min-height:24px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cv-direct-edit-section{cursor:grab}
+.cv-direct-edit-section:active{cursor:grabbing}
+.cv-page-section[draggable="true"]{touch-action:pan-y}
+@media(max-width:560px){.cv-canvas-area{overflow-x:auto}.cv-page{transform-origin:top center}.cv-direct-edit [contenteditable="true"]:focus,.cv-inline-content:focus{outline-width:2px}}
