@@ -131,6 +131,16 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     finally { setBusy(false); }
   };
 
+  const editAsNewOrder = (draft: Draft) => {
+    const restored = {...emptyCV,...draft.data};
+    setForm(Object.fromEntries(Object.entries(restored).filter(([key])=>key!=="_design")) as CVData);
+    setTemplate(draft.template);
+    if (draft.data?._design) setDesign(draft.data._design as CVDesign);
+    setDraftId(null);
+    setSaveState("idle");
+    setNotice("Copie de travail ouverte. Vos modifications seront enregistrées comme un nouveau brouillon et nécessiteront une nouvelle commande.");
+  };
+
   const loadVersions = async (id: string) => {
     const {data,error} = await sb.from("cyber_cv_versions").select("id,version_number,template,created_at").eq("draft_id",id).order("version_number",{ascending:false});
     if (error) { setNotice(error.message || "Impossible de charger l’historique."); return; }
@@ -278,7 +288,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
           const order=orders[d.order_id];const paid=isPaid(d.order_id);
           return <div className="cv-draft-row" key={d.id}>
             <div><b>{d.data.firstName} {d.data.lastName}</b><small>{labels[d.template]} · {order?.number || "Commande en cours"}</small><small>{order?.price_finalized ? money(order.total_fcfa) : "Tarif à confirmer"}</small></div>
-            {paid ? <div className="cv-download-actions"><button className="btn small" onClick={()=>downloadPDF(d.data,d.template,d.data._design || design)}>PDF</button><button className="btn small second" onClick={()=>void downloadWord(d.data,d.template,d.data._design || design)}>Word</button></div>
+            {paid ? <div className="cv-download-actions"><button className="btn small" onClick={()=>downloadPDF(d.data,d.template,d.data._design || design)}>PDF</button><button className="btn small second" onClick={()=>void downloadWord(d.data,d.template,d.data._design || design)}>Word</button><button className="btn small second" onClick={()=>editAsNewOrder(d)}>Modifier</button></div>
               : <button className="btn small second" disabled={!order} onClick={()=>order&&onOpenOrder(order.number)}>Voir / payer</button>}
             <div className="cv-version-actions">
               <button type="button" className="btn small second" onClick={()=>void createVersion(d.id)}>Enregistrer une version</button>
