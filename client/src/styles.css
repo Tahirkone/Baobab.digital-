@@ -5986,3 +5986,7 @@ body { overflow: hidden; }
  .cv-free-footer{padding:7px;gap:6px}.cv-free-footer span{font-size:10px}.cv-free-footer button{padding:9px;font-size:11px;white-space:nowrap}
 }
 @media(max-width:380px){.cv-free-actions .cv-free-done{padding:7px;font-size:11px}.cv-free-properties{max-height:34vh}}
+
+.cv-page{position:relative}
+.cv-preview-custom{position:absolute;z-index:3;display:block;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;line-height:1.2}
+.cv-preview-custom img{width:100%;height:100%;object-fit:contain}
