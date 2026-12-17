@@ -174,8 +174,8 @@ CREATE POLICY cyber_complaints_admin_all
 ON public.cyber_complaints FOR ALL TO authenticated
 USING (public.is_admin()) WITH CHECK (public.is_admin());
 GRANT SELECT, INSERT, UPDATE ON public.cyber_complaints TO authenticated;
-GRANT SELECT ON public.orders, public.payments, public.order_files, public.messages,
-  public.services, public.order_items TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.orders, public.order_items TO authenticated;
+GRANT SELECT ON public.payments, public.order_files, public.messages, public.services TO authenticated;
 GRANT SELECT, INSERT ON storage.objects TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.wallet_entries, public.expenses TO authenticated;
 
