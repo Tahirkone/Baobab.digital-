@@ -391,7 +391,7 @@ export const act = {
   addFile: insertFile,
   sendVoice: async (orderId: string, file: File, role: "client" | "admin", userId: string) => {
     const path = await upload(file, orderId, "order-files");
-    const { data: order, error: orderError } = await sb.from("orders").select("client_id,description").eq("id", orderId).single();
+    const { data: order, error: orderError } = await sb.from("orders").select("client_id").eq("id", orderId).single();
     if (orderError || !order) throw orderError ?? new Error("Commande introuvable");
     const { error } = await sb.from("messages").insert({
       order_id: orderId, client_id: order.client_id, body: "Message vocal", audio_path: path,
