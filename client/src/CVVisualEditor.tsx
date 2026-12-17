@@ -38,7 +38,7 @@ const templates = [
   { id: "executive", name: "Cadre", detail: "Pour les profils expérimentés" },
   { id: "compact", name: "Compact", detail: "Pour tenir sur une page" },
   { id: "sidebar", name: "Colonne latérale", detail: "Informations en deux zones" },
-  { id: "academic", name: "Académique", detail: "Études et parcours détaillés" },
+  { id: "academic", name: "Académique", detail: "Études et parcours détaillés", category: "Étudiant" },
 ] as const;
 
 function parseImportedText(text: string, base: CVEditorData): CVEditorData {
@@ -116,6 +116,20 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
   const fileRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<"model" | "style" | "sections">("model");
+  const [templateSearch, setTemplateSearch] = useState("");
+  const [templateCategory, setTemplateCategory] = useState("Tous");
+  const visibleTemplates = templates.filter(item =>
+    (templateCategory === "Tous" || item.category === templateCategory) &&
+    (item.name + " " + item.detail).toLocaleLowerCase("fr").includes(templateSearch.trim().toLocaleLowerCase("fr"))
+  );
+  const chooseBlankDesign = () => {
+    onTemplateChange("modern");
+    onDesignChange({ ...defaultDesign });
+    setTemplateSearch("");
+    setTemplateCategory("Tous");
+    setMessage("Design vierge sélectionné. Vous pouvez personnaliser votre CV.");
+    setTab("style");
+  };
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [showFreeCanvas, setShowFreeCanvas] = useState(false);
@@ -178,9 +192,24 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
           <button type="button" className={tab==="sections"?"active":""} onClick={()=>setTab("sections")}>Blocs</button>
         </div>
         {tab === "model" && <div className="cv-tool-content cv-gallery-content">
-          <div className="cv-gallery-heading"><b>Modèles de CV</b><small>Choisissez un design comme dans Canva</small></div>
+          <div className="cv-gallery-titlebar">
+            <div><b>Modèles</b><small>Choisissez votre présentation de CV</small></div>
+            <span className="cv-gallery-count">{visibleTemplates.length} modèles</span>
+          </div>
+          <label className="cv-gallery-search">
+            <span aria-hidden="true">⌕</span>
+            <input value={templateSearch} onChange={event=>setTemplateSearch(event.target.value)} placeholder="Recherchez des modèles" aria-label="Rechercher un modèle de CV" />
+            {templateSearch && <button type="button" onClick={()=>setTemplateSearch("")} aria-label="Effacer la recherche">×</button>}
+          </label>
+          <div className="cv-gallery-filters" aria-label="Filtrer les modèles">
+            {["Tous","Professionnel","Étudiant","Simple","Créatif"].map(category=><button type="button" key={category} className={templateCategory===category?"active":""} onClick={()=>setTemplateCategory(category)}>{category}</button>)}
+          </div>
           <div className="cv-template-gallery">
-            {templates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>onTemplateChange(item.id)} aria-pressed={template===item.id}>
+            <button type="button" className="cv-gallery-card cv-gallery-blank" onClick={chooseBlankDesign}>
+              <span className="cv-gallery-blank-paper"><span>＋</span><b>Design vierge</b></span>
+              <span className="cv-gallery-caption"><b>Design vierge</b><small>Créer mon propre CV</small></span>
+            </button>
+            {visibleTemplates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>{onTemplateChange(item.id);setTab("style");}} aria-pressed={template===item.id}>
               <span className={"cv-gallery-paper cv-page-"+item.id}>
                 <span className="cv-gallery-paper-head"><i></i><i></i><i></i></span>
                 <span className="cv-gallery-paper-body"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
@@ -188,6 +217,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
               <span className="cv-gallery-caption"><b>{item.name}</b><small>{item.detail}</small></span>
               {template===item.id && <span className="cv-gallery-check">✓</span>}
             </button>)}
+            {!visibleTemplates.length && <p className="cv-gallery-empty">Aucun modèle ne correspond à votre recherche.</p>}
           </div>
         </div>}
         {tab === "style" && <div className="cv-tool-content"><b>Couleur principale</b><div className="cv-color-list">{presets.map(p=><button type="button" key={p.value} title={p.name} aria-label={p.name} className={design.accentColor===p.value?"selected":""} style={{background:p.value}} onClick={()=>onDesignChange({...design,accentColor:p.value})}/>)}</div>
