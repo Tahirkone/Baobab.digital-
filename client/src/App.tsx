@@ -2453,7 +2453,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
   return (
     <>
-      <div className="tech-topbar client-shared-topbar">
+      <div className={`tech-topbar client-shared-topbar ${tab === 2 ? "client-messages-topbar" : ""}`}>
         {(!guest || tab === 5) && <button className={`tech-menu ${tab === 5 || isDiscussionInbox ? "tech-menu-return" : ""}`} aria-label={tab === 5 ? "Retour à l’accueil" : isDiscussionInbox ? "Retour à l’écran précédent" : "Ouvrir le menu"} onClick={() => tab === 5 ? setTab(0) : isDiscussionInbox ? returnFromDiscussionInbox() : setSheet("menu")}>
           {tab === 5 || isDiscussionInbox ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> : <ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon>}
         </button>}
