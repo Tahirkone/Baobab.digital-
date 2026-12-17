@@ -34,6 +34,11 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const [loading,setLoading] = useState(false);
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState("");
+  const [draftId,setDraftId] = useState<string | null>(null);
+  const [saveState,setSaveState] = useState<"idle"|"saving"|"saved"|"error">("idle");
+  const [hasLoadedDraft,setHasLoadedDraft] = useState(false);
+  const saveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestSave = React.useRef(0);
   const cvService = useMemo(() => services.find(s => s.active && s.kind === "prestation" && /cv/i.test(s.name)),[services]);
 
   const reload = useCallback(async () => {
@@ -44,6 +49,18 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       if (error) throw error;
       const rows = (data || []) as Draft[];
       setDrafts(rows);
+      const { data: looseDraft, error: looseError } = await sb.from("cyber_cv_drafts")
+        .select("id,template,data,created_at").eq("client_id",userId).is("order_id",null)
+        .order("updated_at",{ascending:false}).limit(1).maybeSingle();
+      if (looseError) throw looseError;
+      if (looseDraft) {
+        setDraftId(looseDraft.id);
+        setTemplate(looseDraft.template as Draft["template"]);
+        const restored = {...emptyCV,...looseDraft.data};
+        setForm(Object.fromEntries(Object.entries(restored).filter(([key])=>key!=="_design")) as CVData);
+        if (looseDraft.data?._design) setDesign(looseDraft.data._design as CVDesign);
+      }
+      setHasLoadedDraft(true);
       const ids = rows.map(x => x.order_id);
       if (!ids.length) { setOrders({}); setPayments([]); return; }
       const [o,p] = await Promise.all([
@@ -59,6 +76,26 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
 
   useEffect(() => { void reload(); },[reload]);
 
+  useEffect(() => {
+    if (guest || !userId || !hasLoadedDraft) return;
+    const hasContent = Object.values(form).some(value => String(value || "").trim()) ||
+      !!(design.elements?.length || design.photoDataUrl);
+    if (!hasContent) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    const sequence = ++latestSave.current;
+    saveTimer.current = setTimeout(async () => {
+      setSaveState("saving");
+      const { data, error } = await sb.rpc("save_cyber_cv_draft", {
+        p_draft_id: draftId, p_template: template, p_data: {...form,_design:design}
+      });
+      if (sequence !== latestSave.current) return;
+      if (error) { setSaveState("error"); return; }
+      setDraftId(data as string);
+      setSaveState("saved");
+    }, 900);
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
+  },[form,design,template,draftId,guest,userId,hasLoadedDraft]);
+
   const update = (key: keyof CVData,value: string) => setForm(current => ({...current,[key]:value}));
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -69,11 +106,19 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     }
     setBusy(true); setNotice("");
     try {
-      const {data,error} = await sb.rpc("create_cyber_cv_order",{p_service_id:cvService.id,p_template:template,p_data:{...form,_design:design}});
+      const cvPayload = {...form,_design:design};
+      const {data: savedDraftId,error:saveError} = await sb.rpc("save_cyber_cv_draft", {
+        p_draft_id:draftId,p_template:template,p_data:cvPayload
+      });
+      if (saveError) throw saveError;
+      setDraftId(savedDraftId as string);
+      const {data,error} = await sb.rpc("create_cyber_cv_order",{p_service_id:cvService.id,p_template:template,p_data:cvPayload});
       if (error) throw error;
       const {data:order,error:readError} = await sb.from("orders").select("number,total_fcfa,price_finalized").eq("id",data).single();
       if (readError || !order) throw readError || new Error("Commande créée, mais sa référence est momentanément indisponible.");
       setForm(emptyCV);
+      setDraftId(null);
+      setSaveState("idle");
       await reload();
       setNotice(order.price_finalized && Number(order.total_fcfa) === 0
         ? "Votre forfait couvre cette création de CV : aucun paiement n’est nécessaire."
@@ -196,6 +241,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     {guest ? <div className="card"><p>Connectez-vous ou créez un compte pour enregistrer votre CV et retrouver votre commande.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <>
       <form className="card" onSubmit={create}>
         <CVVisualEditor value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} />
+        <p className="small muted" role="status">{saveState === "saving" ? "Sauvegarde automatique…" : saveState === "saved" ? "Brouillon sauvegardé automatiquement." : saveState === "error" ? "Sauvegarde en attente : vérifiez votre connexion." : "Vos modifications seront sauvegardées automatiquement."}</p>
         <p className="small muted">Le tarif sera confirmé par CYBER GESTION avant le paiement. Le téléchargement sera débloqué après confirmation du paiement.</p>
         <button className="btn" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer mon CV et continuer"}</button>
       </form>
