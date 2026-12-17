@@ -31,6 +31,9 @@ from (values
 cross join public.cyber_subscription_plans p
 where p.code = 'basic';
 
+-- Hiding a plan from new sales must not cancel benefits already purchased.
+update public.cyber_subscription_plans set published = false where code = 'basic';
+
 -- Even an individual override cannot make a CV free without an active subscription.
 insert into public.cyber_client_service_overrides(client_id, service_id, quota, max_units_per_action, enabled, reason)
 select '22222222-2222-4222-8222-222222222222'::uuid, s.id, 5, 1, true, 'Regression test'
