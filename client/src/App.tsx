@@ -1868,7 +1868,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         <div className="card"><div className="row between"><h2>Paiement sécurisé</h2><Badge k={detail.pay} /></div>
           {!detail.priceFinalized ? <div className="notice">Le prix définitif est en cours de validation par CYBER. Vous pourrez payer dès que le montant sera confirmé.</div> : <>
           <div className="price">{fcfa(detail.total)}</div>
-          {detail.total === 0 ? <div className="notice">Commande gratuite. Aucun paiement nécessaire.</div> : <>
+          {detail.total === 0 ? <div className="notice">Commande gratuite. Aucun paiement nécessaire.</div> : (detail.total < 200 || detail.total > 1000000) ? <div className="notice">{detail.total < 200 ? "Le paiement SebPay commence à 200 FCFA." : "Le paiement SebPay est limité à 1 000 000 FCFA par transaction."} Contactez CYBER pour organiser le règlement de ce montant.</div> : <>
             {detail.pay === "confirme" ? <div className="notice">Paiement confirmé. Votre commande est prise en charge.</div> : <>
               <p className="muted">Payez en toute sécurité pour démarrer votre commande.</p>
               {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà en attente. Reprenez-le ici.</p>}
@@ -2364,7 +2364,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             </div>
           </div>;
         })()}
-        {sheet === "pay" && ["Orange Money", "Autre"].map((m) => <button key={m} className="list-row" onClick={() => { setSheet(false); setTab(1); }}><div className="ico">💳</div><span className="grow bold">{m}</span><span className="chev">›</span></button>)}
+        {sheet === "pay" && <div className="notice">Le paiement d’une commande se fait depuis ses détails, après confirmation du prix par CYBER. Le règlement en ligne passe par SebPay ; les moyens proposés s’affichent sur sa page sécurisée. Pour un montant inférieur à 200 FCFA ou supérieur à 1 000 000 FCFA, contactez CYBER avant de payer.</div>}
       </Sheet>}
     </>
   );
