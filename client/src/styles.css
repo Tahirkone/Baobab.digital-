@@ -6012,3 +6012,56 @@ body { overflow: hidden; }
 .cv-version-row span{display:flex;flex-direction:column;gap:3px;min-width:0}
 .cv-version-row small,.cv-version-history>small{font-size:11px;color:#667085}
 @media(max-width:520px){.cv-version-actions .btn{flex:1}.cv-version-row{align-items:flex-start}}
+
+
+/* Galerie CV façon Canva : recherche, filtres et grille de modèles */
+.cv-gallery-titlebar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.cv-gallery-titlebar>div{display:grid;gap:4px}
+.cv-gallery-titlebar b{font-size:20px;font-weight:750;color:#172033}
+.cv-gallery-titlebar small{font-size:11px;color:#6b7280}
+.cv-gallery-count{font-size:10px;color:#64748b;background:#f1f4f9;border-radius:20px;padding:5px 8px;white-space:nowrap}
+.cv-gallery-search{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 13px;border:1px solid #e2e6ef;border-radius:14px;background:#fff;box-shadow:0 2px 9px #25365a0a}
+.cv-gallery-search>span{font-size:25px;line-height:1;color:#263342}
+.cv-gallery-search input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;padding:10px 0!important;font-size:13px!important;box-shadow:none!important}
+.cv-gallery-search button{width:27px;height:27px;border-radius:50%;background:#f1f3f7;color:#475569;font-size:19px}
+.cv-gallery-filters{display:flex;gap:7px;overflow-x:auto;padding:12px 0 14px;scrollbar-width:none}
+.cv-gallery-filters::-webkit-scrollbar{display:none}
+.cv-gallery-filters button{flex:0 0 auto;padding:8px 13px;border:1px solid #e2e6ef;border-radius:22px;background:#fff;color:#334155;font-size:11px;white-space:nowrap}
+.cv-gallery-filters button.active{border-color:#8b5cf6;background:#f4edff;color:#5932a5}
+.cv-template-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.cv-gallery-card{padding:5px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;box-shadow:0 1px 3px #15223808}
+.cv-gallery-card.active{padding:4px;border:2px solid #7c3aed;box-shadow:0 0 0 2px #7c3aed14}
+.cv-gallery-paper{aspect-ratio:0.707;min-height:0;padding:10% 9%;box-shadow:0 2px 6px #15223814}
+.cv-gallery-paper-head{gap:4px;margin:-11% -11% 9px;padding:12% 10% 8%}
+.cv-gallery-paper-head i:first-child{height:5px}
+.cv-gallery-paper-head i:nth-child(2){height:3px}
+.cv-gallery-paper-head i:nth-child(3){height:2px}
+.cv-gallery-paper-body{gap:4px}
+.cv-gallery-paper-body i{height:2px}
+.cv-gallery-paper-body i:nth-child(4n+1){height:3px;margin-top:4px}
+.cv-gallery-caption{padding:1px 2px 3px;gap:3px}
+.cv-gallery-caption b{font-size:11px;line-height:1.2}
+.cv-gallery-caption small{font-size:9px;line-height:1.25}
+.cv-gallery-blank-paper{width:100%;aspect-ratio:0.707;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:1px solid #dfe3e9;border-radius:9px;background:#f4f5f7;color:#273244}
+.cv-gallery-blank-paper span{font-size:30px;font-weight:300;line-height:1}
+.cv-gallery-blank-paper b{font-size:11px;font-weight:500}
+.cv-gallery-blank .cv-gallery-caption{display:grid}
+.cv-gallery-empty{grid-column:1/-1;padding:24px 10px;text-align:center;color:#64748b;font-size:12px}
+.cv-gallery-check{top:9px;right:9px;width:18px;height:18px;font-size:10px}
+@media(max-width:560px){
+  .cv-gallery-titlebar b{font-size:21px}
+  .cv-gallery-search{min-height:48px}
+  .cv-gallery-filters{margin:0 -1px}
+  .cv-template-gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:11px 9px}
+  .cv-gallery-card{padding:4px;border-radius:11px}
+  .cv-gallery-card.active{padding:3px}
+  .cv-gallery-paper{width:100%;aspect-ratio:0.707}
+  .cv-gallery-caption b{font-size:10px}
+  .cv-gallery-caption small{font-size:8px}
+  .cv-gallery-blank-paper b{font-size:10px}
+}
+@media(max-width:360px){
+  .cv-template-gallery{gap:8px 6px}
+  .cv-gallery-card{padding:3px}
+  .cv-gallery-caption b{font-size:9px}
+}
