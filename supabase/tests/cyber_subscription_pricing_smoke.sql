@@ -73,6 +73,17 @@ begin
 end;
 $privilege_test$;
 
+
+-- The quota restoration routine is trigger-only and must not be callable as an RPC.
+do $trigger_privilege_test$
+begin
+  if has_function_privilege('anon', 'public.restore_cyber_quota_on_order_cancellation()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.restore_cyber_quota_on_order_cancellation()', 'EXECUTE') then
+    raise exception 'Quota cancellation trigger function is directly executable by API roles';
+  end if;
+end;
+$trigger_privilege_test$;
+
 -- Client 1: active subscription covers one CV; only delivery remains payable.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
