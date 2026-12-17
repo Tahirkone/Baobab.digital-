@@ -27,6 +27,18 @@ const presets = [
   { name: "Orange", value: "#c66a22" },
 ];
 const defaultDesign: CVDesign = { accentColor: "#2457a7", fontFamily: "Arial", sectionOrder: sections.map(x => x.id) };
+const templates = [
+  { id: "modern", name: "Moderne", detail: "Épuré et actuel" },
+  { id: "classic", name: "Classique", detail: "Sobre et professionnel" },
+  { id: "student", name: "Étudiant", detail: "Simple et lisible" },
+  { id: "minimal", name: "Minimaliste", detail: "Aéré et élégant" },
+  { id: "elegant", name: "Élégant", detail: "Raffiné et équilibré" },
+  { id: "creative", name: "Créatif", detail: "Original et dynamique" },
+  { id: "executive", name: "Cadre", detail: "Pour les profils expérimentés" },
+  { id: "compact", name: "Compact", detail: "Pour tenir sur une page" },
+  { id: "sidebar", name: "Colonne latérale", detail: "Informations en deux zones" },
+  { id: "academic", name: "Académique", detail: "Études et parcours détaillés" },
+] as const;
 
 function parseImportedText(text: string, base: CVEditorData): CVEditorData {
   const result: CVEditorData = { ...base };
@@ -97,7 +109,7 @@ async function extractFile(file: File): Promise<string> {
 
 export default function CVVisualEditor({ value, onChange, template, onTemplateChange, design, onDesignChange }: {
   value: CVEditorData; onChange: (value: CVEditorData) => void;
-  template: "classic" | "modern" | "student"; onTemplateChange: (value: "classic" | "modern" | "student") => void;
+  template: typeof templates[number]["id"]; onTemplateChange: (value: typeof templates[number]["id"]) => void;
   design: CVDesign; onDesignChange: (value: CVDesign) => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -147,8 +159,8 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
           <button type="button" className={tab==="sections"?"active":""} onClick={()=>setTab("sections")}>Blocs</button>
         </div>
         {tab === "model" && <div className="cv-tool-content"><b>Choisir un modèle</b>
-          {(["modern","classic","student"] as const).map(key=><button type="button" key={key} className={"cv-model-choice "+(template===key?"active":"")} onClick={()=>onTemplateChange(key)}>
-            <span className={"cv-model-swatch "+key}></span><span><b>{key==="modern"?"Moderne":key==="classic"?"Classique":"Étudiant"}</b><small>{key==="modern"?"Épuré et actuel":key==="classic"?"Sobre et professionnel":"Simple et lisible"}</small></span>
+          {templates.map(item=><button type="button" key={item.id} className={"cv-model-choice "+(template===item.id?"active":"")} onClick={()=>onTemplateChange(item.id)}>
+            <span className={"cv-model-swatch "+item.id}></span><span><b>{item.name}</b><small>{item.detail}</small></span>
           </button>)}
         </div>}
         {tab === "style" && <div className="cv-tool-content"><b>Couleur principale</b><div className="cv-color-list">{presets.map(p=><button type="button" key={p.value} title={p.name} aria-label={p.name} className={design.accentColor===p.value?"selected":""} style={{background:p.value}} onClick={()=>onDesignChange({...design,accentColor:p.value})}/>)}</div>
