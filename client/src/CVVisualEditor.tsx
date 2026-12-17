@@ -10,7 +10,7 @@ export type CVEditorData = {
   city: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
-export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right" };
+export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string };
 const sections = [
   { id: "summary", label: "Profil", title: "PROFIL" },
   { id: "experience", label: "Expérience", title: "EXPÉRIENCE PROFESSIONNELLE" },
@@ -112,7 +112,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
   template: typeof templates[number]["id"]; onTemplateChange: (value: typeof templates[number]["id"]) => void;
   design: CVDesign; onDesignChange: (value: CVDesign) => void;
 }) {
-  const fileRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);\n  const photoRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<"model" | "style" | "sections">("model");
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
@@ -147,7 +147,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
   return <section className="cv-canva">
     <div className="cv-canva-top">
       <div><b>Éditeur visuel de CV</b><small>Personnalisez votre document en direct</small></div>
-      <button type="button" className="cv-import-btn" onClick={() => fileRef.current?.click()} disabled={importing}>{importing ? "Importation…" : "＋ Importer un CV"}</button>
+      <div className="cv-top-actions"><button type="button" className="cv-import-btn" onClick={() => photoRef.current?.click()}>＋ Photo de profil</button>{design.photoDataUrl && <button type="button" className="cv-remove-photo" onClick={() => onDesignChange({...design,photoDataUrl:undefined})}>Retirer</button>}<button type="button" className="cv-import-btn" onClick={() => fileRef.current?.click()} disabled={importing}>{importing ? "Importation…" : "＋ Importer un CV"}</button></div>\n      <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>10*1024*1024){setMessage("La photo ne doit pas dépasser 10 Mo.");e.target.value="";return;}try{const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("Impossible de lire cette photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("Format de photo non pris en charge. Choisissez une image JPG ou PNG."));img.onload=()=>{const canvas=document.createElement("canvas");const scale=Math.min(1,480/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext("2d");if(!ctx){reject(new Error("Traitement de la photo impossible."));return;}ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.78));};img.src=String(reader.result);};reader.readAsDataURL(file);});onDesignChange({...design,photoDataUrl:data});setMessage("Photo ajoutée au CV.");}catch(err){setMessage(err instanceof Error?err.message:"Impossible d’ajouter cette photo.");}finally{e.target.value="";}}}/>\n      <input ref={fileRef} type="file"
       <input ref={fileRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e => void importCV(e.target.files?.[0])}/>
     </div>
     {message && <p className="cv-import-message" role="status">{message}</p>}
@@ -180,7 +180,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
       </aside>
       <div className="cv-canvas-area"><div className="cv-canvas-hint">APERÇU A4 · Touchez directement un texte pour le modifier. Utilisez « Blocs » pour réorganiser les rubriques.</div>
         <article className={"cv-page cv-page-"+template} style={{fontFamily:design.fontFamily,"--cv-accent":design.accentColor,"--cv-body-size":`${design.fontSize ?? 10}px`,"--cv-text-align":design.textAlign ?? "left"} as React.CSSProperties}>
-          <header className="cv-page-header cv-direct-edit">
+          <header className="cv-page-header cv-direct-edit">\n            {design.photoDataUrl && <img className="cv-profile-photo" src={design.photoDataUrl} alt="Photo de profil du CV" />}
             <h3><span contentEditable suppressContentEditableWarning data-placeholder="Prénom" onBlur={e=>setField("firstName",e.currentTarget.innerText.trim())}>{value.firstName}</span>{" "}<span contentEditable suppressContentEditableWarning data-placeholder="Nom" onBlur={e=>setField("lastName",e.currentTarget.innerText.trim())}>{value.lastName}</span></h3>
             <p contentEditable suppressContentEditableWarning data-placeholder="Intitulé du poste recherché" onBlur={e=>setField("jobTitle",e.currentTarget.innerText.trim())}>{value.jobTitle}</p>
             <small className="cv-contact-edit">
