@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Document, Packer, Paragraph, TextRun } from "docx";
+import { Document, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import { jsPDF } from "jspdf";
 import { sb } from "./supabase";
 import type { Service } from "./store";
@@ -111,9 +111,10 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     pdf.setFillColor(navy[0],navy[1],navy[2]); pdf.rect(0,0,210,49,"F");
     const pdfFont = selectedDesign.fontFamily === "Georgia" || selectedDesign.fontFamily === "Times New Roman" ? "times" : selectedDesign.fontFamily === "Verdana" ? "courier" : "helvetica";
     pdf.setTextColor(255,255,255); pdf.setFont(pdfFont,"bold"); pdf.setFontSize(23);
-    pdf.text((d.firstName+" "+d.lastName).trim(),left,20,{maxWidth:170});
-    pdf.setFont(pdfFont,"normal"); pdf.setFontSize(12); pdf.text(d.jobTitle,left,29,{maxWidth:170});
-    pdf.setFontSize(9); pdf.text([d.phone,d.email,d.city].filter(Boolean).join("  •  "),left,39,{maxWidth:174});
+    pdf.text((d.firstName+" "+d.lastName).trim(),left,20,{maxWidth:selectedDesign.photoDataUrl?135:170});
+    pdf.setFont(pdfFont,"normal"); pdf.setFontSize(12); pdf.text(d.jobTitle,left,29,{maxWidth:selectedDesign.photoDataUrl?135:170});
+    pdf.setFontSize(9); pdf.text([d.phone,d.email,d.city].filter(Boolean).join("  •  "),left,39,{maxWidth:selectedDesign.photoDataUrl?135:174});
+    if(selectedDesign.photoDataUrl) pdf.addImage(selectedDesign.photoDataUrl,"JPEG",166,8,27,27);
     let y=61;
     const addBlock=(heading:string,content:string)=>{
       if(!content.trim())return;
@@ -133,8 +134,9 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
 
   const downloadWord = async (d: CVData, style: Draft["template"], selectedDesign: CVDesign = design) => {
     const color = (selectedDesign.accentColor || (style === "classic" ? "#233041" : style === "student" ? "#187052" : "#204C82")).replace("#","").toUpperCase();
+    const photoRun = selectedDesign.photoDataUrl ? new ImageRun({type:"jpg",data:Uint8Array.from(atob(selectedDesign.photoDataUrl.split(",")[1]),char=>char.charCodeAt(0)),transformation:{width:70,height:70}}) : null;
     const children = [
-      new Paragraph({children:[new TextRun({text:(d.firstName+" "+d.lastName).trim(),bold:true,size:34,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:120}}),
+      new Paragraph({children:[...(photoRun?[photoRun]:[]),new TextRun({text:(d.firstName+" "+d.lastName).trim(),bold:true,size:34,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:120}}),
       new Paragraph({children:[new TextRun({text:d.jobTitle,bold:true,size:24,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:100}}),
       new Paragraph({children:[new TextRun({text:[d.phone,d.email,d.city].filter(Boolean).join("  |  "),size:18,color:"555555"})],spacing:{after:260}}),
       ...sections(d,selectedDesign).flatMap(([heading,content]) => [
