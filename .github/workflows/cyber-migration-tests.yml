@@ -61,7 +61,7 @@ jobs:
             supabase/migrations/20261214220000_cyber_freemium_subscriptions.sql \
             supabase/migrations/20261214221000_cyber_quota_reservations.sql \
             supabase/migrations/20261218100000_cyber_cv_autosave.sql \
-            supabase/migrations/20261218120000_cyber_cv_version_history.sql
+            supabase/migrations/20261218120000_cyber_cv_version_history.sql \
             supabase/migrations/20261218140000_cyber_personal_document_library.sql
           do
             echo "Applying $migration"
