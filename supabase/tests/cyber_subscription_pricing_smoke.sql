@@ -183,6 +183,23 @@ begin
 end;
 $cancel_quota$;
 
+do $reservation_after_cancel$
+declare
+  v_reservation_id uuid;
+  v_allowed boolean;
+begin
+  select reservation_id, allowed
+    into v_reservation_id, v_allowed
+    from public.reserve_cyber_service_quota('cv_creation', 1, 'quota-after-cancel-test');
+  if not coalesce(v_allowed, false) or v_reservation_id is null then
+    raise exception 'Reservation must see the quota restored after cancellation';
+  end if;
+  if public.release_cyber_service_reservation(v_reservation_id) <> 'released' then
+    raise exception 'Temporary test reservation should be released cleanly';
+  end if;
+end;
+$reservation_after_cancel$;
+
 insert into public.orders(id, client_id, total_fcfa, delivery_fee_fcfa)
 values ('abababab-abab-4bab-8bab-abababababab', '44444444-4444-4444-8444-444444444444', 0, 0);
 insert into public.order_items(order_id, service_id, name_snapshot, unit_price_fcfa, quantity)
