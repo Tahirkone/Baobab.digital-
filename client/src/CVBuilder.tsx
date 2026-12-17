@@ -271,7 +271,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     window.setTimeout(()=>URL.revokeObjectURL(url),30000);
   };
 
-  return <div className="screen">
+  return <div className="screen messages-fullscreen cv-builder-fullscreen">
     <button className="back" onClick={onBack}>‹ Retour</button>
     <div className="account-page-heading"><span>OUTIL CYBER</span><h1>Créer un CV</h1><p>Choisissez un modèle, puis créez votre CV dans un espace de conception visuelle.</p></div>
     {notice && <div className="notice" role="status">{notice}</div>}

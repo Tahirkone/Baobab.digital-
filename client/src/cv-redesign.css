@@ -194,3 +194,47 @@
   .cv-free-properties{max-height:22dvh;padding:6px 7px}
   .cv-free-tools button{font-size:9px}
 }
+
+
+/* CV Builder uses the same edge-to-edge viewport treatment as Discussions. */
+.cv-builder-fullscreen{
+  position:fixed!important;
+  inset:0!important;
+  z-index:45!important;
+  width:100vw!important;
+  height:var(--cyber-stable-height,100dvh)!important;
+  min-height:0!important;
+  max-height:var(--cyber-stable-height,100dvh)!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background:#f7f9fc!important;
+  display:block!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  box-sizing:border-box!important;
+}
+.app.app-client .cv-builder-fullscreen{
+  width:100vw!important;
+  max-width:none!important;
+  margin:0!important;
+  padding-left:0!important;
+  padding-right:0!important;
+}
+.cv-builder-fullscreen>.back,
+.cv-builder-fullscreen>.account-page-heading,
+.cv-builder-fullscreen>form,
+.cv-builder-fullscreen>section{
+  width:100%!important;
+  max-width:none!important;
+  margin-left:0!important;
+  margin-right:0!important;
+  box-sizing:border-box!important;
+}
+.cv-builder-fullscreen>.back{padding:10px 16px!important}
+.cv-builder-fullscreen>.account-page-heading{padding:8px 16px 14px!important}
+.cv-builder-fullscreen>form,
+.cv-builder-fullscreen>section{border-radius:0!important}
