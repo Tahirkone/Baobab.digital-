@@ -158,10 +158,18 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
           <button type="button" className={tab==="style"?"active":""} onClick={()=>setTab("style")}>Style</button>
           <button type="button" className={tab==="sections"?"active":""} onClick={()=>setTab("sections")}>Blocs</button>
         </div>
-        {tab === "model" && <div className="cv-tool-content"><b>Choisir un modèle</b>
-          {templates.map(item=><button type="button" key={item.id} className={"cv-model-choice "+(template===item.id?"active":"")} onClick={()=>onTemplateChange(item.id)}>
-            <span className={"cv-model-swatch "+item.id}></span><span><b>{item.name}</b><small>{item.detail}</small></span>
-          </button>)}
+        {tab === "model" && <div className="cv-tool-content cv-gallery-content">
+          <div className="cv-gallery-heading"><b>Modèles de CV</b><small>Choisissez un design comme dans Canva</small></div>
+          <div className="cv-template-gallery">
+            {templates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>onTemplateChange(item.id)} aria-pressed={template===item.id}>
+              <span className={"cv-gallery-paper cv-page-"+item.id}>
+                <span className="cv-gallery-paper-head"><i></i><i></i><i></i></span>
+                <span className="cv-gallery-paper-body"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              </span>
+              <span className="cv-gallery-caption"><b>{item.name}</b><small>{item.detail}</small></span>
+              {template===item.id && <span className="cv-gallery-check">✓</span>}
+            </button>)}
+          </div>
         </div>}
         {tab === "style" && <div className="cv-tool-content"><b>Couleur principale</b><div className="cv-color-list">{presets.map(p=><button type="button" key={p.value} title={p.name} aria-label={p.name} className={design.accentColor===p.value?"selected":""} style={{background:p.value}} onClick={()=>onDesignChange({...design,accentColor:p.value})}/>)}</div>
           <label className="cv-style-label">Police du CV<select value={design.fontFamily} onChange={e=>onDesignChange({...design,fontFamily:e.target.value})}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Times New Roman</option></select></label>
