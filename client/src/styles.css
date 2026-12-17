@@ -5932,3 +5932,9 @@ body { overflow: hidden; }
 .cv-page-section-actions button:active{background:#e4ebf7;transform:scale(.96)}
 @media(max-width:560px){.cv-page-section-actions button{width:32px;height:32px;min-width:32px;font-size:17px}}
 @media print{.cv-page-section-actions{display:none!important}}
+
+
+/* Réglages typographiques globaux de l'éditeur CV */
+.cv-inline-content{font-size:var(--cv-body-size,10px);text-align:var(--cv-text-align,left)}
+.cv-page-section-heading{ text-align:var(--cv-text-align,left) }
+.cv-page-header{text-align:var(--cv-text-align,left)}

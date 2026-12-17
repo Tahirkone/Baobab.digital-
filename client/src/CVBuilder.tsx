@@ -27,7 +27,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
 }) {
   const [form,setForm] = useState<CVData>(emptyCV);
   const [template,setTemplate] = useState<Draft["template"]>("modern");
-  const [design,setDesign] = useState<CVDesign>({accentColor:"#2457a7",fontFamily:"Arial",sectionOrder:["summary","experience","education","skills","languages","interests"]});
+  const [design,setDesign] = useState<CVDesign>({accentColor:"#2457a7",fontFamily:"Arial",sectionOrder:["summary","experience","education","skills","languages","interests"],fontSize:10,textAlign:"left"});
   const [drafts,setDrafts] = useState<Draft[]>([]);
   const [orders,setOrders] = useState<Record<string,Order>>({});
   const [payments,setPayments] = useState<Payment[]>([]);
@@ -119,11 +119,11 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       if(!content.trim())return;
       if(y>260){pdf.addPage();y=20;}
       pdf.setTextColor(navy[0],navy[1],navy[2]);pdf.setFont(pdfFont,"bold");pdf.setFontSize(11);pdf.text(heading,left,y);y+=6;
-      pdf.setTextColor(45,52,62);pdf.setFont(pdfFont,"normal");pdf.setFontSize(10);
+      pdf.setTextColor(45,52,62);pdf.setFont(pdfFont,"normal");pdf.setFontSize(selectedDesign.fontSize ?? 10);
       for(const line of lines(content)){
         const wrapped=pdf.splitTextToSize("• "+line,174);
         if(y+wrapped.length*5>280){pdf.addPage();y=20;}
-        pdf.text(wrapped,left,y);y+=wrapped.length*5+1;
+        pdf.text(wrapped,selectedDesign.textAlign === "center" ? 105 : selectedDesign.textAlign === "right" ? right : left,y,{align:selectedDesign.textAlign ?? "left",maxWidth:174});y+=wrapped.length*5+1;
       }
       y+=5;
     };
@@ -139,7 +139,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       new Paragraph({children:[new TextRun({text:[d.phone,d.email,d.city].filter(Boolean).join("  |  "),size:18,color:"555555"})],spacing:{after:260}}),
       ...sections(d,selectedDesign).flatMap(([heading,content]) => [
         new Paragraph({children:[new TextRun({text:String(heading),bold:true,size:22,color})],spacing:{before:220,after:90}}),
-        ...lines(String(content)).map(line => new Paragraph({text:"• "+line,spacing:{after:70}})),
+        ...lines(String(content)).map(line => new Paragraph({text:"• "+line,alignment:selectedDesign.textAlign === "center" ? "center" : selectedDesign.textAlign === "right" ? "right" : "left",spacing:{after:70},style:"Normal"})),
       ]),
     ];
     const doc = new Document({sections:[{children}]});
