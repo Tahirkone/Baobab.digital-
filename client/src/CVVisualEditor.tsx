@@ -197,6 +197,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
             <h4 className="cv-page-section-heading"><span>{section.title}</span><span className="cv-page-section-actions"><button type="button" aria-label={"Monter "+section.label} title="Monter" onClick={()=>move(section.id,-1)} disabled={design.sectionOrder.indexOf(section.id)===0}>↑</button><button type="button" aria-label={"Descendre "+section.label} title="Descendre" onClick={()=>move(section.id,1)} disabled={design.sectionOrder.indexOf(section.id)===design.sectionOrder.length-1}>↓</button></span></h4>
             <div className="cv-inline-content" contentEditable suppressContentEditableWarning data-placeholder={"Cliquez pour saisir votre "+section.label.toLocaleLowerCase("fr")} onBlur={e=>setField(section.id as keyof CVEditorData,e.currentTarget.innerText.replace(/\n+$/,""))}>{value[section.id as keyof CVEditorData] || ""}</div>
           </section>)}
+          {(design.elements || []).map(item => <div key={item.id} className="cv-preview-custom" style={{left:item.x+"%",top:item.y+"%",width:item.w+"%",height:item.h+"%",color:item.color||"#263342",fontSize:item.fontSize||14,background:item.type==="shape"?(item.background||"#dce7f5"):"transparent"}}>{item.type==="image"?<img src={item.src} alt="Élément du CV"/>:item.type==="shape"?null:item.content}</div>)}
         </article>
       </div>
     </div>
