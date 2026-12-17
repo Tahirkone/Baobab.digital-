@@ -5782,3 +5782,28 @@ body { overflow: hidden; }
   .tech-menu-icon { width:40px; height:40px; border-radius:13px; }
   .tech-menu-list button b { font-size:14px; }
 }
+
+
+/* Générateur de CV : affichage mobile et choix des modèles */
+.client-cv-quick-action { margin: 12px 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.client-cv-quick-action > div { min-width: 0; }
+.client-cv-quick-action .btn { flex: 0 0 auto; }
+.grid-two { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.cv-template-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; margin: 12px 0 16px; }
+.cv-template-option { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 12px 9px; border: 1px solid var(--line,#dce3ee); border-radius: 13px; background: var(--card,#fff); cursor: pointer; }
+.cv-template-option.selected { border: 2px solid var(--primary,#315cff); background: var(--soft,#f3f7ff); padding: 11px 8px; }
+.cv-template-option input { margin: 0 0 4px; accent-color: var(--primary,#315cff); }
+.cv-template-option b { font-size: 13px; }
+.cv-template-option small { color: var(--muted,#64748b); font-size: 11px; line-height: 1.35; }
+.cv-draft-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-top: 1px solid var(--line,#e2e8f0); }
+.cv-draft-row > div:first-child { min-width: 0; display: grid; gap: 4px; }
+.cv-draft-row small { display: block; color: var(--muted,#64748b); font-size: 12px; overflow-wrap: anywhere; }
+.cv-download-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+@media (max-width: 520px) {
+  .client-cv-quick-action { align-items: flex-start; flex-direction: column; }
+  .grid-two { grid-template-columns: 1fr; gap: 0; }
+  .cv-template-options { grid-template-columns: 1fr; }
+  .cv-template-option { display: grid; grid-template-columns: 18px 1fr; align-items: center; }
+  .cv-template-option input { grid-row: span 2; }
+  .cv-draft-row { align-items: flex-start; flex-direction: column; }
+}
