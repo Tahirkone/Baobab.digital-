@@ -181,12 +181,12 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
       <div className="cv-canvas-area"><div className="cv-canvas-hint">APERÇU A4 · MODIFICATION EN DIRECT</div>
         <article className={"cv-page cv-page-"+template} style={{fontFamily:design.fontFamily,"--cv-accent":design.accentColor} as React.CSSProperties}>
           <header className="cv-page-header cv-direct-edit">
-            <h3><span contentEditable suppressContentEditableWarning data-placeholder="Prénom" onBlur={e=>setField("firstName",e.currentTarget.innerText.trim())}>{value.firstName || "Prénom"}</span>{" "}<span contentEditable suppressContentEditableWarning data-placeholder="Nom" onBlur={e=>setField("lastName",e.currentTarget.innerText.trim())}>{value.lastName || "Nom"}</span></h3>
-            <p contentEditable suppressContentEditableWarning data-placeholder="Intitulé du poste recherché" onBlur={e=>setField("jobTitle",e.currentTarget.innerText.trim())}>{value.jobTitle || "Intitulé du poste recherché"}</p>
+            <h3><span contentEditable suppressContentEditableWarning data-placeholder="Prénom" onBlur={e=>setField("firstName",e.currentTarget.innerText.trim())}>{value.firstName}</span>{" "}<span contentEditable suppressContentEditableWarning data-placeholder="Nom" onBlur={e=>setField("lastName",e.currentTarget.innerText.trim())}>{value.lastName}</span></h3>
+            <p contentEditable suppressContentEditableWarning data-placeholder="Intitulé du poste recherché" onBlur={e=>setField("jobTitle",e.currentTarget.innerText.trim())}>{value.jobTitle}</p>
             <small className="cv-contact-edit">
-              <span contentEditable suppressContentEditableWarning data-placeholder="Téléphone" onBlur={e=>setField("phone",e.currentTarget.innerText.trim())}>{value.phone || "Téléphone"}</span>{" · "}
-              <span contentEditable suppressContentEditableWarning data-placeholder="E-mail" onBlur={e=>setField("email",e.currentTarget.innerText.trim())}>{value.email || "E-mail"}</span>{" · "}
-              <span contentEditable suppressContentEditableWarning data-placeholder="Ville" onBlur={e=>setField("city",e.currentTarget.innerText.trim())}>{value.city || "Ville"}</span>
+              <span contentEditable suppressContentEditableWarning data-placeholder="Téléphone" onBlur={e=>setField("phone",e.currentTarget.innerText.trim())}>{value.phone}</span>{" · "}
+              <span contentEditable suppressContentEditableWarning data-placeholder="E-mail" onBlur={e=>setField("email",e.currentTarget.innerText.trim())}>{value.email}</span>{" · "}
+              <span contentEditable suppressContentEditableWarning data-placeholder="Ville" onBlur={e=>setField("city",e.currentTarget.innerText.trim())}>{value.city}</span>
             </small>
           </header>
           {previewSections.map((section:any)=><section className="cv-page-section cv-direct-edit-section" key={section.id} draggable onDragStart={()=>setDragging(section.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>reorder(section.id)}>
