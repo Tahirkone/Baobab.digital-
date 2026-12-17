@@ -155,13 +155,13 @@ insert into public.order_items(order_id, service_id, name_snapshot, unit_price_f
 values ('88888888-8888-4888-8888-888888888888', 6, 'Lettre de motivation', 2000, 1);
 update public.orders set total_fcfa = 2000 where id = '88888888-8888-4888-8888-888888888888';
 
-do $
+do $$
 begin
   if (select unit_price_fcfa from public.order_items where order_id = '88888888-8888-4888-8888-888888888888') <> 2000 then
     raise exception 'A service excluded from the active plan must retain its normal price';
   end if;
 end;
-$;
+$$;
 reset role;
 
 select 'CYBER subscription pricing regression tests passed' as result;
