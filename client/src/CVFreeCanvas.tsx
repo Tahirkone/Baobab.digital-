@@ -37,6 +37,27 @@ type Props = {
 
 type Gesture = { id: string; mode: "move" | "resize"; pointerX: number; pointerY: number; x: number; y: number; w: number; h: number };
 
+function ToolIcon({ name }: { name: string }) {
+  const common = { width: 25, height: 25, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
+  const paths: Record<string, React.ReactNode> = {
+    edit: <><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></>,
+    font: <><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></>,
+    "text-style": <><path d="M4 6h16"/><path d="M8 6v14"/><path d="M16 6v14"/><path d="M6 20h4"/><path d="M14 20h4"/></>,
+    size: <><path d="M4 7V4h16v3"/><path d="M12 4v16"/><path d="M8 20h8"/></>,
+    color: <><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h1.2A4.9 4.9 0 0 0 22 9.8C22 6 17.5 3 12 3Z"/><path d="M7.5 10h.01M10 7.5h.01M15 7.5h.01"/></>,
+    format: <><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h13"/><path d="m18 10 2 2-2 2"/></>,
+    advanced: <><path d="M4 7V4h16v3"/><path d="M12 4v16"/><path d="M8 20h8"/><path d="m3 12 3-3 3 3"/></>,
+    effects: <><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z"/></>,
+    animate: <><circle cx="12" cy="12" r="8"/><path d="M12 4v4l3 2"/><path d="M4 4 2 2M20 4l2-2"/></>,
+    opacity: <><path d="M12 3 3 12l9 9 9-9Z"/><path d="m8 8 8 8"/></>,
+    layers: <><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></>,
+    position: <><path d="M12 2v20M2 12h20"/><path d="m8 6 4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></>,
+    more: <><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,
+  };
+  return <svg {...common}>{paths[name] || paths.more}</svg>;
+}
+
+
 const makeElement = (type: CVCanvasElement["type"]): CVCanvasElement => ({
   id: "cv-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
   type, x: 10, y: 12, w: type === "shape" ? 28 : 72, h: type === "shape" ? 10 : 8,
@@ -48,12 +69,19 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
   const stageRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const profileRef = useRef<HTMLInputElement>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => design.elements?.find(item => item.type === "section")?.id || design.elements?.[0]?.id || null);
   const [zoom, setZoom] = useState(100);
   const [gesture, setGesture] = useState<Gesture | null>(null);
-  const [activeTool, setActiveTool] = useState<string | null>(null);
+  const [activeTool, setActiveTool] = useState<string | null>("edit");
   const elements = design.elements || [];
   const active = elements.find(item => item.id === selected);
+  React.useEffect(() => {
+    if (!selected && elements.length) {
+      const first = elements.find(item => item.type === "section") || elements[0];
+      setSelected(first.id);
+      setActiveTool("edit");
+    }
+  }, [elements, selected]);
 
   const update = (id: string, patch: Partial<CVCanvasElement>) => {
     const current = elements.find(item => item.id === id);
@@ -227,10 +255,10 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
     <footer className="cv-free-footer cv-canva-dock">
       <nav className="cv-free-mobile-nav" aria-label="Raccourcis de modification">
         {[
-          ["edit","Modification","✎"],["font","Police","𝑓"],["text-style","Styles de texte","H"],["size","Taille de police","aA"],
-          ["color","Couleur","A"],["format","Format","☷"],["advanced","Avancé","T↔"],["effects","Effets","◐"],
-          ["animate","Animer","◌"],["opacity","Transparence","▦"],["layers","Calques","◇"],["position","Position","✥"],["more","Plus","•••"]
-        ].map(([id,label,glyph])=><button type="button" key={id} className={activeTool===id?"active":""} aria-pressed={activeTool===id} onClick={()=>setActiveTool(activeTool===id?null:id)}><span>{glyph}</span><small>{label}</small></button>)}
+          ["edit","Modification"],["font","Police"],["text-style","Styles de texte"],["size","Taille de police"],
+          ["color","Couleur"],["format","Format"],["advanced","Avancé"],["effects","Effets"],
+          ["animate","Animer"],["opacity","Transparence"],["layers","Calques"],["position","Position"],["more","Plus"]
+        ].map(([id,label])=><button type="button" key={id} className={activeTool===id?"active":""} aria-pressed={activeTool===id} onClick={()=>setActiveTool(activeTool===id?null:id)}><span className="cv-tool-icon"><ToolIcon name={id}/></span><small>{label}</small></button>)}
       </nav>
       <button type="button" className="cv-free-finish" onClick={onClose} aria-label="Terminer les modifications">✓</button>
     </footer>

@@ -791,3 +791,59 @@
   .cv-canva-dock .cv-free-mobile-nav{justify-content:center!important}
   .cv-canva-dock .cv-free-mobile-nav button{flex-basis:94px!important;min-width:94px!important}
 }
+
+
+/* CYBER mobile editor final usability pass: real icons, larger sheet and clear tools. */
+.cv-free-mobile-nav button .cv-tool-icon{
+  display:flex!important;width:28px!important;height:28px!important;
+  align-items:center!important;justify-content:center!important;flex:0 0 28px!important;
+  color:#17243b!important;
+}
+.cv-free-mobile-nav button .cv-tool-icon svg{
+  display:block!important;width:25px!important;height:25px!important;
+  stroke:currentColor!important;fill:none!important;opacity:1!important;
+}
+.cv-free-mobile-nav button small{
+  display:block!important;color:inherit!important;font-size:10px!important;
+  line-height:1.15!important;font-weight:800!important;white-space:normal!important;
+}
+.cv-free-mobile-nav button.active .cv-tool-icon{color:#2457a7!important}
+.cv-free-mobile-nav button.active{
+  background:#edf3ff!important;color:#214b9a!important;
+  box-shadow:inset 0 0 0 1px #d5e2ff!important;
+}
+.cv-free-properties.tool-open{
+  max-height:34dvh!important;
+  padding:14px!important;
+}
+.cv-free-properties.tool-open>b{
+  font-size:18px!important;font-weight:900!important;
+}
+.cv-free-properties.tool-open .cv-free-selected{
+  font-size:16px!important;font-weight:900!important;
+}
+.cv-free-workspace{overscroll-behavior:contain!important}
+@media(max-width:700px){
+  .cv-free-stage{
+    width:min(calc(100vw - 12px),calc((100dvh - 125px)*210/297))!important;
+    max-width:calc(100vw - 12px)!important;
+    max-height:none!important;aspect-ratio:210/297!important;
+    border-radius:2px!important;
+  }
+  .cv-free-workspace{
+    padding:5px 3px!important;
+    align-items:flex-start!important;
+  }
+  .cv-free-stage-wrap{width:100%!important;align-items:flex-start!important}
+  .cv-free-properties.tool-open{
+    bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;
+    max-height:32dvh!important;
+    padding:12px!important;
+  }
+  .cv-free-mobile-nav button{
+    flex-basis:72px!important;min-width:72px!important;
+    min-height:64px!important;gap:4px!important;
+  }
+  .cv-free-mobile-nav button .cv-tool-icon{width:30px!important;height:30px!important}
+  .cv-free-mobile-nav button .cv-tool-icon svg{width:27px!important;height:27px!important}
+}
