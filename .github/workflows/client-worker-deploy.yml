@@ -24,7 +24,7 @@ jobs:
       run:
         working-directory: client
     env:
-      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_URL: https://cyber-client-live.konetahir10.workers.dev/supabase
       VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
       VITE_APP: client
       VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
