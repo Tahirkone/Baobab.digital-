@@ -221,7 +221,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
     <div className="cv-canva-workspace">
       <aside className="cv-tools">
         <div className="cv-tool-tabs">
-          {screen !== "editor" && <button type="button" className={tab==="model"?"active":""} onClick={()=>setTab("model")}>Modèles</button>
+          {screen !== "editor" && <button type="button" className={tab==="model"?"active":""} onClick={()=>setTab("model")}>Modèles</button>}
           <button type="button" className={tab==="style"?"active":""} onClick={()=>setTab("style")}>Style</button>
           <button type="button" className={tab==="sections"?"active":""} onClick={()=>setTab("sections")}>Blocs</button>
         </div>
