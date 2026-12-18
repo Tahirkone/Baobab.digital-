@@ -219,6 +219,15 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
         </div>
       </main>
     </div>
-    <footer className="cv-free-footer"><nav className="cv-free-mobile-nav" aria-label="Raccourcis de modification"><button type="button" onClick={()=>setActiveTool(activeTool==="selection"?null:"selection")}><span>✎</span>Modifier</button><button type="button" onClick={()=>add("text")}><span>T</span>Texte</button><button type="button" onClick={()=>setActiveTool(activeTool==="font"?null:"font")}><span>𝑨</span>Police</button><button type="button" onClick={()=>setActiveTool(activeTool==="size"?null:"size")}><span>↕</span>Taille</button><button type="button" onClick={()=>setActiveTool(activeTool==="color"?null:"color")}><span>◉</span>Couleur</button><button type="button" onClick={()=>imageRef.current?.click()}><span>▧</span>Image</button><button type="button" onClick={()=>setActiveTool(activeTool==="position"?null:"position")}><span>↔</span>Position</button><button type="button" onClick={onBackToModels || onClose}><span>▦</span>Modèles</button></nav><button type="button" className="cv-free-finish" onClick={onClose}>Terminer</button></footer>
+    <footer className="cv-free-footer cv-canva-dock">
+      <nav className="cv-free-mobile-nav" aria-label="Raccourcis de modification">
+        {[
+          ["edit","Modification","✎"],["font","Police","𝑓"],["text-style","Styles de texte","H"],["size","Taille de police","aA"],
+          ["color","Couleur","A"],["format","Format","☷"],["advanced","Avancé","T↔"],["effects","Effets","◐"],
+          ["animate","Animer","◌"],["opacity","Transparence","▦"],["layers","Calques","◇"],["position","Position","✥"],["more","Plus","•••"]
+        ].map(([id,label,glyph])=><button type="button" key={id} className={activeTool===id?"active":""} aria-pressed={activeTool===id} onClick={()=>setActiveTool(activeTool===id?null:id)}><span>{glyph}</span><small>{label}</small></button>)}
+      </nav>
+      <button type="button" className="cv-free-finish" onClick={onClose} aria-label="Terminer les modifications">✓</button>
+    </footer>
   </div>;
 }
