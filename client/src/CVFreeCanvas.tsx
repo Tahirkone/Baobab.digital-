@@ -78,6 +78,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
   const stageRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const profileRef = useRef<HTMLInputElement>(null);
+  const defaultsInitialized = useRef(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(100);
   const [gesture, setGesture] = useState<Gesture | null>(null);
@@ -85,18 +86,18 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
   const elements = design.elements || [];
   const active = elements.find(item => item.id === selected);
   React.useEffect(() => {
+    if (defaultsInitialized.current) return;
+    defaultsInitialized.current = true;
     const existing = design.elements || [];
     const defaults: CVCanvasElement[] = [
       { id: "cv-header-shape", type: "shape", role: "header", x: 0, y: 0, w: 100, h: 17, background: design.accentColor || "#2457a7", color: "#ffffff", shapeVariant: "rectangle" },
-      { id: "cv-header-name", type: "heading", role: "header-name", x: 8, y: 4.2, w: 84, h: 5, content: [value.firstName, value.lastName].filter(Boolean).join(" ") || "Votre nom", color: "#ffffff", fontSize: 25, fontWeight: "bold" },
-      { id: "cv-header-role", type: "text", role: "header-role", x: 8, y: 10, w: 84, h: 3.5, content: value.jobTitle || "Intitulé du poste", color: "#ffffff", fontSize: 13 }
+      { id: "cv-header-name", type: "heading", role: "header-name", x: design.photoDataUrl ? 29 : 8, y: 4.2, w: design.photoDataUrl ? 63 : 84, h: 5, content: [value.firstName, value.lastName].filter(Boolean).join(" ") || "Votre nom", color: "#ffffff", fontSize: 25, fontWeight: "bold" },
+      { id: "cv-header-role", type: "text", role: "header-role", x: design.photoDataUrl ? 29 : 8, y: 10, w: design.photoDataUrl ? 63 : 84, h: 3.5, content: value.jobTitle || "Intitulé du poste", color: "#ffffff", fontSize: 13 }
     ];
-    const photo = design.photoDataUrl ? [{ id: "cv-header-photo", type: "image" as const, role: "header-photo" as const, x: 7, y: 3, w: 19, h: 12, src: design.photoDataUrl, imageFit: "cover" as const }] : [];
-    const defaultsWithPhoto = [...defaults, ...photo];
-    const missing = defaultsWithPhoto.filter(item => !existing.some(current => current.id === item.id));
-    const synced = existing.map(item => item.id === "cv-header-photo" && design.photoDataUrl ? { ...item, src: design.photoDataUrl } : item).filter(item => item.id !== "cv-header-photo" || !!design.photoDataUrl);
-    if (missing.length || synced.length !== existing.length || synced.some((item,index)=>item!==existing[index])) onDesignChange({ ...design, elements: [...synced, ...missing] });
-  }, [design, value.firstName, value.lastName, value.jobTitle]);
+    if (design.photoDataUrl) defaults.push({ id: "cv-header-photo", type: "image", role: "header-photo", x: 7, y: 3, w: 19, h: 12, src: design.photoDataUrl, imageFit: "cover" });
+    const missing = defaults.filter(item => !existing.some(current => current.id === item.id));
+    if (missing.length) onDesignChange({ ...design, elements: [...existing, ...missing] });
+  }, []);
 
   const update = (id: string, patch: Partial<CVCanvasElement>) => {
     const current = elements.find(item => item.id === id);
@@ -167,7 +168,9 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
         const context = canvas.getContext("2d");
         if (!context) { window.alert("Impossible de préparer la photo."); return; }
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        onDesignChange({ ...design, photoDataUrl: canvas.toDataURL("image/jpeg", 0.82) });
+        const photo = { id: "cv-header-photo", type: "image" as const, role: "header-photo" as const, x: 7, y: 3, w: 19, h: 12, src: canvas.toDataURL("image/jpeg", 0.82), imageFit: "cover" as const };
+        const withoutOldPhoto = (design.elements || []).filter(item => item.id !== photo.id);
+        onDesignChange({ ...design, photoDataUrl: photo.src, elements: [...withoutOldPhoto, photo] });
       };
       image.src = String(reader.result);
     };
