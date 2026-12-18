@@ -72,7 +72,11 @@ jobs:
               python3 -c 'import json; from pathlib import Path; manifest=json.loads(Path("/tmp/cyber-client-manifest.json").read_text()); assert manifest.get("display") == "standalone", "Le manifeste CLIENT ne déclare pas display=standalone."'
               curl -fsS "$URL/sw.js" -o /tmp/cyber-client-sw.js
               grep -Fq 'self.addEventListener("install"' /tmp/cyber-client-sw.js
-              echo "CYBER CLIENT live PWA, manifest and service worker are reachable."
+              AUTH_CODE=$(curl -sS -o /tmp/cyber-auth-health.json -w "%{http_code}" --max-time 30 -H "apikey: $VITE_SUPABASE_ANON_KEY" "$URL/supabase/auth/v1/health")
+              test "$AUTH_CODE" = "200" || { echo "::error::Supabase relay health check failed (HTTP $AUTH_CODE)."; cat /tmp/cyber-auth-health.json; exit 1; }
+              IMAGE_CODE=$(curl -sS -o /tmp/cyber-brand-image -w "%{http_code}" --max-time 30 "$URL/supabase/storage/v1/object/public/vitrine/brand/4d22cda3-6be9-4b12-b3ac-ca5d7c1ea179.jpg")
+              test "$IMAGE_CODE" = "200" || { echo "::error::Supabase public image relay failed (HTTP $IMAGE_CODE)."; exit 1; }
+              echo "CYBER CLIENT PWA, Supabase relay, public brand image, manifest and service worker are reachable."
               exit 0
             fi
             echo "CLIENT deployment not ready yet (attempt $attempt/15, HTTP $CODE)."
