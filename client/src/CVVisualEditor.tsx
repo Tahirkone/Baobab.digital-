@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./cv-redesign.css";
 import * as mammoth from "mammoth";
 import * as pdfjs from "pdfjs-dist";
@@ -109,14 +109,15 @@ async function extractFile(file: File): Promise<string> {
   throw new Error("Format non pris en charge. Importez un PDF ou un fichier Word .docx.");
 }
 
-export default function CVVisualEditor({ value, onChange, template, onTemplateChange, design, onDesignChange }: {
+export default function CVVisualEditor({ value, onChange, template, onTemplateChange, design, onDesignChange, screen = "editor", onTemplateSelected, onBackToModels }: {
   value: CVEditorData; onChange: (value: CVEditorData) => void;
   template: typeof templates[number]["id"]; onTemplateChange: (value: typeof templates[number]["id"]) => void;
   design: CVDesign; onDesignChange: (value: CVDesign) => void;
+  screen?: "gallery" | "editor"; onTemplateSelected?: () => void; onBackToModels?: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
-  const [tab, setTab] = useState<"model" | "style" | "sections">("model");
+  const [tab, setTab] = useState<"model" | "style" | "sections">(screen === "editor" ? "style" : "model");
   const [templateSearch, setTemplateSearch] = useState("");
   const [templateCategory, setTemplateCategory] = useState("Tous");
   const visibleTemplates = templates.filter(item =>
@@ -134,7 +135,8 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
   };
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
-  const [showFreeCanvas, setShowFreeCanvas] = useState(false);
+  const [showFreeCanvas, setShowFreeCanvas] = useState(screen === "editor");
+  useEffect(() => { setShowFreeCanvas(screen === "editor"); setTab(screen === "editor" ? "style" : "model"); }, [screen]);
   const openFreeCanvas = () => {
     const fields = [
       ["summary", "PROFIL"], ["experience", "EXPÉRIENCE PROFESSIONNELLE"],
@@ -192,6 +194,22 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
     } catch (error) { setMessage(error instanceof Error ? error.message : "Impossible de lire ce fichier."); }
     finally { setImporting(false); if (fileRef.current) fileRef.current.value = ""; }
   };
+  if (screen === "gallery") return <section className="cv-canva cv-model-gallery-page">
+    <div className="cv-canva-top"><div><b>Qu’allez-vous créer aujourd’hui ?</b><small>Choisissez un modèle gratuit pour commencer votre CV.</small></div></div>
+    <label className="cv-gallery-search"><span aria-hidden="true">⌕</span><input value={templateSearch} onChange={event=>setTemplateSearch(event.target.value)} placeholder="Rechercher un modèle de CV" aria-label="Rechercher un modèle de CV"/>{templateSearch && <button type="button" onClick={()=>setTemplateSearch("")} aria-label="Effacer la recherche">×</button>}</label>
+    <div className="cv-gallery-filter-heading"><span>Catégorie</span><span>Style</span><span>Langue</span></div>
+    <div className="cv-gallery-filters" aria-label="Filtrer les modèles">{["Tous","Professionnel","Étudiant","Simple","Créatif"].map(category=><button type="button" key={category} className={templateCategory===category?"active":""} onClick={()=>setTemplateCategory(category)}>{category}</button>)}</div>
+    <div className="cv-template-gallery">
+      <button type="button" className="cv-gallery-card cv-gallery-blank" onClick={()=>{chooseBlankDesign();onTemplateSelected?.();}}>
+        <span className="cv-gallery-blank-paper"><span>＋</span><b>Design vierge</b></span><span className="cv-gallery-caption"><b>Design vierge</b><small>Créer mon propre CV</small></span>
+      </button>
+      {visibleTemplates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>{onTemplateChange(item.id);setTab("style");setShowFreeCanvas(true);onTemplateSelected?.();}} aria-pressed={template===item.id}>
+        <span className={"cv-gallery-paper cv-page-"+item.id} role="img" aria-label={"Aperçu du modèle "+item.name} style={{backgroundImage:"url('/cv-templates/gallery-sprite.jpg')",backgroundPosition:`${((templates.findIndex(entry=>entry.id===item.id)%8)%4)*100/3}% ${Math.floor((templates.findIndex(entry=>entry.id===item.id)%8)/4)*100}%`}}/>
+        <span className="cv-gallery-caption"><b>{item.name}</b><small>{item.detail}</small></span><span className="cv-gallery-free">GRATUIT</span>
+      </button>)}
+      {!visibleTemplates.length && <p className="cv-gallery-empty">Aucun modèle ne correspond à votre recherche.</p>}
+    </div>
+  </section>;
   return <section className="cv-canva">
     <div className="cv-canva-top">
       <div><b>Qu’allez-vous créer aujourd’hui ?</b><small>Choisissez un modèle de CV puis personnalisez-le librement.</small></div>
@@ -203,7 +221,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
     <div className="cv-canva-workspace">
       <aside className="cv-tools">
         <div className="cv-tool-tabs">
-          <button type="button" className={tab==="model"?"active":""} onClick={()=>setTab("model")}>Modèles</button>
+          {screen !== "editor" && <button type="button" className={tab==="model"?"active":""} onClick={()=>setTab("model")}>Modèles</button>}
           <button type="button" className={tab==="style"?"active":""} onClick={()=>setTab("style")}>Style</button>
           <button type="button" className={tab==="sections"?"active":""} onClick={()=>setTab("sections")}>Blocs</button>
         </div>
@@ -263,6 +281,6 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
         </article>
       </div>
     </div>
-    {showFreeCanvas && <CVFreeCanvas design={freeCanvasDesign} value={value} onDesignChange={onDesignChange} onValueChange={onChange} onClose={() => setShowFreeCanvas(false)} />}
+    {showFreeCanvas && <CVFreeCanvas design={freeCanvasDesign} value={value} onDesignChange={onDesignChange} onValueChange={onChange} onClose={() => setShowFreeCanvas(false)} onBackToModels={onBackToModels} />}
   </section>;
 }

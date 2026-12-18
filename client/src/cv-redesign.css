@@ -412,3 +412,29 @@
  .cv-project-main>b{font-size:15px}
  .cv-app-bottom-nav{min-height:66px}
 }
+
+/* Distinct CV model library and editing page. */
+.cv-models-page{min-height:calc(100dvh - 150px);padding:10px 0 24px;background:#fff}
+.cv-model-gallery-page{max-width:100%!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:16px!important}
+.cv-model-gallery-page .cv-template-gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.cv-editor-page{min-height:calc(100dvh - 150px);padding:0 0 24px!important;background:#f5f6fa!important}
+.cv-editor-page-heading{position:sticky;top:0;z-index:12;display:flex;align-items:center;gap:13px;padding:12px 16px;background:#fff;border-bottom:1px solid #e6e8ee}
+.cv-editor-page-heading>button{flex:0 0 auto;border:0;border-radius:10px;background:#f1edfb;color:#6031b5;padding:10px 12px;font-weight:750}
+.cv-editor-page-heading>div{display:flex;flex-direction:column;gap:3px}
+.cv-editor-page-heading b{font-size:16px;color:#17171d}
+.cv-editor-page-heading small{font-size:11px;color:#70717a}
+.cv-editor-page #cv-visual-editor{min-width:0}
+.cv-editor-page .cv-canva{border:0;border-radius:0;box-shadow:none}
+@media(max-width:700px){
+ .cv-models-page{padding-top:0}
+ .cv-model-gallery-page{padding:14px 12px 24px!important}
+ .cv-model-gallery-page .cv-template-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:11px!important}
+ .cv-editor-page-heading{padding:10px 12px}
+ .cv-editor-page-heading>button{padding:9px 10px;font-size:12px}
+}
+
+/* The Canva-like editor is a true full-screen workspace on phones and desktop. */
+.cv-free-editor{position:fixed!important;inset:0!important;z-index:1000!important;display:flex!important;flex-direction:column!important;width:100vw!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;}
+.cv-free-toolbar{flex:0 0 auto}
+.cv-free-main{flex:1 1 auto;min-height:0;overflow:hidden}
+.cv-free-footer{flex:0 0 auto}

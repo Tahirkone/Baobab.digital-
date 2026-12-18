@@ -29,6 +29,7 @@ type Props = {
   onDesignChange: (design: CVDesign) => void;
   onValueChange: (value: CVEditorData) => void;
   onClose: () => void;
+  onBackToModels?: () => void;
 };
 
 type Gesture = { id: string; mode: "move" | "resize"; pointerX: number; pointerY: number; x: number; y: number; w: number; h: number };
@@ -40,7 +41,7 @@ const makeElement = (type: CVCanvasElement["type"]): CVCanvasElement => ({
   color: "#263342", background: "#dce7f5", fontSize: type === "heading" ? 22 : 14,
 });
 
-export default function CVFreeCanvas({ design, value, onDesignChange, onValueChange, onClose }: Props) {
+export default function CVFreeCanvas({ design, value, onDesignChange, onValueChange, onClose, onBackToModels }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const profileRef = useRef<HTMLInputElement>(null);
@@ -209,6 +210,6 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
         </div>
       </main>
     </div>
-    <footer className="cv-free-footer"><nav className="cv-free-mobile-nav" aria-label="Outils de modification"><button type="button" onClick={onClose}><span>▦</span>Modèles</button><button type="button" onClick={()=>add("shape")}><span>◇</span>Éléments</button><button type="button" onClick={()=>add("text")}><span>T</span>Texte</button><button type="button" onClick={()=>imageRef.current?.click()}><span>▧</span>Galerie</button><button type="button" onClick={()=>profileRef.current?.click()}><span>◉</span>Photo</button></nav><button type="button" className="cv-free-finish" onClick={onClose}>Terminer</button></footer>
+    <footer className="cv-free-footer"><nav className="cv-free-mobile-nav" aria-label="Outils de modification"><button type="button" onClick={onBackToModels || onClose}><span>▦</span>Modèles</button><button type="button" onClick={()=>add("shape")}><span>◇</span>Éléments</button><button type="button" onClick={()=>add("text")}><span>T</span>Texte</button><button type="button" onClick={()=>imageRef.current?.click()}><span>▧</span>Galerie</button><button type="button" onClick={()=>profileRef.current?.click()}><span>◉</span>Photo</button></nav><button type="button" className="cv-free-finish" onClick={onClose}>Terminer</button></footer>
   </div>;
 }
