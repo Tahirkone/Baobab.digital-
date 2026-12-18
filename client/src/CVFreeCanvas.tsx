@@ -112,7 +112,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
   };
   const remove = () => {
     if (!selected) return;
-    onDesignChange({ ...design, elements: elements.filter(item => item.id !== selected) });
+    onDesignChange({ ...design, photoDataUrl: active?.id === "cv-header-photo" ? undefined : design.photoDataUrl, elements: elements.filter(item => item.id !== selected) });
     setSelected(null);
     setActiveTool(null);
   };
