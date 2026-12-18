@@ -15,6 +15,10 @@ export type CVCanvasElement = {
   background?: string;
   fontSize?: number;
   src?: string;
+  fontFamily?: string;
+  fontWeight?: "normal" | "bold";
+  fontStyle?: "normal" | "italic";
+  textAlign?: "left" | "center" | "right";
 };
 
 type Props = {
@@ -37,6 +41,7 @@ const makeElement = (type: CVCanvasElement["type"]): CVCanvasElement => ({
 export default function CVFreeCanvas({ design, value, onDesignChange, onValueChange, onClose }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
+  const profileRef = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(100);
   const [gesture, setGesture] = useState<Gesture | null>(null);
@@ -92,6 +97,31 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
     }
   };
   const finishPointer = () => setGesture(null);
+  const addProfilePhoto = (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { window.alert("Choisissez une image JPG, PNG ou WebP."); return; }
+    if (file.size > 10 * 1024 * 1024) { window.alert("La photo ne doit pas dépasser 10 Mo."); if (profileRef.current) profileRef.current.value = ""; return; }
+    const reader = new FileReader();
+    reader.onerror = () => window.alert("Impossible de lire cette photo.");
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => window.alert("Cette photo ne peut pas être ouverte.");
+      image.onload = () => {
+        const scale = Math.min(1, 640 / Math.max(image.width, image.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) { window.alert("Impossible de préparer la photo."); return; }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        onDesignChange({ ...design, photoDataUrl: canvas.toDataURL("image/jpeg", 0.82) });
+      };
+      image.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+    if (profileRef.current) profileRef.current.value = "";
+  };
+
   const addImage = (file?: File) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) return;
@@ -128,6 +158,8 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
         <button type="button" onClick={() => add("text")}>＋ Texte</button>
         <button type="button" onClick={() => add("heading")}>＋ Titre</button>
         <button type="button" onClick={() => add("shape")}>＋ Forme</button>
+        <button type="button" onClick={() => profileRef.current?.click()}>＋ Photo profil</button>
+        <input ref={profileRef} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={event => addProfilePhoto(event.target.files?.[0])}/>
         <button type="button" onClick={() => imageRef.current?.click()}>＋ Image</button>
         <input ref={imageRef} hidden type="file" accept="image/*" onChange={event => addImage(event.target.files?.[0])}/>
       </div>
@@ -144,7 +176,12 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
           <div className="cv-free-selected">Élément sélectionné : {active.type === "heading" ? "Titre" : active.type === "text" ? "Texte" : active.type === "section" ? active.label : active.type === "shape" ? "Forme" : "Image"}</div>
           {(active.type === "text" || active.type === "heading" || active.type === "section") && <label>{active.type === "section" ? "Contenu de la rubrique" : "Contenu"}<textarea value={active.type === "section" && active.field ? value[active.field] : active.content || ""} onChange={event => update(active.id, { content: event.target.value })}/></label>}
           {active.type !== "image" && <label>Couleur<input type="color" value={active.color || "#263342"} onChange={event => update(active.id, { color: event.target.value })}/></label>}
-          {(active.type === "text" || active.type === "heading") && <label>Taille du texte<input type="range" min="8" max="42" value={active.fontSize || 14} onChange={event => update(active.id, { fontSize: Number(event.target.value) })}/></label>}
+          {(active.type === "text" || active.type === "heading" || active.type === "section") && <>
+            <label>Police d’écriture<select value={active.fontFamily || "Arial"} onChange={event=>update(active.id,{fontFamily:event.target.value})}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Tahoma</option><option>Trebuchet MS</option><option>Times New Roman</option><option>Courier New</option><option>Inter</option></select></label>
+            <label>Taille du texte<input type="range" min="8" max="42" value={active.fontSize || 14} onChange={event => update(active.id, { fontSize: Number(event.target.value) })}/><small>{active.fontSize || 14} px</small></label>
+            <label>Alignement<select value={active.textAlign || "left"} onChange={event=>update(active.id,{textAlign:event.target.value as "left"|"center"|"right"})}><option value="left">À gauche</option><option value="center">Centré</option><option value="right">À droite</option></select></label>
+            <div className="cv-free-format-row"><button type="button" className={active.fontWeight==="bold"?"active":""} aria-pressed={active.fontWeight==="bold"} onClick={()=>update(active.id,{fontWeight:active.fontWeight==="bold"?"normal":"bold"})}><b>G</b> Gras</button><button type="button" className={active.fontStyle==="italic"?"active":""} aria-pressed={active.fontStyle==="italic"} onClick={()=>update(active.id,{fontStyle:active.fontStyle==="italic"?"normal":"italic"})}><i>I</i> Italique</button></div>
+          </>}
           {active.type === "shape" && <label>Couleur de fond<input type="color" value={active.background || "#dce7f5"} onChange={event => update(active.id, { background: event.target.value })}/></label>}
           <div className="cv-free-property-actions"><button type="button" onClick={() => changeLayer(1)}>Avancer</button><button type="button" onClick={() => changeLayer(-1)}>Reculer</button><button type="button" onClick={duplicate}>Dupliquer</button><button type="button" onClick={remove}>Supprimer</button></div>
         </> : <p className="cv-free-empty">Aucun élément sélectionné. Choisissez un élément sur la page pour le modifier.</p>}
@@ -154,12 +191,14 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
         <div className="cv-free-stage-wrap">
           <div className="cv-free-stage" ref={stageRef} style={{ width: `min(${zoom}%, 760px)` }} onPointerMove={movePointer} onPointerUp={finishPointer} onPointerCancel={finishPointer} onPointerDown={() => setSelected(null)}>
             <div className="cv-free-page-base">
-              <div className="cv-free-base-header" style={{ background: design.accentColor }}>
-                <b>{[value.firstName,value.lastName].filter(Boolean).join(" ") || "Votre nom"}</b><small>{value.jobTitle || "Intitulé du poste"} · {[value.phone,value.email,value.city].filter(Boolean).join(" · ")}</small>
+              <div className={"cv-free-base-header" + (design.photoDataUrl ? " has-profile-photo" : "")} style={{ background: design.accentColor }}>
+                {design.photoDataUrl && <img src={design.photoDataUrl} alt="Photo de profil" />}
+                <div><b>{[value.firstName,value.lastName].filter(Boolean).join(" ") || "Votre nom"}</b><small>{value.jobTitle || "Intitulé du poste"} · {[value.phone,value.email,value.city].filter(Boolean).join(" · ")}</small></div>
+                {design.photoDataUrl && <button type="button" className="cv-free-remove-profile" onPointerDown={event=>event.stopPropagation()} onClick={()=>onDesignChange({...design,photoDataUrl:undefined})}>Retirer la photo</button>}
               </div>
               <div className="cv-free-base-guides"><span>Déplacez les rubriques et éléments sur cette page</span></div>
             </div>
-            {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, background: item.type === "shape" ? item.background : "transparent" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); }}>
+            {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, background: item.type === "shape" ? item.background : "transparent", fontFamily: item.fontFamily || "Arial", fontWeight: item.fontWeight || "normal", fontStyle: item.fontStyle || "normal", textAlign: item.textAlign || "left" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); }}>
               {item.type === "image" ? <img src={item.src} alt="Élément ajouté au CV"/> : item.type === "shape" ? null : item.type === "section" && item.field ? <div className="cv-free-section-object"><b>{item.label}</b><span>{value[item.field] || "Touchez pour saisir le contenu"}</span></div> : <div>{item.content}</div>}
               {selected === item.id && <button type="button" className="cv-free-resize" aria-label="Redimensionner" onPointerDown={event => begin(event, item, "resize")}>↘</button>}
             </div>)}
