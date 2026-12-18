@@ -671,3 +671,18 @@
   .cv-free-section-object>b{display:block!important;margin-bottom:4px!important;font-size:clamp(9px,2.3vw,12px)!important;line-height:1.2!important}
   .cv-free-section-object>span{display:block!important;font-size:clamp(8px,2vw,10px)!important;line-height:1.35!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
 }
+
+
+/* Navigation compacte de l'espace CV : deux destinations essentielles. */
+.cv-app-bottom-nav .cv-nav-icon{
+  width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;
+}
+.cv-app-bottom-nav .cv-nav-icon svg{
+  width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;display:block;
+}
+.cv-app-bottom-nav button{
+  min-width:0;flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:5px;font-weight:700;
+}
+.cv-app-bottom-nav button.active{color:#2457a7}
