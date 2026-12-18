@@ -64,8 +64,9 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   // Les API et le fichier de version ne doivent jamais être servis depuis le cache PWA.
-  if (url.pathname === "/version.json" || url.pathname.startsWith("/rest/") ||
-      url.pathname.startsWith("/auth/") || url.pathname.startsWith("/storage/")) return;
+  if (url.pathname === "/version.json" || url.pathname.startsWith("/supabase/") ||
+      url.pathname.startsWith("/rest/") || url.pathname.startsWith("/auth/") ||
+      url.pathname.startsWith("/storage/")) return;
 
   // JS/CSS et autres ressources : réseau d'abord pour récupérer chaque déploiement.
   // Le cache n'est utilisé qu'en cas d'absence de réseau.

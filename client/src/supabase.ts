@@ -1,7 +1,7 @@
-import { supabase as sb, SUPABASE_URL, SUPABASE_ANON_KEY } from "./lib/supabase";
+import { supabase as sb, SUPABASE_URL, SUPABASE_ANON_KEY, resolveSupabaseUrl } from "./lib/supabase";
 
 export { sb };
-export { SUPABASE_URL, SUPABASE_ANON_KEY } from "./lib/supabase";
+export { SUPABASE_URL, SUPABASE_ANON_KEY, resolveSupabaseUrl } from "./lib/supabase";
 const phoneEmail = (phone: string) => {
   const digits = phone.replace(/\D/g, "");
   if (digits.length < 6 || digits.length > 15) throw new Error("Numéro de téléphone invalide.");
