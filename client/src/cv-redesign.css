@@ -325,3 +325,9 @@
  .cv-free-workspace{background:#f1f2f5}
 }
 @media(min-width:701px){.cv-free-mobile-nav{display:none}}
+
+/* Real reference thumbnails supplied by the user: 4 columns x 2 rows. */
+.cv-gallery-paper{background-size:400% 200%;background-repeat:no-repeat;background-color:#fff;padding:0!important;border:1px solid #e4e7ec;overflow:hidden;box-shadow:0 2px 5px rgba(20,35,60,.08)}
+.cv-gallery-paper:before{display:none!important}
+.cv-gallery-paper-head,.cv-gallery-paper-body{display:none!important}
+@media(max-width:700px){.cv-template-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}.cv-gallery-card{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}.cv-gallery-paper{width:100%;aspect-ratio:200/283!important;border-radius:12px!important}.cv-gallery-caption{padding:5px 2px 2px;text-align:left}.cv-gallery-caption b{font-size:11px!important}.cv-gallery-caption small{display:none}}
