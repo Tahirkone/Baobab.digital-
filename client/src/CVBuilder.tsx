@@ -292,7 +292,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const recentDrafts = drafts;
   return <div className="screen messages-fullscreen cv-builder-fullscreen cv-workspace-shell">
     <header className="cv-projects-app-header">
-      <div><small>CYBER · CRÉATION</small><h1>{workspaceTab === "projects" ? "Tous les projets" : workspaceTab === "ai" ? "IA Cora" : workspaceTab === "more" ? "Plus" : "Qu’allez-vous créer aujourd’hui ?"}</h1></div>
+      <div><small>CYBER · CRÉATION</small><h1>{workspaceTab === "projects" ? "Tous les projets" : workspaceTab === "ai" ? "IA Cora" : workspaceTab === "more" ? "Plus" : workspaceTab === "editor" ? "Modifier mon CV" : workspaceTab === "models" ? "Choisir un modèle" : "Création de CV"}</h1></div>
       {workspaceTab === "projects" && <button type="button" aria-label="Actualiser les projets" onClick={()=>void reload()} disabled={loading}>↻</button>}
     </header>
     {notice && <div className="notice cv-workspace-notice" role="status">{notice}</div>}
