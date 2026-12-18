@@ -2561,8 +2561,18 @@ export default function App() {
       }
       // INITIAL_SESSION et TOKEN_REFRESHED ne doivent pas bloquer l'affichage.
     });
+    // Ne jamais laisser l'écran d'ouverture bloqué si Safari ou le stockage local
+    // tarde à répondre. Après 10 secondes, afficher l'accueil public sans effacer
+    // la session ; si elle arrive ensuite, elle sera restaurée normalement.
+    const restoreWatchdog = window.setTimeout(() => {
+      if (active) {
+        console.warn("CYBER session restore timed out; opening public client view.");
+        setUser(null);
+      }
+    }, 10000);
     // Restaurer d'abord la session enregistrée localement, sans attendre la lecture du profil distant.
     void sb.auth.getSession().then(({ data: { session }, error }) => {
+      window.clearTimeout(restoreWatchdog);
       if (!active) return;
       if (error || !session?.user) { setUser(null); return; }
       const authUser = session.user;
@@ -2581,10 +2591,11 @@ export default function App() {
       // Actualiser discrètement le profil depuis Supabase après l'affichage immédiat.
       void refresh();
     }).catch((error) => {
+      window.clearTimeout(restoreWatchdog);
       console.error("CYBER local session restore:", error);
       if (active) setUser(null);
     });
-    return () => { active = false; data.subscription.unsubscribe(); };
+    return () => { active = false; window.clearTimeout(restoreWatchdog); data.subscription.unsubscribe(); };
   }, []);
   useEffect(() => {
     const off = () => setOffline(true), on = () => setOffline(false);
