@@ -226,10 +226,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
               <span className="cv-gallery-caption"><b>Design vierge</b><small>Créer mon propre CV</small></span>
             </button>
             {visibleTemplates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>{onTemplateChange(item.id);setTab("style");setShowFreeCanvas(true);}} aria-pressed={template===item.id}>
-              <span className={"cv-gallery-paper cv-page-"+item.id}>
-                <span className="cv-gallery-paper-head"><i></i><i></i><i></i></span>
-                <span className="cv-gallery-paper-body"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-              </span>
+              <span className={"cv-gallery-paper cv-page-"+item.id} role="img" aria-label={"Aperçu réel du modèle "+item.name} style={{backgroundImage:"url('/cv-templates/gallery-sprite.jpg')",backgroundPosition:`${(templates.findIndex(entry=>entry.id===item.id)%4)*100/3}% ${Math.floor(templates.findIndex(entry=>entry.id===item.id)/4)*100}%`}} />
               <span className="cv-gallery-caption"><b>{item.name}</b><small>{item.detail}</small></span>
               {template===item.id && <span className="cv-gallery-check">✓</span>}
             </button>)}
