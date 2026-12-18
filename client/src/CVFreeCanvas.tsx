@@ -23,6 +23,7 @@ export type CVCanvasElement = {
   textDecoration?: "none" | "underline";
   imageFit?: "cover" | "contain";
   imagePosition?: string;
+  opacity?: number;
 };
 
 type Props = {
@@ -105,6 +106,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
     }
   };
   const finishPointer = () => setGesture(null);
+  const nudge = (dx: number, dy: number) => { if (!active) return; update(active.id, { x: Math.max(0, Math.min(100-active.w, active.x+dx)), y: Math.max(0, Math.min(100-active.h, active.y+dy)) }); };
   const addProfilePhoto = (file?: File) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) { window.alert("Choisissez une image JPG, PNG ou WebP."); return; }
@@ -181,22 +183,27 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
         {active ? <>
           <b>Modifier l’élément</b>
           <div className="cv-free-selected">Élément sélectionné : {active.type === "heading" ? "Titre" : active.type === "text" ? "Texte" : active.type === "section" ? active.label : active.type === "shape" ? "Forme" : "Image"}</div>
-          {(active.type === "text" || active.type === "heading" || active.type === "section") && <label>{active.type === "section" ? "Contenu de la rubrique" : "Contenu"}<textarea value={active.type === "section" && active.field ? value[active.field] : active.content || ""} onChange={event => update(active.id, { content: event.target.value })}/></label>}
-          {active.type !== "image" && <label>Couleur<input type="color" value={active.color || "#263342"} onChange={event => update(active.id, { color: event.target.value })}/></label>}
+          {activeTool === "edit" && (active.type === "text" || active.type === "heading" || active.type === "section") && <label>{active.type === "section" ? "Contenu de la rubrique" : "Contenu"}<textarea value={active.type === "section" && active.field ? value[active.field] : active.content || ""} onChange={event => update(active.id, { content: event.target.value })}/></label>}
+          {(activeTool === "color" || activeTool === "effects") && active.type !== "image" && <label>Couleur<input type="color" value={active.color || "#263342"} onChange={event => update(active.id, { color: event.target.value })}/></label>}
           {(active.type === "text" || active.type === "heading" || active.type === "section") && <>
-            <label>Police d’écriture<select value={active.fontFamily || "Arial"} onChange={event=>update(active.id,{fontFamily:event.target.value})}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Tahoma</option><option>Trebuchet MS</option><option>Times New Roman</option><option>Courier New</option><option>Inter</option></select></label>
-            <label>Taille du texte<input type="range" min="8" max="42" value={active.fontSize || 14} onChange={event => update(active.id, { fontSize: Number(event.target.value) })}/><small>{active.fontSize || 14} px</small></label>
-            <label>Alignement<select value={active.textAlign || "left"} onChange={event=>update(active.id,{textAlign:event.target.value as "left"|"center"|"right"})}><option value="left">À gauche</option><option value="center">Centré</option><option value="right">À droite</option></select></label>
-            <label>Surlignage du texte<input type="color" value={active.textBackground || "#ffffff"} onChange={event => update(active.id, { textBackground: event.target.value })}/></label>
-            <div className="cv-free-format-row"><button type="button" className={active.fontWeight==="bold"?"active":""} aria-pressed={active.fontWeight==="bold"} onClick={()=>update(active.id,{fontWeight:active.fontWeight==="bold"?"normal":"bold"})}><b>G</b> Gras</button><button type="button" className={active.fontStyle==="italic"?"active":""} aria-pressed={active.fontStyle==="italic"} onClick={()=>update(active.id,{fontStyle:active.fontStyle==="italic"?"normal":"italic"})}><i>I</i> Italique</button><button type="button" className={active.textDecoration==="underline"?"active":""} aria-pressed={active.textDecoration==="underline"} onClick={()=>update(active.id,{textDecoration:active.textDecoration==="underline"?"none":"underline"})}><u>S</u> Souligné</button></div>
+            {activeTool === "font" && <label>Police d’écriture<select value={active.fontFamily || "Arial"} onChange={event=>update(active.id,{fontFamily:event.target.value})}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Tahoma</option><option>Trebuchet MS</option><option>Times New Roman</option><option>Courier New</option><option>Inter</option></select></label>}
+            {activeTool === "size" && <label>Taille du texte<input type="range" min="8" max="42" value={active.fontSize || 14} onChange={event => update(active.id, { fontSize: Number(event.target.value) })}/><small>{active.fontSize || 14} px</small></label>}
+            {activeTool === "format" && <label>Alignement<select value={active.textAlign || "left"} onChange={event=>update(active.id,{textAlign:event.target.value as "left"|"center"|"right"})}><option value="left">À gauche</option><option value="center">Centré</option><option value="right">À droite</option></select></label>}
+            {activeTool === "advanced" && <label>Surlignage du texte<input type="color" value={active.textBackground || "#ffffff"} onChange={event => update(active.id, { textBackground: event.target.value })}/></label>}
+            {(activeTool === "text-style" || activeTool === "format") && <div className="cv-free-format-row"><button type="button" className={active.fontWeight==="bold"?"active":""} aria-pressed={active.fontWeight==="bold"} onClick={()=>update(active.id,{fontWeight:active.fontWeight==="bold"?"normal":"bold"})}><b>G</b> Gras</button><button type="button" className={active.fontStyle==="italic"?"active":""} aria-pressed={active.fontStyle==="italic"} onClick={()=>update(active.id,{fontStyle:active.fontStyle==="italic"?"normal":"italic"})}><i>I</i> Italique</button><button type="button" className={active.textDecoration==="underline"?"active":""} aria-pressed={active.textDecoration==="underline"} onClick={()=>update(active.id,{textDecoration:active.textDecoration==="underline"?"none":"underline"})}><u>S</u> Souligné</button></div>}
           </>}
-          {active.type === "shape" && <label>Couleur de fond<input type="color" value={active.background || "#dce7f5"} onChange={event => update(active.id, { background: event.target.value })}/></label>}
-          {active.type === "image" && <>
+          {(activeTool === "color" || activeTool === "effects") && active.type === "shape" && <label>Couleur de fond<input type="color" value={active.background || "#dce7f5"} onChange={event => update(active.id, { background: event.target.value })}/></label>}
+          {activeTool === "advanced" && active.type === "image" && <>
             <label>Affichage de l’image<select value={active.imageFit || "cover"} onChange={event=>update(active.id,{imageFit:event.target.value as "cover"|"contain"})}><option value="cover">Remplir le cadre</option><option value="contain">Afficher toute l’image</option></select></label>
             <label>Cadrage<select value={active.imagePosition || "center"} onChange={event=>update(active.id,{imagePosition:event.target.value})}><option value="center">Centré</option><option value="top">Haut</option><option value="bottom">Bas</option><option value="left">Gauche</option><option value="right">Droite</option></select></label>
           </>}
-          <div className="cv-free-property-actions"><button type="button" onClick={() => changeLayer(1)}>Avancer</button><button type="button" onClick={() => changeLayer(-1)}>Reculer</button><button type="button" onClick={duplicate}>Dupliquer</button><button type="button" onClick={remove}>Supprimer</button></div>
-        </> : null}
+          {activeTool === "opacity" && <label>Transparence · {Math.round((active.opacity ?? 1)*100)} %<input type="range" min="10" max="100" value={Math.round((active.opacity ?? 1)*100)} onChange={event=>update(active.id,{opacity:Number(event.target.value)/100})}/></label>}
+          {activeTool === "position" && <div className="cv-canva-nudge"><button type="button" onClick={()=>nudge(0,-1)}>↑</button><button type="button" onClick={()=>nudge(-1,0)}>←</button><button type="button" onClick={()=>nudge(1,0)}>→</button><button type="button" onClick={()=>nudge(0,1)}>↓</button></div>}
+          {activeTool === "layers" && <div className="cv-canva-layer-list">{[...elements].reverse().map((layer,index)=><button type="button" key={layer.id} className={selected===layer.id?"active":""} onClick={()=>setSelected(layer.id)}>{layer.label || layer.content || layer.type} · Calque {elements.length-index}</button>)}</div>}
+          {activeTool === "animate" && <small>Les animations ne sont pas incluses dans un CV PDF imprimable.</small>}
+          {activeTool === "more" && <div className="cv-canva-add-grid"><button type="button" onClick={()=>add("text")}>＋ Texte</button><button type="button" onClick={()=>add("heading")}>＋ Titre</button><button type="button" onClick={()=>add("shape")}>＋ Forme</button><button type="button" onClick={()=>profileRef.current?.click()}>＋ Photo</button><button type="button" onClick={()=>imageRef.current?.click()}>＋ Image</button><button type="button" onClick={duplicate}>Dupliquer</button><button type="button" onClick={remove}>Supprimer</button></div>}
+          {(activeTool === "position" || activeTool === "more" || activeTool === "layers") && <div className="cv-free-property-actions"><button type="button" onClick={() => changeLayer(1)}>Avancer</button><button type="button" onClick={() => changeLayer(-1)}>Reculer</button><button type="button" onClick={duplicate}>Dupliquer</button><button type="button" onClick={remove}>Supprimer</button></div>}
+        </> : <><b>Modifier l’élément</b><div className="cv-free-selected">Touchez un élément sur la feuille pour le sélectionner.</div></>}
       </aside>
       <main className="cv-free-workspace">
         <div className="cv-free-stage-wrap">
@@ -209,14 +216,23 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
               </div>
               <div className="cv-free-base-guides"><span>Déplacez les rubriques et éléments sur cette page</span></div>
             </div>
-            {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, fontFamily: item.fontFamily || "Arial", fontWeight: item.fontWeight || "normal", fontStyle: item.fontStyle || "normal", textAlign: item.textAlign || "left", textDecoration: item.textDecoration || "none", background: item.type === "shape" ? item.background : item.textBackground || "transparent" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); setActiveTool("selection"); }}>
+            {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, fontFamily: item.fontFamily || "Arial", fontWeight: item.fontWeight || "normal", fontStyle: item.fontStyle || "normal", textAlign: item.textAlign || "left", textDecoration: item.textDecoration || "none", opacity: item.opacity ?? 1, background: item.type === "shape" ? item.background : item.textBackground || "transparent" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); setActiveTool("edit"); }}>
               {item.type === "image" ? <img src={item.src} alt="Élément ajouté au CV" style={{width:"100%",height:"100%",objectFit:item.imageFit || "cover",objectPosition:item.imagePosition || "center"}}/> : item.type === "shape" ? null : item.type === "section" && item.field ? <div className="cv-free-section-object"><b>{item.label}</b><span>{value[item.field] || "Touchez pour saisir le contenu"}</span></div> : <div>{item.content}</div>}
-              {selected === item.id && <button type="button" className="cv-free-resize" aria-label="Redimensionner" onPointerDown={event => begin(event, item, "resize")}>↘</button>}
+              {selected === item.id && <><div className="cv-free-object-actions" onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}><button type="button" aria-label="Dupliquer" onClick={duplicate}>＋</button><button type="button" aria-label="Supprimer" onClick={remove}>⌫</button><button type="button" aria-label="Plus d’options" onClick={()=>setActiveTool("more")}>•••</button></div><button type="button" className="cv-free-resize" aria-label="Redimensionner" onPointerDown={event => begin(event, item, "resize")}>↘</button></>}
             </div>)}
           </div>
         </div>
       </main>
     </div>
-    <footer className="cv-free-footer"><nav className="cv-free-mobile-nav" aria-label="Raccourcis de modification"><button type="button" onClick={()=>setActiveTool(activeTool==="selection"?null:"selection")}><span>✎</span>Modifier</button><button type="button" onClick={()=>add("text")}><span>T</span>Texte</button><button type="button" onClick={()=>setActiveTool(activeTool==="font"?null:"font")}><span>𝑨</span>Police</button><button type="button" onClick={()=>setActiveTool(activeTool==="size"?null:"size")}><span>↕</span>Taille</button><button type="button" onClick={()=>setActiveTool(activeTool==="color"?null:"color")}><span>◉</span>Couleur</button><button type="button" onClick={()=>imageRef.current?.click()}><span>▧</span>Image</button><button type="button" onClick={()=>setActiveTool(activeTool==="position"?null:"position")}><span>↔</span>Position</button><button type="button" onClick={onBackToModels || onClose}><span>▦</span>Modèles</button></nav><button type="button" className="cv-free-finish" onClick={onClose}>Terminer</button></footer>
+    <footer className="cv-free-footer cv-canva-dock">
+      <nav className="cv-free-mobile-nav" aria-label="Raccourcis de modification">
+        {[
+          ["edit","Modification","✎"],["font","Police","𝑓"],["text-style","Styles de texte","H"],["size","Taille de police","aA"],
+          ["color","Couleur","A"],["format","Format","☷"],["advanced","Avancé","T↔"],["effects","Effets","◐"],
+          ["animate","Animer","◌"],["opacity","Transparence","▦"],["layers","Calques","◇"],["position","Position","✥"],["more","Plus","•••"]
+        ].map(([id,label,glyph])=><button type="button" key={id} className={activeTool===id?"active":""} aria-pressed={activeTool===id} onClick={()=>setActiveTool(activeTool===id?null:id)}><span>{glyph}</span><small>{label}</small></button>)}
+      </nav>
+      <button type="button" className="cv-free-finish" onClick={onClose} aria-label="Terminer les modifications">✓</button>
+    </footer>
   </div>;
 }
