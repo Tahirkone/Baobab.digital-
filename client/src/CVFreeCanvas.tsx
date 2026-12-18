@@ -23,6 +23,7 @@ export type CVCanvasElement = {
   textDecoration?: "none" | "underline";
   imageFit?: "cover" | "contain";
   imagePosition?: string;
+  opacity?: number;
 };
 
 type Props = {
@@ -209,7 +210,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
               </div>
               <div className="cv-free-base-guides"><span>Déplacez les rubriques et éléments sur cette page</span></div>
             </div>
-            {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, fontFamily: item.fontFamily || "Arial", fontWeight: item.fontWeight || "normal", fontStyle: item.fontStyle || "normal", textAlign: item.textAlign || "left", textDecoration: item.textDecoration || "none", background: item.type === "shape" ? item.background : item.textBackground || "transparent" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); setActiveTool("selection"); }}>
+            {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, fontFamily: item.fontFamily || "Arial", fontWeight: item.fontWeight || "normal", fontStyle: item.fontStyle || "normal", textAlign: item.textAlign || "left", textDecoration: item.textDecoration || "none", opacity: item.opacity ?? 1, background: item.type === "shape" ? item.background : item.textBackground || "transparent" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); setActiveTool("selection"); }}>
               {item.type === "image" ? <img src={item.src} alt="Élément ajouté au CV" style={{width:"100%",height:"100%",objectFit:item.imageFit || "cover",objectPosition:item.imagePosition || "center"}}/> : item.type === "shape" ? null : item.type === "section" && item.field ? <div className="cv-free-section-object"><b>{item.label}</b><span>{value[item.field] || "Touchez pour saisir le contenu"}</span></div> : <div>{item.content}</div>}
               {selected === item.id && <button type="button" className="cv-free-resize" aria-label="Redimensionner" onPointerDown={event => begin(event, item, "resize")}>↘</button>}
             </div>)}
