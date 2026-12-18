@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { sb, checkFile } from "./supabase";
+import { sb, checkFile, resolveSupabaseUrl } from "./supabase";
 
 export type Status = "nouvelle_demande" | "en_cours" | "terminee" | "annulee";
 export type Pay = "aucun" | "non_confirme" | "confirme" | "refuse";
@@ -50,7 +50,7 @@ export function applyBrand(row: any) {
   if (!row) return;
   brand.name = row.brand_name ?? brand.name;
   brand.slogan = row.slogan ?? "";
-  brand.logo = row.logo_url ?? null;
+  brand.logo = resolveSupabaseUrl(row.logo_url);
   document.documentElement.style.setProperty("--primary", row.color_primary ?? "#1E5FE6");
   document.documentElement.style.setProperty("--primary-dark", row.color_dark ?? "#0B2A6F");
   document.documentElement.style.setProperty("--accent", row.color_accent ?? "#F5A623");
@@ -154,10 +154,10 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
   const ex = (expenses.data ?? []).map((e: any) => ({ id: e.id, label: e.description, amount: Number(e.amount_fcfa), date: e.expense_date, iso: e.expense_date }));
   const st: any = settings.data ?? {};
   const liked = new Set((likes.data ?? []).map((x: any) => x.news_id));
-  const ns = (news.data ?? []).map((n: any) => ({ id: n.id, t: n.title, b: n.body ?? "", img: n.image_url, cat: n.category, status: n.status, iso: n.published_at, likes: Number(n.likes_count ?? 0), liked: liked.has(n.id) }));
+  const ns = (news.data ?? []).map((n: any) => ({ id: n.id, t: n.title, b: n.body ?? "", img: resolveSupabaseUrl(n.image_url), cat: n.category, status: n.status, iso: n.published_at, likes: Number(n.likes_count ?? 0), liked: liked.has(n.id) }));
   return {
     ...defaults,
-    services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: x.icon ?? "📄", active: x.active !== false, category: x.category ?? "secretariat_documents", kind: x.kind ?? "prestation", filePath: x.file_path ?? null, stockQuantity: x.stock_quantity ?? null, condition: x.condition ?? null })),
+    services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: resolveSupabaseUrl(x.icon) ?? "📄", active: x.active !== false, category: x.category ?? "secretariat_documents", kind: x.kind ?? "prestation", filePath: x.file_path ?? null, stockQuantity: x.stock_quantity ?? null, condition: x.condition ?? null })),
     popularServices: (popular.data ?? []).map((x: any) => ({ serviceId: Number(x.service_id), orderCount: Number(x.order_count), quantity: Number(x.quantity) })),
      showPopularServices: st.show_popular_services !== false, popularServicesMode: st.popular_services_mode === "manual" ? "manual" : "automatic", popularServiceIds: Array.isArray(st.popular_service_ids) ? st.popular_service_ids.map(Number).filter(Number.isFinite) : [], showHardwareSection: st.show_hardware_section !== false,
     promotions: (promotions.data ?? []).map((p: any) => ({ id: p.id, label: p.label, percent: Number(p.percent), active: p.active !== false, starts_at: p.starts_at ?? null, ends_at: p.ends_at ?? null })),
@@ -167,7 +167,7 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
     clients: (profiles.data ?? []).map((p: any) => ({ id: p.id, name: [p.first_name,p.last_name].filter(Boolean).join(" ") || p.phone || "Client", phone: p.phone ?? "" })),
     pays: ps, exps: ex, expenses: ex,
     news: ns,
-    ads: (ads.data ?? []).map((x: any) => ({ id: x.id, title: x.title ?? "Publicité", image: x.image_url, active: x.active !== false })),
+    ads: (ads.data ?? []).map((x: any) => ({ id: x.id, title: x.title ?? "Publicité", image: resolveSupabaseUrl(x.image_url), active: x.active !== false })),
     brand: st.brand_name ?? defaults.brand, slogan: st.slogan ?? defaults.slogan,
     catalogEyebrow: st.catalog_eyebrow ?? defaults.catalogEyebrow,
     catalogTitle: st.catalog_title ?? defaults.catalogTitle,
@@ -175,7 +175,7 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
     catalogTrustText: st.catalog_trust_text ?? defaults.catalogTrustText,
     clientIconConfig: (st.client_icon_config && typeof st.client_icon_config === "object" ? st.client_icon_config : {}) as Record<string, string>,
     colors: { primary: st.color_primary ?? defaults.colors.primary, dark: st.color_dark ?? defaults.colors.dark, accent: st.color_accent ?? defaults.colors.accent },
-    logoUrl: st.logo_url ?? null, homePhoto: st.home_photo_url ?? null,
+    logoUrl: resolveSupabaseUrl(st.logo_url), homePhoto: resolveSupabaseUrl(st.home_photo_url),
     welcomeTitle: st.welcome_title ?? defaults.welcomeTitle, welcomeText: st.welcome_text ?? defaults.welcomeText,
     welcomeButton: st.welcome_button_label ?? defaults.welcomeButton,
     deliveryDigitalEnabled: st.delivery_digital_enabled ?? true, deliveryHomeEnabled: st.delivery_home_enabled ?? false, deliveryHomeCities: st.delivery_home_cities ?? [], deliveryHomeFee: Number(st.delivery_home_fee_fcfa ?? 0), deliveryPickupEnabled: st.delivery_pickup_enabled ?? false, pickupPoints: (pickupPoints.data ?? []).map((p: any) => ({ id: p.id, name: p.name, city: p.city, address: p.address, instructions: p.instructions ?? null })),
