@@ -903,3 +903,45 @@
   .cv-canva-dock{min-height:88px!important;flex-basis:88px!important}
   .cv-canva-dock .cv-free-mobile-nav button{flex-basis:72px!important;min-width:72px!important}
 }
+
+
+/* Éditeur CV direct : sélection sur la feuille, sans bouton « Modification ». */
+.cv-free-main{display:block!important;position:relative!important;flex:1 1 auto!important;min-height:0!important;overflow:hidden!important}
+.cv-free-workspace{width:100%!important;height:100%!important;min-height:0!important;overflow:auto!important;align-items:flex-start!important;justify-content:center!important;padding:10px!important}
+.cv-free-stage-wrap{width:100%!important;min-height:100%!important;align-items:flex-start!important}
+.cv-free-page-base{pointer-events:none!important}
+.cv-free-base-guides{border:0!important}
+.cv-free-object{cursor:grab!important}
+.cv-free-object:active{cursor:grabbing!important}
+.cv-free-object.selected{outline:2px solid #7650e8!important;outline-offset:1px!important;border:1px solid #7650e8!important;background-color:transparent!important;box-shadow:0 0 0 2px #7650e81c!important}
+.cv-free-header-shape-content{width:100%;height:100%;pointer-events:none}
+.cv-direct-properties{
+  position:fixed!important;left:12px!important;right:12px!important;bottom:calc(92px + env(safe-area-inset-bottom,0px))!important;
+  z-index:10002!important;display:flex!important;flex-direction:column!important;gap:9px!important;
+  max-height:27dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  padding:12px 14px!important;border:1px solid #dce3ef!important;border-radius:20px!important;
+  background:#fff!important;box-shadow:0 8px 28px rgba(19,38,72,.2)!important;
+}
+.cv-direct-properties>b{font-size:16px!important;font-weight:900!important;color:#19375f!important}
+.cv-direct-properties .cv-free-selected{font-size:14px!important;font-weight:900!important;padding:8px 11px!important;border:1px solid #c8d8f2!important;border-radius:11px!important}
+.cv-direct-properties label{display:flex!important;flex-direction:column!important;gap:5px!important;font-size:12px!important;font-weight:800!important;color:#26364d!important}
+.cv-direct-properties textarea,.cv-direct-properties select{width:100%!important;min-height:42px!important;border:1px solid #cbd5e3!important;border-radius:10px!important;padding:9px 11px!important;background:#fff!important;color:#182b49!important;font-size:14px!important}
+.cv-direct-properties textarea{min-height:66px!important}
+.cv-direct-properties input[type=color]{width:100%!important;height:38px!important;border:1px solid #d7dfeb!important;border-radius:9px!important}
+.cv-direct-properties input[type=range]{width:100%!important;min-height:25px!important;accent-color:#315fb6!important}
+.cv-direct-properties .cv-free-quick-actions{display:flex!important;gap:7px!important;margin:0!important}
+.cv-direct-properties .cv-free-quick-actions button{min-height:42px!important;flex:1!important;flex-direction:row!important;border-radius:11px!important;font-size:11px!important}
+.cv-canva-dock{flex:0 0 82px!important;min-height:82px!important}
+.cv-canva-dock .cv-free-mobile-nav{gap:5px!important}
+.cv-canva-dock .cv-free-mobile-nav button{flex:0 0 70px!important;min-width:70px!important;min-height:64px!important}
+.cv-canva-dock .cv-free-finish{flex:0 0 48px!important;width:48px!important;height:48px!important}
+.cv-free-object[style*="border-radius: 50%"]{overflow:hidden!important}
+@media(max-width:700px){
+  .cv-free-main{display:block!important}
+  .cv-free-workspace{padding:6px 3px!important}
+  .cv-free-stage{width:min(calc(100vw - 12px),calc((100dvh - 120px)*210/297))!important;max-width:calc(100vw - 12px)!important;max-height:none!important}
+  .cv-direct-properties{left:9px!important;right:9px!important;bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;max-height:25dvh!important;padding:10px 12px!important}
+  .cv-direct-properties .cv-free-selected{font-size:13px!important}
+  .cv-canva-dock{min-height:82px!important;flex-basis:82px!important}
+  .cv-canva-dock .cv-free-mobile-nav button{flex-basis:66px!important;min-width:66px!important;min-height:62px!important}
+}
