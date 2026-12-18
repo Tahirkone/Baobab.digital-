@@ -75,6 +75,13 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
   const [activeTool, setActiveTool] = useState<string | null>("edit");
   const elements = design.elements || [];
   const active = elements.find(item => item.id === selected);
+  React.useEffect(() => {
+    if (!selected && elements.length) {
+      const first = elements.find(item => item.type === "section") || elements[0];
+      setSelected(first.id);
+      setActiveTool("edit");
+    }
+  }, [elements, selected]);
 
   const update = (id: string, patch: Partial<CVCanvasElement>) => {
     const current = elements.find(item => item.id === id);
