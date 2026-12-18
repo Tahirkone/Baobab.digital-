@@ -325,3 +325,26 @@
  .cv-free-workspace{background:#f1f2f5}
 }
 @media(min-width:701px){.cv-free-mobile-nav{display:none}}
+
+/* Real reference thumbnails supplied by the user: 4 columns x 2 rows. */
+.cv-gallery-paper{background-size:400% 200%;background-repeat:no-repeat;background-color:#fff;padding:0!important;border:1px solid #e4e7ec;overflow:hidden;box-shadow:0 2px 5px rgba(20,35,60,.08)}
+.cv-gallery-paper:before{display:none!important}
+.cv-gallery-paper-head,.cv-gallery-paper-body{display:none!important}
+@media(max-width:700px){.cv-template-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}.cv-gallery-card{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}.cv-gallery-paper{width:100%;aspect-ratio:200/283!important;border-radius:12px!important}.cv-gallery-caption{padding:5px 2px 2px;text-align:left}.cv-gallery-caption b{font-size:11px!important}.cv-gallery-caption small{display:none}}
+
+/* Final mobile editor polish to match the supplied teal-to-violet editor chrome. */
+@media(max-width:700px){
+ .cv-free-toolbar{background:linear-gradient(110deg,#08b9c8 0%,#3977dc 52%,#7929e8 100%)!important;color:#fff!important;border:0!important;box-shadow:0 2px 10px rgba(31,52,100,.12)!important;}
+ .cv-free-brand b,.cv-free-brand small{color:#fff!important}
+ .cv-free-actions label{color:#fff!important}
+ .cv-free-actions select{background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)!important}
+ .cv-free-actions .cv-free-done{background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.55)!important}
+ .cv-free-footer{position:sticky;bottom:0;z-index:10;overflow:hidden}
+ .cv-free-mobile-nav{overflow-x:auto;justify-content:flex-start!important;gap:14px!important;scrollbar-width:none}
+ .cv-free-mobile-nav::-webkit-scrollbar{display:none}
+ .cv-free-mobile-nav button{flex:0 0 68px!important;font-size:10px!important}
+ .cv-free-mobile-nav button span{font-size:22px!important}
+ .cv-free-footer .cv-free-finish{background:#6b35d5!important}
+ .cv-template-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:start}
+ .cv-gallery-paper{background-size:400% 200%!important;background-repeat:no-repeat!important}
+}
