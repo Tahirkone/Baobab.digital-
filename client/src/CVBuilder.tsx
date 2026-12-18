@@ -39,7 +39,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const [saveState,setSaveState] = useState<"idle"|"saving"|"saved"|"error">("idle");
   const [hasLoadedDraft,setHasLoadedDraft] = useState(false);
   const [expandedHistoryId,setExpandedHistoryId] = useState<string | null>(null);
-  const [workspaceTab,setWorkspaceTab] = useState<"home"|"projects"|"models"|"editor"|"ai"|"more">("models");
+  const [workspaceTab,setWorkspaceTab] = useState<"projects"|"models"|"editor">("models");
   const [projectMenuId,setProjectMenuId] = useState<string | null>(null);
   const [versions,setVersions] = useState<Record<string,CVVersion[]>>({});
   const saveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -291,12 +291,11 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const templateIndex = (draft: Draft) => ["modern","classic","student","minimal","elegant","creative","executive","compact","sidebar","academic"].indexOf(draft.template);
   const recentDrafts = drafts;
   return <div className="screen messages-fullscreen cv-builder-fullscreen cv-workspace-shell">
-    {workspaceTab !== "models" && workspaceTab !== "editor" && <header className="cv-projects-app-header">
-      <div><small>CYBER · CRÉATION</small><h1>{workspaceTab === "projects" ? "Tous les projets" : workspaceTab === "ai" ? "IA Cora" : workspaceTab === "more" ? "Plus" : "Création de CV"}</h1></div>
-      {workspaceTab === "projects" && <button type="button" aria-label="Actualiser les projets" onClick={()=>void reload()} disabled={loading}>↻</button>}
+    {workspaceTab === "projects" && <header className="cv-projects-app-header">
+      <div><small>CYBER · CRÉATION</small><h1>Tous les projets</h1></div>
+      <button type="button" aria-label="Actualiser les projets" onClick={()=>void reload()} disabled={loading}>↻</button>
     </header>}
     {notice && <div className="notice cv-workspace-notice" role="status">{notice}</div>}
-    {workspaceTab === "home" && <section className="cv-simple-tab"><h2>Création de CV</h2><p>Choisissez un modèle gratuit, puis personnalisez votre CV dans un espace de modification séparé.</p><button className="btn" onClick={()=>setWorkspaceTab("models")}>Parcourir les modèles</button></section>}
     {workspaceTab === "models" && <section className="cv-models-page">
       <CVVisualEditor screen="gallery" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} />
     </section>}
@@ -336,12 +335,9 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       <div className="cv-all-projects-heading"><h2>Tous les projets</h2><span>↕</span></div>
       <p className="cv-projects-footnote">Vos créations restent privées et accessibles depuis votre compte.</p>
     </section>}
-    {workspaceTab === "more" && <section className="cv-simple-tab"><h2>Plus</h2><button className="btn second" onClick={()=>setWorkspaceTab("projects")}>Mes projets</button><button className="btn second" onClick={()=>setWorkspaceTab("models")}>Tous les modèles de CV</button></section>}
-    {workspaceTab !== "editor" && <nav className="cv-app-bottom-nav" aria-label="Navigation de création">
-      <button type="button" className={workspaceTab==="home"?"active":""} onClick={()=>setWorkspaceTab("home")}><span>⌂</span>Accueil</button>
-      <button type="button" className={workspaceTab==="projects"?"active":""} onClick={()=>setWorkspaceTab("projects")}><span>▱</span>Projets</button>
-      <button type="button" className={workspaceTab==="models"?"active":""} onClick={()=>setWorkspaceTab("models")}><span>◫</span>Modèles</button>
-      <button type="button" className={workspaceTab==="more"?"active":""} onClick={()=>setWorkspaceTab("more")}><span>•••</span>Plus</button>
+    {workspaceTab !== "editor" && <nav className="cv-app-bottom-nav" aria-label="Navigation de création de CV">
+      <button type="button" className={workspaceTab==="models"?"active":""} onClick={()=>setWorkspaceTab("models")}><span className="cv-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></span>Modèles</button>
+      <button type="button" className={workspaceTab==="projects"?"active":""} onClick={()=>setWorkspaceTab("projects")}><span className="cv-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h7l2 2H21v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2"/></svg></span>Projets</button>
     </nav>}
   </div>;
 }
