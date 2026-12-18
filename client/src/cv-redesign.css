@@ -432,3 +432,9 @@
  .cv-editor-page-heading{padding:10px 12px}
  .cv-editor-page-heading>button{padding:9px 10px;font-size:12px}
 }
+
+/* The Canva-like editor is a true full-screen workspace on phones and desktop. */
+.cv-free-editor{position:fixed!important;inset:0!important;z-index:1000!important;display:flex!important;flex-direction:column!important;width:100vw!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;}
+.cv-free-toolbar{flex:0 0 auto}
+.cv-free-main{flex:1 1 auto;min-height:0;overflow:hidden}
+.cv-free-footer{flex:0 0 auto}
