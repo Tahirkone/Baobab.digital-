@@ -469,7 +469,7 @@
  .cv-model-gallery-page .cv-template-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important}
  .cv-editor-page .cv-canva-workspace{display:block!important}
  .cv-editor-page .cv-canvas-area{padding:4px!important}
- .cv-editor-page .cv-page{width:min(100%,760px);min-height:0}
+ .cv-editor-page .cv-page{width:min(100%,760px);min-height:0;height:auto;aspect-ratio:210 / 297}
 }
 
 /* CYBER CV: built-in thumbnails (no external sprite dependency). */
