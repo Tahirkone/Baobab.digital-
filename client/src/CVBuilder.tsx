@@ -310,7 +310,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
         <div className="cv-project-list">{recentDrafts.map(draft=>{
           const order = draft.order_id ? orders[draft.order_id] : undefined;
           const paid = draft.order_id ? isPaid(draft.order_id) : false;
-          const idx = Math.max(0,templateIndex(draft));
+          const idx = Math.max(0,templateIndex(draft)) % 8;
           const posX = (idx % 4) * 100 / 3;
           const posY = Math.floor(idx / 4) * 100;
           return <article className="cv-project-row" key={draft.id}>
