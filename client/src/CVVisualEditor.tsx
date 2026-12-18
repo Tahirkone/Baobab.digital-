@@ -204,7 +204,10 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
         <span className="cv-gallery-blank-paper"><span>＋</span><b>Design vierge</b></span><span className="cv-gallery-caption"><b>Design vierge</b><small>Créer mon propre CV</small></span>
       </button>
       {visibleTemplates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>{onTemplateChange(item.id);setTab("style");setShowFreeCanvas(true);onTemplateSelected?.();}} aria-pressed={template===item.id}>
-        <span className={"cv-gallery-paper cv-page-"+item.id} role="img" aria-label={"Aperçu du modèle "+item.name} style={{backgroundImage:"url('/cv-templates/gallery-sprite.jpg')",backgroundPosition:`${((templates.findIndex(entry=>entry.id===item.id)%8)%4)*100/3}% ${Math.floor((templates.findIndex(entry=>entry.id===item.id)%8)/4)*100}%`}}/>
+        <span className={"cv-gallery-paper cv-page-"+item.id} role="img" aria-label={"Aperçu du modèle "+item.name}>
+          <span className="cv-mini-sidebar"><i className="cv-mini-avatar"/><i className="cv-mini-side-title"/><i/><i/><i/><i/><i/></span>
+          <span className="cv-mini-content"><i className="cv-mini-name"/><i className="cv-mini-role"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/></span>
+        </span>
         <span className="cv-gallery-caption"><b>{item.name}</b><small>{item.detail}</small></span><span className="cv-gallery-free">GRATUIT</span>
       </button>)}
       {!visibleTemplates.length && <p className="cv-gallery-empty">Aucun modèle ne correspond à votre recherche.</p>}
@@ -244,7 +247,10 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
               <span className="cv-gallery-caption"><b>Design vierge</b><small>Créer mon propre CV</small></span>
             </button>
             {visibleTemplates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>{onTemplateChange(item.id);setTab("style");setShowFreeCanvas(true);}} aria-pressed={template===item.id}>
-              <span className={"cv-gallery-paper cv-page-"+item.id} role="img" aria-label={"Aperçu réel du modèle "+item.name} style={{backgroundImage:"url('/cv-templates/gallery-sprite.jpg')",backgroundPosition:`${((templates.findIndex(entry=>entry.id===item.id)%8)%4)*100/3}% ${Math.floor((templates.findIndex(entry=>entry.id===item.id)%8)/4)*100}%`}} />
+              <span className={"cv-gallery-paper cv-page-"+item.id} role="img" aria-label={"Aperçu du modèle "+item.name}>
+          <span className="cv-mini-sidebar"><i className="cv-mini-avatar"/><i className="cv-mini-side-title"/><i/><i/><i/><i/><i/></span>
+          <span className="cv-mini-content"><i className="cv-mini-name"/><i className="cv-mini-role"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/></span>
+        </span>
               <span className="cv-gallery-caption"><b>{item.name}</b><small>{item.detail}</small></span>
               <span className="cv-gallery-menu" aria-hidden="true">•••</span><span className="cv-gallery-free">GRATUIT</span>
               {template===item.id && <span className="cv-gallery-check">✓</span>}
