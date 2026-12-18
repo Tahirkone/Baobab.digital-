@@ -21,6 +21,8 @@ export type CVCanvasElement = {
   textAlign?: "left" | "center" | "right";
   textBackground?: string;
   textDecoration?: "none" | "underline";
+  imageFit?: "cover" | "contain";
+  imagePosition?: string;
 };
 
 type Props = {
@@ -172,10 +174,9 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
       </div>
     </header>
     <div className="cv-free-main">
-      <aside className="cv-free-properties">
-        <b>Éléments</b>
-        <small>Ajoutez du contenu puis touchez-le pour le sélectionner et le déplacer.</small>
+      <aside className={"cv-free-properties " + (active ? "has-selection" : "is-empty")}>
         {active ? <>
+          <b>Modifier l’élément</b>
           <div className="cv-free-selected">Élément sélectionné : {active.type === "heading" ? "Titre" : active.type === "text" ? "Texte" : active.type === "section" ? active.label : active.type === "shape" ? "Forme" : "Image"}</div>
           {(active.type === "text" || active.type === "heading" || active.type === "section") && <label>{active.type === "section" ? "Contenu de la rubrique" : "Contenu"}<textarea value={active.type === "section" && active.field ? value[active.field] : active.content || ""} onChange={event => update(active.id, { content: event.target.value })}/></label>}
           {active.type !== "image" && <label>Couleur<input type="color" value={active.color || "#263342"} onChange={event => update(active.id, { color: event.target.value })}/></label>}
@@ -187,9 +188,12 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
             <div className="cv-free-format-row"><button type="button" className={active.fontWeight==="bold"?"active":""} aria-pressed={active.fontWeight==="bold"} onClick={()=>update(active.id,{fontWeight:active.fontWeight==="bold"?"normal":"bold"})}><b>G</b> Gras</button><button type="button" className={active.fontStyle==="italic"?"active":""} aria-pressed={active.fontStyle==="italic"} onClick={()=>update(active.id,{fontStyle:active.fontStyle==="italic"?"normal":"italic"})}><i>I</i> Italique</button><button type="button" className={active.textDecoration==="underline"?"active":""} aria-pressed={active.textDecoration==="underline"} onClick={()=>update(active.id,{textDecoration:active.textDecoration==="underline"?"none":"underline"})}><u>S</u> Souligné</button></div>
           </>}
           {active.type === "shape" && <label>Couleur de fond<input type="color" value={active.background || "#dce7f5"} onChange={event => update(active.id, { background: event.target.value })}/></label>}
+          {active.type === "image" && <>
+            <label>Affichage de l’image<select value={active.imageFit || "cover"} onChange={event=>update(active.id,{imageFit:event.target.value as "cover"|"contain"})}><option value="cover">Remplir le cadre</option><option value="contain">Afficher toute l’image</option></select></label>
+            <label>Cadrage<select value={active.imagePosition || "center"} onChange={event=>update(active.id,{imagePosition:event.target.value})}><option value="center">Centré</option><option value="top">Haut</option><option value="bottom">Bas</option><option value="left">Gauche</option><option value="right">Droite</option></select></label>
+          </>}
           <div className="cv-free-property-actions"><button type="button" onClick={() => changeLayer(1)}>Avancer</button><button type="button" onClick={() => changeLayer(-1)}>Reculer</button><button type="button" onClick={duplicate}>Dupliquer</button><button type="button" onClick={remove}>Supprimer</button></div>
-        </> : <p className="cv-free-empty">Aucun élément sélectionné. Choisissez un élément sur la page pour le modifier.</p>}
-        <div className="cv-free-layer-list"><b>Calques ({elements.length})</b>{elements.map((item, index) => <button type="button" key={item.id} className={selected === item.id ? "active" : ""} onClick={() => setSelected(item.id)}>{index + 1}. {item.type === "heading" ? "Titre" : item.type === "text" ? (item.content || "Texte").slice(0, 22) : item.type === "section" ? item.label : item.type === "shape" ? "Forme" : "Image"}</button>)}</div>
+        </> : null}
       </aside>
       <main className="cv-free-workspace">
         <div className="cv-free-stage-wrap">
@@ -203,7 +207,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
               <div className="cv-free-base-guides"><span>Déplacez les rubriques et éléments sur cette page</span></div>
             </div>
             {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, fontFamily: item.fontFamily || "Arial", fontWeight: item.fontWeight || "normal", fontStyle: item.fontStyle || "normal", textAlign: item.textAlign || "left", textDecoration: item.textDecoration || "none", background: item.type === "shape" ? item.background : item.textBackground || "transparent" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); }}>
-              {item.type === "image" ? <img src={item.src} alt="Élément ajouté au CV"/> : item.type === "shape" ? null : item.type === "section" && item.field ? <div className="cv-free-section-object"><b>{item.label}</b><span>{value[item.field] || "Touchez pour saisir le contenu"}</span></div> : <div>{item.content}</div>}
+              {item.type === "image" ? <img src={item.src} alt="Élément ajouté au CV" style={{width:"100%",height:"100%",objectFit:item.imageFit || "cover",objectPosition:item.imagePosition || "center"}}/> : item.type === "shape" ? null : item.type === "section" && item.field ? <div className="cv-free-section-object"><b>{item.label}</b><span>{value[item.field] || "Touchez pour saisir le contenu"}</span></div> : <div>{item.content}</div>}
               {selected === item.id && <button type="button" className="cv-free-resize" aria-label="Redimensionner" onPointerDown={event => begin(event, item, "resize")}>↘</button>}
             </div>)}
           </div>

@@ -291,10 +291,10 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const templateIndex = (draft: Draft) => ["modern","classic","student","minimal","elegant","creative","executive","compact","sidebar","academic"].indexOf(draft.template);
   const recentDrafts = drafts;
   return <div className="screen messages-fullscreen cv-builder-fullscreen cv-workspace-shell">
-    <header className="cv-projects-app-header">
-      <div><small>CYBER · CRÉATION</small><h1>{workspaceTab === "projects" ? "Tous les projets" : workspaceTab === "ai" ? "IA Cora" : workspaceTab === "more" ? "Plus" : workspaceTab === "editor" ? "Modifier mon CV" : workspaceTab === "models" ? "Choisir un modèle" : "Création de CV"}</h1></div>
+    {workspaceTab !== "models" && workspaceTab !== "editor" && <header className="cv-projects-app-header">
+      <div><small>CYBER · CRÉATION</small><h1>{workspaceTab === "projects" ? "Tous les projets" : workspaceTab === "ai" ? "IA Cora" : workspaceTab === "more" ? "Plus" : "Création de CV"}</h1></div>
       {workspaceTab === "projects" && <button type="button" aria-label="Actualiser les projets" onClick={()=>void reload()} disabled={loading}>↻</button>}
-    </header>
+    </header>}
     {notice && <div className="notice cv-workspace-notice" role="status">{notice}</div>}
     {workspaceTab === "home" && <section className="cv-simple-tab"><h2>Création de CV</h2><p>Choisissez un modèle gratuit, puis personnalisez votre CV dans un espace de modification séparé.</p><button className="btn" onClick={()=>setWorkspaceTab("models")}>Parcourir les modèles</button></section>}
     {workspaceTab === "models" && <section className="cv-models-page">
@@ -336,15 +336,13 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       <div className="cv-all-projects-heading"><h2>Tous les projets</h2><span>↕</span></div>
       <p className="cv-projects-footnote">Vos créations restent privées et accessibles depuis votre compte.</p>
     </section>}
-    {workspaceTab === "ai" && <section className="cv-simple-tab"><div className="cv-simple-tab-icon">✦</div><h2>IA Cora</h2><p>L’assistant de création de CV sera disponible ici. Vous pouvez déjà utiliser gratuitement tous les modèles et outils de modification.</p><button className="btn" onClick={()=>setWorkspaceTab("models")}>Voir les modèles</button></section>}
     {workspaceTab === "more" && <section className="cv-simple-tab"><h2>Plus</h2><button className="btn second" onClick={()=>setWorkspaceTab("projects")}>Mes projets</button><button className="btn second" onClick={()=>setWorkspaceTab("models")}>Tous les modèles de CV</button></section>}
-    <nav className="cv-app-bottom-nav" aria-label="Navigation de création">
+    {workspaceTab !== "editor" && <nav className="cv-app-bottom-nav" aria-label="Navigation de création">
       <button type="button" className={workspaceTab==="home"?"active":""} onClick={()=>setWorkspaceTab("home")}><span>⌂</span>Accueil</button>
       <button type="button" className={workspaceTab==="projects"?"active":""} onClick={()=>setWorkspaceTab("projects")}><span>▱</span>Projets</button>
       <button type="button" className={workspaceTab==="models"?"active":""} onClick={()=>setWorkspaceTab("models")}><span>◫</span>Modèles</button>
-      <button type="button" className={workspaceTab==="ai"?"active":""} onClick={()=>setWorkspaceTab("ai")}><span>✧</span>IA Cora</button>
       <button type="button" className={workspaceTab==="more"?"active":""} onClick={()=>setWorkspaceTab("more")}><span>•••</span>Plus</button>
-    </nav>
+    </nav>}
   </div>;
 }
 
