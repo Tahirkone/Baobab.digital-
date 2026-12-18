@@ -438,3 +438,36 @@
 .cv-free-toolbar{flex:0 0 auto}
 .cv-free-main{flex:1 1 auto;min-height:0;overflow:hidden}
 .cv-free-footer{flex:0 0 auto}
+
+/* Correctly render each thumbnail from the 4 x 2 CV preview sprite. */
+.cv-gallery-paper{background-size:400% 200%!important;background-repeat:no-repeat!important;background-color:#fff!important}
+.cv-gallery-card .cv-gallery-paper{display:block}
+.cv-free-properties.is-empty{display:none!important}
+.cv-free-main:has(.cv-free-properties.is-empty){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+.cv-free-properties.has-selection{display:flex}
+.cv-free-properties> b{font-size:14px;color:#1f2b3d}
+.cv-free-properties.has-selection{max-height:38vh;overflow:auto}
+@media(max-width:700px){
+ .cv-free-main:has(.cv-free-properties.is-empty){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+ .cv-free-main:has(.cv-free-properties.is-empty) .cv-free-workspace{padding:8px 5px}
+ .cv-free-main:has(.cv-free-properties.is-empty) .cv-free-stage{width:min(100%,calc((100dvh - 145px) * 210 / 297))!important;max-height:calc(100dvh - 145px)}
+ .cv-free-properties.has-selection{display:flex;grid-template-columns:repeat(2,minmax(0,1fr));max-height:28dvh;min-height:0;padding:9px 10px;overflow:auto}
+ .cv-free-properties.has-selection>b{grid-column:1/-1}
+ .cv-free-properties.has-selection .cv-free-property-actions{grid-column:1/-1}
+ .cv-free-properties.has-selection label{font-size:11px}
+ .cv-free-properties.has-selection select,.cv-free-properties.has-selection textarea{width:100%;min-height:38px}
+ .cv-free-layer-list,.cv-free-empty{display:none!important}
+}
+.cv-model-gallery-page .cv-gallery-paper{background-size:400% 200%!important;background-repeat:no-repeat!important}
+.cv-model-gallery-page .cv-gallery-card{min-width:0}
+.cv-editor-page .cv-canva-top,.cv-editor-page .cv-tool-tabs,.cv-editor-page .cv-tools,.cv-editor-page .cv-canvas-hint{display:none!important}
+.cv-editor-page .cv-canva{padding:0!important;gap:0!important;background:#eef1f6!important}
+.cv-editor-page .cv-canva-workspace{display:block!important}
+.cv-editor-page .cv-canvas-area{padding:8px!important;border:0!important;border-radius:0!important}
+.cv-editor-page .cv-page{max-width:760px}
+@media(max-width:700px){
+ .cv-model-gallery-page .cv-template-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .cv-editor-page .cv-canva-workspace{display:block!important}
+ .cv-editor-page .cv-canvas-area{padding:4px!important}
+ .cv-editor-page .cv-page{width:min(100%,760px);min-height:0}
+}
