@@ -50,6 +50,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(100);
   const [gesture, setGesture] = useState<Gesture | null>(null);
+  const [activeTool, setActiveTool] = useState<string | null>(null);
   const elements = design.elements || [];
   const active = elements.find(item => item.id === selected);
 
@@ -62,11 +63,13 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
     const item = makeElement(type);
     onDesignChange({ ...design, elements: [...elements, item] });
     setSelected(item.id);
+    setActiveTool("text");
   };
   const remove = () => {
     if (!selected) return;
     onDesignChange({ ...design, elements: elements.filter(item => item.id !== selected) });
     setSelected(null);
+    setActiveTool(null);
   };
   const changeLayer = (direction: -1 | 1) => {
     if (!selected) return;
@@ -174,7 +177,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
       </div>
     </header>
     <div className="cv-free-main">
-      <aside className={"cv-free-properties " + (active ? "has-selection" : "is-empty")}>
+      <aside className={"cv-free-properties " + (active ? "has-selection" : "is-empty") + (activeTool ? " tool-open" : " tool-closed")}>
         {active ? <>
           <b>Modifier l’élément</b>
           <div className="cv-free-selected">Élément sélectionné : {active.type === "heading" ? "Titre" : active.type === "text" ? "Texte" : active.type === "section" ? active.label : active.type === "shape" ? "Forme" : "Image"}</div>
@@ -206,7 +209,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
               </div>
               <div className="cv-free-base-guides"><span>Déplacez les rubriques et éléments sur cette page</span></div>
             </div>
-            {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, fontFamily: item.fontFamily || "Arial", fontWeight: item.fontWeight || "normal", fontStyle: item.fontStyle || "normal", textAlign: item.textAlign || "left", textDecoration: item.textDecoration || "none", background: item.type === "shape" ? item.background : item.textBackground || "transparent" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); }}>
+            {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, fontFamily: item.fontFamily || "Arial", fontWeight: item.fontWeight || "normal", fontStyle: item.fontStyle || "normal", textAlign: item.textAlign || "left", textDecoration: item.textDecoration || "none", background: item.type === "shape" ? item.background : item.textBackground || "transparent" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); setActiveTool("selection"); }}>
               {item.type === "image" ? <img src={item.src} alt="Élément ajouté au CV" style={{width:"100%",height:"100%",objectFit:item.imageFit || "cover",objectPosition:item.imagePosition || "center"}}/> : item.type === "shape" ? null : item.type === "section" && item.field ? <div className="cv-free-section-object"><b>{item.label}</b><span>{value[item.field] || "Touchez pour saisir le contenu"}</span></div> : <div>{item.content}</div>}
               {selected === item.id && <button type="button" className="cv-free-resize" aria-label="Redimensionner" onPointerDown={event => begin(event, item, "resize")}>↘</button>}
             </div>)}
@@ -214,6 +217,6 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
         </div>
       </main>
     </div>
-    <footer className="cv-free-footer"><nav className="cv-free-mobile-nav" aria-label="Outils de modification"><button type="button" onClick={onBackToModels || onClose}><span>▦</span>Modèles</button><button type="button" onClick={()=>add("shape")}><span>◇</span>Éléments</button><button type="button" onClick={()=>add("text")}><span>T</span>Texte</button><button type="button" onClick={()=>imageRef.current?.click()}><span>▧</span>Galerie</button><button type="button" onClick={()=>profileRef.current?.click()}><span>◉</span>Photo</button></nav><button type="button" className="cv-free-finish" onClick={onClose}>Terminer</button></footer>
+    <footer className="cv-free-footer"><nav className="cv-free-mobile-nav" aria-label="Raccourcis de modification"><button type="button" onClick={()=>setActiveTool(activeTool==="selection"?null:"selection")}><span>✎</span>Modifier</button><button type="button" onClick={()=>add("text")}><span>T</span>Texte</button><button type="button" onClick={()=>setActiveTool(activeTool==="font"?null:"font")}><span>𝑨</span>Police</button><button type="button" onClick={()=>setActiveTool(activeTool==="size"?null:"size")}><span>↕</span>Taille</button><button type="button" onClick={()=>setActiveTool(activeTool==="color"?null:"color")}><span>◉</span>Couleur</button><button type="button" onClick={()=>imageRef.current?.click()}><span>▧</span>Image</button><button type="button" onClick={()=>setActiveTool(activeTool==="position"?null:"position")}><span>↔</span>Position</button><button type="button" onClick={onBackToModels || onClose}><span>▦</span>Modèles</button></nav><button type="button" className="cv-free-finish" onClick={onClose}>Terminer</button></footer>
   </div>;
 }
