@@ -52,7 +52,10 @@ function ToolIcon({ name }: { name: string }) {
     opacity: <><path d="M12 3 3 12l9 9 9-9Z"/><path d="m8 8 8 8"/></>,
     layers: <><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></>,
     position: <><path d="M12 2v20M2 12h20"/><path d="m8 6 4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></>,
-    more: <><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,
+    more: <><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></>,
+    duplicate: <><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></>,
+    delete: <><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></>,
+    resize: <><path d="M7 17 17 7"/><path d="M8 7h9v9"/></>,
   };
   return <svg {...common}>{paths[name] || paths.more}</svg>;
 }
@@ -211,6 +214,11 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
         {active ? <>
           <b>Modifier l’élément</b>
           <div className="cv-free-selected">Élément sélectionné : {active.type === "heading" ? "Titre" : active.type === "text" ? "Texte" : active.type === "section" ? active.label : active.type === "shape" ? "Forme" : "Image"}</div>
+          <div className="cv-free-quick-actions" aria-label="Actions rapides sur l’élément sélectionné">
+            <button type="button" onClick={duplicate}><ToolIcon name="duplicate"/><span>Dupliquer</span></button>
+            <button type="button" className="danger" onClick={remove}><ToolIcon name="delete"/><span>Supprimer</span></button>
+            <button type="button" onClick={()=>setActiveTool("more")}><ToolIcon name="more"/><span>Plus d’options</span></button>
+          </div>
           {activeTool === "edit" && (active.type === "text" || active.type === "heading" || active.type === "section") && <label>{active.type === "section" ? "Contenu de la rubrique" : "Contenu"}<textarea value={active.type === "section" && active.field ? value[active.field] : active.content || ""} onChange={event => update(active.id, { content: event.target.value })}/></label>}
           {(activeTool === "color" || activeTool === "effects") && active.type !== "image" && <label>Couleur<input type="color" value={active.color || "#263342"} onChange={event => update(active.id, { color: event.target.value })}/></label>}
           {(active.type === "text" || active.type === "heading" || active.type === "section") && <>
@@ -246,7 +254,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
             </div>
             {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, fontFamily: item.fontFamily || "Arial", fontWeight: item.fontWeight || "normal", fontStyle: item.fontStyle || "normal", textAlign: item.textAlign || "left", textDecoration: item.textDecoration || "none", opacity: item.opacity ?? 1, background: item.type === "shape" ? item.background : item.textBackground || "transparent" }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); setActiveTool("edit"); }}>
               {item.type === "image" ? <img src={item.src} alt="Élément ajouté au CV" style={{width:"100%",height:"100%",objectFit:item.imageFit || "cover",objectPosition:item.imagePosition || "center"}}/> : item.type === "shape" ? null : item.type === "section" && item.field ? <div className="cv-free-section-object"><b>{item.label}</b><span>{value[item.field] || "Touchez pour saisir le contenu"}</span></div> : <div>{item.content}</div>}
-              {selected === item.id && <><div className="cv-free-object-actions" onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}><button type="button" aria-label="Dupliquer" onClick={duplicate}>＋</button><button type="button" aria-label="Supprimer" onClick={remove}>⌫</button><button type="button" aria-label="Plus d’options" onClick={()=>setActiveTool("more")}>•••</button></div><button type="button" className="cv-free-resize" aria-label="Redimensionner" onPointerDown={event => begin(event, item, "resize")}>↘</button></>}
+              {selected === item.id && <button type="button" className="cv-free-resize" aria-label="Redimensionner" onPointerDown={event => begin(event, item, "resize")}><ToolIcon name="resize"/></button>}
             </div>)}
           </div>
         </div>

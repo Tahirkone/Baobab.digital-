@@ -847,3 +847,59 @@
   .cv-free-mobile-nav button .cv-tool-icon{width:30px!important;height:30px!important}
   .cv-free-mobile-nav button .cv-tool-icon svg{width:27px!important;height:27px!important}
 }
+
+
+/* Barre d’édition mobile épurée : actions dans le panneau, jamais sur le texte du CV. */
+.cv-free-object-actions{display:none!important}
+.cv-free-quick-actions{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:8px!important;width:100%!important;margin:2px 0 12px!important;
+}
+.cv-free-quick-actions button{
+  min-width:0!important;min-height:58px!important;padding:8px 5px!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;gap:5px!important;border:1px solid #dce5f3!important;
+  border-radius:14px!important;background:linear-gradient(180deg,#fff,#f5f8ff)!important;
+  color:#234b91!important;font-size:11px!important;font-weight:800!important;
+  box-shadow:0 2px 7px rgba(24,55,105,.07)!important;
+}
+.cv-free-quick-actions button svg{width:21px!important;height:21px!important;stroke:currentColor!important;fill:none!important}
+.cv-free-quick-actions button.danger{color:#bd3446!important;background:#fff8f8!important;border-color:#f2d9dd!important}
+.cv-free-mobile-nav button{
+  flex:0 0 78px!important;min-width:78px!important;min-height:68px!important;
+  border:1px solid transparent!important;border-radius:15px!important;
+  background:transparent!important;color:#586780!important;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease!important;
+}
+.cv-free-mobile-nav button .cv-tool-icon{
+  width:34px!important;height:34px!important;flex:0 0 34px!important;
+  border-radius:11px!important;background:#f0f4fb!important;color:#344d78!important;
+  box-shadow:inset 0 0 0 1px #e4eaf4!important;
+}
+.cv-free-mobile-nav button .cv-tool-icon svg{width:22px!important;height:22px!important;stroke-width:1.8!important}
+.cv-free-mobile-nav button small{font-size:10px!important;line-height:1.1!important;font-weight:750!important}
+.cv-free-mobile-nav button.active{
+  background:#edf3ff!important;border-color:#d7e4ff!important;color:#1d4e9a!important;
+  box-shadow:0 3px 9px rgba(36,87,167,.09)!important;
+}
+.cv-free-mobile-nav button.active .cv-tool-icon{
+  color:#fff!important;background:linear-gradient(145deg,#3978df,#2853ad)!important;
+  box-shadow:0 3px 8px rgba(37,84,170,.25)!important;
+}
+.cv-free-dock .cv-free-finish{
+  background:linear-gradient(145deg,#2868cb,#194a9e)!important;color:#fff!important;
+  border:0!important;border-radius:16px!important;width:52px!important;height:52px!important;
+  box-shadow:0 5px 14px rgba(29,78,160,.24)!important;
+}
+.cv-free-resize{
+  display:grid!important;place-items:center!important;width:30px!important;height:30px!important;
+  border:2px solid #fff!important;border-radius:10px!important;
+  background:#285fbd!important;color:#fff!important;box-shadow:0 2px 9px rgba(20,45,90,.25)!important;
+}
+.cv-free-resize svg{width:17px!important;height:17px!important;stroke:currentColor!important}
+@media(max-width:700px){
+  .cv-free-properties.has-selection{padding-bottom:14px!important}
+  .cv-free-quick-actions button{min-height:54px!important;font-size:10px!important}
+  .cv-canva-dock{min-height:88px!important;flex-basis:88px!important}
+  .cv-canva-dock .cv-free-mobile-nav button{flex-basis:72px!important;min-width:72px!important}
+}
