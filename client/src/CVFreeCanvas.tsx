@@ -104,7 +104,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
     const item = makeElement(type);
     onDesignChange({ ...design, elements: [...elements, item] });
     setSelected(item.id);
-    setActiveTool("text");
+    setActiveTool(type === "shape" ? "form" : "edit");
   };
   const remove = () => {
     if (!selected) return;
@@ -221,7 +221,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
     <div className="cv-free-main">
       {active && <aside className={"cv-free-properties cv-direct-properties " + (activeTool ? "tool-open" : "tool-closed")}>
         <>
-          <b>Modifier l’élément</b>
+          <b>Élément sélectionné</b>
           <div className="cv-free-selected">Élément sélectionné : {active.type === "heading" ? "Titre" : active.type === "text" ? "Texte" : active.type === "section" ? active.label : active.type === "shape" ? "Forme" : "Image"}</div>
           <div className="cv-free-quick-actions" aria-label="Actions rapides sur l’élément sélectionné">
             <button type="button" onClick={duplicate}><ToolIcon name="duplicate"/><span>Dupliquer</span></button>
@@ -263,13 +263,13 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
       </main>
     </div>
     <footer className="cv-free-footer cv-canva-dock">
-      <nav className="cv-free-mobile-nav" aria-label="Raccourcis de modification">
+      {active && <nav className="cv-free-mobile-nav" aria-label="Outils de l’élément sélectionné">
         {[
           ["font","Police"],["text-style","Style"],["size","Taille"],["color","Couleur"],
           ["form","Forme"],["format","Format"],["advanced","Avancé"],["effects","Effets"],
           ["opacity","Transparence"],["layers","Calques"],["position","Position"],["more","Plus"]
-        ].map(([id,label])=><button type="button" key={id} className={activeTool===id?"active":""} aria-pressed={activeTool===id} onClick={()=>setActiveTool(activeTool===id?null:id)}><span className="cv-tool-icon"><ToolIcon name={id}/></span><small>{label}</small></button>)}
-      </nav>
+        ].map(([id,label])=><button type="button" key={id} className={activeTool===id?"active":""} aria-pressed={activeTool===id} onClick={()=>setActiveTool(activeTool===id? "edit":id)}><span className="cv-tool-icon"><ToolIcon name={id}/></span><small>{label}</small></button>)}
+      </nav>}
       <button type="button" className="cv-free-finish" onClick={onClose} aria-label="Terminer les modifications">✓</button>
     </footer>
   </div>;
