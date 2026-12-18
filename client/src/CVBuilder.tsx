@@ -10,7 +10,7 @@ type CVData = {
   city: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
-type Draft = { id: string; order_id: string; template: "classic" | "modern" | "student" | "minimal" | "elegant" | "creative" | "executive" | "compact" | "sidebar" | "academic"; data: CVData & { _design?: CVDesign }; created_at: string };
+type Draft = { id: string; order_id: string | null; template: "classic" | "modern" | "student" | "minimal" | "elegant" | "creative" | "executive" | "compact" | "sidebar" | "academic"; data: CVData & { _design?: CVDesign }; created_at: string };
 type Order = { id: string; number: string; total_fcfa: number; price_finalized: boolean; status: string };
 type Payment = { order_id: string; status: string; amount_fcfa: number };
 type CVVersion = { id: string; version_number: number; template: Draft["template"]; created_at: string };
@@ -39,6 +39,8 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const [saveState,setSaveState] = useState<"idle"|"saving"|"saved"|"error">("idle");
   const [hasLoadedDraft,setHasLoadedDraft] = useState(false);
   const [expandedHistoryId,setExpandedHistoryId] = useState<string | null>(null);
+  const [workspaceTab,setWorkspaceTab] = useState<"home"|"projects"|"models"|"ai"|"more">("home");
+  const [projectMenuId,setProjectMenuId] = useState<string | null>(null);
   const [versions,setVersions] = useState<Record<string,CVVersion[]>>({});
   const saveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestSave = React.useRef(0);
@@ -48,7 +50,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     if (guest || !userId) { setDrafts([]); return; }
     setLoading(true);
     try {
-      const {data,error} = await sb.from("cyber_cv_drafts").select("id,order_id,template,data,created_at").eq("client_id",userId).not("order_id","is",null).order("created_at",{ascending:false});
+      const {data,error} = await sb.from("cyber_cv_drafts").select("id,order_id,template,data,created_at").eq("client_id",userId).order("updated_at",{ascending:false});
       if (error) throw error;
       const rows = (data || []) as Draft[];
       setDrafts(rows);
@@ -64,7 +66,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
         if (looseDraft.data?._design) setDesign(looseDraft.data._design as CVDesign);
       }
       setHasLoadedDraft(true);
-      const ids = rows.map(x => x.order_id);
+      const ids = rows.map(x => x.order_id).filter((id): id is string => !!id);
       if (!ids.length) { setOrders({}); setPayments([]); return; }
       const [o,p] = await Promise.all([
         sb.from("orders").select("id,number,total_fcfa,price_finalized,status").in("id",ids),
@@ -139,6 +141,20 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     setDraftId(null);
     setSaveState("idle");
     setNotice("Copie de travail ouverte. Vos modifications seront enregistrées comme un nouveau brouillon et nécessiteront une nouvelle commande.");
+  };
+
+  const openSavedDraft = (draft: Draft) => {
+    const restored = {...emptyCV,...draft.data};
+    setForm(Object.fromEntries(Object.entries(restored).filter(([key])=>key!=="_design")) as CVData);
+    setTemplate(draft.template);
+    if (draft.data?._design) setDesign(draft.data._design as CVDesign);
+    setDraftId(draft.id);
+    setHasLoadedDraft(true);
+    setSaveState("saved");
+    setProjectMenuId(null);
+    setWorkspaceTab("models");
+    setNotice("Projet ouvert. Vos prochaines modifications seront sauvegardées automatiquement dans ce projet.");
+    window.scrollTo({top:0,behavior:"smooth"});
   };
 
   const loadVersions = async (id: string) => {
@@ -271,39 +287,61 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     window.setTimeout(()=>URL.revokeObjectURL(url),30000);
   };
 
-  return <div className="screen messages-fullscreen cv-builder-fullscreen">
-    <button className="back" onClick={onBack}>‹ Retour</button>
-    <div className="account-page-heading"><span>OUTIL CYBER</span><h1>Créer un CV</h1><p>Choisissez un modèle, puis créez votre CV dans un espace de conception visuelle.</p></div>
-    {notice && <div className="notice" role="status">{notice}</div>}
-    {guest ? <div className="card"><p>Connectez-vous ou créez un compte pour enregistrer votre CV et retrouver votre commande.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <>
-      <form className="card" onSubmit={create}>
+  const projectTitle = (draft: Draft) => [draft.data.firstName,draft.data.lastName].filter(Boolean).join(" ").trim() || "Sans titre";
+  const templateIndex = (draft: Draft) => ["modern","classic","student","minimal","elegant","creative","executive","compact","sidebar","academic"].indexOf(draft.template);
+  const recentDrafts = drafts;
+  return <div className="screen messages-fullscreen cv-builder-fullscreen cv-workspace-shell">
+    <header className="cv-projects-app-header">
+      <div><small>CYBER · CRÉATION</small><h1>{workspaceTab === "projects" ? "Tous les projets" : workspaceTab === "ai" ? "IA Cora" : workspaceTab === "more" ? "Plus" : "Qu’allez-vous créer aujourd’hui ?"}</h1></div>
+      {workspaceTab === "projects" && <button type="button" aria-label="Actualiser les projets" onClick={()=>void reload()} disabled={loading}>↻</button>}
+    </header>
+    {notice && <div className="notice cv-workspace-notice" role="status">{notice}</div>}
+    {(workspaceTab === "home" || workspaceTab === "models") && <>
+      {guest ? <div className="card"><p>Connectez-vous ou créez un compte pour enregistrer vos CV et retrouver vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form" onSubmit={create}>
         <div id="cv-visual-editor"><CVVisualEditor value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} /></div>
-        <p className="small muted" role="status">{saveState === "saving" ? "Sauvegarde automatique…" : saveState === "saved" ? "Brouillon sauvegardé automatiquement." : saveState === "error" ? "Sauvegarde en attente : vérifiez votre connexion." : "Vos modifications seront sauvegardées automatiquement."}</p>
-        <p className="small muted">Le tarif sera confirmé par CYBER GESTION avant le paiement. Le téléchargement sera débloqué après confirmation du paiement.</p>
+        <div className="cv-save-status" role="status">{saveState === "saving" ? "Sauvegarde automatique…" : saveState === "saved" ? "Brouillon sauvegardé automatiquement." : saveState === "error" ? "Sauvegarde en attente : vérifiez votre connexion." : "Vos modifications seront sauvegardées automatiquement."}</div>
+        <p className="small muted">La création d’une prestation CYBER reste soumise au tarif communiqué par l’équipe avant paiement. Les modèles et outils de modification sont gratuits.</p>
         <button className="btn" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer mon CV et continuer"}</button>
-      </form>
-      <section className="card">
-        <div className="row between"><h2>Mes CV enregistrés</h2><button className="btn small second" onClick={()=>void reload()} disabled={loading}>Actualiser</button></div>
-        {loading ? <p className="muted">Chargement…</p> : drafts.length===0 ? <p className="muted">Aucun CV enregistré pour le moment.</p> : drafts.map(d=>{
-          const order=orders[d.order_id];const paid=isPaid(d.order_id);
-          return <div className="cv-draft-row" key={d.id}>
-            <div><b>{d.data.firstName} {d.data.lastName}</b><small>{labels[d.template]} · {order?.number || "Commande en cours"}</small><small>{order?.price_finalized ? money(order.total_fcfa) : "Tarif à confirmer"}</small></div>
-            {paid ? <div className="cv-download-actions"><button className="btn small" onClick={()=>downloadPDF(d.data,d.template,d.data._design || design)}>PDF</button><button className="btn small second" onClick={()=>void downloadWord(d.data,d.template,d.data._design || design)}>Word</button><button className="btn small second" onClick={()=>editAsNewOrder(d)}>Modifier</button></div>
-              : <button className="btn small second" disabled={!order} onClick={()=>order&&onOpenOrder(order.number)}>Voir / payer</button>}
-            <div className="cv-version-actions">
-              <button type="button" className="btn small second" onClick={()=>void createVersion(d.id)}>Enregistrer une version</button>
-              <button type="button" className="btn small second" onClick={()=>void toggleHistory(d.id)}>{expandedHistoryId===d.id?"Masquer l’historique":"Historique"}</button>
-            </div>
-            {expandedHistoryId===d.id && <div className="cv-version-history">
-              {(versions[d.id] || []).length===0 ? <small>Aucune version enregistrée. Créez une version pour conserver cet état du CV.</small> : (versions[d.id] || []).map(v=><div className="cv-version-row" key={v.id}>
-                <span><b>Version {v.version_number}</b><small>{new Date(v.created_at).toLocaleString("fr-FR")} · {labels[v.template]}</small></span>
-                <button type="button" className="btn small second" onClick={()=>void restoreVersion(v.id,d.id)}>Restaurer</button>
-              </div>)}
-            </div>}
-          </div>;
-        })}
-      </section>
+      </form>}
     </>}
+    {workspaceTab === "projects" && <section className="cv-projects-screen">
+      <div className="cv-projects-section-heading"><div><small>VOTRE ESPACE PERSONNEL</small><h2>Récents</h2></div><button type="button" aria-label="Afficher en grille" className="cv-project-grid-icon">▦</button></div>
+      {loading ? <p className="muted">Chargement de vos projets…</p> : recentDrafts.length === 0 ? <div className="cv-project-empty"><span>▤</span><b>Aucun projet pour le moment</b><p>Choisissez un modèle de CV et commencez à le personnaliser. Votre travail sera sauvegardé ici automatiquement.</p><button type="button" className="btn" onClick={()=>setWorkspaceTab("models")}>Découvrir les modèles</button></div> : <>
+        <div className="cv-project-list">{recentDrafts.map(draft=>{
+          const order = draft.order_id ? orders[draft.order_id] : undefined;
+          const paid = draft.order_id ? isPaid(draft.order_id) : false;
+          const idx = Math.max(0,templateIndex(draft)) % 8;
+          const posX = (idx % 4) * 100 / 3;
+          const posY = Math.floor(idx / 4) * 100;
+          return <article className="cv-project-row" key={draft.id}>
+            <button type="button" className={"cv-project-thumb cv-project-thumb-"+draft.template} onClick={()=>openSavedDraft(draft)} aria-label={"Ouvrir "+projectTitle(draft)} style={{backgroundImage:"url('/cv-templates/gallery-sprite.jpg')",backgroundPosition:posX+"% "+posY+"%",backgroundSize:"400% 200%"}} />
+            <button type="button" className="cv-project-main" onClick={()=>openSavedDraft(draft)}>
+              <b>{projectTitle(draft)}</b>
+              <span><i>🔒 Privé</i><em>•</em><strong>▣</strong> A4</span>
+              <small>{new Date(draft.created_at).toLocaleDateString("fr-FR")}{order ? " · "+order.number : " · Brouillon"}</small>
+            </button>
+            <button type="button" className="cv-project-more" aria-label={"Options de "+projectTitle(draft)} aria-expanded={projectMenuId===draft.id} onClick={()=>setProjectMenuId(projectMenuId===draft.id?null:draft.id)}>•••</button>
+            {projectMenuId===draft.id && <div className="cv-project-menu">
+              <button type="button" onClick={()=>openSavedDraft(draft)}>Ouvrir et modifier</button>
+              {paid && <><button type="button" onClick={()=>downloadPDF(draft.data,draft.template,draft.data._design||design)}>Télécharger PDF</button><button type="button" onClick={()=>void downloadWord(draft.data,draft.template,draft.data._design||design)}>Télécharger Word</button></>}
+              {order && !paid && <button type="button" onClick={()=>{setProjectMenuId(null);onOpenOrder(order.number);}}>Voir la commande</button>}
+            </div>}
+          </article>;
+        })}</div>
+        <button type="button" className="cv-show-all-projects" onClick={()=>void reload()} disabled={loading}>Afficher tous les projets récents</button>
+      </>}
+      <div className="cv-all-projects-heading"><h2>Tous les projets</h2><span>↕</span></div>
+      <p className="cv-projects-footnote">Vos créations restent privées et accessibles depuis votre compte.</p>
+    </section>}
+    {workspaceTab === "ai" && <section className="cv-simple-tab"><div className="cv-simple-tab-icon">✦</div><h2>IA Cora</h2><p>L’assistant de création de CV sera disponible ici. Vous pouvez déjà utiliser gratuitement tous les modèles et outils de modification.</p><button className="btn" onClick={()=>setWorkspaceTab("models")}>Voir les modèles</button></section>}
+    {workspaceTab === "more" && <section className="cv-simple-tab"><h2>Plus</h2><button className="btn second" onClick={()=>setWorkspaceTab("projects")}>Mes projets</button><button className="btn second" onClick={()=>setWorkspaceTab("models")}>Tous les modèles de CV</button></section>}
+    <nav className="cv-app-bottom-nav" aria-label="Navigation de création">
+      <button type="button" className={workspaceTab==="home"?"active":""} onClick={()=>setWorkspaceTab("home")}><span>⌂</span>Accueil</button>
+      <button type="button" className={workspaceTab==="projects"?"active":""} onClick={()=>setWorkspaceTab("projects")}><span>▱</span>Projets</button>
+      <button type="button" className={workspaceTab==="models"?"active":""} onClick={()=>setWorkspaceTab("models")}><span>◫</span>Modèles</button>
+      <button type="button" className={workspaceTab==="ai"?"active":""} onClick={()=>setWorkspaceTab("ai")}><span>✧</span>IA Cora</button>
+      <button type="button" className={workspaceTab==="more"?"active":""} onClick={()=>setWorkspaceTab("more")}><span>•••</span>Plus</button>
+    </nav>
   </div>;
 }
 

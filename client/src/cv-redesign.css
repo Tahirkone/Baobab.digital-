@@ -348,3 +348,67 @@
  .cv-template-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:start}
  .cv-gallery-paper{background-size:400% 200%!important;background-repeat:no-repeat!important}
 }
+
+
+/* CYBER CV: Canva-style project library and always-free template gallery. */
+.cv-workspace-shell{padding:0 0 calc(78px + env(safe-area-inset-bottom,0px))!important;background:#fff!important;overflow-y:auto!important}
+.cv-projects-app-header{position:sticky;top:0;z-index:15;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:86px;padding:calc(20px + env(safe-area-inset-top,0px)) 18px 14px;background:#fff;border-bottom:1px solid #e8eaf0;box-shadow:0 2px 8px rgba(20,30,50,.04)}
+.cv-projects-app-header small{font-size:9px;letter-spacing:1.1px;font-weight:800;color:#7771a0}
+.cv-projects-app-header h1{font-size:21px;line-height:1.2;color:#17171d;letter-spacing:-.4px}
+.cv-projects-app-header>button{width:42px;height:42px;border-radius:50%;font-size:25px;color:#222}
+.cv-workspace-notice{margin:12px 14px!important}
+.cv-create-form{padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}
+.cv-save-status{padding:8px 16px;color:#64748b;font-size:11px}
+.cv-create-form>.btn{margin:10px 16px 20px;width:calc(100% - 32px)}
+.cv-projects-screen{padding:22px 16px 34px}
+.cv-projects-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cv-projects-section-heading small{font-size:9px;letter-spacing:1px;color:#7771a0;font-weight:800}
+.cv-projects-section-heading h2{font-size:25px;color:#17171d;font-weight:650;letter-spacing:-.7px}
+.cv-project-grid-icon{font-size:24px;color:#15151b}
+.cv-project-list{display:flex;flex-direction:column;gap:0}
+.cv-project-row{position:relative;display:flex;align-items:center;gap:13px;min-height:122px;padding:15px 0;border-bottom:1px solid #f0f0f2}
+.cv-project-thumb{flex:0 0 82px;width:82px;height:98px;border:1px solid #e0e2e7;border-radius:14px;background-color:#f4f6fa;background-repeat:no-repeat;overflow:hidden;box-shadow:0 1px 3px rgba(20,30,50,.07)}
+.cv-project-main{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:7px;text-align:left}
+.cv-project-main>b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:650;color:#17171d}
+.cv-project-main>span{display:flex;align-items:center;gap:7px;color:#60616b;font-size:13px}
+.cv-project-main>span i{font-style:normal;background:#f1f1f3;border-radius:20px;padding:3px 7px;color:#34343a}
+.cv-project-main>span em{font-style:normal;color:#777}
+.cv-project-main>span strong{color:#8036dc;font-size:16px}
+.cv-project-main>small{font-size:10px;color:#8b8c94}
+.cv-project-more{flex:0 0 34px;width:34px;height:42px;border-radius:50%;font-size:18px;font-weight:800;letter-spacing:1px;color:#19191f}
+.cv-project-menu{position:absolute;z-index:5;right:3px;top:60px;min-width:180px;padding:7px;border:1px solid #e5e5ea;border-radius:13px;background:#fff;box-shadow:0 8px 28px rgba(20,25,45,.16);display:flex;flex-direction:column}
+.cv-project-menu button{padding:11px 10px;text-align:left;border-radius:8px;font-size:13px;color:#24242b}
+.cv-project-menu button:active{background:#f4f1fb}
+.cv-show-all-projects{display:block;margin:22px auto 34px;padding:12px 17px;border:1px solid #d8d9df;border-radius:13px;background:#fff;color:#17171d;font-weight:650}
+.cv-all-projects-heading{display:flex;align-items:center;justify-content:space-between;margin-top:35px;padding-top:20px;border-top:1px solid #eee}
+.cv-all-projects-heading h2{font-size:25px;color:#17171d;letter-spacing:-.7px}
+.cv-all-projects-heading span{font-size:22px}
+.cv-projects-footnote{margin-top:12px;color:#898a92;font-size:11px}
+.cv-project-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:55px 20px;border:1px solid #ececf0;border-radius:18px;background:#fafafd}
+.cv-project-empty>span{font-size:42px;color:#7951c9}
+.cv-project-empty>b{font-size:17px}
+.cv-project-empty p{font-size:13px;line-height:1.5;color:#73747d}
+.cv-simple-tab{display:flex;min-height:55vh;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:25px;text-align:center}
+.cv-simple-tab-icon{font-size:42px;color:#7439d5}
+.cv-simple-tab p{max-width:330px;color:#70717a;font-size:13px;line-height:1.5}
+.cv-app-bottom-nav{position:fixed;z-index:50;left:50%;bottom:0;transform:translateX(-50%);width:min(100vw,480px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 5px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid #ececf1;background:rgba(255,255,255,.98);box-shadow:0 -3px 14px rgba(20,25,45,.04)}
+.cv-app-bottom-nav button{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px 0;color:#6d5b93;font-size:11px;font-weight:650}
+.cv-app-bottom-nav button span{font-size:24px;line-height:1.1}
+.cv-app-bottom-nav button.active{color:#7136d1}
+.cv-gallery-card{position:relative}
+.cv-gallery-menu{position:absolute;top:9px;right:9px;z-index:2;display:grid;width:34px;height:34px;place-items:center;border:1px solid #ececf2;border-radius:50%;background:#fff;color:#202027;font-size:11px;font-weight:900;letter-spacing:1px;box-shadow:0 3px 10px rgba(20,25,45,.12)}
+.cv-gallery-free{position:absolute;right:5px;bottom:5px;z-index:2;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,.96);color:#168451;font-size:8px;font-weight:900;letter-spacing:.3px;box-shadow:0 1px 4px rgba(20,25,45,.12)}
+.cv-gallery-filter-heading span{font-size:12px!important;color:#17171d!important;border-radius:24px!important;padding:8px 12px!important;border-color:#e6e2f1!important}
+@media(max-width:700px){
+ .cv-template-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+ .cv-gallery-card{overflow:visible!important}
+ .cv-gallery-paper{border-radius:12px!important}
+ .cv-gallery-menu{width:28px;height:28px;top:7px;right:7px;font-size:9px}
+ .cv-gallery-free{font-size:7px;right:4px;bottom:4px;padding:3px 4px}
+ .cv-projects-app-header{min-height:82px;padding-left:18px;padding-right:18px}
+ .cv-projects-screen{padding-left:18px;padding-right:18px}
+ .cv-project-row{min-height:116px;gap:11px}
+ .cv-project-thumb{flex-basis:76px;width:76px;height:92px}
+ .cv-project-main>b{font-size:15px}
+ .cv-app-bottom-nav{min-height:66px}
+}
