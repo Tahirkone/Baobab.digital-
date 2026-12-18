@@ -266,3 +266,62 @@
  .cv-free-remove-profile{font-size:8px;padding:4px}
 }
 @media(max-width:380px){.cv-free-stage{width:min(100%,calc((100dvh - 195px) * 210 / 297))!important;max-height:calc(100dvh - 195px)}}
+
+
+/* Gallery inspired by the requested CV template browser */
+.cv-gallery-filter-heading{display:flex;gap:8px;align-items:center;color:#64748b;font-size:11px;font-weight:700}
+.cv-gallery-filter-heading span{padding:6px 10px;border:1px solid #e4e8f0;border-radius:18px;background:#fff}
+.cv-gallery-paper{position:relative;isolation:isolate;min-height:0;aspect-ratio:.70;padding:9px 8px;gap:7px;border-radius:5px;background:#fff}
+.cv-gallery-paper:before{content:"";position:absolute;z-index:-1;left:0;top:0;bottom:0;width:34%;background:#173d60}
+.cv-gallery-paper-head{height:25%;padding:5px 4px 7px 38%;border:0;justify-content:center}
+.cv-gallery-paper-head i:first-child{height:6px;width:90%;background:#173d60}
+.cv-gallery-paper-head i{height:3px;width:75%;background:#c5cfda}
+.cv-gallery-paper-body{padding-left:39%;gap:5px}
+.cv-gallery-paper-body i{height:3px;background:#d9e0e8}
+.cv-gallery-paper-body i:nth-child(3n){width:68%}
+.cv-page-classic:before,.cv-page-compact:before{width:0;background:transparent}
+.cv-page-classic .cv-gallery-paper-head,.cv-page-compact .cv-gallery-paper-head{padding-left:4%;border-bottom:2px solid #263342}
+.cv-page-classic .cv-gallery-paper-body,.cv-page-compact .cv-gallery-paper-body{padding-left:4%}
+.cv-page-student:before{background:#e7d8c8;width:32%}
+.cv-page-student .cv-gallery-paper-head i:first-child{background:#8a654e}
+.cv-page-minimal:before{width:0}
+.cv-page-minimal .cv-gallery-paper-head{padding-left:4%;border-bottom:1px solid #dce3ed}
+.cv-page-minimal .cv-gallery-paper-body{padding-left:4%}
+.cv-page-elegant:before{background:#e8e2d8;width:36%}
+.cv-page-creative:before{background:#243b76;width:42%}
+.cv-page-executive:before{background:#27364b;width:31%}
+.cv-page-sidebar:before{background:#143d5c;width:38%}
+.cv-page-academic:before{background:#eef1f5;width:0}
+.cv-page-academic .cv-gallery-paper-head{padding-left:4%;border-bottom:2px solid #294c79}
+.cv-page-academic .cv-gallery-paper-body{padding-left:4%}
+.cv-gallery-blank-paper{aspect-ratio:.70}
+.cv-gallery-card{padding:8px;gap:7px;border-radius:13px!important}
+.cv-gallery-card:active{transform:scale(.985)}
+.cv-gallery-caption b{font-size:12px}
+.cv-gallery-caption small{font-size:10px}
+@media(max-width:700px){
+ .cv-canva{background:#fff;border:0;border-radius:0;padding:15px 14px 24px;gap:15px}
+ .cv-canva-top{border:0;padding:0 0 5px}
+ .cv-canva-top>div:first-child b{font-size:clamp(22px,6vw,29px);line-height:1.2;color:#315cba;letter-spacing:-.8px}
+ .cv-canva-top>div:first-child small{font-size:12px}
+ .cv-top-actions{gap:6px}
+ .cv-gallery-search{min-height:52px;border-radius:17px;box-shadow:0 5px 18px rgba(30,55,100,.07)}
+ .cv-gallery-filter-heading{overflow-x:auto;white-space:nowrap}
+ .cv-gallery-filter-heading span{font-size:11px}
+ .cv-gallery-filters{gap:6px}
+ .cv-gallery-filters button{padding:8px 12px;font-size:11px}
+ .cv-template-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+ .cv-gallery-card{padding:7px!important}
+ .cv-gallery-paper,.cv-gallery-blank-paper{aspect-ratio:.70;padding:8px 7px}
+ .cv-gallery-caption b{font-size:12px}
+ .cv-gallery-caption small{font-size:10px}
+ .cv-free-toolbar .cv-free-tools{display:none!important}
+ .cv-free-footer{min-height:64px;padding:5px 7px calc(5px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #e7eaf0;display:flex;align-items:center;justify-content:space-between;gap:5px}
+ .cv-free-mobile-nav{display:flex;flex:1;justify-content:space-around;gap:2px;min-width:0}
+ .cv-free-mobile-nav button{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:transparent;color:#596477;font-size:9px;font-weight:650;padding:4px 1px}
+ .cv-free-mobile-nav button span{font-size:20px;line-height:1.1;color:#475b80}
+ .cv-free-footer .cv-free-finish{flex:0 0 auto;min-height:38px;padding:7px 10px;border:0;border-radius:9px;background:#285ab0;color:#fff;font-size:11px;font-weight:750}
+ .cv-free-editor{background:#f1f2f5}
+ .cv-free-workspace{background:#f1f2f5}
+}
+@media(min-width:701px){.cv-free-mobile-nav{display:none}}

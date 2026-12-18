@@ -209,6 +209,6 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
         </div>
       </main>
     </div>
-    <footer className="cv-free-footer"><span>Conseil : sur iPhone, faites glisser un élément avec le doigt. Utilisez la poignée pour le redimensionner.</span><button type="button" onClick={onClose}>Enregistrer les modifications</button></footer>
+    <footer className="cv-free-footer"><nav className="cv-free-mobile-nav" aria-label="Outils de modification"><button type="button" onClick={onClose}><span>▦</span>Modèles</button><button type="button" onClick={()=>add("shape")}><span>◇</span>Éléments</button><button type="button" onClick={()=>add("text")}><span>T</span>Texte</button><button type="button" onClick={()=>imageRef.current?.click()}><span>▧</span>Galerie</button><button type="button" onClick={()=>profileRef.current?.click()}><span>◉</span>Photo</button></nav><button type="button" className="cv-free-finish" onClick={onClose}>Terminer</button></footer>
   </div>;
 }
