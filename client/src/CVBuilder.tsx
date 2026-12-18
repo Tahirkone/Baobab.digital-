@@ -39,7 +39,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const [saveState,setSaveState] = useState<"idle"|"saving"|"saved"|"error">("idle");
   const [hasLoadedDraft,setHasLoadedDraft] = useState(false);
   const [expandedHistoryId,setExpandedHistoryId] = useState<string | null>(null);
-  const [workspaceTab,setWorkspaceTab] = useState<"home"|"projects"|"models"|"ai"|"more">("home");
+  const [workspaceTab,setWorkspaceTab] = useState<"home"|"projects"|"models"|"editor"|"ai"|"more">("models");
   const [projectMenuId,setProjectMenuId] = useState<string | null>(null);
   const [versions,setVersions] = useState<Record<string,CVVersion[]>>({});
   const saveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -152,7 +152,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     setHasLoadedDraft(true);
     setSaveState("saved");
     setProjectMenuId(null);
-    setWorkspaceTab("models");
+    setWorkspaceTab("editor");
     setNotice("Projet ouvert. Vos prochaines modifications seront sauvegardées automatiquement dans ce projet.");
     window.scrollTo({top:0,behavior:"smooth"});
   };
@@ -296,14 +296,17 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       {workspaceTab === "projects" && <button type="button" aria-label="Actualiser les projets" onClick={()=>void reload()} disabled={loading}>↻</button>}
     </header>
     {notice && <div className="notice cv-workspace-notice" role="status">{notice}</div>}
-    {(workspaceTab === "home" || workspaceTab === "models") && <>
-      {guest ? <div className="card"><p>Connectez-vous ou créez un compte pour enregistrer vos CV et retrouver vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form" onSubmit={create}>
-        <div id="cv-visual-editor"><CVVisualEditor value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} /></div>
-        <div className="cv-save-status" role="status">{saveState === "saving" ? "Sauvegarde automatique…" : saveState === "saved" ? "Brouillon sauvegardé automatiquement." : saveState === "error" ? "Sauvegarde en attente : vérifiez votre connexion." : "Vos modifications seront sauvegardées automatiquement."}</div>
-        <p className="small muted">La création d’une prestation CYBER reste soumise au tarif communiqué par l’équipe avant paiement. Les modèles et outils de modification sont gratuits.</p>
-        <button className="btn" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer mon CV et continuer"}</button>
-      </form>}
-    </>}
+    {workspaceTab === "home" && <section className="cv-simple-tab"><h2>Création de CV</h2><p>Choisissez un modèle gratuit, puis personnalisez votre CV dans un espace de modification séparé.</p><button className="btn" onClick={()=>setWorkspaceTab("models")}>Parcourir les modèles</button></section>}
+    {workspaceTab === "models" && <section className="cv-models-page">
+      <CVVisualEditor screen="gallery" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} />
+    </section>}
+    {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={create}>
+      <div className="cv-editor-page-heading"><button type="button" onClick={()=>setWorkspaceTab("models")}>‹ Modèles</button><div><b>Modifier mon CV</b><small>Vos changements sont sauvegardés automatiquement.</small></div></div>
+      <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} /></div>
+      <div className="cv-save-status" role="status">{saveState === "saving" ? "Sauvegarde automatique…" : saveState === "saved" ? "Brouillon sauvegardé automatiquement." : saveState === "error" ? "Sauvegarde en attente : vérifiez votre connexion." : "Vos modifications seront sauvegardées automatiquement."}</div>
+      <p className="small muted">Les modèles et outils de modification sont gratuits. La prestation CYBER reste soumise au tarif communiqué avant paiement.</p>
+      <button className="btn" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer mon CV et continuer"}</button>
+    </form>)}
     {workspaceTab === "projects" && <section className="cv-projects-screen">
       <div className="cv-projects-section-heading"><div><small>VOTRE ESPACE PERSONNEL</small><h2>Récents</h2></div><button type="button" aria-label="Afficher en grille" className="cv-project-grid-icon">▦</button></div>
       {loading ? <p className="muted">Chargement de vos projets…</p> : recentDrafts.length === 0 ? <div className="cv-project-empty"><span>▤</span><b>Aucun projet pour le moment</b><p>Choisissez un modèle de CV et commencez à le personnaliser. Votre travail sera sauvegardé ici automatiquement.</p><button type="button" className="btn" onClick={()=>setWorkspaceTab("models")}>Découvrir les modèles</button></div> : <>
