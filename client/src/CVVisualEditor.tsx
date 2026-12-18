@@ -281,6 +281,6 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
         </article>
       </div>
     </div>
-    {showFreeCanvas && <CVFreeCanvas design={freeCanvasDesign} value={value} onDesignChange={onDesignChange} onValueChange={onChange} onClose={() => { setShowFreeCanvas(false); onBackToModels?.(); }} />}
+    {showFreeCanvas && <CVFreeCanvas design={freeCanvasDesign} value={value} onDesignChange={onDesignChange} onValueChange={onChange} onClose={() => setShowFreeCanvas(false)} onBackToModels={onBackToModels} />}
   </section>;
 }
