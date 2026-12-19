@@ -125,3 +125,92 @@
   .cv-workspace-shell .cv-project-row{grid-template-columns:62px minmax(0,1fr) 28px}
   .cv-workspace-shell .cv-project-thumb{width:62px;min-height:88px}
 }
+
+
+/* Correctifs mobile : aperçus des modèles et bouton d'enregistrement */
+.cv-workspace-shell .cv-gallery-card{
+  overflow:hidden;
+  isolation:isolate;
+}
+.cv-workspace-shell .cv-gallery-paper{
+  position:relative;
+  display:flex;
+  align-items:stretch;
+  overflow:hidden;
+  box-sizing:border-box;
+  min-width:0;
+}
+.cv-workspace-shell .cv-gallery-paper .cv-mini-sidebar,
+.cv-workspace-shell .cv-gallery-paper .cv-mini-content{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.cv-workspace-shell .cv-gallery-paper .cv-mini-sidebar{flex:0 0 32%;overflow:hidden}
+.cv-workspace-shell .cv-gallery-paper .cv-mini-content{flex:1 1 auto;overflow:hidden;padding:5%}
+.cv-workspace-shell .cv-gallery-paper .cv-mini-content i,
+.cv-workspace-shell .cv-gallery-paper .cv-mini-sidebar i{max-width:100%;box-sizing:border-box}
+.cv-workspace-shell .cv-gallery-free{
+  position:absolute!important;
+  z-index:2;
+  top:8px!important;
+  right:8px!important;
+  left:auto!important;
+  bottom:auto!important;
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  width:auto!important;
+  min-width:0!important;
+  max-width:calc(100% - 16px);
+  height:auto!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:4px 7px!important;
+  line-height:1.2!important;
+  white-space:nowrap;
+  writing-mode:horizontal-tb!important;
+  transform:none!important;
+  border-radius:6px;
+  background:#eef4fc;
+  color:#2457a7;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.35px;
+  pointer-events:none;
+}
+.cv-workspace-shell .cv-gallery-blank-paper{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  overflow:hidden;
+  box-sizing:border-box;
+}
+.cv-workspace-shell .cv-gallery-blank-paper>span{font-size:34px;line-height:1;color:#2457a7}
+.cv-workspace-shell .cv-single-save-continue{
+  position:static!important;
+  inset:auto!important;
+  z-index:1!important;
+  align-self:stretch!important;
+  width:100%;
+  min-height:48px;
+  margin:10px 0 20px!important;
+  flex:0 0 auto;
+  box-shadow:0 4px 12px rgba(36,87,167,.14);
+}
+.cv-workspace-shell .cv-editor-page{padding-bottom:36px!important}
+.cv-workspace-shell .cv-editor-page input,
+.cv-workspace-shell .cv-editor-page textarea,
+.cv-workspace-shell .cv-editor-page select{
+  scroll-margin-top:110px;
+}
+@media(max-width:760px){
+  .cv-workspace-shell .cv-gallery-free{top:7px!important;right:7px!important}
+  .cv-workspace-shell .cv-single-save-continue{position:static!important;bottom:auto!important}
+}
