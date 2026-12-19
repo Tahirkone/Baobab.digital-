@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { CVEditorData, CVDesign } from "./CVVisualEditor";
 import "./cv-simple-editor.css";
 
@@ -36,6 +36,14 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
   const imageRef = useRef<HTMLInputElement>(null);
   const signatureRef = useRef<HTMLCanvasElement>(null);
   const drawingSignature = useRef(false);
+  useEffect(()=>{
+    const canvas=signatureRef.current;
+    if(!canvas||!design.signatureDataUrl)return;
+    const image=new Image();
+    image.onload=()=>{const ctx=canvas.getContext("2d");if(ctx){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);}};
+    image.src=design.signatureDataUrl;
+  },[design.signatureDataUrl,tab]);
+
   const update = (key:keyof CVEditorData,next:string) => onChange({...value,[key]:next});
   const escapeHtml = (input:string) => input.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   const sanitizeRichHtml = (input:string) => {
