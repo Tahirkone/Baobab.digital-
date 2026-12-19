@@ -125,6 +125,25 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
     (templateCategory === "Tous" || item.category === templateCategory) &&
     (item.name + " " + item.detail).toLocaleLowerCase("fr").includes(templateSearch.trim().toLocaleLowerCase("fr"))
   );
+  const selectTemplate = (id: typeof templates[number]["id"]) => {
+    const colors: Record<typeof templates[number]["id"], string> = {
+      modern: "#2457a7", classic: "#233041", student: "#167653", minimal: "#263342",
+      elegant: "#8b7355", creative: "#c66a22", executive: "#27364b", compact: "#2457a7",
+      sidebar: "#143d5c", academic: "#294c79",
+    };
+    onTemplateChange(id);
+    onDesignChange({
+      ...design,
+      accentColor: colors[id],
+      fontFamily: id === "elegant" || id === "academic" ? "Georgia" : "Arial",
+      sectionOrder: sections.map(section => section.id),
+      fontSize: 10,
+      textAlign: "left",
+      elements: undefined,
+    });
+    setTab("style");
+    setShowFreeCanvas(true);
+  };
   const chooseBlankDesign = () => {
     onTemplateChange("modern");
     onDesignChange({ ...defaultDesign });
@@ -205,7 +224,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
       <button type="button" className="cv-gallery-card cv-gallery-blank" onClick={()=>{chooseBlankDesign();onTemplateSelected?.();}}>
         <span className="cv-gallery-blank-paper"><span>＋</span><b>Design vierge</b></span><span className="cv-gallery-caption"><b>Design vierge</b><small>Créer mon propre CV</small></span>
       </button>
-      {visibleTemplates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>{onTemplateChange(item.id);setTab("style");setShowFreeCanvas(true);onTemplateSelected?.();}} aria-pressed={template===item.id}>
+      {visibleTemplates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>{selectTemplate(item.id);onTemplateSelected?.();}} aria-pressed={template===item.id}>
         <span className={"cv-gallery-paper cv-page-"+item.id} role="img" aria-label={"Aperçu du modèle "+item.name}>
           <span className="cv-mini-sidebar"><i className="cv-mini-avatar"/><i className="cv-mini-side-title"/><i/><i/><i/><i/><i/></span>
           <span className="cv-mini-content"><i className="cv-mini-name"/><i className="cv-mini-role"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/></span>
