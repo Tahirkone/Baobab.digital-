@@ -4,6 +4,7 @@ import { jsPDF } from "jspdf";
 import { sb } from "./supabase";
 import type { Service } from "./store";
 import CVVisualEditor, { type CVDesign } from "./CVVisualEditor";
+import "./cv-workspace-redesign.css";
 
 type CVData = {
   firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
