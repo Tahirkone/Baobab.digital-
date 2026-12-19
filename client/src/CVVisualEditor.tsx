@@ -187,7 +187,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
     return missing.length ? { ...design, elements: [...existing, ...missing] } : design;
   }, [design]);
   const [dragging, setDragging] = useState<string | null>(null);
-  const previewSections = useMemo(() => design.sectionOrder.map(id => sections.find(x => x.id === id)).filter(Boolean), [design.sectionOrder]);
+  const previewSections = useMemo(() => design.sectionOrder.map(id => sections.find(x => x.id === id)).filter((section): section is NonNullable<typeof section> => !!section && String(value[section.id as keyof CVEditorData] ?? "").trim().length > 0), [design.sectionOrder, value]);
   const setField = (key: keyof CVEditorData, text: string) => onChange({ ...value, [key]: text });
   const move = (id: string, direction: -1 | 1) => {
     const order = [...design.sectionOrder]; const index = order.indexOf(id); const next = index + direction;
@@ -293,18 +293,16 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
           <header className="cv-page-header cv-direct-edit">
             {design.photoDataUrl && <img className="cv-profile-photo" src={design.photoDataUrl} alt="Photo de profil du CV" />}
             <h3><span contentEditable suppressContentEditableWarning data-placeholder="Prénom" onBlur={e=>setField("firstName",e.currentTarget.innerText.trim())}>{value.firstName}</span>{" "}<span contentEditable suppressContentEditableWarning data-placeholder="Nom" onBlur={e=>setField("lastName",e.currentTarget.innerText.trim())}>{value.lastName}</span></h3>
-            <p contentEditable suppressContentEditableWarning data-placeholder="Intitulé du poste recherché" onBlur={e=>setField("jobTitle",e.currentTarget.innerText.trim())}>{value.jobTitle}</p>
-            <small className="cv-contact-edit">
-              <span contentEditable suppressContentEditableWarning data-placeholder="Téléphone" onBlur={e=>setField("phone",e.currentTarget.innerText.trim())}>{value.phone}</span>{" · "}
-              <span contentEditable suppressContentEditableWarning data-placeholder="E-mail" onBlur={e=>setField("email",e.currentTarget.innerText.trim())}>{value.email}</span>{" · "}
-              <span contentEditable suppressContentEditableWarning data-placeholder="Ville" onBlur={e=>setField("city",e.currentTarget.innerText.trim())}>{value.city}</span>
-            </small>
+            {value.jobTitle?.trim() && <p contentEditable suppressContentEditableWarning data-placeholder="Intitulé du poste recherché" onBlur={e=>setField("jobTitle",e.currentTarget.innerText.trim())}>{value.jobTitle}</p>}
+            {([["phone", value.phone], ["email", value.email], ["city", value.city]] as const).some(([, text]) => text?.trim()) && <small className="cv-contact-edit">
+              {([["phone", value.phone], ["email", value.email], ["city", value.city]] as const).filter(([, text]) => text?.trim()).map(([field, text], index, list) => <React.Fragment key={field}>{index > 0 && " · "}<span contentEditable suppressContentEditableWarning data-placeholder={field === "phone" ? "Téléphone" : field === "email" ? "E-mail" : "Ville"} onBlur={e=>setField(field,e.currentTarget.innerText.trim())}>{text}</span></React.Fragment>)}
+            </small>}
           </header>
           {!(design.elements || []).some(item => item.type === "section") && previewSections.map((section:any)=><section className="cv-page-section cv-direct-edit-section" key={section.id} draggable onDragStart={()=>setDragging(section.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>reorder(section.id)}>
             <h4 className="cv-page-section-heading"><span>{section.title}</span><span className="cv-page-section-actions"><button type="button" aria-label={"Monter "+section.label} title="Monter" onClick={()=>move(section.id,-1)} disabled={design.sectionOrder.indexOf(section.id)===0}>↑</button><button type="button" aria-label={"Descendre "+section.label} title="Descendre" onClick={()=>move(section.id,1)} disabled={design.sectionOrder.indexOf(section.id)===design.sectionOrder.length-1}>↓</button></span></h4>
             <div className="cv-inline-content" contentEditable suppressContentEditableWarning data-placeholder={"Cliquez pour saisir votre "+section.label.toLocaleLowerCase("fr")} onBlur={e=>setField(section.id as keyof CVEditorData,e.currentTarget.innerText.replace(/\n+$/,""))}>{value[section.id as keyof CVEditorData] || ""}</div>
           </section>)}
-          {(design.elements || []).filter(item => item.type !== "section" || !!item.field).map(item => <div key={item.id} className="cv-preview-custom" style={{left:item.x+"%",top:item.y+"%",width:item.w+"%",height:item.h+"%",color:item.color||"#263342",fontSize:item.fontSize||14,background:item.type==="shape"?(item.background||"#dce7f5"):"transparent"}}>{item.type==="image"?<img src={item.src} alt="Élément du CV"/>:item.type==="shape"?null:item.type==="section" && item.field?<div className="cv-preview-section"><b>{item.label}</b><span>{value[item.field]}</span></div>:item.content}</div>)}
+          {(design.elements || []).filter(item => item.type !== "section" || (!!item.field && String(value[item.field] ?? "").trim().length > 0)).map(item => <div key={item.id} className="cv-preview-custom" style={{left:item.x+"%",top:item.y+"%",width:item.w+"%",height:item.h+"%",color:item.color||"#263342",fontSize:item.fontSize||14,background:item.type==="shape"?(item.background||"#dce7f5"):"transparent"}}>{item.type==="image"?<img src={item.src} alt="Élément du CV"/>:item.type==="shape"?null:item.type==="section" && item.field?<div className="cv-preview-section"><b>{item.label}</b><span>{value[item.field]}</span></div>:item.content}</div>)}
         </article>
       </div>
     </div>
