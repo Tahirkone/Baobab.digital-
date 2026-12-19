@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Phone, Mail, MapPin, CalendarDays, Flag, CarFront, Linkedin, Globe } from "lucide-react";
 import "./cv-redesign.css";
 import * as mammoth from "mammoth";
 import * as pdfjs from "pdfjs-dist";
