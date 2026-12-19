@@ -170,7 +170,6 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
       <section className="cv-simple-card"><h3>Couleur du CV</h3><div className="cv-simple-colors">
         {["#2457a7","#1d3557","#167653","#873b52","#263342","#c66a22"].map(c=><button type="button" key={c} aria-label={"Couleur "+c} className={accent===c?"active":""} style={{background:c}} onClick={()=>onDesignChange({...design,accentColor:c})}/>)}
       </div></section>
-      <button type="button" className="cv-simple-preview-button" onClick={()=>setTab("preview")}>Voir l’aperçu de mon CV →</button>
     </> : <>
       <div className="cv-rich-toolbar" role="toolbar" aria-label="Mise en forme du CV">
         <span>Texte : {fields.find(f=>f.key===activeField)?.label || "Rubrique"}</span>
