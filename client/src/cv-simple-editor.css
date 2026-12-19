@@ -113,3 +113,60 @@
 .cv-single-save-continue{width:min(72%,300px)!important;min-height:38px!important;margin:10px auto 0!important;padding:8px 12px!important;border-radius:9px!important;font-size:12px!important;line-height:1.2!important}
 @media(max-width:520px){.cv-single-save-continue{width:min(78%,280px)!important;min-height:36px!important;padding:7px 10px!important;font-size:11px!important}}
 .cv-editor-page-heading{display:none!important}
+
+
+/* The Modern gallery model uses a real left sidebar in the editable document. */
+.cv-simple-paper.cv-page-modern{
+  display:grid;
+  grid-template-columns:minmax(92px,27%) minmax(0,1fr);
+  column-gap:16px;
+  align-items:start;
+  border-top:0;
+  padding:18px;
+}
+.cv-page-modern .cv-modern-sidebar{
+  grid-column:1;
+  grid-row:1 / span 12;
+  align-self:stretch;
+  min-height:680px;
+  margin:-18px 0 -18px -18px;
+  padding:24px 10px;
+  background:#223f63;
+  color:#fff;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:18px;
+}
+.cv-page-modern .cv-modern-sidebar>img{
+  width:54px;height:54px;border-radius:50%;object-fit:cover;
+  border:3px solid #fff;background:#dbe4ef;
+}
+.cv-page-modern .cv-modern-sidebar-contact{width:100%;margin-top:6px}
+.cv-page-modern .cv-modern-sidebar-contact p{
+  color:#fff;font-size:9px;line-height:1.45;overflow-wrap:anywhere;
+  border-bottom:1px solid rgba(255,255,255,.65);padding:0 0 8px;margin:0 0 8px;
+}
+.cv-page-modern .cv-modern-sidebar-line{
+  display:block;width:82%;height:4px;border-radius:5px;background:rgba(255,255,255,.88);
+}
+.cv-page-modern .cv-simple-paper-head,
+.cv-page-modern>section,
+.cv-page-modern>.cv-simple-paper-image,
+.cv-page-modern>.cv-simple-paper-footer{grid-column:2;min-width:0}
+.cv-page-modern .cv-simple-paper-head{padding:0 0 14px;border-bottom:1px solid #dce4ef;gap:0}
+.cv-page-modern .cv-simple-paper-head h1{font-size:clamp(19px,3.5vw,28px);color:#223f63}
+.cv-page-modern .cv-simple-paper-head h2{color:#496b91}
+.cv-page-modern>section{margin-top:18px}
+.cv-page-modern>section h3{font-size:13px;color:#223f63;border-bottom:1px solid #9fb2c9}
+.cv-page-modern .cv-rich-content{font-size:11px}
+@media(max-width:520px){
+  .cv-simple-paper.cv-page-modern{grid-template-columns:27% minmax(0,1fr);column-gap:12px;padding:14px 12px}
+  .cv-page-modern .cv-modern-sidebar{margin:-14px 0 -14px -12px;min-height:620px;padding:20px 7px}
+  .cv-page-modern .cv-modern-sidebar>img{width:44px;height:44px}
+  .cv-page-modern .cv-simple-paper-head h1{font-size:19px}
+  .cv-page-modern .cv-simple-paper-head h2{font-size:12px}
+  .cv-page-modern .cv-simple-paper-head p{font-size:9px}
+  .cv-page-modern>section{margin-top:14px}
+  .cv-page-modern>section h3{font-size:11px}
+}
