@@ -51,9 +51,9 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
     };
     return Array.from(parsed.body.childNodes).map(clean).join("");
   };
-  const editableHtml = (input:string) => /<(p|div|br|b|strong|i|em|u|ul|ol|li)(\\s|>|\\/)/i.test(input)
+  const editableHtml = (input:string) => /<(p|div|br|b|strong|i|em|u|ul|ol|li)(\s|>|\/)/i.test(input)
     ? sanitizeRichHtml(input)
-    : escapeHtml(input).replace(/\\r?\\n/g,"<br>");
+    : escapeHtml(input).replace(/\r?\n/g,"<br>");
   const applyFormat = (command:"bold"|"italic"|"underline"|"insertUnorderedList") => {
     activeEditorRef.current?.focus();
     document.execCommand(command,false);
