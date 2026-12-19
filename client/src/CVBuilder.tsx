@@ -175,7 +175,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     setSaveState("saved");
     setProjectMenuId(null);
     setWorkspaceTab("editor");
-    setNotice("Projet ouvert. Vos prochaines modifications seront sauvegardées automatiquement dans ce projet.");
+    setNotice("");
     window.scrollTo({top:0,behavior:"smooth"});
   };
 
@@ -352,7 +352,6 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       <CVVisualEditor screen="gallery" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} />
     </section>}
     {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={create}>
-      <div className="cv-editor-page-heading"><button type="button" className="cv-editor-back-icon" aria-label="Retour aux modèles" onClick={()=>setWorkspaceTab("models")}>◀</button><div><b>Modifier mon CV</b></div></div>
       <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} /></div>
       {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement automatique…</div>}
       {saveState === "error" && <div className="cv-save-status" role="alert">La sauvegarde est en attente. Vérifiez votre connexion.</div>}
