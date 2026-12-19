@@ -84,6 +84,12 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
   const [zoom, setZoom] = useState(100);
   const [gesture, setGesture] = useState<Gesture | null>(null);
   const [activeTool, setActiveTool] = useState<string | null>(null);
+  const [showClosingBlock, setShowClosingBlock] = useState(false);
+  const signatureCanvasRef = useRef<HTMLCanvasElement>(null);
+  const drawingSignature = useRef(false);
+  const saveSignature = () => { const pad = signatureCanvasRef.current; if (pad) onDesignChange({ ...design, signatureDataUrl: pad.toDataURL("image/png") }); };
+  const clearSignature = () => { const pad = signatureCanvasRef.current; if (pad) pad.getContext("2d")?.clearRect(0, 0, pad.width, pad.height); onDesignChange({ ...design, signatureDataUrl: undefined }); };
+  const signaturePoint = (event: React.PointerEvent<HTMLCanvasElement>) => { const pad = signatureCanvasRef.current; if (!pad) return; const rect = pad.getBoundingClientRect(); return { x: (event.clientX-rect.left)*pad.width/rect.width, y: (event.clientY-rect.top)*pad.height/rect.height }; };
   const elements = design.elements || [];
   const active = elements.find(item => item.id === selected);
   React.useEffect(() => {
@@ -216,6 +222,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
         <button type="button" onClick={() => add("text")}>＋ Texte</button>
         <button type="button" onClick={() => add("heading")}>＋ Titre</button>
         <button type="button" onClick={() => add("shape")}>＋ Forme</button>
+        <button type="button" onClick={() => setShowClosingBlock(v=>!v)}>Date et signature</button>
         <button type="button" onClick={() => profileRef.current?.click()}>＋ Photo profil</button>
         <input ref={profileRef} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={event => addProfilePhoto(event.target.files?.[0])}/>
         <button type="button" onClick={() => imageRef.current?.click()}>＋ Image</button>
@@ -226,7 +233,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
         <button type="button" className="cv-free-done" onClick={onClose}>Terminer</button>
       </div>
     </header>
-    <div className="cv-free-main">
+    <div className="cv-free-main">\n      {showClosingBlock && <aside className="cv-canva-tool-panel cv-direct-properties tool-open" aria-label="Date et signature du CV"><div className="cv-edit-sheet-heading"><b>Date et signature</b><button type="button" onClick={()=>setShowClosingBlock(false)}>✓</button></div><label>Ville<input value={design.datePlace || "Bobo-Dioulasso"} onChange={e=>onDesignChange({...design,datePlace:e.target.value})} placeholder="Bobo-Dioulasso"/></label><label>Date<input type="date" value={design.documentDate || ""} onChange={e=>onDesignChange({...design,documentDate:e.target.value})}/></label><b>Signature manuscrite</b><small>Dessinez votre signature avec le doigt dans la zone ci-dessous.</small><canvas ref={signatureCanvasRef} width={600} height={180} style={{width:"100%",height:120,border:"1px solid #cbd5e1",borderRadius:8,background:"#fff",touchAction:"none"}} onPointerDown={e=>{e.preventDefault();drawingSignature.current=true;e.currentTarget.setPointerCapture(e.pointerId);const p=signaturePoint(e);const ctx=e.currentTarget.getContext("2d");if(p&&ctx){ctx.strokeStyle="#172554";ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(p.x,p.y);}}} onPointerMove={e=>{if(!drawingSignature.current)return;const p=signaturePoint(e);const ctx=e.currentTarget.getContext("2d");if(p&&ctx){ctx.lineTo(p.x,p.y);ctx.stroke();}}} onPointerUp={()=>{drawingSignature.current=false;saveSignature();}} onPointerCancel={()=>{drawingSignature.current=false;saveSignature();}}/><div className="cv-edit-format-grid"><button type="button" onClick={clearSignature}>Effacer la signature</button><button type="button" onClick={()=>setShowClosingBlock(false)}>Terminer</button></div></aside>}
       {active && activeTool && <aside className="cv-canva-tool-panel cv-direct-properties tool-open" aria-label="Outils de modification">
         <div className="cv-edit-sheet-heading">
           <b>{({edit:"Modification",font:"Police", "text-style":"Styles de texte",size:"Taille de police",color:"Couleur",form:"Forme",format:"Format",advanced:"Avancé",effects:"Effets",opacity:"Transparence",layers:"Calques",position:"Position",more:"Ajouter et organiser"} as Record<string,string>)[activeTool] || "Modifier l’élément"}</b>
@@ -251,7 +258,7 @@ export default function CVFreeCanvas({ design, value, onDesignChange, onValueCha
       <main className="cv-free-workspace">
         <div className="cv-free-stage-wrap">
           <div className="cv-free-stage" ref={stageRef} style={{ width: `min(${zoom}%, 760px)` }} onPointerMove={movePointer} onPointerUp={finishPointer} onPointerCancel={finishPointer} onPointerDown={() => setSelected(null)}>
-            <div className="cv-free-page-base"><div className="cv-free-base-guides"><span> </span></div></div>
+            <div className="cv-free-page-base"><div className="cv-free-base-guides"><span> </span></div></div>\n            {(design.datePlace || design.documentDate || design.signatureDataUrl) && <div style={{position:"absolute",left:"8%",right:"8%",bottom:"2.5%",textAlign:"right",fontSize:11,color:"#263342",pointerEvents:"none"}}>{(design.datePlace || design.documentDate) && <div>{[design.datePlace,design.documentDate ? "le "+new Date(design.documentDate+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}) : ""].filter(Boolean).join(", ")}</div>}{design.signatureDataUrl && <img src={design.signatureDataUrl} alt="Signature" style={{display:"inline-block",width:110,height:38,objectFit:"contain"}}/>}</div>}
             {elements.map(item => <div key={item.id} className={"cv-free-object " + (selected === item.id ? "selected" : "")} style={{ left: item.x + "%", top: item.y + "%", width: item.w + "%", height: item.h + "%", color: item.color || "#263342", fontSize: item.fontSize || 14, fontFamily: item.fontFamily || "Arial", fontWeight: item.fontWeight || "normal", fontStyle: item.fontStyle || "normal", textAlign: item.textAlign || "left", textDecoration: item.textDecoration || "none", opacity: item.opacity ?? 1, background: item.type === "shape" ? item.background : item.textBackground || "transparent", borderRadius: item.type === "shape" ? (item.shapeVariant === "circle" ? "50%" : item.shapeVariant === "ellipse" ? "50% / 35%" : item.shapeVariant === "rounded" ? `${item.cornerRadius ?? 16}px` : 0) : 0, border: item.type === "shape" && item.borderWidth ? `${item.borderWidth}px solid ${item.borderColor || item.color || "#263342"}` : undefined }} onPointerDown={event => begin(event, item, "move")} onClick={event => { event.stopPropagation(); setSelected(item.id); setActiveTool(item.type === "shape" ? "form" : "edit"); }}>
               {item.type === "image" ? <img src={item.src} alt="Élément ajouté au CV" style={{width:"100%",height:"100%",objectFit:item.imageFit || "cover",objectPosition:item.imagePosition || "center"}}/> : item.type === "shape" ? (item.role === "header" ? <div className="cv-free-header-shape-content" aria-hidden="true"/> : null) : item.type === "section" && item.field ? <div className="cv-free-section-object"><b>{item.label}</b><span>{value[item.field] || "Touchez pour saisir le contenu"}</span></div> : <div>{item.content}</div>}
               {selected === item.id && <>
