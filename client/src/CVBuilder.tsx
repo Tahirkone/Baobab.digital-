@@ -22,9 +22,9 @@ const labels: Record<Draft["template"], string> = { classic: "Classique", modern
 const money = (n: number) => n.toLocaleString("fr-FR") + " FCFA";
 const fileBase = (d: CVData) => ("CV-" + d.firstName + "-" + d.lastName).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9-]/gi,"-").replace(/-+/g,"-").replace(/^-|-$/g,"") || "CV-CYBER";
 const plainText = (value: string) => value
-  .replace(/<br\s*\/?\s*>/gi,"\\n")
+  .replace(/<br\s*\/?\s*>/gi,"\n")
   .replace(/<li\b[^>]*>/gi,"• ")
-  .replace(/<\/(p|div|li|ul|ol)>/gi,"\\n")
+  .replace(/<\/(p|div|li|ul|ol)>/gi,"\n")
   .replace(/<[^>]+>/g,"")
   .replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'");
 const lines = (value: string) => plainText(value).split(/\r?
