@@ -88,3 +88,7 @@
 .cv-project-document.cv-page-creative{border-left:7px solid var(--cv-accent,#2457a7)!important}
 .cv-editor-back-icon{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;font-size:12px!important;background:#edf3fc!important;color:#2457a7!important}
 .cv-single-save-continue{width:100%;min-height:54px;margin-top:14px;border-radius:14px!important;font-weight:750!important}
+
+/* Compact primary action sized to the mobile content width */
+.cv-single-save-continue{display:block;width:min(100%,420px)!important;min-height:44px!important;margin:12px auto 0!important;padding:10px 16px!important;border-radius:11px!important;font-size:14px!important;line-height:1.25!important;font-weight:700!important;white-space:normal!important}
+@media(max-width:520px){.cv-single-save-continue{width:100%!important;min-height:42px!important;padding:9px 12px!important;font-size:13px!important;border-radius:10px!important}}
