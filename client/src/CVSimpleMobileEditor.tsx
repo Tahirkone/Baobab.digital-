@@ -91,9 +91,12 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
   const handleImage = async (file?:File) => {
     if(!file)return; setBusy(true);
     try {
-      const src=await readImage(file,1000);
       const elements=design.elements||[];
       const count=elements.filter(x=>x.type==="image"&&x.role!=="header-photo").length;
+      if(count>=3) throw new Error("Vous pouvez ajouter au maximum 3 images dans ce CV.");
+      const src=await readImage(file,700);
+      const currentBytes=(design.photoDataUrl?.length||0)+elements.filter(x=>x.type==="image").reduce((sum,x)=>sum+(x.src?.length||0),0);
+      if(currentBytes+src.length>180000) throw new Error("Les images sont trop volumineuses. Supprimez une image ou choisissez une image plus légère.");
       const item={id:"cv-image-"+Date.now().toString(36),type:"image" as const,x:8,y:22+count*12,w:84,h:12,src,imageFit:"contain" as const};
       onDesignChange({...design,elements:[...elements,item]});
     } catch(e){window.alert(e instanceof Error?e.message:"Impossible d’ajouter l’image.");}
