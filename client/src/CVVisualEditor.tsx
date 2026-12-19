@@ -267,7 +267,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
               <span className="cv-gallery-blank-paper"><span>＋</span><b>Design vierge</b></span>
               <span className="cv-gallery-caption"><b>Design vierge</b><small>Créer mon propre CV</small></span>
             </button>
-            {visibleTemplates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>{onTemplateChange(item.id);setTab("style");setShowFreeCanvas(true);}} aria-pressed={template===item.id}>
+            {visibleTemplates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>selectTemplate(item.id)} aria-pressed={template===item.id}>
               <span className={"cv-gallery-paper cv-page-"+item.id} role="img" aria-label={"Aperçu du modèle "+item.name}>
           <span className="cv-mini-sidebar"><i className="cv-mini-avatar"/><i className="cv-mini-side-title"/><i/><i/><i/><i/><i/></span>
           <span className="cv-mini-content"><i className="cv-mini-name"/><i className="cv-mini-role"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/></span>
