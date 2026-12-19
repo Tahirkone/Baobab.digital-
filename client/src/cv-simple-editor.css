@@ -108,3 +108,8 @@
 .cv-date-signature-line{font-size:11px;font-weight:500;color:#34445b}
 .cv-simple-paper-footer img{width:118px;height:48px;object-fit:contain}
 @media(max-width:520px){.cv-date-row{grid-template-columns:1fr 1fr;gap:8px}.cv-date-row input{padding:10px 8px;font-size:12px}}
+
+/* Final compact save action and remove excess vertical spacing */
+.cv-single-save-continue{width:min(72%,300px)!important;min-height:38px!important;margin:10px auto 0!important;padding:8px 12px!important;border-radius:9px!important;font-size:12px!important;line-height:1.2!important}
+@media(max-width:520px){.cv-single-save-continue{width:min(78%,280px)!important;min-height:36px!important;padding:7px 10px!important;font-size:11px!important}}
+.cv-editor-page-heading{display:none!important}
