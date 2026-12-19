@@ -299,7 +299,8 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     const color = (selectedDesign.accentColor || (style === "classic" ? "#233041" : style === "student" ? "#187052" : "#204C82")).replace("#","").toUpperCase();
     const photoRun = selectedDesign.photoDataUrl ? new ImageRun({type:"jpg" as const,data:Uint8Array.from(atob(selectedDesign.photoDataUrl.split(",")[1]),char=>char.charCodeAt(0)),transformation:{width:70*((selectedDesign.photoScale||100)/100),height:70*((selectedDesign.photoScale||100)/100)}}) : null;
     const children = [
-      new Paragraph({children:[...(photoRun?[photoRun]:[]),new TextRun({text:(d.firstName+" "+d.lastName).trim(),bold:true,size:34,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:120}}),
+      ...(photoRun ? [new Paragraph({children:[photoRun],indent:{left:Math.max(0,Math.round((selectedDesign.photoOffsetX||0)*56.7))},spacing:{before:Math.max(0,Math.round((selectedDesign.photoOffsetY||0)*56.7)),after:80}})] : []),
+      new Paragraph({children:[new TextRun({text:(d.firstName+" "+d.lastName).trim(),bold:true,size:34,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:120}}),
       new Paragraph({children:[new TextRun({text:d.jobTitle,bold:true,size:24,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:100}}),
       new Paragraph({children:[new TextRun({text:[d.phone,d.email,d.city,d.birthDate ? "Né(e) le " + formatBirthDate(d.birthDate) : ""].filter(Boolean).join("  |  "),size:18,color:"555555"})],spacing:{after:260}}),
       ...sections(d,selectedDesign).flatMap(([heading,content]) => [
