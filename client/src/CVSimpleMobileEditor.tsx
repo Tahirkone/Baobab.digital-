@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import type { CVEditorData, CVDesign } from "./CVVisualEditor";
+import "./cv-simple-editor.css";
 
 type Props = {
   value: CVEditorData;
