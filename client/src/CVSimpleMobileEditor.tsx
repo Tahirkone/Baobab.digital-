@@ -27,6 +27,29 @@ const fields: { key: keyof CVEditorData; label: string; placeholder: string; row
   {key:"interests",label:"Centres d’intérêt",placeholder:"Vos centres d’intérêt…",rows:2}
 ];
 
+
+function DirectPhoto({src,scale=100,offsetX=0,offsetY=0,onChange,alt}:{src:string;scale?:number;offsetX?:number;offsetY?:number;onChange:(next:{scale:number;offsetX:number;offsetY:number})=>void;alt:string}) {
+  const gesture=useRef<{mode:"move"|"resize";x:number;y:number;scale:number;offsetX:number;offsetY:number}|null>(null);
+  const finish=()=>{gesture.current=null;};
+  const move=(e:React.PointerEvent<HTMLDivElement>)=>{
+    const start=gesture.current;if(!start)return;
+    const dx=e.clientX-start.x,dy=e.clientY-start.y;
+    if(start.mode==="move") onChange({scale:start.scale,offsetX:Math.round(start.offsetX+dx),offsetY:Math.round(start.offsetY+dy)});
+    else onChange({scale:Math.max(50,Math.min(200,Math.round(start.scale+(dx+dy)/2))),offsetX:start.offsetX,offsetY:start.offsetY});
+  };
+  const begin=(e:React.PointerEvent<HTMLElement>,mode:"move"|"resize")=>{
+    e.preventDefault();e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);
+    gesture.current={mode,x:e.clientX,y:e.clientY,scale,offsetX,offsetY};
+  };
+  return <div className="cv-photo-direct" onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} style={{transform:`translate(${offsetX}px,${offsetY}px)`}}>
+    <img src={src} alt={alt} draggable={false} style={{transform:`scale(${scale/100})`}} onPointerDown={e=>begin(e,"move")}/>
+    <button type="button" className="cv-photo-handle nw" aria-label="Redimensionner la photo" onPointerDown={e=>begin(e,"resize")}/>
+    <button type="button" className="cv-photo-handle ne" aria-label="Redimensionner la photo" onPointerDown={e=>begin(e,"resize")}/>
+    <button type="button" className="cv-photo-handle sw" aria-label="Redimensionner la photo" onPointerDown={e=>begin(e,"resize")}/>
+    <button type="button" className="cv-photo-handle se" aria-label="Redimensionner la photo" onPointerDown={e=>begin(e,"resize")}/>
+  </div>;
+}
+
 export default function CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels}:Props) {
   const [tab,setTab] = useState<"edit"|"preview">("edit");
   const [busy,setBusy] = useState(false);
@@ -143,9 +166,9 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
       <section className="cv-simple-card">
         <h3>Photo et images</h3><p>Importez une photo depuis la galerie de votre iPhone ou ajoutez une autre image.</p>
         <div className="cv-simple-photo">
-          {design.photoDataUrl?<img src={design.photoDataUrl} alt="Photo du CV" style={{transform:`scale(${(design.photoScale||100)/100})`,transformOrigin:"center"}}/>:<span>Photo</span>}
+          {design.photoDataUrl?<DirectPhoto src={design.photoDataUrl} alt="Photo du CV" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>:<span>Photo</span>}
           <div><button type="button" onClick={()=>photoRef.current?.click()} disabled={busy}>{design.photoDataUrl?"Changer la photo":"Importer une photo"}</button>
-          {design.photoDataUrl&&<><label className="cv-photo-scale-label">Taille de la photo : {design.photoScale||100}%</label><input className="cv-photo-scale" aria-label="Taille de la photo" type="range" min="50" max="200" step="5" value={design.photoScale||100} onChange={e=>onDesignChange({...design,photoScale:Number(e.target.value)})}/><button type="button" className="light" onClick={()=>onDesignChange({...design,photoDataUrl:undefined,photoScale:100})}>Supprimer</button></>}</div>
+          {design.photoDataUrl&&<><small className="cv-photo-scale-label">Touchez la photo dans l’aperçu : déplacez-la ou tirez une poignée pour la redimensionner.</small><button type="button" className="light" onClick={()=>onDesignChange({...design,photoDataUrl:undefined,photoScale:100,photoOffsetX:0,photoOffsetY:0})}>Supprimer</button></>}</div>
         </div>
         <input ref={photoRef} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>void handlePhoto(e.target.files?.[0])}/>
         <button type="button" className="cv-simple-add-image" onClick={()=>imageRef.current?.click()} disabled={busy}>＋ Ajouter une image au CV</button>
@@ -178,8 +201,8 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("underline")} aria-label="Souligner"><u>S</u></button>
       </div>
       <article className={"cv-simple-paper cv-page-"+template} style={{borderTopColor:accent,"--cv-accent":accent,"--cv-photo-scale":`${(design.photoScale||100)/100}`} as React.CSSProperties}>
-        {(["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template)&&<aside className={"cv-template-sidebar cv-template-sidebar-"+template}>{design.photoDataUrl&&<img src={design.photoDataUrl} alt="Photo du candidat" style={{transform:`scale(${(design.photoScale||100)/100})`,transformOrigin:"center"}}/>}<div className="cv-template-sidebar-contact">{[value.phone,value.email,value.city,value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""].filter(Boolean).map((item,index)=><p key={index}>{item}</p>)}</div><span/><span/><span/></aside>}
-        <header className="cv-simple-paper-head">{!((["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template))&&design.photoDataUrl&&<img src={design.photoDataUrl} alt="Photo du candidat"/>}<div><h1 style={{color:accent}}>{[value.firstName,value.lastName].filter(Boolean).join(" ")||"Votre nom"}</h1><h2 style={{color:accent}}>{value.jobTitle||"Intitulé du poste"}</h2>{!((["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template))&&<p>{[value.phone,value.email,value.city,value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""].filter(Boolean).join(" · ")}</p>}</div></header>
+        {(["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template)&&<aside className={"cv-template-sidebar cv-template-sidebar-"+template}>{design.photoDataUrl&&<DirectPhoto src={design.photoDataUrl} alt="Photo du candidat" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>}<div className="cv-template-sidebar-contact">{[value.phone,value.email,value.city,value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""].filter(Boolean).map((item,index)=><p key={index}>{item}</p>)}</div><span/><span/><span/></aside>}
+        <header className="cv-simple-paper-head">{!((["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template))&&design.photoDataUrl&&<DirectPhoto src={design.photoDataUrl} alt="Photo du candidat" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>}<div><h1 style={{color:accent}}>{[value.firstName,value.lastName].filter(Boolean).join(" ")||"Votre nom"}</h1><h2 style={{color:accent}}>{value.jobTitle||"Intitulé du poste"}</h2>{!((["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template))&&<p>{[value.phone,value.email,value.city,value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""].filter(Boolean).join(" · ")}</p>}</div></header>
         {fields.slice(7).map(f=><section key={f.key}><h3 style={{color:accent,borderColor:accent}}>{f.label}</h3><div
           className="cv-rich-content"
           contentEditable

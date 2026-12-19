@@ -13,7 +13,7 @@ export type CVEditorData = {
   city: string; birthDate: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
-export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string; photoScale?: number; datePlace?: string; documentDate?: string; signatureDataUrl?: string; elements?: import("./CVFreeCanvas").CVCanvasElement[] };
+export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string; photoScale?: number; photoOffsetX?: number; photoOffsetY?: number; datePlace?: string; documentDate?: string; signatureDataUrl?: string; elements?: import("./CVFreeCanvas").CVCanvasElement[] };
 const sections = [
   { id: "summary", label: "Profil", title: "PROFIL" },
   { id: "experience", label: "Expérience", title: "EXPÉRIENCE PROFESSIONNELLE" },
