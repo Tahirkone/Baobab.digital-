@@ -10,7 +10,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 export type CVEditorData = {
   firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
-  city: string; birthDate: string; summary: string; education: string; experience: string;
+  city: string; birthDate: string; nationality: string; drivingLicense: string; linkedin: string; website: string; maritalStatus: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
 export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string; photoScale?: number; photoOffsetX?: number; photoOffsetY?: number; datePlace?: string; documentDate?: string; signatureDataUrl?: string; elements?: import("./CVFreeCanvas").CVCanvasElement[] };

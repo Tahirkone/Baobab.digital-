@@ -8,7 +8,7 @@ import "./cv-workspace-redesign.css";
 
 type CVData = {
   firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
-  city: string; birthDate: string; summary: string; education: string; experience: string;
+  city: string; birthDate: string; nationality: string; drivingLicense: string; linkedin: string; website: string; maritalStatus: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
 type Draft = { id: string; order_id: string | null; template: "classic" | "modern" | "student" | "minimal" | "elegant" | "creative" | "executive" | "compact" | "sidebar" | "academic"; data: CVData & { _design?: CVDesign }; created_at: string };
@@ -17,6 +17,7 @@ type Payment = { order_id: string; status: string; amount_fcfa: number };
 type CVVersion = { id: string; version_number: number; template: Draft["template"]; created_at: string };
 const emptyCV: CVData = {
   firstName: "", lastName: "", jobTitle: "", phone: "", email: "", city: "", birthDate: "",
+  nationality: "", drivingLicense: "", linkedin: "", website: "", maritalStatus: "",
   summary: "", education: "", experience: "", skills: "", languages: "", interests: "",
 };
 const labels: Record<Draft["template"], string> = { classic: "Classique", modern: "Moderne", student: "Étudiant", minimal: "Minimaliste", elegant: "Élégant", creative: "Créatif", executive: "Cadre", compact: "Compact", sidebar: "Colonne latérale", academic: "Académique" };
@@ -248,7 +249,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     pdf.setFont(pdfFont,"bold"); pdf.setFontSize(style === "compact" ? 20 : 23);
     pdf.text((d.firstName+" "+d.lastName).trim(),left,style === "minimal" ? 30 : 25,{maxWidth:selectedDesign.photoDataUrl?135:170});
     pdf.setFont(pdfFont,"normal"); pdf.setFontSize(12); pdf.text(d.jobTitle,left,style === "minimal" ? 38 : 34,{maxWidth:selectedDesign.photoDataUrl?135:170});
-    pdf.setFontSize(9); pdf.text([d.phone,d.email,d.city,d.birthDate ? "Né(e) le " + formatBirthDate(d.birthDate) : ""].filter(Boolean).join("  •  "),left,style === "minimal" ? 46 : 43,{maxWidth:selectedDesign.photoDataUrl?135:174});
+    pdf.setFontSize(9); pdf.text([d.phone && "☎ "+d.phone,d.email && "✉ "+d.email,d.city && "⌖ "+d.city,d.birthDate && "▦ Né(e) le "+formatBirthDate(d.birthDate),d.nationality && "⚑ "+d.nationality,d.drivingLicense && "▣ Permis "+d.drivingLicense,d.linkedin && "in "+d.linkedin,d.website && "🌐 "+d.website,d.maritalStatus && "♡ "+d.maritalStatus].filter(Boolean).join("  •  "),left,style === "minimal" ? 46 : 43,{maxWidth:selectedDesign.photoDataUrl?135:174});
     if(selectedDesign.photoDataUrl) pdf.addImage(selectedDesign.photoDataUrl,"JPEG",166+(selectedDesign.photoOffsetX||0)*0.264583,(style === "minimal" ? 22 : 8)+(selectedDesign.photoOffsetY||0)*0.264583,27*((selectedDesign.photoScale||100)/100),27*((selectedDesign.photoScale||100)/100));
     let y = style === "minimal" ? 59 : style === "compact" ? 50 : 61;
     const addBlock=(heading:string,content:string)=>{
@@ -303,7 +304,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       ...(photoRun ? [new Paragraph({children:[photoRun],indent:{left:Math.max(0,Math.round((selectedDesign.photoOffsetX||0)*56.7))},spacing:{before:Math.max(0,Math.round((selectedDesign.photoOffsetY||0)*56.7)),after:80}})] : []),
       new Paragraph({children:[new TextRun({text:(d.firstName+" "+d.lastName).trim(),bold:true,size:34,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:120}}),
       new Paragraph({children:[new TextRun({text:d.jobTitle,bold:true,size:24,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:100}}),
-      new Paragraph({children:[new TextRun({text:[d.phone,d.email,d.city,d.birthDate ? "Né(e) le " + formatBirthDate(d.birthDate) : ""].filter(Boolean).join("  |  "),size:18,color:"555555"})],spacing:{after:260}}),
+      new Paragraph({children:[new TextRun({text:[d.phone && "☎ "+d.phone,d.email && "✉ "+d.email,d.city && "⌖ "+d.city,d.birthDate && "▦ Né(e) le "+formatBirthDate(d.birthDate),d.nationality && "⚑ "+d.nationality,d.drivingLicense && "▣ Permis "+d.drivingLicense,d.linkedin && "in "+d.linkedin,d.website && "🌐 "+d.website].filter(Boolean).join("  |  "),size:18,color:"555555"})],spacing:{after:260}}),
       ...sections(d,selectedDesign).flatMap(([heading,content]) => [
         new Paragraph({children:[new TextRun({text:String(heading),bold:true,size:22,color})],spacing:{before:220,after:90}}),
         ...lines(String(content)).map(line => new Paragraph({text:line,alignment:selectedDesign.textAlign === "center" ? "center" : selectedDesign.textAlign === "right" ? "right" : "left",spacing:{after:70},style:"Normal"})),
