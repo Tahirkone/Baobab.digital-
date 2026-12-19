@@ -17,6 +17,7 @@ type Payment = { order_id: string; status: string; amount_fcfa: number };
 type CVVersion = { id: string; version_number: number; template: Draft["template"]; created_at: string };
 const emptyCV: CVData = {
   firstName: "", lastName: "", jobTitle: "", phone: "", email: "", city: "", birthDate: "",
+  nationality: "", drivingLicense: "", linkedin: "", website: "",
   summary: "", education: "", experience: "", skills: "", languages: "", interests: "",
 };
 const labels: Record<Draft["template"], string> = { classic: "Classique", modern: "Moderne", student: "Étudiant", minimal: "Minimaliste", elegant: "Élégant", creative: "Créatif", executive: "Cadre", compact: "Compact", sidebar: "Colonne latérale", academic: "Académique" };
