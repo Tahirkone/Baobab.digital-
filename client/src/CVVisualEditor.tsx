@@ -4,6 +4,7 @@ import * as mammoth from "mammoth";
 import * as pdfjs from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import CVFreeCanvas from "./CVFreeCanvas";
+import CVSimpleMobileEditor from "./CVSimpleMobileEditor";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
 
@@ -194,6 +195,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
     } catch (error) { setMessage(error instanceof Error ? error.message : "Impossible de lire ce fichier."); }
     finally { setImporting(false); if (fileRef.current) fileRef.current.value = ""; }
   };
+  if (screen === "editor") return <CVSimpleMobileEditor value={value} onChange={onChange} design={design} onDesignChange={onDesignChange} onBackToModels={onBackToModels} />;
   if (screen === "gallery") return <section className="cv-canva cv-model-gallery-page">
     <div className="cv-canva-top"><div><b>Qu’allez-vous créer aujourd’hui ?</b><small>Choisissez un modèle gratuit pour commencer votre CV.</small></div></div>
     <label className="cv-gallery-search"><span aria-hidden="true">⌕</span><input value={templateSearch} onChange={event=>setTemplateSearch(event.target.value)} placeholder="Rechercher un modèle de CV" aria-label="Rechercher un modèle de CV"/>{templateSearch && <button type="button" onClick={()=>setTemplateSearch("")} aria-label="Effacer la recherche">×</button>}</label>
