@@ -37,7 +37,7 @@ function DirectPhoto({src,scale=100,offsetX=0,offsetY=0,onChange,alt}:{src:strin
     if(start.mode==="move") onChange({scale:start.scale,offsetX:Math.round(start.offsetX+dx),offsetY:Math.round(start.offsetY+dy)});
     else onChange({scale:Math.max(50,Math.min(200,Math.round(start.scale+(dx+dy)/2))),offsetX:start.offsetX,offsetY:start.offsetY});
   };
-  const begin=(e:React.PointerEvent<HTMLDivElement>,mode:"move"|"resize")=>{
+  const begin=(e:React.PointerEvent<HTMLElement>,mode:"move"|"resize")=>{
     e.preventDefault();e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);
     gesture.current={mode,x:e.clientX,y:e.clientY,scale,offsetX,offsetY};
   };
