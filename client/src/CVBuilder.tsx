@@ -329,12 +329,11 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       <CVVisualEditor screen="gallery" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} />
     </section>}
     {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={create}>
-      <div className="cv-editor-page-heading"><button type="button" onClick={()=>setWorkspaceTab("models")}>‹ Modèles</button><div><b>Modifier mon CV</b></div></div>
+      <div className="cv-editor-page-heading"><button type="button" className="cv-editor-back-icon" aria-label="Retour aux modèles" onClick={()=>setWorkspaceTab("models")}>◀</button><div><b>Modifier mon CV</b></div></div>
       <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} /></div>
-      <div className="cv-manual-save-row"><span>{saveState === "saved" ? "Toutes les modifications sont sauvegardées." : "Enregistrez votre travail dans Projets à tout moment."}</span><button type="button" className="btn" onClick={()=>void saveProjectManually()} disabled={manualSaving}>{manualSaving?"Enregistrement…":"Enregistrer dans Projets"}</button></div>
-      {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement…</div>}
+      {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement automatique…</div>}
       {saveState === "error" && <div className="cv-save-status" role="alert">La sauvegarde est en attente. Vérifiez votre connexion.</div>}
-      <button className="btn" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer mon CV et continuer"}</button>
+      <button className="btn cv-single-save-continue" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer dans Projets et continuer"}</button>
     </form>)}
     {workspaceTab === "projects" && <section className="cv-projects-screen">
       <div className="cv-projects-section-heading"><div><small>VOTRE ESPACE PERSONNEL</small><h2>Récents</h2></div><button type="button" aria-label="Afficher en grille" className="cv-project-grid-icon">▦</button></div>
@@ -346,7 +345,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
           const posX = (idx % 4) * 100 / 3;
           const posY = Math.floor(idx / 4) * 100;
           return <article className="cv-project-row" key={draft.id}>
-            <button type="button" className={"cv-project-thumb cv-project-thumb-"+draft.template} onClick={()=>openSavedDraft(draft)} aria-label={"Ouvrir "+projectTitle(draft)} style={{backgroundImage:"url('/cv-templates/gallery-sprite.jpg')",backgroundPosition:posX+"% "+posY+"%",backgroundSize:"400% 200%"}} />
+            <button type="button" className={"cv-project-thumb cv-project-document cv-page-"+draft.template} onClick={()=>openSavedDraft(draft)} aria-label={"Ouvrir "+projectTitle(draft)}><span className="cv-project-doc-name">{projectTitle(draft)}</span><span className="cv-project-doc-role">{draft.data.jobTitle || "Curriculum vitae"}</span><span className="cv-project-doc-rule"/><span className="cv-project-doc-section">PROFIL</span><span className="cv-project-doc-lines"/><span className="cv-project-doc-section">EXPÉRIENCE</span><span className="cv-project-doc-lines"/><span className="cv-project-doc-section">FORMATION</span><span className="cv-project-doc-lines"/></button>
             <button type="button" className="cv-project-main" onClick={()=>openSavedDraft(draft)}>
               <b>{projectTitle(draft)}</b>
               <span><i>🔒 Privé</i><em>•</em><strong>▣</strong> A4</span>
