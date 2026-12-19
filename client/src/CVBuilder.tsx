@@ -46,7 +46,6 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const [notice,setNotice] = useState("");
   const [draftId,setDraftId] = useState<string | null>(null);
   const [saveState,setSaveState] = useState<"idle"|"saving"|"saved"|"error">("idle");
-  const [manualSaving,setManualSaving] = useState(false);
   const [hasLoadedDraft,setHasLoadedDraft] = useState(false);
   const [expandedHistoryId,setExpandedHistoryId] = useState<string | null>(null);
   const [workspaceTab,setWorkspaceTab] = useState<"projects"|"models"|"editor">("models");
@@ -112,21 +111,6 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   },[form,design,template,draftId,guest,userId,hasLoadedDraft]);
 
   const update = (key: keyof CVData,value: string) => setForm(current => ({...current,[key]:value}));
-  const saveProjectManually = async () => {
-    if (guest || !userId) { onAuth(); return; }
-    if (manualSaving) return;
-    setManualSaving(true); setNotice("");
-    try {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-      ++latestSave.current;
-      const {data,error} = await sb.rpc("save_cyber_cv_draft", { p_draft_id:draftId, p_template:template, p_data:{...form,_design:design} });
-      if (error) throw error;
-      setDraftId(data as string); setSaveState("saved");
-      await reload();
-      setNotice("CV enregistré dans vos Projets. Vous pourrez le retrouver et le modifier plus tard.");
-    } catch (e:any) { setSaveState("error"); setNotice(e?.message || "Impossible d’enregistrer ce projet."); }
-    finally { setManualSaving(false); }
-  };
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
     if (guest) { onAuth(); return; }
@@ -359,7 +343,6 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} /></div>
       {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement automatique…</div>}
       {saveState === "error" && <div className="cv-save-status" role="alert">La sauvegarde est en attente. Vérifiez votre connexion.</div>}
-      <button className="btn cv-single-save-continue" type="button" onClick={()=>void saveProjectManually()} disabled={manualSaving || busy}>{manualSaving?"Enregistrement…":"Enregistrer le CV dans Projets"}</button>
       <button className="btn cv-single-save-continue" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer dans Projets et continuer"}</button>
     </form>)}
     {workspaceTab === "projects" && <section className="cv-projects-screen">

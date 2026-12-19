@@ -38,12 +38,12 @@ const toolIconPaths: Record<Tool, string> = {
 const ToolIcon = ({ id }: { id: Tool }) => <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={toolIconPaths[id]}/></svg>;
 export const DocumentToolShortcutIcon = ({ id }: { id: "pdf-word" | "merge" | "split" | "word-pdf" }) => <ToolIcon id={id}/>;
 const styles: Record<string, React.CSSProperties> = {
-  wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "var(--text, #17243a)" },
+  wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "#34343d", background: "#f5f5fa", minHeight: "100vh", boxSizing: "border-box" },
   hero: { borderRadius: 0, padding: "8px 4px 18px", background: "transparent", color: "#34343d", marginBottom: 8 },
   grid: { display: "grid", gridTemplateColumns: "1fr", gap: 14 },
   card: { display: "flex", alignItems: "flex-start", gap: 15, width: "100%", boxSizing: "border-box", border: "1px solid #d6d7df", background: "#fff", borderRadius: 22, padding: "19px 18px", textAlign: "left", minHeight: 112, color: "#34343d", boxShadow: "0 1px 0 rgba(20,20,40,.02)" },
-  panel: { border: "1px solid var(--line,#dce3ee)", background: "var(--card,#fff)", borderRadius: 16, padding: 16, marginTop: 14 },
-  button: { width: "100%", border: 0, borderRadius: 12, minHeight: 48, padding: "10px 14px", background: "#1769e8", color: "#fff", fontWeight: 700, marginTop: 12 },
+  panel: { border: 0, background: "#f5f5fa", borderRadius: 0, padding: "24px 18px 34px", marginTop: 10, minHeight: "65vh" },
+  button: { width: "100%", border: 0, borderRadius: 14, minHeight: 58, padding: "12px 14px", background: "#ed302b", color: "#fff", fontWeight: 700, marginTop: 18, fontSize: 17, boxShadow: "0 4px 9px rgba(0,0,0,.12)" },
   input: { width: "100%", boxSizing: "border-box", minHeight: 46, padding: 12, border: "1px solid #cbd5e1", borderRadius: 10, background: "var(--card,#fff)", color: "inherit", marginTop: 8 },
 };
 const saveBlob = (blob: Blob, name: string) => {
@@ -236,9 +236,12 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
   }, [tool, turnstileSiteKey]);
 
   const choose = (accept: string, multiple = false, capture = false) => (
-    <input style={styles.input} type="file" accept={accept} multiple={multiple}
-      {...(capture ? { capture: "environment" as const } : {})}
-      onChange={(e) => { const picked = Array.from(e.target.files || []); setFiles(picked); if (picked.length) toast(picked.length + " fichier(s) sélectionné(s)."); }} />
+    <label style={{ display:"block", position:"relative", width:"100%", minHeight:112, margin:"28px 0 18px", borderRadius:22, background:"#ed302b", color:"#fff", boxShadow:"0 5px 10px rgba(0,0,0,.14)", overflow:"hidden", cursor:"pointer", textAlign:"center" }}>
+      <span style={{ display:"flex", minHeight:112, alignItems:"center", justifyContent:"center", padding:"18px 22px", boxSizing:"border-box", fontSize:20, lineHeight:1.3, fontWeight:700 }}>{files.length ? files.length+" fichier(s) sélectionné(s)" : accept.includes("pdf") ? "Sélectionner les fichiers PDF" : accept.includes("image") ? "Sélectionner les images" : "Sélectionner un fichier"}</span>
+      <input style={{ position:"absolute", inset:0, width:"100%", height:"100%", opacity:0, cursor:"pointer" }} type="file" accept={accept} multiple={multiple}
+        {...(capture ? { capture: "environment" as const } : {})}
+        onChange={(e) => { const picked = Array.from(e.target.files || []); setFiles(picked); if (picked.length) toast(picked.length + " fichier(s) sélectionné(s)."); }} />
+    </label>
   );
   const run = async (operation: () => Promise<void>) => {
     if (busy) return;
@@ -642,7 +645,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
   const categories = ["Tout", "Organiser PDF", "Optimiser le PDF", "Convertir PDF", "Modifier PDF"];
   const visibleTools = toolCards.filter((item) => category === "Tout" || item.category === category);
   return <main style={styles.wrap}>
-    <section style={styles.hero}><h1 style={{ margin: "2px 0 8px", fontSize: 23 }}>Outils documents</h1><p style={{ margin: 0, opacity: .85, lineHeight: 1.45 }}>Modifiez vos PDF et préparez vos documents directement sur cet appareil.</p><small style={{ display: "block", marginTop: 9, opacity: .72 }}>{tool === "pdf-word" ? "Pour PDF vers Word, le fichier est envoyé temporairement au service de conversion. Pour les autres outils, le traitement reste sur cet appareil." : "Les opérations sont traitées par les services CYBER. Le mode de traitement dépend de l’outil choisi."}</small></section>
+    {!tool && <section style={styles.hero}><h1 style={{ margin: "2px 0 8px", fontSize: 23 }}>Outils documents</h1><p style={{ margin: 0, opacity: .85, lineHeight: 1.45 }}>Modifiez vos PDF et préparez vos documents directement sur cet appareil.</p><small style={{ display: "block", marginTop: 9, opacity: .72 }}>Les opérations sont traitées par les services CYBER. Le mode de traitement dépend de l’outil choisi.</small></section>}
     {!tool ? <>
       <div style={{ textAlign: "center", padding: "10px 6px 20px" }}>
         <h2 style={{ fontSize: 25, lineHeight: 1.25, margin: "4px 0 10px", color: "#34343d" }}>Tous les outils nécessaires pour travailler sur vos PDF, en un seul endroit</h2>
@@ -659,8 +662,9 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
       <section style={styles.panel}><h3 style={{ marginTop: 0 }}>Autres outils</h3><p style={{ marginBottom: 6 }}>Suppression d'arrière-plan IA, conversion PDF vers Word/Excel, protection par mot de passe et traduction IA.</p><small style={{ color: "var(--muted,#64748b)" }}>Ces fonctions avancées ne sont pas activées : elles nécessitent un moteur et des tests supplémentaires. CYBER ne prétend pas les traiter pour le moment.</small></section>
     </> : <>
       <button type="button" onClick={() => setTool(null)} style={{ border: 0, background: "transparent", color: "#1769e8", padding: "8px 0", fontWeight: 700 }}>‹ Tous les outils</button>
-      <section style={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>{toolCards.find((item) => item.id === tool)?.title}</h2>
+      <section className="cyber-ilovepdf-tool-screen" style={styles.panel}>
+        <style>{`.cyber-ilovepdf-tool-screen input[type="file"]{display:block;width:100%;min-height:112px;box-sizing:border-box;margin:28px 0 18px;padding:0;border:0;border-radius:22px;background:#ed302b;color:#fff;font-size:0;cursor:pointer;box-shadow:0 5px 10px rgba(0,0,0,.14)}.cyber-ilovepdf-tool-screen input[type="file"]::file-selector-button{height:112px;width:100%;border:0;border-radius:22px;background:#ed302b;color:#fff;font-size:20px;font-weight:700;cursor:pointer}.cyber-ilovepdf-tool-screen input:not([type="file"]),.cyber-ilovepdf-tool-screen select{width:100%;min-height:52px;box-sizing:border-box;padding:12px 14px;border:1px solid #d6d7df;border-radius:12px;background:#fff;color:#34343d;font-size:16px}.cyber-ilovepdf-tool-screen p{color:#555660;line-height:1.55}.cyber-ilovepdf-tool-screen button:not(.second){font-size:17px}.cyber-ilovepdf-tool-screen .second{background:#e9edf4!important;color:#39465a!important;border:0!important;border-radius:12px!important}`}</style>
+        <h2 style={{ margin: "18px 0 12px", textAlign:"center", fontSize:28, lineHeight:1.2, color:"#34343d" }}>{toolCards.find((item) => item.id === tool)?.title}</h2>
         {tool === "merge" ? <><p className="muted">Sélectionnez au moins deux fichiers. Leur ordre dans la sélection sera conservé.</p>{choose("application/pdf,.pdf", true)}<button style={styles.button} disabled={busy} onClick={merge}>{busy ? "Traitement…" : "Fusionner les PDF"}</button></> : null}
         {tool === "split" ? <><p className="muted">Exemple : 1-3 pour extraire les pages 1 à 3, ou 5 pour une seule page.</p>{choose("application/pdf,.pdf")}<input style={styles.input} value={range} onChange={(e) => setRange(e.target.value)} placeholder="Pages : 1-3" /><button style={styles.button} disabled={busy} onClick={split}>Extraire les pages</button></> : null}
         {tool === "rotate" ? <>{choose("application/pdf,.pdf")}<select style={styles.input} value={angle} onChange={(e) => setAngle(e.target.value)}><option value="90">90° à droite</option><option value="180">180°</option><option value="270">270° à droite</option></select><button style={styles.button} disabled={busy} onClick={rotate}>Tourner le PDF</button></> : null}
