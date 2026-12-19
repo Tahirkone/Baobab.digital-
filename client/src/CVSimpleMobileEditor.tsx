@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { CVEditorData, CVDesign } from "./CVVisualEditor";
 import "./cv-simple-editor.css";
 
@@ -6,6 +6,7 @@ type Props = {
   value: CVEditorData;
   onChange: (value: CVEditorData) => void;
   design: CVDesign;
+  template: string;
   onDesignChange: (design: CVDesign) => void;
   onBackToModels?: () => void;
 };
@@ -26,13 +27,23 @@ const fields: { key: keyof CVEditorData; label: string; placeholder: string; row
   {key:"interests",label:"Centres d’intérêt",placeholder:"Vos centres d’intérêt…",rows:2}
 ];
 
-export default function CVSimpleMobileEditor({value,onChange,design,onDesignChange,onBackToModels}:Props) {
+export default function CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels}:Props) {
   const [tab,setTab] = useState<"edit"|"preview">("edit");
   const [busy,setBusy] = useState(false);
   const [activeField,setActiveField] = useState<keyof CVEditorData>("summary");
   const activeEditorRef = useRef<HTMLDivElement|null>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
+  const signatureRef = useRef<HTMLCanvasElement>(null);
+  const drawingSignature = useRef(false);
+  useEffect(()=>{
+    const canvas=signatureRef.current;
+    if(!canvas||!design.signatureDataUrl)return;
+    const image=new Image();
+    image.onload=()=>{const ctx=canvas.getContext("2d");if(ctx){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);}};
+    image.src=design.signatureDataUrl;
+  },[design.signatureDataUrl,tab]);
+
   const update = (key:keyof CVEditorData,next:string) => onChange({...value,[key]:next});
   const escapeHtml = (input:string) => input.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   const sanitizeRichHtml = (input:string) => {
@@ -59,6 +70,26 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
     document.execCommand(command,false);
     if (activeEditorRef.current) update(activeField,sanitizeRichHtml(activeEditorRef.current.innerHTML));
   };
+  const applyListStyle = (marker:string) => {
+    const node=activeEditorRef.current;
+    if(!node)return;
+    const selected=window.getSelection()?.toString();
+    const source=(selected || node.innerText || "").trim();
+    if(!source)return;
+    const formatted=source.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>marker+" "+line).join("\n");
+    const html=formatted.split("\n").map(line=>"<p>"+escapeHtml(line)+"</p>").join("");
+    node.innerHTML=html;
+    update(activeField,sanitizeRichHtml(html));
+    node.focus();
+  };
+  const signaturePoint=(event:React.PointerEvent<HTMLCanvasElement>)=>{
+    const canvas=signatureRef.current;if(!canvas)return null;
+    const rect=canvas.getBoundingClientRect();
+    return {x:(event.clientX-rect.left)*canvas.width/rect.width,y:(event.clientY-rect.top)*canvas.height/rect.height};
+  };
+  const saveSignature=()=>{const canvas=signatureRef.current;if(canvas)onDesignChange({...design,signatureDataUrl:canvas.toDataURL("image/png")});};
+  const clearSignature=()=>{const canvas=signatureRef.current;if(canvas)canvas.getContext("2d")?.clearRect(0,0,canvas.width,canvas.height);onDesignChange({...design,signatureDataUrl:undefined});};
+
   const readImage = (file:File,max:number) => new Promise<string>((resolve,reject)=>{
     if(!file.type.startsWith("image/")) { reject(new Error("Choisissez une image JPG, PNG ou WebP.")); return; }
     if(file.size>10*1024*1024) { reject(new Error("L’image doit faire moins de 10 Mo.")); return; }
@@ -106,7 +137,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
   const accent=design.accentColor||"#2457a7";
   return <section className="cv-simple-editor">
     <header className="cv-simple-heading">
-      <button type="button" onClick={onBackToModels}>‹ Modèles</button>
+      <button type="button" className="cv-simple-back-icon" onClick={onBackToModels} aria-label="Retour aux modèles">◀</button>
       <div><h2>Modifier mon CV</h2><p>Remplissez les champs simplement, puis vérifiez votre CV.</p></div>
     </header>
     <nav className="cv-simple-tabs">
@@ -131,6 +162,13 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
         {fields.slice(0,7).map(f=><label key={f.key}>{f.label}<input type={f.type||"text"} value={value[f.key]} placeholder={f.type==="date"?undefined:f.placeholder} onChange={e=>update(f.key,e.target.value)}/></label>)}
       </div></section>
       {fields.slice(6).map(f=><section className="cv-simple-card" key={f.key}><label className="cv-simple-field">{f.label}<textarea rows={f.rows||3} value={value[f.key]} placeholder={f.placeholder} onChange={e=>update(f.key,e.target.value)}/></label></section>)}
+      <section className="cv-simple-card"><h3>Date et signature</h3>
+        <label className="cv-simple-field">Lieu<input value={design.datePlace||""} placeholder="Bobo-Dioulasso" onChange={e=>onDesignChange({...design,datePlace:e.target.value})}/></label>
+        <label className="cv-simple-field">Date<input type="date" value={design.documentDate||""} onChange={e=>onDesignChange({...design,documentDate:e.target.value})}/></label>
+        <p>Signature manuscrite : dessinez avec votre doigt.</p>
+        <canvas ref={signatureRef} width={600} height={160} className="cv-simple-signature" onPointerDown={e=>{e.preventDefault();drawingSignature.current=true;e.currentTarget.setPointerCapture(e.pointerId);const p=signaturePoint(e);const ctx=e.currentTarget.getContext("2d");if(p&&ctx){ctx.strokeStyle="#172b4d";ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(p.x,p.y);}}} onPointerMove={e=>{if(!drawingSignature.current)return;const p=signaturePoint(e);const ctx=e.currentTarget.getContext("2d");if(p&&ctx){ctx.lineTo(p.x,p.y);ctx.stroke();}}} onPointerUp={()=>{drawingSignature.current=false;saveSignature();}} onPointerCancel={()=>{drawingSignature.current=false;saveSignature();}}/>
+        <button type="button" className="cv-simple-clear-signature" onClick={clearSignature}>Effacer la signature</button>
+      </section>
       <section className="cv-simple-card"><h3>Couleur du CV</h3><div className="cv-simple-colors">
         {["#2457a7","#1d3557","#167653","#873b52","#263342","#c66a22"].map(c=><button type="button" key={c} aria-label={"Couleur "+c} className={accent===c?"active":""} style={{background:c}} onClick={()=>onDesignChange({...design,accentColor:c})}/>)}
       </div></section>
@@ -141,10 +179,15 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("bold")} aria-label="Mettre en gras"><b>G</b></button>
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("italic")} aria-label="Mettre en italique"><i>I</i></button>
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("underline")} aria-label="Souligner"><u>S</u></button>
-        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("insertUnorderedList")} aria-label="Ajouter des puces">• Liste</button>
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("insertUnorderedList")} aria-label="Ajouter une liste">• Liste</button>
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyListStyle("◦")} aria-label="Liste ronde">◦</button>
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyListStyle("▪")} aria-label="Liste carrée">▪</button>
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyListStyle("✓")} aria-label="Liste avec coches">✓</button>
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyListStyle("→")} aria-label="Liste avec flèches">→</button>
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyListStyle("—")} aria-label="Liste avec tirets">—</button>
         <button type="button" onClick={()=>imageRef.current?.click()}>＋ Image</button>
       </div>
-      <article className="cv-simple-paper" style={{borderTopColor:accent}}>
+      <article className={"cv-simple-paper cv-page-"+template} style={{borderTopColor:accent,"--cv-accent":accent} as React.CSSProperties}>
         <header className="cv-simple-paper-head">{design.photoDataUrl&&<img src={design.photoDataUrl} alt="Photo du candidat"/>}<div><h1 style={{color:accent}}>{[value.firstName,value.lastName].filter(Boolean).join(" ")||"Votre nom"}</h1><h2 style={{color:accent}}>{value.jobTitle||"Intitulé du poste"}</h2><p>{[value.phone,value.email,value.city,value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""].filter(Boolean).join(" · ")}</p></div></header>
         {fields.slice(7).map(f=><section key={f.key}><h3 style={{color:accent,borderColor:accent}}>{f.label}</h3><div
           className="cv-rich-content"
@@ -159,6 +202,10 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
           dangerouslySetInnerHTML={{__html:editableHtml(value[f.key]||"")}}
         /></section>)}
         {extras.map(x=><img className="cv-simple-paper-image" key={x.id} src={x.src} alt="Image du CV"/>)}
+        {(design.datePlace||design.documentDate||design.signatureDataUrl)&&<footer className="cv-simple-paper-footer">
+          <div>{[design.datePlace,design.documentDate?"le "+new Date(design.documentDate+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):""].filter(Boolean).join(", ")}</div>
+          {design.signatureDataUrl&&<img src={design.signatureDataUrl} alt="Signature manuscrite"/>}
+        </footer>}
       </article>
       <button type="button" className="cv-simple-preview-button" onClick={()=>setTab("edit")}>← Retour à la modification</button>
     </>}
