@@ -170,3 +170,98 @@
   .cv-page-modern>section{margin-top:14px}
   .cv-page-modern>section h3{font-size:11px}
 }
+
+
+/* Distinct, consistent layouts for every selectable CV template in the mobile editor. */
+.cv-simple-paper.cv-page-modern,
+.cv-simple-paper.cv-page-sidebar{
+  display:grid;grid-template-columns:minmax(92px,27%) minmax(0,1fr);
+  column-gap:16px;align-items:start;border-top:0;padding:18px;
+}
+.cv-page-modern .cv-template-sidebar,
+.cv-page-sidebar .cv-template-sidebar{
+  grid-column:1;grid-row:1 / span 12;align-self:stretch;min-height:680px;
+  margin:-18px 0 -18px -18px;padding:24px 10px;display:flex;flex-direction:column;
+  align-items:center;gap:18px;background:#223f63;color:#fff;
+}
+.cv-page-sidebar .cv-template-sidebar{background:#e9e1d6;color:#28364a}
+.cv-template-sidebar>img{width:54px;height:54px;border-radius:50%;object-fit:cover;border:3px solid #fff;background:#dbe4ef}
+.cv-page-sidebar .cv-template-sidebar>img{border-color:#fff}
+.cv-template-sidebar-contact{width:100%;margin-top:6px}
+.cv-template-sidebar-contact p{font-size:9px;line-height:1.45;overflow-wrap:anywhere;border-bottom:1px solid rgba(255,255,255,.65);padding:0 0 8px;margin:0 0 8px;color:inherit}
+.cv-page-sidebar .cv-template-sidebar-contact p{border-color:#a89b89;color:#28364a}
+.cv-template-sidebar .cv-modern-sidebar-line{display:block;width:82%;height:4px;border-radius:5px;background:rgba(255,255,255,.88)}
+.cv-page-sidebar .cv-template-sidebar .cv-modern-sidebar-line{background:#a89b89}
+.cv-page-modern .cv-simple-paper-head,.cv-page-modern>section,.cv-page-modern>.cv-simple-paper-image,.cv-page-modern>.cv-simple-paper-footer,
+.cv-page-sidebar .cv-simple-paper-head,.cv-page-sidebar>section,.cv-page-sidebar>.cv-simple-paper-image,.cv-page-sidebar>.cv-simple-paper-footer{grid-column:2;min-width:0}
+.cv-page-modern .cv-simple-paper-head,.cv-page-sidebar .cv-simple-paper-head{padding:0 0 14px;border-bottom:1px solid #dce4ef;gap:0}
+.cv-page-modern .cv-simple-paper-head h1{font-size:clamp(19px,3.5vw,28px);color:#223f63}
+.cv-page-modern .cv-simple-paper-head h2{color:#496b91}
+.cv-page-modern>section,.cv-page-sidebar>section{margin-top:18px}
+.cv-page-modern>section h3{font-size:13px;color:#223f63;border-bottom:1px solid #9fb2c9}
+.cv-page-sidebar>section h3{font-size:13px;color:#695b4c;border-bottom:1px solid #b9aa96}
+
+/* Classique: dark full-width identity header and restrained section rules. */
+.cv-simple-paper.cv-page-classic{border:0;border-left:7px solid #233041;border-top:0}
+.cv-page-classic .cv-simple-paper-head{background:#233041;color:#fff;margin:-18px -15px 18px;padding:24px 18px;border:0}
+.cv-page-classic .cv-simple-paper-head h1,.cv-page-classic .cv-simple-paper-head h2,.cv-page-classic .cv-simple-paper-head p{color:#fff!important}
+.cv-page-classic>section h3{color:#233041;border-color:#233041}
+
+/* Étudiant: green accent, clear centered identity and open spacing. */
+.cv-simple-paper.cv-page-student{border-top:6px solid #167653}
+.cv-page-student .cv-simple-paper-head{display:block;text-align:center;border-bottom:3px solid #167653;padding-bottom:18px}
+.cv-page-student .cv-simple-paper-head>img{display:block;margin:0 auto 12px;width:72px;height:82px}
+.cv-page-student .cv-simple-paper-head h1{color:#167653!important}
+.cv-page-student>section h3{color:#167653;border-color:#167653}
+
+/* Minimal: typography-led, no frame or decorative bars. */
+.cv-simple-paper.cv-page-minimal{border:0;border-top:0;box-shadow:none}
+.cv-page-minimal .cv-simple-paper-head{border-bottom:1px solid #e5e7eb;padding-bottom:18px}
+.cv-page-minimal .cv-simple-paper-head h1{font-weight:500;letter-spacing:.02em}
+.cv-page-minimal>section h3{font-weight:600;letter-spacing:.08em;border-bottom:1px solid #e5e7eb}
+
+/* Elegant: serif type and warm double rules. */
+.cv-simple-paper.cv-page-elegant{border-top:5px double #b8a78e}
+.cv-page-elegant .cv-simple-paper-head{border-bottom:3px double #b8a78e;padding-bottom:18px}
+.cv-page-elegant .cv-simple-paper-head h1,.cv-page-elegant .cv-simple-paper-head h2{font-family:Georgia,serif!important;color:#806d55!important}
+.cv-page-elegant>section h3{font-family:Georgia,serif;color:#806d55;border-color:#b8a78e}
+
+/* Creative: bold accent block and asymmetric section headings. */
+.cv-simple-paper.cv-page-creative{border-top:0}
+.cv-page-creative .cv-simple-paper-head{border-left:9px solid var(--cv-accent,#c66a22);padding:14px 14px 14px 18px;background:#fbf7f2}
+.cv-page-creative .cv-simple-paper-head h1{font-weight:850}
+.cv-page-creative>section h3{border-left:5px solid var(--cv-accent,#c66a22);border-bottom:0;padding:3px 0 3px 9px}
+
+/* Cadre: deep navy masthead and formal hierarchy. */
+.cv-simple-paper.cv-page-executive{border-top:0}
+.cv-page-executive .cv-simple-paper-head{background:#27364b;margin:-18px -15px 18px;padding:25px 18px;border:0}
+.cv-page-executive .cv-simple-paper-head h1,.cv-page-executive .cv-simple-paper-head h2,.cv-page-executive .cv-simple-paper-head p{color:#fff!important}
+.cv-page-executive>section h3{color:#27364b;border-color:#27364b;font-weight:800}
+
+/* Compact: tighter rhythm for a one-page CV. */
+.cv-simple-paper.cv-page-compact{padding:14px;border-top:4px solid #2457a7}
+.cv-page-compact .cv-simple-paper-head{gap:10px;padding-bottom:12px}
+.cv-page-compact .cv-simple-paper-head>img{width:62px;height:70px}
+.cv-page-compact .cv-simple-paper-head h1{font-size:20px}
+.cv-page-compact .cv-simple-paper-head h2{font-size:12px}
+.cv-page-compact>section{margin-top:12px}
+.cv-page-compact>section h3{font-size:11px;padding-bottom:3px;margin-bottom:5px}
+.cv-page-compact .cv-rich-content{font-size:10px;line-height:1.4}
+
+/* Academic: formal serif heading and blue double-line hierarchy. */
+.cv-simple-paper.cv-page-academic{border-top:4px solid #294c79}
+.cv-page-academic .cv-simple-paper-head{border-bottom:3px double #294c79;padding-bottom:18px}
+.cv-page-academic .cv-simple-paper-head h1,.cv-page-academic .cv-simple-paper-head h2{font-family:Georgia,serif!important;color:#294c79!important}
+.cv-page-academic>section h3{font-family:Georgia,serif;color:#294c79;border-bottom:2px solid #294c79}
+
+/* Mobile refinements for two-column templates. */
+@media(max-width:520px){
+ .cv-simple-paper.cv-page-modern,.cv-simple-paper.cv-page-sidebar{grid-template-columns:27% minmax(0,1fr);column-gap:12px;padding:14px 12px}
+ .cv-page-modern .cv-template-sidebar,.cv-page-sidebar .cv-template-sidebar{margin:-14px 0 -14px -12px;min-height:620px;padding:20px 7px}
+ .cv-template-sidebar>img{width:44px;height:44px}
+ .cv-page-modern .cv-simple-paper-head h1{font-size:19px}
+ .cv-page-modern .cv-simple-paper-head h2{font-size:12px}
+ .cv-page-modern .cv-simple-paper-head p{font-size:9px}
+ .cv-page-modern>section,.cv-page-sidebar>section{margin-top:14px}
+ .cv-page-modern>section h3,.cv-page-sidebar>section h3{font-size:11px}
+}
