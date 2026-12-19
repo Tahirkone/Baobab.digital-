@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Phone, Mail, MapPin, CalendarDays, Flag, CarFront, Linkedin, Globe } from "lucide-react";
 import "./cv-redesign.css";
 import * as mammoth from "mammoth";
 import * as pdfjs from "pdfjs-dist";
@@ -10,7 +11,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 export type CVEditorData = {
   firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
-  city: string; birthDate: string; summary: string; education: string; experience: string;
+  city: string; birthDate: string; nationality: string; drivingLicense: string; linkedin: string; website: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
 export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string; photoScale?: number; photoOffsetX?: number; photoOffsetY?: number; datePlace?: string; documentDate?: string; signatureDataUrl?: string; elements?: import("./CVFreeCanvas").CVCanvasElement[] };
