@@ -7,7 +7,7 @@ import CVVisualEditor, { type CVDesign } from "./CVVisualEditor";
 
 type CVData = {
   firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
-  city: string; summary: string; education: string; experience: string;
+  city: string; birthDate: string; summary: string; education: string; experience: string;
   skills: string; languages: string; interests: string;
 };
 type Draft = { id: string; order_id: string | null; template: "classic" | "modern" | "student" | "minimal" | "elegant" | "creative" | "executive" | "compact" | "sidebar" | "academic"; data: CVData & { _design?: CVDesign }; created_at: string };
@@ -15,13 +15,20 @@ type Order = { id: string; number: string; total_fcfa: number; price_finalized: 
 type Payment = { order_id: string; status: string; amount_fcfa: number };
 type CVVersion = { id: string; version_number: number; template: Draft["template"]; created_at: string };
 const emptyCV: CVData = {
-  firstName: "", lastName: "", jobTitle: "", phone: "", email: "", city: "",
+  firstName: "", lastName: "", jobTitle: "", phone: "", email: "", city: "", birthDate: "",
   summary: "", education: "", experience: "", skills: "", languages: "", interests: "",
 };
 const labels: Record<Draft["template"], string> = { classic: "Classique", modern: "Moderne", student: "Étudiant", minimal: "Minimaliste", elegant: "Élégant", creative: "Créatif", executive: "Cadre", compact: "Compact", sidebar: "Colonne latérale", academic: "Académique" };
 const money = (n: number) => n.toLocaleString("fr-FR") + " FCFA";
 const fileBase = (d: CVData) => ("CV-" + d.firstName + "-" + d.lastName).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9-]/gi,"-").replace(/-+/g,"-").replace(/^-|-$/g,"") || "CV-CYBER";
-const lines = (value: string) => value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+const plainText = (value: string) => value
+  .replace(/<br\s*\/?\s*>/gi,"\n")
+  .replace(/<li\b[^>]*>/gi,"• ")
+  .replace(/<\/(p|div|li|ul|ol)>/gi,"\n")
+  .replace(/<[^>]+>/g,"")
+  .replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'");
+const lines = (value: string) => plainText(value).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+const formatBirthDate = (value: string) => value ? new Date(value + "T00:00:00").toLocaleDateString("fr-FR") : "";
 
 export default function CVBuilder({ userId, guest, services, onAuth, onBack, onOpenOrder }: {
   userId: string; guest: boolean; services: Service[]; onAuth: () => void; onBack: () => void; onOpenOrder: (number: string) => void;
@@ -212,7 +219,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     pdf.setTextColor(255,255,255); pdf.setFont(pdfFont,"bold"); pdf.setFontSize(23);
     pdf.text((d.firstName+" "+d.lastName).trim(),left,20,{maxWidth:selectedDesign.photoDataUrl?135:170});
     pdf.setFont(pdfFont,"normal"); pdf.setFontSize(12); pdf.text(d.jobTitle,left,29,{maxWidth:selectedDesign.photoDataUrl?135:170});
-    pdf.setFontSize(9); pdf.text([d.phone,d.email,d.city].filter(Boolean).join("  •  "),left,39,{maxWidth:selectedDesign.photoDataUrl?135:174});
+    pdf.setFontSize(9); pdf.text([d.phone,d.email,d.city,d.birthDate ? "Né(e) le " + formatBirthDate(d.birthDate) : ""].filter(Boolean).join("  •  "),left,39,{maxWidth:selectedDesign.photoDataUrl?135:174});
     if(selectedDesign.photoDataUrl) pdf.addImage(selectedDesign.photoDataUrl,"JPEG",166,8,27,27);
     let y=61;
     const addBlock=(heading:string,content:string)=>{
@@ -259,7 +266,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     const children = [
       new Paragraph({children:[...(photoRun?[photoRun]:[]),new TextRun({text:(d.firstName+" "+d.lastName).trim(),bold:true,size:34,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:120}}),
       new Paragraph({children:[new TextRun({text:d.jobTitle,bold:true,size:24,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:100}}),
-      new Paragraph({children:[new TextRun({text:[d.phone,d.email,d.city].filter(Boolean).join("  |  "),size:18,color:"555555"})],spacing:{after:260}}),
+      new Paragraph({children:[new TextRun({text:[d.phone,d.email,d.city,d.birthDate ? "Né(e) le " + formatBirthDate(d.birthDate) : ""].filter(Boolean).join("  |  "),size:18,color:"555555"})],spacing:{after:260}}),
       ...sections(d,selectedDesign).flatMap(([heading,content]) => [
         new Paragraph({children:[new TextRun({text:String(heading),bold:true,size:22,color})],spacing:{before:220,after:90}}),
         ...lines(String(content)).map(line => new Paragraph({text:"• "+line,alignment:selectedDesign.textAlign === "center" ? "center" : selectedDesign.textAlign === "right" ? "right" : "left",spacing:{after:70},style:"Normal"})),

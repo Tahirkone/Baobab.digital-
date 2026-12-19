@@ -10,13 +10,14 @@ type Props = {
   onBackToModels?: () => void;
 };
 
-const fields: { key: keyof CVEditorData; label: string; placeholder: string; rows?: number }[] = [
+const fields: { key: keyof CVEditorData; label: string; placeholder: string; rows?: number; type?: string }[] = [
   {key:"firstName",label:"Prénom",placeholder:"Votre prénom"},
   {key:"lastName",label:"Nom",placeholder:"Votre nom"},
   {key:"jobTitle",label:"Poste recherché",placeholder:"Ex. Assistant administratif"},
   {key:"phone",label:"Téléphone",placeholder:"Votre numéro"},
   {key:"email",label:"Adresse e-mail",placeholder:"exemple@email.com"},
   {key:"city",label:"Ville / Adresse",placeholder:"Votre ville"},
+  {key:"birthDate",label:"Date de naissance",placeholder:"JJ/MM/AAAA",type:"date"},
   {key:"summary",label:"Profil",placeholder:"Présentez-vous en quelques phrases…",rows:3},
   {key:"experience",label:"Expérience professionnelle",placeholder:"Poste, entreprise, dates et missions…",rows:5},
   {key:"education",label:"Formation",placeholder:"Diplômes, établissements et dates…",rows:4},
@@ -28,9 +29,36 @@ const fields: { key: keyof CVEditorData; label: string; placeholder: string; row
 export default function CVSimpleMobileEditor({value,onChange,design,onDesignChange,onBackToModels}:Props) {
   const [tab,setTab] = useState<"edit"|"preview">("edit");
   const [busy,setBusy] = useState(false);
+  const [activeField,setActiveField] = useState<keyof CVEditorData>("summary");
+  const activeEditorRef = useRef<HTMLDivElement|null>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const update = (key:keyof CVEditorData,next:string) => onChange({...value,[key]:next});
+  const escapeHtml = (input:string) => input.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const sanitizeRichHtml = (input:string) => {
+    const parsed = new DOMParser().parseFromString(input,"text/html");
+    const allowed = new Set(["P","DIV","BR","B","STRONG","I","EM","U","UL","OL","LI"]);
+    const clean = (node:Node):string => {
+      if (node.nodeType === Node.TEXT_NODE) return escapeHtml(node.textContent || "");
+      if (node.nodeType !== Node.ELEMENT_NODE) return "";
+      const el = node as HTMLElement;
+      const children = Array.from(el.childNodes).map(clean).join("");
+      const tag = el.tagName;
+      if (!allowed.has(tag)) return children;
+      if (tag === "BR") return "<br>";
+      const safeTag = tag === "DIV" ? "p" : tag.toLowerCase();
+      return "<"+safeTag+">"+children+"</"+safeTag+">";
+    };
+    return Array.from(parsed.body.childNodes).map(clean).join("");
+  };
+  const editableHtml = (input:string) => /<(p|div|br|b|strong|i|em|u|ul|ol|li)(\s|>|\/)/i.test(input)
+    ? sanitizeRichHtml(input)
+    : escapeHtml(input).replace(/\r?\n/g,"<br>");
+  const applyFormat = (command:"bold"|"italic"|"underline"|"insertUnorderedList") => {
+    activeEditorRef.current?.focus();
+    document.execCommand(command,false);
+    if (activeEditorRef.current) update(activeField,sanitizeRichHtml(activeEditorRef.current.innerHTML));
+  };
   const readImage = (file:File,max:number) => new Promise<string>((resolve,reject)=>{
     if(!file.type.startsWith("image/")) { reject(new Error("Choisissez une image JPG, PNG ou WebP.")); return; }
     if(file.size>10*1024*1024) { reject(new Error("L’image doit faire moins de 10 Mo.")); return; }
@@ -56,16 +84,19 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
   });
   const handlePhoto = async (file?:File) => {
     if(!file)return; setBusy(true);
-    try { const photoDataUrl=await readImage(file,640); onDesignChange({...design,photoDataUrl}); }
+    try { const photoDataUrl=await readImage(file,480); onDesignChange({...design,photoDataUrl}); }
     catch(e){window.alert(e instanceof Error?e.message:"Impossible d’ajouter la photo.");}
     finally {setBusy(false);if(photoRef.current)photoRef.current.value="";}
   };
   const handleImage = async (file?:File) => {
     if(!file)return; setBusy(true);
     try {
-      const src=await readImage(file,1000);
       const elements=design.elements||[];
       const count=elements.filter(x=>x.type==="image"&&x.role!=="header-photo").length;
+      if(count>=3) throw new Error("Vous pouvez ajouter au maximum 3 images dans ce CV.");
+      const src=await readImage(file,700);
+      const currentBytes=(design.photoDataUrl?.length||0)+elements.filter(x=>x.type==="image").reduce((sum,x)=>sum+(x.src?.length||0),0);
+      if(currentBytes+src.length>180000) throw new Error("Les images sont trop volumineuses. Supprimez une image ou choisissez une image plus légère.");
       const item={id:"cv-image-"+Date.now().toString(36),type:"image" as const,x:8,y:22+count*12,w:84,h:12,src,imageFit:"contain" as const};
       onDesignChange({...design,elements:[...elements,item]});
     } catch(e){window.alert(e instanceof Error?e.message:"Impossible d’ajouter l’image.");}
@@ -97,7 +128,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
         {busy&&<small>Préparation de l’image…</small>}
       </section>
       <section className="cv-simple-card"><h3>Informations personnelles</h3><div className="cv-simple-fields">
-        {fields.slice(0,6).map(f=><label key={f.key}>{f.label}<input value={value[f.key]} placeholder={f.placeholder} onChange={e=>update(f.key,e.target.value)}/></label>)}
+        {fields.slice(0,7).map(f=><label key={f.key}>{f.label}<input type={f.type||"text"} value={value[f.key]} placeholder={f.type==="date"?undefined:f.placeholder} onChange={e=>update(f.key,e.target.value)}/></label>)}
       </div></section>
       {fields.slice(6).map(f=><section className="cv-simple-card" key={f.key}><label className="cv-simple-field">{f.label}<textarea rows={f.rows||3} value={value[f.key]} placeholder={f.placeholder} onChange={e=>update(f.key,e.target.value)}/></label></section>)}
       <section className="cv-simple-card"><h3>Couleur du CV</h3><div className="cv-simple-colors">
@@ -105,9 +136,28 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
       </div></section>
       <button type="button" className="cv-simple-preview-button" onClick={()=>setTab("preview")}>Voir l’aperçu de mon CV →</button>
     </> : <>
+      <div className="cv-rich-toolbar" role="toolbar" aria-label="Mise en forme du CV">
+        <span>Texte : {fields.find(f=>f.key===activeField)?.label || "Rubrique"}</span>
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("bold")} aria-label="Mettre en gras"><b>G</b></button>
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("italic")} aria-label="Mettre en italique"><i>I</i></button>
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("underline")} aria-label="Souligner"><u>S</u></button>
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("insertUnorderedList")} aria-label="Ajouter des puces">• Liste</button>
+        <button type="button" onClick={()=>imageRef.current?.click()}>＋ Image</button>
+      </div>
       <article className="cv-simple-paper" style={{borderTopColor:accent}}>
-        <header className="cv-simple-paper-head">{design.photoDataUrl&&<img src={design.photoDataUrl} alt="Photo du candidat"/>}<div><h1>{[value.firstName,value.lastName].filter(Boolean).join(" ")||"Votre nom"}</h1><h2>{value.jobTitle||"Intitulé du poste"}</h2><p>{[value.phone,value.email,value.city].filter(Boolean).join(" · ")}</p></div></header>
-        {fields.slice(6).map(f=>value[f.key].trim()&&<section key={f.key}><h3>{f.label}</h3><p>{value[f.key]}</p></section>)}
+        <header className="cv-simple-paper-head">{design.photoDataUrl&&<img src={design.photoDataUrl} alt="Photo du candidat"/>}<div><h1 style={{color:accent}}>{[value.firstName,value.lastName].filter(Boolean).join(" ")||"Votre nom"}</h1><h2 style={{color:accent}}>{value.jobTitle||"Intitulé du poste"}</h2><p>{[value.phone,value.email,value.city,value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""].filter(Boolean).join(" · ")}</p></div></header>
+        {fields.slice(7).map(f=><section key={f.key}><h3 style={{color:accent,borderColor:accent}}>{f.label}</h3><div
+          className="cv-rich-content"
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-label={"Modifier "+f.label}
+          aria-multiline="true"
+          ref={node=>{if(activeField===f.key)activeEditorRef.current=node;}}
+          onFocus={e=>{setActiveField(f.key);activeEditorRef.current=e.currentTarget;}}
+          onInput={e=>update(f.key,sanitizeRichHtml(e.currentTarget.innerHTML))}
+          dangerouslySetInnerHTML={{__html:editableHtml(value[f.key]||"")}}
+        /></section>)}
         {extras.map(x=><img className="cv-simple-paper-image" key={x.id} src={x.src} alt="Image du CV"/>)}
       </article>
       <button type="button" className="cv-simple-preview-button" onClick={()=>setTab("edit")}>← Retour à la modification</button>
