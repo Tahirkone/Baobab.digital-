@@ -38,11 +38,11 @@ const toolIconPaths: Record<Tool, string> = {
 const ToolIcon = ({ id }: { id: Tool }) => <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={toolIconPaths[id]}/></svg>;
 export const DocumentToolShortcutIcon = ({ id }: { id: "pdf-word" | "merge" | "split" | "word-pdf" }) => <ToolIcon id={id}/>;
 const styles: Record<string, React.CSSProperties> = {
-  wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "var(--text, #17243a)" },
+  wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "#34343d", background: "#f5f5fa", minHeight: "100vh", boxSizing: "border-box" },
   hero: { borderRadius: 0, padding: "8px 4px 18px", background: "transparent", color: "#34343d", marginBottom: 8 },
   grid: { display: "grid", gridTemplateColumns: "1fr", gap: 14 },
   card: { display: "flex", alignItems: "flex-start", gap: 15, width: "100%", boxSizing: "border-box", border: "1px solid #d6d7df", background: "#fff", borderRadius: 22, padding: "19px 18px", textAlign: "left", minHeight: 112, color: "#34343d", boxShadow: "0 1px 0 rgba(20,20,40,.02)" },
-  panel: { border: 0, background: "#f5f5fa", borderRadius: 0, padding: "26px 18px 34px", marginTop: 10, minHeight: "65vh" },
+  panel: { border: 0, background: "#f5f5fa", borderRadius: 0, padding: "24px 18px 34px", marginTop: 10, minHeight: "65vh" },
   button: { width: "100%", border: 0, borderRadius: 14, minHeight: 58, padding: "12px 14px", background: "#ed302b", color: "#fff", fontWeight: 700, marginTop: 18, fontSize: 17, boxShadow: "0 4px 9px rgba(0,0,0,.12)" },
   input: { width: "100%", boxSizing: "border-box", minHeight: 46, padding: 12, border: "1px solid #cbd5e1", borderRadius: 10, background: "var(--card,#fff)", color: "inherit", marginTop: 8 },
 };
@@ -662,7 +662,8 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
       <section style={styles.panel}><h3 style={{ marginTop: 0 }}>Autres outils</h3><p style={{ marginBottom: 6 }}>Suppression d'arrière-plan IA, conversion PDF vers Word/Excel, protection par mot de passe et traduction IA.</p><small style={{ color: "var(--muted,#64748b)" }}>Ces fonctions avancées ne sont pas activées : elles nécessitent un moteur et des tests supplémentaires. CYBER ne prétend pas les traiter pour le moment.</small></section>
     </> : <>
       <button type="button" onClick={() => setTool(null)} style={{ border: 0, background: "transparent", color: "#1769e8", padding: "8px 0", fontWeight: 700 }}>‹ Tous les outils</button>
-      <section style={styles.panel}>
+      <section className="cyber-ilovepdf-tool-screen" style={styles.panel}>
+        <style>{`.cyber-ilovepdf-tool-screen input[type="file"]{display:block;width:100%;min-height:112px;box-sizing:border-box;margin:28px 0 18px;padding:0;border:0;border-radius:22px;background:#ed302b;color:#fff;font-size:0;cursor:pointer;box-shadow:0 5px 10px rgba(0,0,0,.14)}.cyber-ilovepdf-tool-screen input[type="file"]::file-selector-button{height:112px;width:100%;border:0;border-radius:22px;background:#ed302b;color:#fff;font-size:20px;font-weight:700;cursor:pointer}.cyber-ilovepdf-tool-screen input:not([type="file"]),.cyber-ilovepdf-tool-screen select{width:100%;min-height:52px;box-sizing:border-box;padding:12px 14px;border:1px solid #d6d7df;border-radius:12px;background:#fff;color:#34343d;font-size:16px}.cyber-ilovepdf-tool-screen p{color:#555660;line-height:1.55}.cyber-ilovepdf-tool-screen button:not(.second){font-size:17px}.cyber-ilovepdf-tool-screen .second{background:#e9edf4!important;color:#39465a!important;border:0!important;border-radius:12px!important}`}</style>
         <h2 style={{ margin: "18px 0 12px", textAlign:"center", fontSize:28, lineHeight:1.2, color:"#34343d" }}>{toolCards.find((item) => item.id === tool)?.title}</h2>
         {tool === "merge" ? <><p className="muted">Sélectionnez au moins deux fichiers. Leur ordre dans la sélection sera conservé.</p>{choose("application/pdf,.pdf", true)}<button style={styles.button} disabled={busy} onClick={merge}>{busy ? "Traitement…" : "Fusionner les PDF"}</button></> : null}
         {tool === "split" ? <><p className="muted">Exemple : 1-3 pour extraire les pages 1 à 3, ou 5 pour une seule page.</p>{choose("application/pdf,.pdf")}<input style={styles.input} value={range} onChange={(e) => setRange(e.target.value)} placeholder="Pages : 1-3" /><button style={styles.button} disabled={busy} onClick={split}>Extraire les pages</button></> : null}
