@@ -214,3 +214,41 @@
   .cv-workspace-shell .cv-gallery-free{top:7px!important;right:7px!important}
   .cv-workspace-shell .cv-single-save-continue{position:static!important;bottom:auto!important}
 }
+
+
+/* CYBER — bouton principal d'enregistrement : plus visible et centré */
+.cv-workspace-shell .cv-single-save-continue{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  align-self:center!important;
+  width:min(100%,560px)!important;
+  min-height:62px!important;
+  margin:18px auto 28px!important;
+  padding:16px 26px!important;
+  border:0!important;
+  border-radius:15px!important;
+  background:#2457a7!important;
+  color:#fff!important;
+  font-size:16px!important;
+  font-weight:800!important;
+  line-height:1.35!important;
+  text-align:center!important;
+  white-space:normal!important;
+  box-shadow:0 7px 18px rgba(36,87,167,.22)!important;
+  cursor:pointer;
+}
+.cv-workspace-shell .cv-single-save-continue:active{
+  transform:translateY(1px);
+  box-shadow:0 3px 10px rgba(36,87,167,.18)!important;
+}
+@media(max-width:760px){
+  .cv-workspace-shell .cv-single-save-continue{
+    width:min(100%,520px)!important;
+    min-height:64px!important;
+    margin:20px auto 30px!important;
+    padding:17px 20px!important;
+    font-size:16px!important;
+    border-radius:15px!important;
+  }
+}
