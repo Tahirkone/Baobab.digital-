@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import type { CVDesign, CVEditorData } from "./CVVisualEditor";
+import "./cv-editor-modern.css";
 
 export type CVCanvasElement = {
   id: string;
