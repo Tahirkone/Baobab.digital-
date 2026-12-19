@@ -248,7 +248,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     pdf.text((d.firstName+" "+d.lastName).trim(),left,style === "minimal" ? 30 : 25,{maxWidth:selectedDesign.photoDataUrl?135:170});
     pdf.setFont(pdfFont,"normal"); pdf.setFontSize(12); pdf.text(d.jobTitle,left,style === "minimal" ? 38 : 34,{maxWidth:selectedDesign.photoDataUrl?135:170});
     pdf.setFontSize(9); pdf.text([d.phone,d.email,d.city,d.birthDate ? "Né(e) le " + formatBirthDate(d.birthDate) : ""].filter(Boolean).join("  •  "),left,style === "minimal" ? 46 : 43,{maxWidth:selectedDesign.photoDataUrl?135:174});
-    if(selectedDesign.photoDataUrl) pdf.addImage(selectedDesign.photoDataUrl,"JPEG",166,style === "minimal" ? 22 : 8,27,27);
+    if(selectedDesign.photoDataUrl) pdf.addImage(selectedDesign.photoDataUrl,"JPEG",166,style === "minimal" ? 22 : 8,27*((selectedDesign.photoScale||100)/100),27*((selectedDesign.photoScale||100)/100));
     let y = style === "minimal" ? 59 : style === "compact" ? 50 : 61;
     const addBlock=(heading:string,content:string)=>{
       if(!content.trim())return;
@@ -297,7 +297,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
 
   const downloadWord = async (d: CVData, style: Draft["template"], selectedDesign: CVDesign = design) => {
     const color = (selectedDesign.accentColor || (style === "classic" ? "#233041" : style === "student" ? "#187052" : "#204C82")).replace("#","").toUpperCase();
-    const photoRun = selectedDesign.photoDataUrl ? new ImageRun({type:"jpg" as const,data:Uint8Array.from(atob(selectedDesign.photoDataUrl.split(",")[1]),char=>char.charCodeAt(0)),transformation:{width:70,height:70}}) : null;
+    const photoRun = selectedDesign.photoDataUrl ? new ImageRun({type:"jpg" as const,data:Uint8Array.from(atob(selectedDesign.photoDataUrl.split(",")[1]),char=>char.charCodeAt(0)),transformation:{width:70*((selectedDesign.photoScale||100)/100),height:70*((selectedDesign.photoScale||100)/100)}}) : null;
     const children = [
       new Paragraph({children:[...(photoRun?[photoRun]:[]),new TextRun({text:(d.firstName+" "+d.lastName).trim(),bold:true,size:34,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:120}}),
       new Paragraph({children:[new TextRun({text:d.jobTitle,bold:true,size:24,color,font:{name:selectedDesign.fontFamily}})],spacing:{after:100}}),

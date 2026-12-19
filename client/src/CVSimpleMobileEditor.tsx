@@ -143,9 +143,9 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
       <section className="cv-simple-card">
         <h3>Photo et images</h3><p>Importez une photo depuis la galerie de votre iPhone ou ajoutez une autre image.</p>
         <div className="cv-simple-photo">
-          {design.photoDataUrl?<img src={design.photoDataUrl} alt="Photo du CV"/>:<span>Photo</span>}
+          {design.photoDataUrl?<img src={design.photoDataUrl} alt="Photo du CV" style={{transform:`scale(${(design.photoScale||100)/100})`,transformOrigin:"center"}}/>:<span>Photo</span>}
           <div><button type="button" onClick={()=>photoRef.current?.click()} disabled={busy}>{design.photoDataUrl?"Changer la photo":"Importer une photo"}</button>
-          {design.photoDataUrl&&<button type="button" className="light" onClick={()=>onDesignChange({...design,photoDataUrl:undefined})}>Supprimer</button>}</div>
+          {design.photoDataUrl&&<><label className="cv-photo-scale-label">Taille de la photo : {design.photoScale||100}%</label><input className="cv-photo-scale" aria-label="Taille de la photo" type="range" min="50" max="200" step="5" value={design.photoScale||100} onChange={e=>onDesignChange({...design,photoScale:Number(e.target.value)})}/><button type="button" className="light" onClick={()=>onDesignChange({...design,photoDataUrl:undefined,photoScale:100})}>Supprimer</button></>}</div>
         </div>
         <input ref={photoRef} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>void handlePhoto(e.target.files?.[0])}/>
         <button type="button" className="cv-simple-add-image" onClick={()=>imageRef.current?.click()} disabled={busy}>＋ Ajouter une image au CV</button>
@@ -177,8 +177,8 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("italic")} aria-label="Mettre en italique"><i>I</i></button>
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("underline")} aria-label="Souligner"><u>S</u></button>
       </div>
-      <article className={"cv-simple-paper cv-page-"+template} style={{borderTopColor:accent,"--cv-accent":accent} as React.CSSProperties}>
-        {(["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template)&&<aside className={"cv-template-sidebar cv-template-sidebar-"+template}>{design.photoDataUrl&&<img src={design.photoDataUrl} alt="Photo du candidat"/>}<div className="cv-template-sidebar-contact">{[value.phone,value.email,value.city,value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""].filter(Boolean).map((item,index)=><p key={index}>{item}</p>)}</div><span/><span/><span/></aside>}
+      <article className={"cv-simple-paper cv-page-"+template} style={{borderTopColor:accent,"--cv-accent":accent,"--cv-photo-scale":`${(design.photoScale||100)/100}`} as React.CSSProperties}>
+        {(["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template)&&<aside className={"cv-template-sidebar cv-template-sidebar-"+template}>{design.photoDataUrl&&<img src={design.photoDataUrl} alt="Photo du candidat" style={{transform:`scale(${(design.photoScale||100)/100})`,transformOrigin:"center"}}/>}<div className="cv-template-sidebar-contact">{[value.phone,value.email,value.city,value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""].filter(Boolean).map((item,index)=><p key={index}>{item}</p>)}</div><span/><span/><span/></aside>}
         <header className="cv-simple-paper-head">{!((["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template))&&design.photoDataUrl&&<img src={design.photoDataUrl} alt="Photo du candidat"/>}<div><h1 style={{color:accent}}>{[value.firstName,value.lastName].filter(Boolean).join(" ")||"Votre nom"}</h1><h2 style={{color:accent}}>{value.jobTitle||"Intitulé du poste"}</h2>{!((["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template))&&<p>{[value.phone,value.email,value.city,value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""].filter(Boolean).join(" · ")}</p>}</div></header>
         {fields.slice(7).map(f=><section key={f.key}><h3 style={{color:accent,borderColor:accent}}>{f.label}</h3><div
           className="cv-rich-content"
