@@ -6,6 +6,7 @@ type Props = {
   value: CVEditorData;
   onChange: (value: CVEditorData) => void;
   design: CVDesign;
+  template: string;
   onDesignChange: (design: CVDesign) => void;
   onBackToModels?: () => void;
 };
@@ -26,7 +27,7 @@ const fields: { key: keyof CVEditorData; label: string; placeholder: string; row
   {key:"interests",label:"Centres d’intérêt",placeholder:"Vos centres d’intérêt…",rows:2}
 ];
 
-export default function CVSimpleMobileEditor({value,onChange,design,onDesignChange,onBackToModels}:Props) {
+export default function CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels}:Props) {
   const [tab,setTab] = useState<"edit"|"preview">("edit");
   const [busy,setBusy] = useState(false);
   const [activeField,setActiveField] = useState<keyof CVEditorData>("summary");
@@ -106,7 +107,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
   const accent=design.accentColor||"#2457a7";
   return <section className="cv-simple-editor">
     <header className="cv-simple-heading">
-      <button type="button" onClick={onBackToModels}>‹ Modèles</button>
+      <button type="button" className="cv-simple-back-icon" onClick={onBackToModels} aria-label="Retour aux modèles">◀</button>
       <div><h2>Modifier mon CV</h2><p>Remplissez les champs simplement, puis vérifiez votre CV.</p></div>
     </header>
     <nav className="cv-simple-tabs">
@@ -141,10 +142,10 @@ export default function CVSimpleMobileEditor({value,onChange,design,onDesignChan
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("bold")} aria-label="Mettre en gras"><b>G</b></button>
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("italic")} aria-label="Mettre en italique"><i>I</i></button>
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("underline")} aria-label="Souligner"><u>S</u></button>
-        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("insertUnorderedList")} aria-label="Ajouter des puces">• Liste</button>
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("insertUnorderedList")} aria-label="Ajouter une liste">• Liste</button>
         <button type="button" onClick={()=>imageRef.current?.click()}>＋ Image</button>
       </div>
-      <article className="cv-simple-paper" style={{borderTopColor:accent}}>
+      <article className={"cv-simple-paper cv-page-"+template} style={{borderTopColor:accent,"--cv-accent":accent} as React.CSSProperties}>
         <header className="cv-simple-paper-head">{design.photoDataUrl&&<img src={design.photoDataUrl} alt="Photo du candidat"/>}<div><h1 style={{color:accent}}>{[value.firstName,value.lastName].filter(Boolean).join(" ")||"Votre nom"}</h1><h2 style={{color:accent}}>{value.jobTitle||"Intitulé du poste"}</h2><p>{[value.phone,value.email,value.city,value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""].filter(Boolean).join(" · ")}</p></div></header>
         {fields.slice(7).map(f=><section key={f.key}><h3 style={{color:accent,borderColor:accent}}>{f.label}</h3><div
           className="cv-rich-content"
