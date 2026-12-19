@@ -302,8 +302,8 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={create}>
       <div className="cv-editor-page-heading"><button type="button" onClick={()=>setWorkspaceTab("models")}>‹ Modèles</button><div><b>Modifier mon CV</b><small>Vos changements sont sauvegardés automatiquement.</small></div></div>
       <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} /></div>
-      <div className="cv-save-status" role="status">{saveState === "saving" ? "Sauvegarde automatique…" : saveState === "saved" ? "Brouillon sauvegardé automatiquement." : saveState === "error" ? "Sauvegarde en attente : vérifiez votre connexion." : "Vos modifications seront sauvegardées automatiquement."}</div>
-      <p className="small muted">Les modèles et outils de modification sont gratuits. La prestation CYBER reste soumise au tarif communiqué avant paiement.</p>
+      {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement…</div>}
+      {saveState === "error" && <div className="cv-save-status" role="alert">La sauvegarde est en attente. Vérifiez votre connexion.</div>}
       <button className="btn" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer mon CV et continuer"}</button>
     </form>)}
     {workspaceTab === "projects" && <section className="cv-projects-screen">

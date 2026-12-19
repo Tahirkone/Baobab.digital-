@@ -121,3 +121,78 @@
  .cv-free-mobile-nav{max-width:720px!important}
  .cv-free-finish{margin-left:auto!important}
 }
+
+
+/* iPhone: every editor sheet and tool strip must remain finger-scrollable. */
+.cv-free-editor,
+.cv-free-editor *{box-sizing:border-box}
+.cv-free-editor{padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}
+.cv-free-main{min-height:0!important;overflow:hidden!important}
+.cv-free-workspace{
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+  align-items:flex-start!important;
+}
+.cv-free-stage-wrap{height:auto!important;min-height:0!important;align-items:flex-start!important}
+.cv-free-stage{flex:0 0 auto!important;max-height:none!important}
+.cv-free-tools{
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-x!important;
+  scrollbar-width:thin!important;
+}
+.cv-free-mobile-nav{
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-x!important;
+  overscroll-behavior-x:contain!important;
+}
+.cv-canva-tool-panel.tool-open{
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  max-height:min(54dvh,480px)!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;
+  touch-action:pan-y!important;
+  padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;
+}
+.cv-canva-tool-panel.tool-open .cv-edit-sheet-heading{
+  position:sticky!important;
+  top:-16px!important;
+  z-index:3!important;
+  flex:0 0 auto!important;
+  padding-top:8px!important;
+  background:#fff!important;
+}
+.cv-canva-tool-panel.tool-open label{flex:0 0 auto!important}
+.cv-canva-tool-panel.tool-open textarea{min-height:92px!important}
+@media(max-width:760px){
+  .cv-free-toolbar{flex:0 0 auto!important}
+  .cv-free-main{flex:1 1 0!important}
+  .cv-free-workspace{padding:10px 8px 20px!important}
+  .cv-free-stage{
+    width:min(calc(100vw - 16px),560px)!important;
+    max-width:calc(100vw - 16px)!important;
+    aspect-ratio:210/297!important;
+  }
+  .cv-free-footer{flex:0 0 auto!important}
+  .cv-free-mobile-nav button{flex:0 0 68px!important;min-width:68px!important}
+  .cv-canva-tool-panel.tool-open{
+    left:8px!important;
+    right:8px!important;
+    bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;
+    max-height:52dvh!important;
+    border-radius:20px 20px 12px 12px!important;
+  }
+}
