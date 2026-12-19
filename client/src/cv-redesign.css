@@ -945,3 +945,39 @@
   .cv-canva-dock{min-height:82px!important;flex-basis:82px!important}
   .cv-canva-dock .cv-free-mobile-nav button{flex-basis:66px!important;min-width:66px!important;min-height:62px!important}
 }
+
+
+/* Nouveau panneau d'édition type Canva : feuille de réglages + barre d'outils fixe. */
+.cv-canva-tool-panel{
+  position:fixed!important;z-index:10020!important;left:12px!important;right:12px!important;
+  bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;display:flex!important;flex-direction:column!important;
+  gap:14px!important;max-height:43dvh!important;overflow:auto!important;overscroll-behavior:contain!important;
+  padding:16px 18px 18px!important;border:1px solid #e2e5ed!important;border-radius:26px 26px 0 0!important;
+  background:#fff!important;box-shadow:0 -10px 34px rgba(22,35,64,.14)!important;color:#171923!important;
+}
+.cv-edit-sheet-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding-bottom:12px!important;border-bottom:1px solid #e4e7ed!important}
+.cv-edit-sheet-heading>b{font-size:20px!important;font-weight:850!important;color:#171923!important}
+.cv-edit-sheet-heading>button{width:42px!important;height:42px!important;border:0!important;border-radius:50%!important;background:#f4f5f8!important;color:#172033!important;font-size:25px!important;font-weight:800!important}
+.cv-canva-tool-panel label{display:flex!important;flex-direction:column!important;gap:8px!important;font-size:14px!important;font-weight:750!important;color:#202a3b!important}
+.cv-canva-tool-panel textarea,.cv-canva-tool-panel select{width:100%!important;box-sizing:border-box!important;min-height:48px!important;border:1px solid #cfd6e2!important;border-radius:14px!important;background:#fff!important;color:#1c2c4b!important;padding:12px 14px!important;font-size:16px!important}
+.cv-canva-tool-panel textarea{min-height:92px!important;resize:vertical!important}
+.cv-canva-tool-panel input[type=range]{width:100%!important;accent-color:#7543e8!important;min-height:30px!important}
+.cv-canva-tool-panel input[type=color]{width:56px!important;height:44px!important;border:1px solid #d9dce4!important;border-radius:12px!important;background:#fff!important}
+.cv-edit-swatches{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important}
+.cv-edit-swatches button{width:42px!important;height:42px!important;border:2px solid #e2e5eb!important;border-radius:50%!important;box-shadow:0 1px 3px #00000012!important}
+.cv-edit-format-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important}
+.cv-edit-format-grid button,.cv-edit-action{min-height:48px!important;border:1px solid #d8dce5!important;border-radius:13px!important;background:#fff!important;color:#171923!important;font-size:14px!important;font-weight:750!important}
+.cv-edit-format-grid button.active{border-color:#7543e8!important;background:#f4efff!important;color:#5e35c6!important}
+.cv-free-object-quickbar{position:absolute!important;z-index:20!important;top:-48px!important;left:50%!important;transform:translateX(-50%)!important;display:flex!important;align-items:center!important;gap:5px!important;padding:7px 10px!important;border:1px solid #e5e7ed!important;border-radius:28px!important;background:#fff!important;box-shadow:0 4px 18px rgba(20,25,40,.16)!important;white-space:nowrap!important}
+.cv-free-object-quickbar button{display:grid!important;place-items:center!important;width:38px!important;height:36px!important;border:0!important;border-radius:10px!important;background:#fff!important;color:#171923!important}
+.cv-free-object-quickbar button svg{width:23px!important;height:23px!important}
+.cv-canva-dock{position:relative!important;z-index:10030!important;min-height:88px!important;flex-basis:88px!important;background:#fff!important}
+.cv-canva-dock .cv-free-mobile-nav{gap:5px!important}
+.cv-canva-dock .cv-free-mobile-nav button{flex:0 0 82px!important;min-width:82px!important;min-height:70px!important}
+.cv-canva-dock .cv-free-finish{border-radius:50%!important;width:54px!important;height:54px!important;font-size:27px!important;background:#fff!important;color:#171923!important;border:1px solid #e1e4eb!important;box-shadow:0 4px 14px rgba(20,25,40,.12)!important}
+@media(max-width:700px){
+ .cv-canva-tool-panel{left:0!important;right:0!important;bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;max-height:43dvh!important;padding:14px 16px 18px!important;border-radius:26px 26px 0 0!important}
+ .cv-edit-sheet-heading>b{font-size:19px!important}
+ .cv-canva-dock{min-height:88px!important;flex-basis:88px!important;padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px))!important}
+ .cv-canva-dock .cv-free-mobile-nav button{flex-basis:78px!important;min-width:78px!important}
+}
