@@ -291,3 +291,11 @@
 .cv-photo-scale{display:block;width:100%;max-width:260px;margin:8px 0 12px;accent-color:#2457a7;touch-action:pan-y}
 .cv-simple-photo>img{object-fit:contain;max-width:100%;height:auto;transform-origin:center}
 .cv-simple-paper-head>img,.cv-template-sidebar>img{object-fit:cover;max-width:100%;height:auto;transform-origin:center}
+
+
+/* Direct manipulation of the CV profile photo */
+.cv-photo-direct{position:relative;display:inline-flex;align-items:center;justify-content:center;touch-action:none;vertical-align:middle;max-width:100%}
+.cv-photo-direct>img{display:block;max-width:100%;height:auto;object-fit:cover;transform-origin:center;touch-action:none;user-select:none;-webkit-user-drag:none;cursor:move}
+.cv-photo-handle{position:absolute!important;width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;padding:0!important;border:2px solid #fff!important;border-radius:50%!important;background:#2457a7!important;box-shadow:0 0 0 1px #2457a7;z-index:5;touch-action:none}
+.cv-photo-handle.nw{top:-6px;left:-6px}.cv-photo-handle.ne{top:-6px;right:-6px}.cv-photo-handle.sw{bottom:-6px;left:-6px}.cv-photo-handle.se{bottom:-6px;right:-6px}
+.cv-photo-scale-label{display:block;margin-top:8px;color:#475467;font-size:12px;line-height:1.45}
