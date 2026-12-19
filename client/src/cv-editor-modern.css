@@ -1,0 +1,123 @@
+/* CYBER CV editor — mobile-first redesign inspired by the supplied references */
+.cv-free-editor{
+  --cv-ink:#172b4d;--cv-muted:#718096;--cv-primary:#6554f0;--cv-accent:#16b9c4;
+  position:fixed!important;inset:0!important;z-index:10000!important;display:flex!important;flex-direction:column!important;
+  width:100vw!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;
+  background:#f2f4f8!important;color:var(--cv-ink)!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+}
+.cv-free-toolbar{
+  flex:0 0 auto!important;display:flex!important;align-items:center!important;gap:14px!important;flex-wrap:wrap!important;
+  min-height:68px!important;padding:12px 20px!important;color:#fff!important;
+  background:linear-gradient(112deg,#18b9c4 0%,#397bd9 48%,#7438df 100%)!important;
+  box-shadow:0 5px 22px rgba(36,64,130,.16)!important;border:0!important;
+}
+.cv-free-brand{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:145px!important}
+.cv-free-brand b{font-size:16px!important;font-weight:750!important;letter-spacing:-.25px!important}
+.cv-free-brand small{font-size:11px!important;color:rgba(255,255,255,.78)!important}
+.cv-free-tools{display:flex!important;align-items:center!important;gap:7px!important;flex:1 1 360px!important;overflow-x:auto!important;scrollbar-width:none!important}
+.cv-free-tools::-webkit-scrollbar{display:none}
+.cv-free-tools button,.cv-free-actions button,.cv-free-actions select{
+  min-height:38px!important;border:1px solid rgba(255,255,255,.25)!important;border-radius:12px!important;
+  padding:8px 12px!important;background:rgba(255,255,255,.14)!important;color:#fff!important;
+  font-size:12px!important;font-weight:650!important;white-space:nowrap!important;
+}
+.cv-free-tools button:active,.cv-free-actions button:active{transform:scale(.97)}
+.cv-free-actions{display:flex!important;align-items:center!important;gap:10px!important;margin-left:auto!important}
+.cv-free-actions label{display:flex!important;align-items:center!important;gap:7px!important;color:rgba(255,255,255,.9)!important;font-size:12px!important}
+.cv-free-actions select{padding:7px 9px!important}
+.cv-free-actions select option{color:#172b4d}
+.cv-free-actions .cv-free-done{background:#fff!important;color:#5139ce!important;border-color:#fff!important;padding-inline:18px!important}
+.cv-free-main{display:flex!important;flex:1 1 auto!important;min-height:0!important;overflow:hidden!important;position:relative!important}
+.cv-free-workspace{display:flex!important;align-items:flex-start!important;justify-content:center!important;flex:1 1 auto!important;min-width:0!important;min-height:0!important;overflow:auto!important;padding:26px 22px 34px!important;background:radial-gradient(ellipse at 50% 0%,#fff 0%,#f1f3f8 72%)!important}
+.cv-free-stage-wrap{width:100%!important;display:flex!important;justify-content:center!important;align-items:flex-start!important}
+.cv-free-stage{
+  position:relative!important;flex:0 0 auto!important;width:min(100%,760px)!important;max-width:760px!important;aspect-ratio:210/297!important;
+  min-height:0!important;background:#fff!important;box-shadow:0 12px 38px rgba(24,42,75,.14)!important;
+  border:1px solid #e6eaf1!important;overflow:hidden!important;touch-action:pan-y!important;
+}
+.cv-free-page-base{position:absolute!important;inset:0!important;background:#fff!important;pointer-events:none!important}
+.cv-free-base-guides{position:absolute!important;inset:0!important}
+.cv-free-object{box-sizing:border-box!important;overflow:visible!important;cursor:move!important;line-height:1.25!important;touch-action:none!important}
+.cv-free-object.selected{outline:2px solid #7545f5!important;outline-offset:0!important;box-shadow:0 0 0 3px rgba(117,69,245,.10)!important}
+.cv-free-object-quickbar{position:absolute!important;top:-43px!important;right:0!important;display:flex!important;gap:5px!important;padding:4px!important;border-radius:12px!important;background:#fff!important;box-shadow:0 4px 16px rgba(23,43,77,.18)!important;z-index:15!important}
+.cv-free-object-quickbar button,.cv-free-resize{display:grid!important;place-items:center!important;width:32px!important;height:32px!important;border:0!important;border-radius:9px!important;background:#f4f1ff!important;color:#6543d8!important;padding:4px!important}
+.cv-free-object-quickbar svg,.cv-free-resize svg{width:18px!important;height:18px!important}
+.cv-free-resize{position:absolute!important;right:-13px!important;bottom:-13px!important;border:2px solid #fff!important;border-radius:50%!important;box-shadow:0 2px 8px #172b4d30!important;background:#7545f5!important;color:#fff!important;z-index:14!important}
+.cv-free-footer{flex:0 0 auto!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:10px 18px calc(10px + env(safe-area-inset-bottom))!important;background:#fff!important;border-top:1px solid #e8ebf2!important;box-shadow:0 -6px 24px rgba(24,42,75,.08)!important}
+.cv-free-mobile-nav{display:flex!important;align-items:center!important;gap:8px!important;overflow-x:auto!important;flex:1 1 auto!important;scrollbar-width:none!important;padding:2px 0!important}
+.cv-free-mobile-nav::-webkit-scrollbar{display:none}
+.cv-free-mobile-nav button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;flex:0 0 66px!important;min-width:58px!important;min-height:58px!important;padding:7px 5px!important;border:1px solid transparent!important;border-radius:14px!important;background:transparent!important;color:#667085!important}
+.cv-free-mobile-nav button.active{background:#eee9ff!important;border-color:#e1d8ff!important;color:#633ce0!important}
+.cv-free-mobile-nav .cv-tool-icon{display:grid!important;place-items:center!important;width:26px!important;height:26px!important}
+.cv-free-mobile-nav .cv-tool-icon svg{width:22px!important;height:22px!important}
+.cv-free-mobile-nav small{font-size:10px!important;font-weight:650!important;white-space:nowrap!important}
+.cv-free-finish{flex:0 0 46px!important;width:46px!important;height:46px!important;border:0!important;border-radius:15px!important;background:linear-gradient(135deg,#17b8c5,#6944e8)!important;color:#fff!important;font-size:27px!important;font-weight:700!important;box-shadow:0 5px 14px rgba(101,84,240,.25)!important}
+.cv-canva-tool-panel{
+  position:absolute!important;z-index:30!important;top:14px!important;right:14px!important;bottom:14px!important;width:min(320px,34vw)!important;
+  overflow:auto!important;padding:18px!important;border:1px solid #e8eaf2!important;border-radius:20px!important;
+  background:rgba(255,255,255,.97)!important;box-shadow:0 12px 36px rgba(23,43,77,.15)!important;backdrop-filter:blur(18px)!important;
+}
+.cv-edit-sheet-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin-bottom:16px!important;padding-bottom:12px!important;border-bottom:1px solid #edf0f5!important}
+.cv-edit-sheet-heading b{font-size:16px!important;font-weight:750!important;color:#172b4d!important}
+.cv-edit-sheet-heading button{width:34px!important;height:34px!important;border:0!important;border-radius:50%!important;background:#eee9ff!important;color:#6341d8!important;font-size:20px!important}
+.cv-canva-tool-panel label{display:flex!important;flex-direction:column!important;gap:8px!important;margin:13px 0!important;color:#34445d!important;font-size:12px!important;font-weight:700!important}
+.cv-canva-tool-panel input:not([type=range]):not([type=color]),.cv-canva-tool-panel select,.cv-canva-tool-panel textarea{
+  width:100%!important;min-height:42px!important;padding:10px 12px!important;border:1px solid #e0e5ee!important;border-radius:12px!important;
+  background:#f8f9fc!important;color:#172b4d!important;font:inherit!important;font-size:14px!important;outline:none!important;
+}
+.cv-canva-tool-panel textarea{min-height:110px!important;resize:vertical!important}
+.cv-canva-tool-panel input:focus,.cv-canva-tool-panel select:focus,.cv-canva-tool-panel textarea:focus{border-color:#7955ec!important;box-shadow:0 0 0 3px #7955ec1c!important}
+.cv-edit-format-grid,.cv-edit-swatches,.cv-canva-add-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.cv-edit-format-grid button,.cv-canva-add-grid button,.cv-edit-action,.cv-canva-layer-list button{
+  min-height:42px!important;padding:9px 10px!important;border:1px solid #e3e7ef!important;border-radius:12px!important;background:#fff!important;color:#35445c!important;font-size:12px!important;font-weight:650!important;
+}
+.cv-edit-format-grid button.active,.cv-canva-layer-list button.active{background:#eee9ff!important;border-color:#cfc0ff!important;color:#5c3bd1!important}
+.cv-edit-swatches{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.cv-edit-swatches button{height:34px!important;border:2px solid #fff!important;border-radius:10px!important;box-shadow:0 0 0 1px #dce1ea!important}
+.cv-canva-layer-list{display:flex!important;flex-direction:column!important;gap:7px!important}
+.cv-canva-layer-list button{text-align:left!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.cv-canva-nudge{display:grid!important;grid-template-columns:repeat(3,44px)!important;justify-content:center!important;gap:7px!important}
+.cv-canva-nudge button{height:40px!important;border:1px solid #e2e6ef!important;border-radius:11px!important;background:#f8f9fc!important;color:#35445c!important;font-weight:700!important}
+.cv-canva-nudge button:first-child{grid-column:2}
+.cv-canva-nudge button:nth-child(2){grid-column:1;grid-row:2}
+.cv-canva-nudge button:nth-child(3){grid-column:3;grid-row:2}
+.cv-canva-nudge button:nth-child(4){grid-column:2;grid-row:2}
+@media(max-width:760px){
+ .cv-free-toolbar{min-height:60px!important;padding:9px 12px!important;gap:8px!important}
+ .cv-free-brand{min-width:100px!important;flex:1 1 auto!important}
+ .cv-free-brand b{font-size:14px!important}
+ .cv-free-brand small{font-size:10px!important}
+ .cv-free-tools{order:3;flex:1 1 100%!important;width:100%!important;gap:6px!important}
+ .cv-free-tools button{min-height:34px!important;padding:6px 10px!important;font-size:11px!important}
+ .cv-free-actions{margin-left:auto!important}
+ .cv-free-actions label{font-size:0!important;gap:0!important}
+ .cv-free-actions select{font-size:11px!important;min-height:34px!important}
+ .cv-free-actions .cv-free-done{min-height:34px!important;padding:6px 12px!important}
+ .cv-free-workspace{padding:15px 12px 20px!important;overflow:auto!important;align-items:flex-start!important}
+ .cv-free-stage{width:min(100%,560px)!important;max-width:560px!important}
+ .cv-canva-tool-panel{
+   top:auto!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;max-height:min(42dvh,360px)!important;
+   padding:14px 16px calc(12px + env(safe-area-inset-bottom))!important;border-radius:22px 22px 0 0!important;
+   border-left:0!important;border-right:0!important;border-bottom:0!important;box-shadow:0 -10px 32px rgba(23,43,77,.17)!important;
+ }
+ .cv-edit-sheet-heading{margin-bottom:9px!important;padding-bottom:8px!important}
+ .cv-edit-sheet-heading b{font-size:14px!important}
+ .cv-canva-tool-panel label{margin:8px 0!important;gap:6px!important}
+ .cv-canva-tool-panel textarea{min-height:72px!important}
+ .cv-free-footer{padding:8px 10px calc(8px + env(safe-area-inset-bottom))!important;gap:8px!important}
+ .cv-free-mobile-nav{gap:3px!important}
+ .cv-free-mobile-nav button{flex-basis:58px!important;min-width:54px!important;min-height:54px!important;border-radius:12px!important}
+ .cv-free-mobile-nav small{font-size:9px!important}
+ .cv-free-finish{width:42px!important;height:42px!important;flex-basis:42px!important;border-radius:13px!important}
+}
+@media(max-width:420px){
+ .cv-free-workspace{padding:10px 8px 16px!important}
+ .cv-free-stage{width:100%!important}
+ .cv-free-tools button{padding-inline:8px!important}
+ .cv-free-actions select{max-width:76px!important}
+}
+@media(min-width:761px){
+ .cv-free-footer{justify-content:flex-start!important;min-height:76px!important}
+ .cv-free-mobile-nav{max-width:720px!important}
+ .cv-free-finish{margin-left:auto!important}
+}
