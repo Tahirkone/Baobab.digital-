@@ -22,12 +22,15 @@ const labels: Record<Draft["template"], string> = { classic: "Classique", modern
 const money = (n: number) => n.toLocaleString("fr-FR") + " FCFA";
 const fileBase = (d: CVData) => ("CV-" + d.firstName + "-" + d.lastName).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9-]/gi,"-").replace(/-+/g,"-").replace(/^-|-$/g,"") || "CV-CYBER";
 const plainText = (value: string) => value
-  .replace(/<br\s*\/?\s*>/gi,"\n")
+  .replace(/<br\s*\/?\s*>/gi,"
+")
   .replace(/<li\b[^>]*>/gi,"• ")
-  .replace(/<\/(p|div|li|ul|ol)>/gi,"\n")
+  .replace(/<\/(p|div|li|ul|ol)>/gi,"
+")
   .replace(/<[^>]+>/g,"")
   .replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'");
-const lines = (value: string) => plainText(value).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+const lines = (value: string) => plainText(value).split(/\r?
+/).map(x => x.trim()).filter(Boolean);
 const formatBirthDate = (value: string) => value ? new Date(value + "T00:00:00").toLocaleDateString("fr-FR") : "";
 
 export default function CVBuilder({ userId, guest, services, onAuth, onBack, onOpenOrder }: {
@@ -272,7 +275,14 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
         pdf.text(String(item.content),x+2,y+Math.min(h,8),{maxWidth:Math.max(5,w-4)});
       }
     }
-    if (selectedDesign.datePlace || selectedDesign.documentDate || selectedDesign.signatureDataUrl) {\n      let footerY = 278;\n      const dateText = [selectedDesign.datePlace, selectedDesign.documentDate ? "le "+new Date(selectedDesign.documentDate+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}) : ""].filter(Boolean).join(", ");\n      pdf.setTextColor(38,51,66); pdf.setFont(pdfFont,"normal"); pdf.setFontSize(9);\n      if (dateText) { pdf.text(dateText,192,footerY,{align:"right"}); footerY += 5; }\n      if (selectedDesign.signatureDataUrl) { try { pdf.addImage(selectedDesign.signatureDataUrl,"PNG",150,footerY,42,18); } catch { /* signature image unsupported */ } }\n    }\n    pdf.save(fileBase(d)+".pdf");
+    if (selectedDesign.datePlace || selectedDesign.documentDate || selectedDesign.signatureDataUrl) {
+      let footerY = 278;
+      const dateText = [selectedDesign.datePlace, selectedDesign.documentDate ? "le "+new Date(selectedDesign.documentDate+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}) : ""].filter(Boolean).join(", ");
+      pdf.setTextColor(38,51,66); pdf.setFont(pdfFont,"normal"); pdf.setFontSize(9);
+      if (dateText) { pdf.text(dateText,192,footerY,{align:"right"}); footerY += 5; }
+      if (selectedDesign.signatureDataUrl) { try { pdf.addImage(selectedDesign.signatureDataUrl,"PNG",150,footerY,42,18); } catch { /* signature image unsupported */ } }
+    }
+    pdf.save(fileBase(d)+".pdf");
   };
 
   const downloadWord = async (d: CVData, style: Draft["template"], selectedDesign: CVDesign = design) => {
