@@ -284,3 +284,10 @@
  .cv-page-modern>section,.cv-page-student>section,.cv-page-elegant>section,
  .cv-page-creative>section,.cv-page-executive>section,.cv-page-sidebar>section{margin-top:14px}
 }
+
+
+/* Photo size control on mobile */
+.cv-photo-scale-label{display:block;margin-top:10px;font-size:12px;font-weight:600;color:#344054}
+.cv-photo-scale{display:block;width:100%;max-width:260px;margin:8px 0 12px;accent-color:#2457a7;touch-action:pan-y}
+.cv-simple-photo>img{object-fit:contain;max-width:100%;height:auto}
+.cv-simple-paper-head>img,.cv-template-sidebar>img{object-fit:cover;max-width:100%;height:auto}
