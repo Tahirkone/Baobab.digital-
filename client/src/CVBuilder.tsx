@@ -44,6 +44,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const [notice,setNotice] = useState("");
   const [draftId,setDraftId] = useState<string | null>(null);
   const [saveState,setSaveState] = useState<"idle"|"saving"|"saved"|"error">("idle");
+  const [manualSaving,setManualSaving] = useState(false);
   const [hasLoadedDraft,setHasLoadedDraft] = useState(false);
   const [expandedHistoryId,setExpandedHistoryId] = useState<string | null>(null);
   const [workspaceTab,setWorkspaceTab] = useState<"projects"|"models"|"editor">("models");
@@ -109,6 +110,20 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   },[form,design,template,draftId,guest,userId,hasLoadedDraft]);
 
   const update = (key: keyof CVData,value: string) => setForm(current => ({...current,[key]:value}));
+  const saveProjectManually = async () => {
+    if (guest || !userId) { onAuth(); return; }
+    if (manualSaving) return;
+    setManualSaving(true); setNotice("");
+    try {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      const {data,error} = await sb.rpc("save_cyber_cv_draft", { p_draft_id:draftId, p_template:template, p_data:{...form,_design:design} });
+      if (error) throw error;
+      setDraftId(data as string); setSaveState("saved");
+      await reload();
+      setNotice("CV enregistré dans vos Projets. Vous pourrez le retrouver et le modifier plus tard.");
+    } catch (e:any) { setSaveState("error"); setNotice(e?.message || "Impossible d’enregistrer ce projet."); }
+    finally { setManualSaving(false); }
+  };
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
     if (guest) { onAuth(); return; }
@@ -257,7 +272,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
         pdf.text(String(item.content),x+2,y+Math.min(h,8),{maxWidth:Math.max(5,w-4)});
       }
     }
-    pdf.save(fileBase(d)+".pdf");
+    if (selectedDesign.datePlace || selectedDesign.documentDate || selectedDesign.signatureDataUrl) {\n      let footerY = 278;\n      const dateText = [selectedDesign.datePlace, selectedDesign.documentDate ? "le "+new Date(selectedDesign.documentDate+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}) : ""].filter(Boolean).join(", ");\n      pdf.setTextColor(38,51,66); pdf.setFont(pdfFont,"normal"); pdf.setFontSize(9);\n      if (dateText) { pdf.text(dateText,192,footerY,{align:"right"}); footerY += 5; }\n      if (selectedDesign.signatureDataUrl) { try { pdf.addImage(selectedDesign.signatureDataUrl,"PNG",150,footerY,42,18); } catch { /* signature image unsupported */ } }\n    }\n    pdf.save(fileBase(d)+".pdf");
   };
 
   const downloadWord = async (d: CVData, style: Draft["template"], selectedDesign: CVDesign = design) => {
@@ -309,6 +324,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={create}>
       <div className="cv-editor-page-heading"><button type="button" onClick={()=>setWorkspaceTab("models")}>‹ Modèles</button><div><b>Modifier mon CV</b></div></div>
       <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} /></div>
+      <div className="cv-manual-save-row"><span>{saveState === "saved" ? "Toutes les modifications sont sauvegardées." : "Enregistrez votre travail dans Projets à tout moment."}</span><button type="button" className="btn" onClick={()=>void saveProjectManually()} disabled={manualSaving}>{manualSaving?"Enregistrement…":"Enregistrer dans Projets"}</button></div>
       {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement…</div>}
       {saveState === "error" && <div className="cv-save-status" role="alert">La sauvegarde est en attente. Vérifiez votre connexion.</div>}
       <button className="btn" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer mon CV et continuer"}</button>
