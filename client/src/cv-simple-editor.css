@@ -92,3 +92,19 @@
 /* Compact primary action sized to the mobile content width */
 .cv-single-save-continue{display:block;width:min(100%,420px)!important;min-height:44px!important;margin:12px auto 0!important;padding:10px 16px!important;border-radius:11px!important;font-size:14px!important;line-height:1.25!important;font-weight:700!important;white-space:normal!important}
 @media(max-width:520px){.cv-single-save-continue{width:100%!important;min-height:42px!important;padding:9px 12px!important;font-size:13px!important;border-radius:10px!important}}
+
+/* Cleaner text tools and a more polished date/signature panel */
+.cv-rich-toolbar{justify-content:flex-start;gap:10px;padding:10px 12px}
+.cv-rich-toolbar span{flex:1 0 100%;margin-bottom:2px}
+.cv-rich-toolbar button{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;font-size:18px}
+.cv-date-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 18px}
+.cv-signature-heading{display:flex;flex-direction:column;gap:3px;margin:8px 0;color:#25364d}
+.cv-signature-heading small{font-size:12px;color:#748196;font-weight:400}
+.cv-simple-signature{height:116px;border:1px dashed #aebbd0;border-radius:12px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#dbe6f4,#b7c9e3) border-box;box-shadow:inset 0 1px 5px rgba(25,45,75,.04)}
+.cv-signature-actions{display:flex;gap:9px;flex-wrap:wrap}
+.cv-signature-actions button{border:0;border-radius:10px;background:#2457a7;color:white;padding:10px 13px;font-size:13px;font-weight:700}
+.cv-signature-actions button.light{background:#eef2f7;color:#45546a}
+.cv-simple-paper-footer{align-items:flex-end;gap:5px;margin-top:28px;padding-top:12px;border-top:1px solid #e5eaf1}
+.cv-date-signature-line{font-size:11px;font-weight:500;color:#34445b}
+.cv-simple-paper-footer img{width:118px;height:48px;object-fit:contain}
+@media(max-width:520px){.cv-date-row{grid-template-columns:1fr 1fr;gap:8px}.cv-date-row input{padding:10px 8px;font-size:12px}}
