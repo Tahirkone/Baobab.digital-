@@ -175,7 +175,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     setSaveState("saved");
     setProjectMenuId(null);
     setWorkspaceTab("editor");
-    setNotice("Projet ouvert. Vos prochaines modifications seront sauvegardées automatiquement dans ce projet.");
+    setNotice("");
     window.scrollTo({top:0,behavior:"smooth"});
   };
 
@@ -228,22 +228,35 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const downloadPDF = (d: CVData, style: Draft["template"], selectedDesign: CVDesign = design) => {
     const pdf = new jsPDF({format:"a4",unit:"mm"});
     const navy = pdfColor(selectedDesign.accentColor || (style === "classic" ? "#233041" : style === "student" ? "#187052" : "#204c82"));
-    const left = 18, right = 192;
-    pdf.setFillColor(navy[0],navy[1],navy[2]); pdf.rect(0,0,210,49,"F");
-    const pdfFont = selectedDesign.fontFamily === "Georgia" || selectedDesign.fontFamily === "Times New Roman" ? "times" : selectedDesign.fontFamily === "Verdana" ? "courier" : "helvetica";
-    pdf.setTextColor(255,255,255); pdf.setFont(pdfFont,"bold"); pdf.setFontSize(23);
-    pdf.text((d.firstName+" "+d.lastName).trim(),left,20,{maxWidth:selectedDesign.photoDataUrl?135:170});
-    pdf.setFont(pdfFont,"normal"); pdf.setFontSize(12); pdf.text(d.jobTitle,left,29,{maxWidth:selectedDesign.photoDataUrl?135:170});
-    pdf.setFontSize(9); pdf.text([d.phone,d.email,d.city,d.birthDate ? "Né(e) le " + formatBirthDate(d.birthDate) : ""].filter(Boolean).join("  •  "),left,39,{maxWidth:selectedDesign.photoDataUrl?135:174});
-    if(selectedDesign.photoDataUrl) pdf.addImage(selectedDesign.photoDataUrl,"JPEG",166,8,27,27);
-    let y=61;
+    const sidebar = style === "sidebar";
+    const left = sidebar ? 30 : 18, right = 192;
+    const pdfFont = style === "elegant" || style === "academic" ? "times" : selectedDesign.fontFamily === "Georgia" || selectedDesign.fontFamily === "Times New Roman" ? "times" : selectedDesign.fontFamily === "Verdana" ? "courier" : "helvetica";
+    const filledHeader = ["modern","creative","executive","classic"].includes(style);
+    if (filledHeader) {
+      const headerHeight = style === "compact" ? 36 : style === "classic" ? 43 : 49;
+      pdf.setFillColor(navy[0],navy[1],navy[2]); pdf.rect(0,0,210,headerHeight,"F");
+    } else {
+      pdf.setDrawColor(navy[0],navy[1],navy[2]);
+      if (style === "student") pdf.setLineWidth(2.5),pdf.line(18,12,192,12);
+      else if (style === "elegant" || style === "academic") {pdf.setLineWidth(1.2);pdf.line(18,13,192,13);pdf.line(18,16,192,16);}
+      else if (style === "sidebar") {pdf.setFillColor(navy[0],navy[1],navy[2]);pdf.rect(0,0,13,297,"F");}
+      else {pdf.setLineWidth(1);pdf.line(18,15,192,15);}
+    }
+    const headerTextColor = filledHeader ? [255,255,255] : [navy[0],navy[1],navy[2]];
+    pdf.setTextColor(headerTextColor[0],headerTextColor[1],headerTextColor[2]);
+    pdf.setFont(pdfFont,"bold"); pdf.setFontSize(style === "compact" ? 20 : 23);
+    pdf.text((d.firstName+" "+d.lastName).trim(),left,style === "minimal" ? 30 : 25,{maxWidth:selectedDesign.photoDataUrl?135:170});
+    pdf.setFont(pdfFont,"normal"); pdf.setFontSize(12); pdf.text(d.jobTitle,left,style === "minimal" ? 38 : 34,{maxWidth:selectedDesign.photoDataUrl?135:170});
+    pdf.setFontSize(9); pdf.text([d.phone,d.email,d.city,d.birthDate ? "Né(e) le " + formatBirthDate(d.birthDate) : ""].filter(Boolean).join("  •  "),left,style === "minimal" ? 46 : 43,{maxWidth:selectedDesign.photoDataUrl?135:174});
+    if(selectedDesign.photoDataUrl) pdf.addImage(selectedDesign.photoDataUrl,"JPEG",166,style === "minimal" ? 22 : 8,27,27);
+    let y = style === "minimal" ? 59 : style === "compact" ? 50 : 61;
     const addBlock=(heading:string,content:string)=>{
       if(!content.trim())return;
       if(y>260){pdf.addPage();y=20;}
       pdf.setTextColor(navy[0],navy[1],navy[2]);pdf.setFont(pdfFont,"bold");pdf.setFontSize(11);pdf.text(heading,left,y);y+=6;
       pdf.setTextColor(45,52,62);pdf.setFont(pdfFont,"normal");pdf.setFontSize(selectedDesign.fontSize ?? 10);
       for(const line of lines(content)){
-        const wrapped=pdf.splitTextToSize("• "+line,174);
+        const wrapped=pdf.splitTextToSize(line,174);
         if(y+wrapped.length*5>280){pdf.addPage();y=20;}
         pdf.text(wrapped,selectedDesign.textAlign === "center" ? 105 : selectedDesign.textAlign === "right" ? right : left,y,{align:selectedDesign.textAlign ?? "left",maxWidth:174});y+=wrapped.length*5+1;
       }
@@ -274,7 +287,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     }
     if (selectedDesign.datePlace || selectedDesign.documentDate || selectedDesign.signatureDataUrl) {
       let footerY = 278;
-      const dateText = [selectedDesign.datePlace, selectedDesign.documentDate ? "le "+new Date(selectedDesign.documentDate+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}) : ""].filter(Boolean).join(", ");
+      const dateText = [selectedDesign.datePlace, selectedDesign.documentDate ? "le "+new Date(selectedDesign.documentDate+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}) : ""].filter(Boolean).join(" ");
       pdf.setTextColor(38,51,66); pdf.setFont(pdfFont,"normal"); pdf.setFontSize(9);
       if (dateText) { pdf.text(dateText,192,footerY,{align:"right"}); footerY += 5; }
       if (selectedDesign.signatureDataUrl) { try { pdf.addImage(selectedDesign.signatureDataUrl,"PNG",150,footerY,42,18); } catch { /* signature image unsupported */ } }
@@ -291,7 +304,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       new Paragraph({children:[new TextRun({text:[d.phone,d.email,d.city,d.birthDate ? "Né(e) le " + formatBirthDate(d.birthDate) : ""].filter(Boolean).join("  |  "),size:18,color:"555555"})],spacing:{after:260}}),
       ...sections(d,selectedDesign).flatMap(([heading,content]) => [
         new Paragraph({children:[new TextRun({text:String(heading),bold:true,size:22,color})],spacing:{before:220,after:90}}),
-        ...lines(String(content)).map(line => new Paragraph({text:"• "+line,alignment:selectedDesign.textAlign === "center" ? "center" : selectedDesign.textAlign === "right" ? "right" : "left",spacing:{after:70},style:"Normal"})),
+        ...lines(String(content)).map(line => new Paragraph({text:line,alignment:selectedDesign.textAlign === "center" ? "center" : selectedDesign.textAlign === "right" ? "right" : "left",spacing:{after:70},style:"Normal"})),
       ]),
     ];
     for (const item of selectedDesign.elements || []) {
@@ -308,6 +321,16 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
           children.push(new Paragraph({children:[new ImageRun({type,data:bytes,transformation:{width:Math.max(25,Math.min(160,item.w*1.5)),height:Math.max(25,Math.min(160,item.h*1.5))}})]}));
         } catch { /* ignore unsupported image */ }
       }
+    }
+    if (selectedDesign.datePlace || selectedDesign.documentDate) {
+      const dateText=[selectedDesign.datePlace,selectedDesign.documentDate ? "le "+new Date(selectedDesign.documentDate+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}) : ""].filter(Boolean).join(" ");
+      children.push(new Paragraph({text:dateText,alignment:"right",spacing:{before:260,after:80}}));
+    }
+    if (selectedDesign.signatureDataUrl) {
+      try {
+        const bytes=Uint8Array.from(atob(selectedDesign.signatureDataUrl.split(",")[1]),char=>char.charCodeAt(0));
+        children.push(new Paragraph({children:[new ImageRun({type:"png",data:bytes,transformation:{width:120,height:48}})],alignment:"right"}));
+      } catch { /* signature image unsupported */ }
     }
     const doc = new Document({sections:[{children}]});
     const blob = await Packer.toBlob(doc);
@@ -329,7 +352,6 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       <CVVisualEditor screen="gallery" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} />
     </section>}
     {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={create}>
-      <div className="cv-editor-page-heading"><button type="button" className="cv-editor-back-icon" aria-label="Retour aux modèles" onClick={()=>setWorkspaceTab("models")}>◀</button><div><b>Modifier mon CV</b></div></div>
       <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} /></div>
       {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement automatique…</div>}
       {saveState === "error" && <div className="cv-save-status" role="alert">La sauvegarde est en attente. Vérifiez votre connexion.</div>}
