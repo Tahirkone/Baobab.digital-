@@ -248,7 +248,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     pdf.text((d.firstName+" "+d.lastName).trim(),left,style === "minimal" ? 30 : 25,{maxWidth:selectedDesign.photoDataUrl?135:170});
     pdf.setFont(pdfFont,"normal"); pdf.setFontSize(12); pdf.text(d.jobTitle,left,style === "minimal" ? 38 : 34,{maxWidth:selectedDesign.photoDataUrl?135:170});
     pdf.setFontSize(9); pdf.text([d.phone,d.email,d.city,d.birthDate ? "Né(e) le " + formatBirthDate(d.birthDate) : ""].filter(Boolean).join("  •  "),left,style === "minimal" ? 46 : 43,{maxWidth:selectedDesign.photoDataUrl?135:174});
-    if(selectedDesign.photoDataUrl) pdf.addImage(selectedDesign.photoDataUrl,"JPEG",166,style === "minimal" ? 22 : 8,27*((selectedDesign.photoScale||100)/100),27*((selectedDesign.photoScale||100)/100));
+    if(selectedDesign.photoDataUrl) pdf.addImage(selectedDesign.photoDataUrl,"JPEG",166+(selectedDesign.photoOffsetX||0)*0.264583,(style === "minimal" ? 22 : 8)+(selectedDesign.photoOffsetY||0)*0.264583,27*((selectedDesign.photoScale||100)/100),27*((selectedDesign.photoScale||100)/100));
     let y = style === "minimal" ? 59 : style === "compact" ? 50 : 61;
     const addBlock=(heading:string,content:string)=>{
       if(!content.trim())return;
