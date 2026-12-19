@@ -27,7 +27,7 @@ const plainText = (value: string) => value
   .replace(/<\/(p|div|li|ul|ol)>/gi,"\n")
   .replace(/<[^>]+>/g,"")
   .replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'");
-const lines = (value: string) => plainText(value).split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
+const lines = (value: string) => plainText(value).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const formatBirthDate = (value: string) => value ? new Date(value + "T00:00:00").toLocaleDateString("fr-FR") : "";
 
 export default function CVBuilder({ userId, guest, services, onAuth, onBack, onOpenOrder }: {
