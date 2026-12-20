@@ -6321,3 +6321,56 @@ body { overflow: hidden; }
     overflow: visible !important;
   }
 }
+
+
+/* CYBER CLIENT — correctif du défilement sur ordinateur.
+   Le document entier porte le scroll : aucun écran ne doit être limité à 100%
+   ni rester dans une coque fixe qui empêche de monter ou descendre la page. */
+@media (min-width: 700px) {
+  html,
+  body,
+  #root {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100% !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+  }
+  html {
+    overflow-y: auto !important;
+    scroll-behavior: smooth;
+  }
+  body {
+    overflow-y: auto !important;
+    overscroll-behavior-y: auto !important;
+  }
+  #root { overflow: visible !important; }
+  .app.app-client {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .app.app-client > .screen,
+  .app.app-client .screen,
+  .app.app-client .tech-home {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    overscroll-behavior: auto !important;
+    touch-action: auto !important;
+  }
+  .app.app-client .client-shared-topbar,
+  .app.app-client .tech-tabbar { flex-shrink: 0 !important; }
+}
