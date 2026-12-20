@@ -75,19 +75,19 @@ function DirectPhoto({src,scale=100,offsetX=0,offsetY=0,onChange,alt}:{src:strin
 
 export default 
 type CVEntry = { title: string; organization: string; period: string; details: string };
-const ENTRY_SEPARATOR = "\\n\\n---\\n\\n";
+const ENTRY_SEPARATOR = "\n\n---\n\n";
 function parseEntries(raw: string): CVEntry[] {
   if (!raw.trim()) return [{title:"",organization:"",period:"",details:""}];
   return raw.split(ENTRY_SEPARATOR).map(block=>{
     if (!block.startsWith("▸ ")) return {title:"",organization:"",period:"",details:block};
-    const lines=block.slice(2).split("\\n");
-    return {title:lines[0]||"",organization:lines[1]||"",period:lines[2]||"",details:lines.slice(3).join("\\n")};
+    const lines=block.slice(2).split("\n");
+    return {title:lines[0]||"",organization:lines[1]||"",period:lines[2]||"",details:lines.slice(3).join("\n")};
   });
 }
 function serializeEntries(entries: CVEntry[]): string {
   return entries.map(e=>"▸ "+[e.title,e.organization,e.period,e.details].map(x=>x.trim()).join("\\n")).join(ENTRY_SEPARATOR);
 }
-\nfunction CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels}:Props) {
+export default function CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels}:Props) {
   const [tab,setTab] = useState<"edit"|"preview">("edit");
   const [busy,setBusy] = useState(false);
   const [activeField,setActiveField] = useState<keyof CVEditorData>("summary");
