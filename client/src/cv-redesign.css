@@ -1234,3 +1234,49 @@
   .cv-simple-paper .cv-simple-paper-footer{margin:18px 18px 22px!important}
   .cv-simple-paper .cv-template-sidebar{padding:18px 11px!important}
 }
+
+
+/* CV contacts: aligned rows with crisp, consistent line icons */
+.cv-simple-paper-head{min-width:0!important;align-items:flex-start!important}
+.cv-simple-paper-heading-content{flex:1 1 auto!important;min-width:0!important}
+.cv-simple-paper-heading-content h1{overflow-wrap:normal!important;word-break:normal!important}
+.cv-simple-paper-heading-content h2{overflow-wrap:normal!important;word-break:normal!important}
+.cv-contact-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:7px 13px!important;
+  width:100%!important;
+  margin-top:12px!important;
+}
+.cv-contact-item{
+  display:flex!important;align-items:center!important;gap:6px!important;
+  min-width:0!important;max-width:100%!important;
+  color:#43536a!important;font-size:9px!important;line-height:1.25!important;
+  white-space:nowrap!important;
+}
+.cv-contact-item>span{
+  display:block!important;min-width:0!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+.cv-contact-icon{
+  display:block!important;flex:0 0 13px!important;width:13px!important;height:13px!important;
+  color:var(--cv-accent,#2457a7)!important;
+}
+.cv-simple-paper .cv-template-sidebar-contact{display:none!important}
+.cv-simple-paper .cv-rich-content{
+  overflow-wrap:break-word!important;word-break:normal!important;
+  hyphens:auto!important;text-align:left!important;
+}
+.cv-simple-paper .cv-rich-content p{margin:0 0 7px!important}
+.cv-simple-paper>section{break-inside:avoid!important}
+.cv-simple-paper-head h1,.cv-simple-paper-head h2{word-break:keep-all!important}
+@media(max-width:700px){
+  .cv-simple-paper-head{gap:10px!important;padding:18px 16px 15px!important}
+  .cv-simple-paper-heading-content h1{font-size:clamp(17px,4.6vw,24px)!important;line-height:1.12!important}
+  .cv-simple-paper-heading-content h2{font-size:10px!important;line-height:1.35!important}
+  .cv-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px 8px!important;margin-top:9px!important}
+  .cv-contact-item{font-size:7.5px!important;gap:4px!important}
+  .cv-contact-icon{width:11px!important;height:11px!important;flex-basis:11px!important}
+  .cv-simple-paper>section{padding:11px 15px 4px!important}
+  .cv-simple-paper .cv-rich-content{font-size:10px!important;line-height:1.52!important}
+}
