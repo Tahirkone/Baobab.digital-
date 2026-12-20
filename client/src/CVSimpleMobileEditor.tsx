@@ -53,7 +53,11 @@ function CVContactIcon({name}:{name:string}) {
   return <svg className="cv-contact-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]||paths.globe}</svg>;
 }
 
-function DirectPhoto({src,scale=100,offsetX=0,offsetY=0,onChange,alt}:{src:string;scale?:number;offsetX?:number;offsetY?:number;onChange:(next:{scale:number;offsetX:number;offsetY:number})=>void;alt:string}) {
+function CVIcon({name}:{name:string}) {
+ const paths:Record<string,string[]>={edit:["M4 16.5 16.8 3.7a2.1 2.1 0 0 1 3 3L7 19.5l-4 .8.8-3.8Z","m14.8 5.7 3 3"],layers:["m12 3 9 5-9 5-9-5 9-5Z","m3 12 9 5 9-5","m3 16 9 5 9-5"],eye:["M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z","M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"],save:["M5 3h12l4 4v14H3V3h2Z","M7 3v6h10V3","M7 21v-8h10v8"],download:["M12 3v12","m7 10 5 5 5-5","M4 17v4h16v-4"],profile:["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z","M4 21a8 8 0 0 1 16 0"],skills:["M12 3v18","M3 12h18","m5.6 5.6 12.8 12.8","m18.4 5.6L5.6 18.4"],languages:["M4 5h16","M12 3v2","M7 5c0 6-2 9-4 11","M6 10c2 3 5 5 8 6"],interests:["m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"],education:["m2 9 10-5 10 5-10 5L2 9Z","M6 11v5c4 3 8 3 12 0v-5"],experience:["M3 7h18v13H3z","M8 7V5h8v2","M3 12h18"],objective:["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z","M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"],certifications:["M6 3h12v12H6z","m9 15-1 6 4-2 4 2-1-6"],projects:["M4 4h16v16H4z","M8 8h8M8 12h8M8 16h5"],availability:["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z","M12 7v5l3 2"],references:["M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z","M3 21a6 6 0 0 1 12 0","M17 8h5m-2.5-2.5v5"]};
+ return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{(paths[name]||paths.profile).map((d,i)=><path d={d} key={i}/>)}</svg>;
+}
+\nfunction DirectPhoto({src,scale=100,offsetX=0,offsetY=0,onChange,alt}:{src:string;scale?:number;offsetX?:number;offsetY?:number;onChange:(next:{scale:number;offsetX:number;offsetY:number})=>void;alt:string}) {
   const gesture=useRef<{mode:"move"|"resize";x:number;y:number;scale:number;offsetX:number;offsetY:number}|null>(null);
   const finish=()=>{gesture.current=null;};
   const move=(e:React.PointerEvent<HTMLDivElement>)=>{
@@ -222,11 +226,11 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
       <div><h2>Modifier mon CV</h2><p>Remplissez les champs simplement, puis vérifiez votre CV.</p></div>
     </header>
     <nav className="cv-reference-toolbar" aria-label="Outils du CV">
-      <button type="button" className={tab==="edit"?"active":""} onClick={()=>setTab("edit")}><span>✎</span>Modifier</button>
-      <button type="button" onClick={onBackToModels}><span>▱</span>Modèle</button>
-      <button type="button" className={tab==="preview"?"active":""} onClick={()=>setTab("preview")}><span>◎</span>Aperçu</button>
-      <button type="button" onClick={()=>onSave?.()}><span>▣</span>Enregistrer</button>
-      <button type="button" onClick={()=>onExportPDF?.()}><span>↓</span>PDF</button>
+      <button type="button" className={tab==="edit"?"active":""} onClick={()=>setTab("edit")}><CVIcon name="edit"/>Modifier</button>
+      <button type="button" onClick={onBackToModels}><CVIcon name="layers"/>Modèle</button>
+      <button type="button" className={tab==="preview"?"active":""} onClick={()=>setTab("preview")}><CVIcon name="eye"/>Aperçu</button>
+      <button type="button" onClick={()=>onSave?.()}><CVIcon name="save"/>Enregistrer</button>
+      <button type="button" onClick={()=>onExportPDF?.()}><CVIcon name="download"/>PDF</button>
     </nav>
     {tab==="edit" ? <>
       <section className="cv-simple-card">
@@ -262,7 +266,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
         {["#2457a7","#1d3557","#167653","#873b52","#263342","#c66a22"].map(c=><button type="button" key={c} aria-label={"Couleur "+c} className={accent===c?"active":""} style={{background:c}} onClick={()=>onDesignChange({...design,accentColor:c})}/>)}
       </div></section>
     </> : <>
-      <div className="cv-rich-toolbar" role="toolbar" aria-label="Mise en forme du CV">
+      {Object.values(value).some(item=>String(item||"").replace(/<[^>]*>/g,"").trim()) ? <div className="cv-rich-toolbar cv-rich-toolbar-hidden" role="toolbar" aria-label="Mise en forme du CV">
         <span>Texte : {fields.find(f=>f.key===activeField)?.label || "Rubrique"}</span>
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("bold")} aria-label="Mettre en gras"><b>G</b></button>
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("italic")} aria-label="Mettre en italique"><i>I</i></button>
@@ -272,13 +276,13 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
         <aside className="cv-reference-sidebar">
           {design.photoDataUrl&&<DirectPhoto src={design.photoDataUrl} alt="Photo du candidat" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>}
           {[
-            ["summary","PROFIL","●",value.summary],
-            ["skills","COMPÉTENCES","⚙",value.skills],
-            ["languages","LANGUES","▤",value.languages],
-            ["interests","CENTRES D’INTÉRÊT","★",value.interests]
+            ["summary","PROFIL","profile",value.summary],
+            ["skills","COMPÉTENCES","skills",value.skills],
+            ["languages","LANGUES","languages",value.languages],
+            ["interests","CENTRES D’INTÉRÊT","interests",value.interests]
           ].filter(item=>String(item[3]||"").trim()).map(([key,title,icon,content])=><section className="cv-reference-side-section" key={String(key)}>
-            <h3><span>{icon}</span>{title}</h3>
-            <div className="cv-rich-content" contentEditable suppressContentEditableWarning role="textbox" aria-label={"Modifier "+title} aria-multiline="true"
+            <h3><span><CVIcon name={String(icon)}/></span>{title}</h3>
+            <div className="cv-rich-content" contentEditable={false} suppressContentEditableWarning role="textbox" aria-label={"Modifier "+title} aria-multiline="true"
               ref={node=>{if(activeField===key)activeEditorRef.current=node;if(node&&document.activeElement!==node)node.innerHTML=editableHtml(String(content||""));}}
               onFocus={e=>{setActiveField(key as keyof CVEditorData);activeEditorRef.current=e.currentTarget;}}
               onInput={e=>update(key as keyof CVEditorData,sanitizeRichHtml(e.currentTarget.innerHTML))}/>
@@ -293,13 +297,13 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
             </div>
           </header>
           {[
-            ["education","FORMATION","◆",value.education],
-            ["experience","EXPÉRIENCE","▣",value.experience],
-            ["objective","OBJECTIF PROFESSIONNEL","◎",value.objective],
-            ["certifications","CERTIFICATIONS ET ATTESTATIONS","✧",value.certifications],
-            ["projects","PROJETS RÉALISÉS","▤",value.projects],
-            ["availability","DISPONIBILITÉ ET MOBILITÉ","◷",value.availability],
-            ["references","RÉFÉRENCES PROFESSIONNELLES","♧",value.references]
+            ["education","FORMATION","education",value.education],
+            ["experience","EXPÉRIENCE","experience",value.experience],
+            ["objective","OBJECTIF PROFESSIONNEL","objective",value.objective],
+            ["certifications","CERTIFICATIONS ET ATTESTATIONS","certifications",value.certifications],
+            ["projects","PROJETS RÉALISÉS","projects",value.projects],
+            ["availability","DISPONIBILITÉ ET MOBILITÉ","availability",value.availability],
+            ["references","RÉFÉRENCES PROFESSIONNELLES","references",value.references]
           ].filter(item=>String(item[3]||"").replace(/<[^>]*>/g,"").trim()).map(([key,title,icon,content])=><section className="cv-reference-main-section" key={String(key)}>
             <h3><span>{icon}</span>{title}</h3>
             <div className="cv-rich-content" contentEditable suppressContentEditableWarning role="textbox" aria-label={"Modifier "+title} aria-multiline="true"
@@ -313,7 +317,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
           <div className="cv-date-signature-line">{[design.datePlace,design.documentDate?"le "+new Date(design.documentDate+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):""].filter(Boolean).join(" ")}</div>
           {design.signatureDataUrl&&<img src={design.signatureDataUrl} alt="Signature manuscrite"/>}
         </footer>}
-      </article>
+      </article> : <div className="cv-reference-empty" role="status"><div className="cv-reference-empty-icon"><CVIcon name="edit"/></div><h3>Votre CV est prêt à être créé</h3><p>Ajoutez votre nom, vos coordonnées, votre profil et votre parcours dans « Modifier ». Votre CV professionnel apparaîtra ici automatiquement.</p></div>}
       <button type="button" className="cv-simple-preview-button" onClick={()=>setTab("edit")}>← Retour à la modification</button>
     </>}
   </section>;
