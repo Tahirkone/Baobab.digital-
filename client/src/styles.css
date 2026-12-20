@@ -7208,3 +7208,52 @@ body { overflow: hidden; }
   .order-detail-heading .badge { font-size:10px; padding:6px 8px; }
   .client-order-detail-screen .order-detail-card { padding:13px; }
 }
+
+
+/* CYBER CLIENT — prestations populaires : grille aérée et compacte */
+.app.app-client .tech-template-grid {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:10px !important;
+  align-items:stretch !important;
+}
+.app.app-client .tech-template {
+  min-height:72px !important;
+  height:auto !important;
+  flex-direction:row !important;
+  justify-content:flex-start !important;
+  align-items:center !important;
+  gap:11px !important;
+  padding:10px 12px !important;
+  border:1px solid #e1e8f2 !important;
+  border-radius:15px !important;
+  background:#fff !important;
+  box-shadow:0 2px 8px rgba(22,55,105,.045) !important;
+  text-align:left !important;
+}
+.app.app-client .tech-template-art {
+  flex:0 0 46px !important;
+  width:46px !important;
+  height:46px !important;
+  padding:5px !important;
+  border-radius:12px !important;
+  background:#f0f5ff !important;
+}
+.app.app-client .tech-template-art .service-icon,
+.app.app-client .tech-template-art svg { width:34px !important; height:34px !important; max-width:34px !important; max-height:34px !important; }
+.app.app-client .tech-template>b {
+  display:block !important;
+  min-width:0 !important;
+  font-size:12px !important;
+  line-height:1.35 !important;
+  font-weight:700 !important;
+  text-align:left !important;
+}
+@media(max-width:360px) {
+ .app.app-client .tech-template-grid { gap:7px !important; }
+ .app.app-client .tech-template { min-height:64px !important; padding:8px !important; gap:8px !important; }
+ .app.app-client .tech-template-art { flex-basis:38px !important; width:38px !important; height:38px !important; }
+ .app.app-client .tech-template-art .service-icon,
+ .app.app-client .tech-template-art svg { width:28px !important; height:28px !important; }
+ .app.app-client .tech-template>b { font-size:11px !important; }
+}
