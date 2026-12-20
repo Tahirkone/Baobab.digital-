@@ -7092,3 +7092,42 @@ body { overflow: hidden; }
     gap:10px 8px !important;
   }
 }
+
+
+/* CYBER CLIENT — rétablir le défilement vertical de l'éditeur CV sur mobile.
+   Le builder partageait les anciennes règles plein écran des discussions
+   (overflow:hidden), ce qui bloquait tout défilement du formulaire long. */
+@media (max-width:699px) {
+  .app.app-client > .cv-builder-fullscreen,
+  .app.app-client .cv-builder-fullscreen {
+    position:relative !important;
+    display:block !important;
+    flex:1 1 0% !important;
+    min-height:0 !important;
+    height:auto !important;
+    max-height:none !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    overscroll-behavior-y:contain !important;
+    -webkit-overflow-scrolling:touch !important;
+    touch-action:pan-y !important;
+    padding-bottom:calc(100px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-editor-page,
+  .app.app-client .cv-builder-fullscreen .cv-simple-editor,
+  .app.app-client .cv-builder-fullscreen .cv-simple-editor > * {
+    min-height:0 !important;
+    max-height:none !important;
+    overflow:visible !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-simple-editor {
+    display:flex !important;
+    flex-direction:column !important;
+    height:auto !important;
+    padding-bottom:24px !important;
+    touch-action:pan-y !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-simple-card {
+    flex:0 0 auto !important;
+  }
+}
