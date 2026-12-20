@@ -2030,7 +2030,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         <div className="tech-section-title"><h2>Prestations populaires</h2><button onClick={() => openCategory("tout")}>Toutes les prestations →</button></div>
         <div className="tech-template-grid">
           {popularTemplates.length ? popularTemplates.map(({ service: item, orderCount }) => <button className="tech-template" key={item.id} onClick={() => { setCatalogCategory("tout"); setQ(item.name); setTab(3); setOpen(null); }}>
-            <span className="tech-template-art"><ServiceIcon value={item.icon}/></span><b>{item.name}</b><small className="popular-demand-count">{s.popularServicesMode === "manual" ? "Sélection CYBER" : orderCount + " demandes ces 30 derniers jours"}</small>
+            <span className="tech-template-art"><ServiceIcon value={item.icon}/></span><b>{item.name}</b>
           </button>) : <div className="tech-popular-empty">{s.popularServicesMode === "manual" ? "Les prestations choisies dans CYBER GESTION apparaîtront ici." : "Les prestations les plus demandées apparaîtront ici automatiquement après plusieurs commandes."}</div>}
         </div>
         </>}
@@ -2061,7 +2061,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           </div>
         {!guest && <section className="card" aria-label="Carte de fidélité CYBER" style={{ margin: "10px 0 14px", padding: 10, border: "1px solid var(--accent)", background: "linear-gradient(135deg,var(--soft),#fff)" }}>
           <div className="row between" style={{ alignItems: "center", gap: 10 }}>
-            <div><span className="small" style={{ color: "var(--primary)", fontWeight: 800, letterSpacing: 1 }}>CARTE DE FIDÉLITÉ</span><h2 style={{ margin: "3px 0 0", fontSize: 16 }}>Carte de fidélité</h2></div>
+            <div><span className="small" style={{ color: "var(--primary)", fontWeight: 800, letterSpacing: 1 }}>FIDÉLITÉ</span></div>
             <span aria-hidden="true" style={{ fontSize: 23 }}>🎁</span>
           </div>
           {loyaltyCardLoading ? <p className="small muted">Chargement de votre carte…</p> : <>
@@ -2073,8 +2073,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                 <div style={{ fontSize: 17 }}>🎁</div><div style={{ fontSize: 9 }}>GRATUIT</div>
               </div>
             </div>
-            <div className="row between"><b>{loyaltyCard?.stamp_count || 0}/4 tampons</b><span className="small muted">Secrétariat uniquement</span></div>
-             <p className="small muted">Cette carte à 4 tampons est distincte des points de parrainage.</p>
+            <div className="row between"><b>{loyaltyCard?.stamp_count || 0}/4 achats</b></div>
             {loyaltyCard?.status === "reward_available" ? <>
               <p className="small" style={{ margin: "8px 0" }}>Bravo ! Choisissez votre cadeau gratuit :</p>
               <div style={{ display: "grid", gap: 7 }}>
