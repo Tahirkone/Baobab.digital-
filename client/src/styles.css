@@ -6452,3 +6452,85 @@ body { overflow: hidden; }
     overflow: visible !important;
   }
 }
+
+
+/* Correctif définitif du scroll CLIENT.
+   Les règles desktop génériques .app.app-client .screen avaient une spécificité
+   supérieure aux anciennes règles des vues plein écran et forçaient overflow:visible.
+   Ces sélecteurs plus précis rétablissent un vrai conteneur scrollable. */
+.app.app-client .messages-inbox-full {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 40 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100vh !important;
+  max-height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+  padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  scrollbar-gutter: stable;
+}
+.app.app-client .messages-fullscreen:not(.cv-builder-fullscreen) {
+  position: fixed !important;
+  inset: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100vh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+}
+.app.app-client .messages-fullscreen:not(.cv-builder-fullscreen) .wa-chat {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+}
+.app.app-client .cv-builder-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 40 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100vh !important;
+  max-height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+  padding: 0 0 calc(110px + env(safe-area-inset-bottom, 0px)) !important;
+  scrollbar-gutter: stable;
+}
+.app.app-client .cv-builder-fullscreen > *,
+.app.app-client .cv-builder-fullscreen .cv-models-page,
+.app.app-client .cv-builder-fullscreen .cv-projects-screen,
+.app.app-client .cv-builder-fullscreen .cv-editor-page {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.app.app-client .cv-builder-fullscreen .cv-app-bottom-nav {
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 100 !important;
+}
