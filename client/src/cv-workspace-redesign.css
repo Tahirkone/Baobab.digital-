@@ -694,3 +694,11 @@
   .cv-workspace-shell .cv-project-thumb{width:60px!important;min-width:60px!important;max-width:60px!important;height:82px!important;min-height:82px!important;max-height:82px!important}
   .cv-workspace-shell .cv-project-main>b{font-size:13px!important}
 }
+
+
+.cv-save-status-success{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  padding:10px 13px!important;border:1px solid #cce8d8!important;
+  border-radius:10px!important;background:#effaf3!important;color:#216b45!important;
+  font-size:13px!important;font-weight:700!important;
+}
