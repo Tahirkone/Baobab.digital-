@@ -7404,3 +7404,70 @@ body { overflow: hidden; }
   .client-cv-quick-action > div small { font-size: 11px; }
   .client-cv-quick-action > button { min-height: 37px; padding: 0 11px; font-size: 12px; }
 }
+
+
+/* CYBER — accueil mobile : action CV simple et outils gratuits compacts */
+.client-cv-create-row {
+  display:flex;
+  justify-content:center;
+  margin:12px 0 18px;
+}
+.client-cv-create-row > button {
+  width:100%;
+  min-height:48px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:10px 18px;
+  border:1px solid #1e5b9d;
+  border-radius:13px;
+  background:#1e5b9d;
+  color:#fff;
+  font-size:16px;
+  font-weight:750;
+  box-shadow:0 3px 10px rgba(30,91,157,.13);
+}
+.client-cv-create-row > button span { font-size:19px; line-height:1; }
+.client-tools-shortcuts {
+  padding:14px 14px 12px !important;
+  border-radius:18px !important;
+}
+.client-tools-shortcuts-heading { gap:8px !important; margin-bottom:10px !important; }
+.client-tools-shortcuts-heading small { font-size:10px !important; letter-spacing:1.3px !important; }
+.client-tools-shortcuts-heading h2 { margin:3px 0 !important; font-size:20px !important; line-height:1.2 !important; }
+.client-tools-shortcuts-heading p { margin:3px 0 0 !important; font-size:12px !important; line-height:1.35 !important; }
+.client-tools-shortcuts-heading > button { min-height:36px !important; padding:7px 11px !important; font-size:12px !important; }
+.client-tools-shortcuts-grid { gap:8px !important; }
+.client-tools-shortcuts-grid > button {
+  min-height:112px !important;
+  padding:10px 5px !important;
+  gap:4px !important;
+  border-radius:14px !important;
+}
+.client-tools-shortcuts-grid .client-shortcut-icon {
+  width:48px !important;
+  height:48px !important;
+  min-width:48px !important;
+  border-radius:13px !important;
+  margin-bottom:2px !important;
+}
+.client-tools-shortcuts-grid .client-shortcut-icon svg {
+  width:24px !important;
+  height:24px !important;
+}
+.client-tools-shortcuts-grid > button b { font-size:12px !important; line-height:1.2 !important; }
+.client-tools-shortcuts-grid > button small { font-size:10px !important; line-height:1.2 !important; }
+.client-tools-all-link {
+  min-height:38px !important;
+  margin-top:8px !important;
+  padding:8px 4px 2px !important;
+  font-size:12px !important;
+}
+@media(max-width:380px) {
+  .client-cv-create-row > button { min-height:45px; font-size:15px; }
+  .client-tools-shortcuts { padding:12px 10px 10px !important; }
+  .client-tools-shortcuts-grid { gap:6px !important; }
+  .client-tools-shortcuts-grid > button { min-height:102px !important; }
+  .client-tools-shortcuts-grid .client-shortcut-icon { width:42px !important; height:42px !important; min-width:42px !important; }
+}
