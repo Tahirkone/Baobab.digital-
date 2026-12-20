@@ -457,3 +457,72 @@
 .cv-workspace-shell .cv-projects-app-header h1{font-size:22px!important}
 .cv-workspace-shell .cv-project-grid-icon{display:none!important}
 .cv-workspace-shell .cv-project-count{white-space:nowrap}
+
+
+/* CYBER — cartes Projets mobiles : aperçu séparé du texte, sans chevauchement */
+.cv-workspace-shell .cv-projects-section-heading{
+  align-items:center;
+  margin-bottom:12px;
+}
+.cv-workspace-shell .cv-projects-section-heading h2{font-size:21px}
+.cv-workspace-shell .cv-project-new{
+  min-height:40px;
+  padding:9px 13px;
+  border:0;
+  border-radius:11px;
+  background:#2457a7;
+  color:#fff;
+  font-size:12px;
+  font-weight:750;
+  white-space:nowrap;
+}
+.cv-workspace-shell .cv-project-row{
+  display:grid!important;
+  grid-template-columns:64px minmax(0,1fr) 34px!important;
+  align-items:center!important;
+  gap:12px!important;
+  min-height:100px;
+  padding:10px!important;
+  overflow:visible!important;
+}
+.cv-workspace-shell .cv-project-thumb{
+  display:flex!important;
+  position:relative!important;
+  box-sizing:border-box!important;
+  width:64px!important;
+  min-width:64px!important;
+  max-width:64px!important;
+  height:88px!important;
+  min-height:88px!important;
+  max-height:88px!important;
+  margin:0!important;
+  padding:7px 6px!important;
+  overflow:hidden!important;
+  flex:0 0 64px!important;
+}
+.cv-workspace-shell .cv-project-main{
+  display:flex!important;
+  position:relative!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:5px 0!important;
+  overflow:hidden!important;
+}
+.cv-workspace-shell .cv-project-main>b{
+  display:block;
+  width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.cv-workspace-shell .cv-project-more{width:32px!important;min-width:32px!important}
+.cv-workspace-shell .cv-project-menu{grid-column:1/-1;position:relative!important;inset:auto!important;width:100%;margin-top:4px}
+.cv-workspace-shell .cv-projects-footnote,
+.cv-workspace-shell .cv-all-projects-heading,
+.cv-workspace-shell .cv-show-all-projects{display:none!important}
+@media(max-width:390px){
+  .cv-workspace-shell .cv-project-row{grid-template-columns:58px minmax(0,1fr) 30px!important;gap:9px!important}
+  .cv-workspace-shell .cv-project-thumb{width:58px!important;min-width:58px!important;max-width:58px!important;flex-basis:58px!important;height:82px!important;min-height:82px!important;max-height:82px!important}
+  .cv-workspace-shell .cv-project-main>b{font-size:13px!important}
+}
