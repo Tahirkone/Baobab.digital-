@@ -266,12 +266,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
         {["#2457a7","#1d3557","#167653","#873b52","#263342","#c66a22"].map(c=><button type="button" key={c} aria-label={"Couleur "+c} className={accent===c?"active":""} style={{background:c}} onClick={()=>onDesignChange({...design,accentColor:c})}/>)}
       </div></section>
     </> : <>
-      {Object.values(value).some(item=>String(item||"").replace(/<[^>]*>/g,"").trim()) ? <div className="cv-rich-toolbar cv-rich-toolbar-hidden" role="toolbar" aria-label="Mise en forme du CV">
-        <span>Texte : {fields.find(f=>f.key===activeField)?.label || "Rubrique"}</span>
-        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("bold")} aria-label="Mettre en gras"><b>G</b></button>
-        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("italic")} aria-label="Mettre en italique"><i>I</i></button>
-        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("underline")} aria-label="Souligner"><u>S</u></button>
-      </div>
+      {Object.values(value).some(item=>String(item||"").replace(/<[^>]*>/g,"").trim()) ? (
       <article className={"cv-simple-paper cv-reference-paper cv-page-"+template} style={{borderTopColor:accent,"--cv-accent":accent,"--cv-photo-scale":`${(design.photoScale||100)/100}`} as React.CSSProperties}>
         <aside className="cv-reference-sidebar">
           {design.photoDataUrl&&<DirectPhoto src={design.photoDataUrl} alt="Photo du candidat" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>}
@@ -317,7 +312,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
           <div className="cv-date-signature-line">{[design.datePlace,design.documentDate?"le "+new Date(design.documentDate+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):""].filter(Boolean).join(" ")}</div>
           {design.signatureDataUrl&&<img src={design.signatureDataUrl} alt="Signature manuscrite"/>}
         </footer>}
-      </article> : <div className="cv-reference-empty" role="status"><div className="cv-reference-empty-icon"><CVIcon name="edit"/></div><h3>Votre CV est prêt à être créé</h3><p>Ajoutez votre nom, vos coordonnées, votre profil et votre parcours dans « Modifier ». Votre CV professionnel apparaîtra ici automatiquement.</p></div>}
+      </article>) : <div className="cv-reference-empty" role="status"><div className="cv-reference-empty-icon"><CVIcon name="edit"/></div><h3>Votre CV est prêt à être créé</h3><p>Ajoutez votre nom, vos coordonnées, votre profil et votre parcours dans « Modifier ». Votre CV professionnel apparaîtra ici automatiquement.</p></div>}
       <button type="button" className="cv-simple-preview-button" onClick={()=>setTab("edit")}>← Retour à la modification</button>
     </>}
   </section>;
