@@ -1826,12 +1826,12 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>
         {whatsappHref(s.whatsappPhone, `Bonjour CYBER, je souhaite des informations concernant ma commande ${detail.num}.`) && <a className="btn second" href={whatsappHref(s.whatsappPhone, `Bonjour CYBER, je souhaite des informations concernant ma commande ${detail.num}.`)} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",textDecoration:"none"}}>Question sur cette commande · WhatsApp</a>}
         {detail.pay === "non_confirme" && <div className="notice">Un paiement est en cours de vérification. Vous ne pouvez pas annuler cette commande tant que le paiement n’a pas été refusé ou confirmé. En cas de difficulté, contactez CYBER.</div>}
-         {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && detail.pay !== "non_confirme" && <div className="card"><h2>Annuler ma demande</h2><p className="muted small">Indiquez pourquoi vous souhaitez annuler. Ce motif sera enregistré.</p><Field label="Motif obligatoire"><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Expliquez la raison de l'annulation…" /></Field><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer l'annulation</button></div>}
-        <div className="card"><h2>Détails de la demande</h2>
+         {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && detail.pay !== "non_confirme" && !/création automatique de cv|cv créé par le client/i.test(detail.item) && <details className="order-cancel-details"><summary>Annuler cette demande</summary><p className="muted small">Motif de l'annulation</p><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Votre motif…" /><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer</button></details>}
+        <div className="card order-detail-card order-detail-summary"><h2>Demande</h2>
           <div className="row between"><span>{detail.item}</span><span className="price">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</span></div>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
         </div>
-        <div className="card order-detail-card"><h2>Livraison</h2>
+        {detail.deliveryMethod !== "digital" && <div className="card order-detail-card order-detail-physical-delivery"><h2>Livraison</h2>
           <p><b>{detail.deliveryMethod === "home" ? "Livraison à domicile" : detail.deliveryMethod === "pickup" ? "Retrait dans un point officiel CYBER" : "Livraison numérique"}</b></p>
           {detail.deliveryMethod !== "digital" && <>
             <div className="row between"><span className="muted small">État</span><b>{({ a_preparer: "À préparer", en_preparation: "En préparation", prete: "Prête", en_livraison: "En livraison", livree: "Livrée", disponible_retrait: "Disponible au retrait", retiree: "Retirée", echec: "Incident de livraison" } as Record<string,string>)[detail.deliveryStatus] || "En attente de prise en charge"}</b></div>
@@ -1840,24 +1840,8 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             {detail.deliveryFee > 0 && <p className="small">Frais de livraison enregistrés : {fcfa(detail.deliveryFee)}</p>}
             {detail.deliveryInstructions && <p className="small muted">Consignes : {detail.deliveryInstructions}</p>}
           </>}
-          {detail.deliveryMethod === "digital" && <p className="small muted">Votre document sera accessible dans cette commande après sa préparation et la confirmation du paiement.</p>}
-        </div>
-        <div className="card order-detail-card"><h2>Document livré</h2>
-          {detail.files.filter((file) => file.kind === "deliverable").length === 0
-            ? <div className="document-preview"><span>📄</span><b>{detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0) ? "Document en préparation" : "NON PAYÉ"}</b><p className="small muted">Le document final sera accessible ici après sa livraison et la confirmation du paiement.</p></div>
-            : detail.files.filter((file) => file.kind === "deliverable").map((file) => detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)
-              ? <button key={file.id} className="btn" onClick={async () => { try { await downloadOrderDocument(file.path, file.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}>Télécharger mon document</button>
-              : <button key={file.id} className="btn second" onClick={async () => {
-                  const previewWindow = window.open("about:blank", "_blank");
-                  try {
-                    const { data, error } = await sb.functions.invoke("document-preview", { body: { file_id: file.id } });
-                    if (error) throw error;
-                    const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
-                    const url = URL.createObjectURL(blob);
-                    if (previewWindow) previewWindow.location.href = url; else window.location.href = url;
-                  } catch (e: any) { previewWindow?.close(); toast(e.message || "Aperçu indisponible."); }
-                }}>Aperçu · NON PAYÉ</button>)}
-        </div>
+        </div>}
+        {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && detail.files.filter((file) => file.kind === "deliverable").map((file) => <button key={file.id} className="btn order-download-primary" onClick={async () => { try { await downloadOrderDocument(file.path, file.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}>↓ Télécharger mon document</button>)}
         {detail.products.length > 0 && <div className="card order-detail-card"><h2>Produits numériques</h2>
           {detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0) ? detail.products.map((product) => <button key={product.id} className="list-row" onClick={async () => { try { await downloadProduct(detail.id, product.id, product.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}><span className="grow">{product.name}</span><span className="price small">Télécharger</span></button>)
             : <p className="muted small">Vos produits seront disponibles après confirmation du paiement.</p>}
@@ -2005,7 +1989,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           <button className="small" style={{ marginTop: 8, color: "var(--primary)", background: "transparent", border: 0, padding: 0, textDecoration: "underline" }} onClick={() => setTab(4)}>Retrouver les réglages des notifications</button>
         </div>}
 
-        <section className="card client-cv-quick-action"><div><span className="small" style={{fontWeight:800,color:"var(--primary)"}}>CANDIDATURE</span><h2 style={{margin:"4px 0"}}>Besoin d’un CV ?</h2><p className="small muted" style={{margin:"0 0 10px"}}>Renseignez vos informations et préparez votre CV en quelques étapes.</p></div><button className="btn" onClick={() => setTab(7)}>Créer un CV →</button></section>
+        <section className="client-cv-quick-action"><span>CV</span><div><b>Créer mon CV</b><small>En quelques étapes</small></div><button type="button" onClick={() => setTab(7)}>Créer →</button></section>
         <section className="client-tools-shortcuts" aria-label="Outils gratuits pour les documents">
           <div className="client-tools-shortcuts-heading"><div><small>ACCÈS DIRECT</small><h2>Outils gratuits</h2><p>Choisissez un outil en touchant son icône.</p></div><button type="button" onClick={() => setTab(5)}>Tout voir <span>›</span></button></div>
           <div className="client-tools-shortcuts-grid">
