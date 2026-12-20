@@ -9,7 +9,7 @@ import "./cv-workspace-redesign.css";
 type CVData = {
   firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
   city: string; birthDate: string; nationality: string; drivingLicense: string; linkedin: string; website: string; maritalStatus: string; summary: string; education: string; experience: string;
-  skills: string; languages: string; interests: string;
+  skills: string; languages: string; interests: string; objective: string; certifications: string; projects: string; availability: string; references: string;
 };
 type Draft = { id: string; order_id: string | null; template: "classic" | "modern" | "student" | "minimal" | "elegant" | "creative" | "executive" | "compact" | "sidebar" | "academic"; data: CVData & { _design?: CVDesign }; created_at: string };
 type Order = { id: string; number: string; total_fcfa: number; price_finalized: boolean; status: string };
@@ -18,7 +18,7 @@ type CVVersion = { id: string; version_number: number; template: Draft["template
 const emptyCV: CVData = {
   firstName: "", lastName: "", jobTitle: "", phone: "", email: "", city: "", birthDate: "",
   nationality: "", drivingLicense: "", linkedin: "", website: "", maritalStatus: "",
-  summary: "", education: "", experience: "", skills: "", languages: "", interests: "",
+  summary: "", education: "", experience: "", skills: "", languages: "", interests: "", objective: "", certifications: "", projects: "", availability: "", references: "",
 };
 const labels: Record<Draft["template"], string> = { classic: "Classique", modern: "Moderne", student: "Étudiant", minimal: "Minimaliste", elegant: "Élégant", creative: "Créatif", executive: "Cadre", compact: "Compact", sidebar: "Colonne latérale", academic: "Académique" };
 const money = (n: number) => n.toLocaleString("fr-FR") + " FCFA";
@@ -218,10 +218,10 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     const labels: Record<string, [string,string]> = {
       summary:["PROFIL",d.summary], experience:["EXPÉRIENCE PROFESSIONNELLE",d.experience],
       education:["FORMATION",d.education], skills:["COMPÉTENCES",d.skills],
-      languages:["LANGUES",d.languages], interests:["CENTRES D’INTÉRÊT",d.interests],
+      languages:["LANGUES",d.languages], interests:["CENTRES D’INTÉRÊT",d.interests], objective:["OBJECTIF PROFESSIONNEL",d.objective], certifications:["CERTIFICATIONS ET ATTESTATIONS",d.certifications], projects:["PROJETS RÉALISÉS",d.projects], availability:["DISPONIBILITÉ ET MOBILITÉ",d.availability], references:["RÉFÉRENCES PROFESSIONNELLES",d.references],
     };
     if ((selectedDesign.elements || []).some(item => item.type === "section")) return [];
-    return selectedDesign.sectionOrder.map(key => labels[key]).filter((item): item is [string,string] => !!item && !!String(item[1] || "").trim());
+    return [...selectedDesign.sectionOrder,...Object.keys(labels).filter(key=>!selectedDesign.sectionOrder.includes(key))].map(key => labels[key]).filter((item): item is [string,string] => !!item && !!String(item[1] || "").trim());
   };
   const pdfColor = (hex: string): [number,number,number] => {
     const value = hex.replace("#","");
