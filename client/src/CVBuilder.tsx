@@ -359,8 +359,9 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     </section>}
     {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={create}>
       <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} /></div>
-      {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement automatique…</div>}
-      {saveState === "error" && <div className="cv-save-status" role="alert">La sauvegarde est en attente. Vérifiez votre connexion.</div>}
+      {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement automatique en cours…</div>}
+      {saveState === "saved" && <div className="cv-save-status cv-save-status-success" role="status">✓ Modifications enregistrées dans vos Projets.</div>}
+      {saveState === "error" && <div className="cv-save-status" role="alert">La sauvegarde a échoué. Vérifiez votre connexion puis utilisez « Enregistrer le CV dans Projets » pour réessayer.</div>}
       <button className="btn cv-single-save-continue" type="button" onClick={()=>void saveProjectManually()} disabled={manualSaving || busy}>{manualSaving?"Enregistrement…":"Enregistrer le CV dans Projets"}</button>
       <button className="btn cv-single-save-continue" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer dans Projets et continuer"}</button>
     </form>)}
