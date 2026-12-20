@@ -129,8 +129,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     } catch (e:any) { setSaveError(e?.message || "Impossible d’enregistrer ce projet."); setSaveState("error"); setNotice(e?.message || "Impossible d’enregistrer ce projet."); }
     finally { setManualSaving(false); }
   };
-  const create = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const create = async () => {
     if (guest) { onAuth(); return; }
     if (!cvService) { setNotice("La prestation « CV professionnel » doit être activée dans CYBER GESTION."); return; }
     if (!form.firstName.trim() || !form.lastName.trim() || form.jobTitle.trim().length < 2) {
@@ -360,12 +359,11 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       
       <CVVisualEditor screen="gallery" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} />
     </section>}
-    {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={create}>
-      <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} onSave={()=>void saveProjectManually()} onExportPDF={()=>downloadPDF(form,template,design)} /></div>
+    {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={(event)=>event.preventDefault()}>
+      <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} onSave={()=>void saveProjectManually()} onExportPDF={()=>void create()} /></div>
       {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement automatique en cours…</div>}
       {saveState === "saved" && <div className="cv-save-status cv-save-status-success" role="status">✓ Modifications enregistrées dans vos Projets.</div>}
       {saveState === "error" && <div className="cv-save-status" role="alert">Échec de sauvegarde : {saveError || "Une erreur est survenue. Réessayez avec « Enregistrer »."}</div>}
-      <button className="btn cv-single-save-continue" type="submit" disabled={busy}>{busy?"Préparation…":"Commander ce CV"}</button>
     </form>)}
     {workspaceTab === "projects" && <section className="cv-projects-screen">
       <div className="cv-projects-section-heading"><div><small>VOTRE ESPACE</small><h2>Mes projets</h2></div><button type="button" className="cv-project-new" onClick={()=>setWorkspaceTab("models")}>＋ Nouveau CV</button></div>
