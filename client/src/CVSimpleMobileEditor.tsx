@@ -184,7 +184,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
     return Array.from(parsed.body.childNodes).map(clean).join("");
   };
   const editableHtml = (input:string, field?:string) => {
-    if (/<(p|div|br|b|strong|i|em|u|ul|ol|li)(\s|>|\\/)/i.test(input)) return sanitizeRichHtml(input);
+    if (/<(p|div|br|b|strong|i|em|u|ul|ol|li)(?:\s|>|\/)/i.test(input)) return sanitizeRichHtml(input);
     const lines=input.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
     const listFields=new Set(["skills","languages","interests","certifications","projects","availability","references"]);
     const bulletLines=lines.map(line=>line.replace(/^(?:[•●▪◦*-]|\d+[.)])\s*/,"").trim()).filter(Boolean);
