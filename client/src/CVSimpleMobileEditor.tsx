@@ -9,6 +9,8 @@ type Props = {
   template: string;
   onDesignChange: (design: CVDesign) => void;
   onBackToModels?: () => void;
+  onSave?: () => void;
+  onExportPDF?: () => void;
 };
 
 const fields: { key: keyof CVEditorData; label: string; placeholder: string; rows?: number; type?: string }[] = [
@@ -86,7 +88,7 @@ function parseEntries(raw: string): CVEntry[] {
 function serializeEntries(entries: CVEntry[]): string {
   return entries.map(e=>"▸ "+[e.title,e.organization,e.period,e.details].map(x=>x.trim()).join("\n")).join(ENTRY_SEPARATOR);
 }
-export default function CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels}:Props) {
+export default function CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels,onSave,onExportPDF}:Props) {
   const [tab,setTab] = useState<"edit"|"preview">("edit");
   const [busy,setBusy] = useState(false);
   const [activeField,setActiveField] = useState<keyof CVEditorData>("summary");
@@ -219,9 +221,12 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
       <button type="button" className="cv-simple-back-icon" onClick={onBackToModels} aria-label="Retour aux modèles">◀</button>
       <div><h2>Modifier mon CV</h2><p>Remplissez les champs simplement, puis vérifiez votre CV.</p></div>
     </header>
-    <nav className="cv-simple-tabs">
-      <button type="button" className={tab==="edit"?"active":""} onClick={()=>setTab("edit")}>Modifier</button>
-      <button type="button" className={tab==="preview"?"active":""} onClick={()=>setTab("preview")}>Aperçu</button>
+    <nav className="cv-reference-toolbar" aria-label="Outils du CV">
+      <button type="button" className={tab==="edit"?"active":""} onClick={()=>setTab("edit")}><span>✎</span>Modifier</button>
+      <button type="button" onClick={onBackToModels}><span>▱</span>Modèle</button>
+      <button type="button" className={tab==="preview"?"active":""} onClick={()=>setTab("preview")}><span>◎</span>Aperçu</button>
+      <button type="button" onClick={()=>onSave?.()}><span>▣</span>Enregistrer</button>
+      <button type="button" onClick={()=>onExportPDF?.()}><span>↓</span>PDF</button>
     </nav>
     {tab==="edit" ? <>
       <section className="cv-simple-card">
@@ -263,21 +268,46 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("italic")} aria-label="Mettre en italique"><i>I</i></button>
         <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyFormat("underline")} aria-label="Souligner"><u>S</u></button>
       </div>
-      <article className={"cv-simple-paper cv-page-"+template} style={{borderTopColor:accent,"--cv-accent":accent,"--cv-photo-scale":`${(design.photoScale||100)/100}`} as React.CSSProperties}>
-        {(["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template)&&<aside className={"cv-template-sidebar cv-template-sidebar-"+template}>{design.photoDataUrl&&<DirectPhoto src={design.photoDataUrl} alt="Photo du candidat" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>}<span/><span/><span/></aside>}
-        <header className="cv-simple-paper-head">{!((["modern","student","elegant","creative","executive","sidebar"] as string[]).includes(template))&&design.photoDataUrl&&<DirectPhoto src={design.photoDataUrl} alt="Photo du candidat" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>}<div className="cv-simple-paper-heading-content">{(value.firstName||value.lastName)&&<h1 style={{color:accent}}>{[value.firstName,value.lastName].filter(Boolean).join(" ")}</h1>}{value.jobTitle?.trim()&&<h2 style={{color:accent}}>{value.jobTitle}</h2>}<div className="cv-contact-grid">{[{icon:"phone",text:value.phone},{icon:"mail",text:value.email},{icon:"map",text:value.city},{icon:"calendar",text:value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""},{icon:"flag",text:value.nationality},{icon:"car",text:value.drivingLicense ? "Permis "+value.drivingLicense : ""},{icon:"linkedin",text:value.linkedin},{icon:"globe",text:value.website},{icon:"heart",text:value.maritalStatus}].filter(item=>item.text?.trim()).map((item,index)=><div className="cv-contact-item" key={index}><CVContactIcon name={item.icon}/><span>{item.text}</span></div>)}</div></div></header>
-        {fields.slice(7).filter(f=>String(value[f.key]||"").replace(/<[^>]*>/g,"").trim()).map(f=><section key={f.key}><h3 style={{color:accent,borderColor:accent}}>{f.label}</h3><div
-          className="cv-rich-content"
-          contentEditable
-          suppressContentEditableWarning
-          role="textbox"
-          aria-label={"Modifier "+f.label}
-          aria-multiline="true"
-          ref={node=>{if(activeField===f.key)activeEditorRef.current=node;if(node&&document.activeElement!==node)node.innerHTML=editableHtml(value[f.key]||"");}}
-          onFocus={e=>{setActiveField(f.key);activeEditorRef.current=e.currentTarget;}}
-          onInput={e=>update(f.key,sanitizeRichHtml(e.currentTarget.innerHTML))}
-
-        /></section>)}
+      <article className={"cv-simple-paper cv-reference-paper cv-page-"+template} style={{borderTopColor:accent,"--cv-accent":accent,"--cv-photo-scale":`${(design.photoScale||100)/100}`} as React.CSSProperties}>
+        <aside className="cv-reference-sidebar">
+          {design.photoDataUrl&&<DirectPhoto src={design.photoDataUrl} alt="Photo du candidat" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>}
+          {[
+            ["summary","PROFIL","●",value.summary],
+            ["skills","COMPÉTENCES","⚙",value.skills],
+            ["languages","LANGUES","▤",value.languages],
+            ["interests","CENTRES D’INTÉRÊT","★",value.interests]
+          ].filter(item=>String(item[3]||"").trim()).map(([key,title,icon,content])=><section className="cv-reference-side-section" key={String(key)}>
+            <h3><span>{icon}</span>{title}</h3>
+            <div className="cv-rich-content" contentEditable suppressContentEditableWarning role="textbox" aria-label={"Modifier "+title} aria-multiline="true"
+              ref={node=>{if(activeField===key)activeEditorRef.current=node;if(node&&document.activeElement!==node)node.innerHTML=editableHtml(String(content||""));}}
+              onFocus={e=>{setActiveField(key as keyof CVEditorData);activeEditorRef.current=e.currentTarget;}}
+              onInput={e=>update(key as keyof CVEditorData,sanitizeRichHtml(e.currentTarget.innerHTML))}/>
+          </section>)}
+        </aside>
+        <main className="cv-reference-main">
+          <header className="cv-reference-head">
+            <div className="cv-reference-name">{[value.firstName,value.lastName].filter(Boolean).join(" ")}</div>
+            {value.jobTitle?.trim()&&<div className="cv-reference-role">{value.jobTitle}</div>}
+            <div className="cv-contact-grid">
+              {[{icon:"phone",text:value.phone},{icon:"mail",text:value.email},{icon:"map",text:value.city},{icon:"calendar",text:value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""},{icon:"flag",text:value.nationality},{icon:"car",text:value.drivingLicense ? "Permis "+value.drivingLicense : ""},{icon:"linkedin",text:value.linkedin},{icon:"globe",text:value.website},{icon:"heart",text:value.maritalStatus}].filter(item=>item.text?.trim()).map((item,index)=><div className="cv-contact-item" key={index}><CVContactIcon name={item.icon}/><span>{item.text}</span></div>)}
+            </div>
+          </header>
+          {[
+            ["education","FORMATION","◆",value.education],
+            ["experience","EXPÉRIENCE","▣",value.experience],
+            ["objective","OBJECTIF PROFESSIONNEL","◎",value.objective],
+            ["certifications","CERTIFICATIONS ET ATTESTATIONS","✧",value.certifications],
+            ["projects","PROJETS RÉALISÉS","▤",value.projects],
+            ["availability","DISPONIBILITÉ ET MOBILITÉ","◷",value.availability],
+            ["references","RÉFÉRENCES PROFESSIONNELLES","♧",value.references]
+          ].filter(item=>String(item[3]||"").replace(/<[^>]*>/g,"").trim()).map(([key,title,icon,content])=><section className="cv-reference-main-section" key={String(key)}>
+            <h3><span>{icon}</span>{title}</h3>
+            <div className="cv-rich-content" contentEditable suppressContentEditableWarning role="textbox" aria-label={"Modifier "+title} aria-multiline="true"
+              ref={node=>{if(activeField===key)activeEditorRef.current=node;if(node&&document.activeElement!==node)node.innerHTML=editableHtml(String(content||""));}}
+              onFocus={e=>{setActiveField(key as keyof CVEditorData);activeEditorRef.current=e.currentTarget;}}
+              onInput={e=>update(key as keyof CVEditorData,sanitizeRichHtml(e.currentTarget.innerHTML))}/>
+          </section>)}
+        </main>
         {extras.map(x=><img className="cv-simple-paper-image" key={x.id} src={x.src} alt="Image du CV"/>)}
         {(design.datePlace||design.documentDate||design.signatureDataUrl)&&<footer className="cv-simple-paper-footer">
           <div className="cv-date-signature-line">{[design.datePlace,design.documentDate?"le "+new Date(design.documentDate+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):""].filter(Boolean).join(" ")}</div>
