@@ -89,7 +89,7 @@ function serializeEntries(entries: CVEntry[]): string {
   return entries.map(e=>"▸ "+[e.title,e.organization,e.period,e.details].map(x=>x.trim()).join("\n")).join(ENTRY_SEPARATOR);
 }
 export default function CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels,onSave,onExportPDF}:Props) {
-  const [tab,setTab] = useState<"edit"|"preview">("edit");
+  const [tab,setTab] = useState<"edit"|"preview">("preview");
   const [busy,setBusy] = useState(false);
   const [activeField,setActiveField] = useState<keyof CVEditorData>("summary");
   const activeEditorRef = useRef<HTMLDivElement|null>(null);
