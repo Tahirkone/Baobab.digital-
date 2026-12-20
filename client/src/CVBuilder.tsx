@@ -348,7 +348,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const recentDrafts = drafts;
   return <div className="screen cv-builder-fullscreen cv-workspace-shell">
     {workspaceTab === "projects" && <header className="cv-projects-app-header">
-      <button type="button" className="cv-workspace-back cv-project-home" onClick={onBack} aria-label="Retour à l’accueil">⌂</button>
+      <button type="button" className="cv-workspace-back cv-project-home" onClick={()=>setWorkspaceTab("models")} aria-label="Retour aux modèles" title="Retour aux modèles">←</button>
       <div><small>CYBER · CRÉATION</small><h1>Tous les projets</h1></div>
       <button type="button" aria-label="Actualiser les projets" onClick={()=>void reload()} disabled={loading}>↻</button>
     </header>}
