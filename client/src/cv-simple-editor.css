@@ -445,3 +445,49 @@
  .cv-reference-main .cv-contact-icon{width:12px;height:12px;flex-basis:12px}
 }
 .cv-simple-preview-button{display:none!important}
+
+/* A compact, secondary-sized order action: never stretch across the whole screen. */
+.cv-create-form.cv-editor-page > button.cv-single-save-continue{
+  display:block!important;
+  width:fit-content!important;
+  min-width:190px!important;
+  max-width:250px!important;
+  min-height:42px!important;
+  height:auto!important;
+  margin:12px auto 18px!important;
+  padding:10px 22px!important;
+  border-radius:10px!important;
+  font-size:14px!important;
+  font-weight:700!important;
+  line-height:1.25!important;
+  box-shadow:0 3px 10px rgba(28,75,142,.12)!important;
+}
+.cv-create-form.cv-editor-page > button.cv-single-save-continue:disabled{
+  opacity:.72;
+}
+.cv-create-form.cv-editor-page .cv-save-status[role="alert"]{
+  position:relative!important;
+  display:block!important;
+  width:calc(100% - 24px)!important;
+  max-width:760px!important;
+  box-sizing:border-box!important;
+  margin:12px auto!important;
+  padding:10px 13px!important;
+  border:1px solid #f0c7c7!important;
+  border-radius:10px!important;
+  background:#fff7f7!important;
+  color:#9b3030!important;
+  font-size:13px!important;
+  line-height:1.45!important;
+  overflow-wrap:anywhere!important;
+}
+@media(max-width:520px){
+ .cv-create-form.cv-editor-page > button.cv-single-save-continue{
+   min-width:170px!important;
+   max-width:220px!important;
+   min-height:38px!important;
+   margin:10px auto 14px!important;
+   padding:9px 17px!important;
+   font-size:13px!important;
+ }
+}

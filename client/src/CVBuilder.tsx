@@ -46,6 +46,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const [notice,setNotice] = useState("");
   const [draftId,setDraftId] = useState<string | null>(null);
   const [saveState,setSaveState] = useState<"idle"|"saving"|"saved"|"error">("idle");
+  const [saveError,setSaveError] = useState("");
   const [manualSaving,setManualSaving] = useState(false);
   const [hasLoadedDraft,setHasLoadedDraft] = useState(false);
   const [expandedHistoryId,setExpandedHistoryId] = useState<string | null>(null);
@@ -104,8 +105,9 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
         p_draft_id: draftId, p_template: template, p_data: {...form,_design:design}
       });
       if (sequence !== latestSave.current) return;
-      if (error) { setSaveState("error"); return; }
+      if (error) { setSaveError(error.message || "Échec de sauvegarde."); setSaveState("error"); return; }
       setDraftId(data as string);
+      setSaveError("");
       setSaveState("saved");
     }, 900);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
@@ -121,10 +123,10 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       ++latestSave.current;
       const {data,error} = await sb.rpc("save_cyber_cv_draft", { p_draft_id:draftId, p_template:template, p_data:{...form,_design:design} });
       if (error) throw error;
-      setDraftId(data as string); setSaveState("saved");
+      setDraftId(data as string); setSaveError(""); setSaveState("saved");
       await reload();
       setNotice("CV enregistré dans vos Projets. Vous pourrez le retrouver et le modifier plus tard.");
-    } catch (e:any) { setSaveState("error"); setNotice(e?.message || "Impossible d’enregistrer ce projet."); }
+    } catch (e:any) { setSaveError(e?.message || "Impossible d’enregistrer ce projet."); setSaveState("error"); setNotice(e?.message || "Impossible d’enregistrer ce projet."); }
     finally { setManualSaving(false); }
   };
   const create = async (event: React.FormEvent) => {
@@ -173,7 +175,8 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     setForm(Object.fromEntries(Object.entries(restored).filter(([key])=>key!=="_design")) as CVData);
     setTemplate(draft.template);
     if (draft.data?._design) setDesign(draft.data._design as CVDesign);
-    setDraftId(draft.id);
+    // Ordered drafts are immutable. Continue editing in a new private project.
+    setDraftId(draft.order_id ? null : draft.id);
     setHasLoadedDraft(true);
     setSaveState("saved");
     setProjectMenuId(null);
@@ -361,7 +364,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} onSave={()=>void saveProjectManually()} onExportPDF={()=>downloadPDF(form,template,design)} /></div>
       {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement automatique en cours…</div>}
       {saveState === "saved" && <div className="cv-save-status cv-save-status-success" role="status">✓ Modifications enregistrées dans vos Projets.</div>}
-      {saveState === "error" && <div className="cv-save-status" role="alert">La sauvegarde a échoué. Vérifiez votre connexion puis réessayez avec le bouton « Enregistrer » en haut.</div>}
+      {saveState === "error" && <div className="cv-save-status" role="alert">Échec de sauvegarde : {saveError || "Une erreur est survenue. Réessayez avec « Enregistrer »."}</div>}
       <button className="btn cv-single-save-continue" type="submit" disabled={busy}>{busy?"Préparation…":"Commander ce CV"}</button>
     </form>)}
     {workspaceTab === "projects" && <section className="cv-projects-screen">
