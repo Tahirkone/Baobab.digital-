@@ -1280,3 +1280,47 @@
   .cv-simple-paper>section{padding:11px 15px 4px!important}
   .cv-simple-paper .cv-rich-content{font-size:10px!important;line-height:1.52!important}
 }
+
+
+/* Professional CV visual system shared by all templates */
+.cv-page{
+  color:#172b4d!important;background:#fff!important;
+  box-shadow:0 12px 34px rgba(18,42,76,.13)!important;
+  letter-spacing:0!important;
+}
+.cv-page-header h3{font-weight:850!important;letter-spacing:-.45px!important;line-height:1.08!important}
+.cv-page-header p{font-weight:600!important;line-height:1.35!important}
+.cv-page-section{break-inside:avoid!important;page-break-inside:avoid!important;margin:0 0 13px!important}
+.cv-page-section-heading{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  color:var(--cv-accent,#2457a7)!important;
+  font-weight:800!important;letter-spacing:.35px!important;
+  border-bottom:1.5px solid color-mix(in srgb,var(--cv-accent,#2457a7) 42%,white)!important;
+  padding:0 0 5px!important;margin:0 0 7px!important;
+}
+.cv-inline-content{
+  color:#263342!important;line-height:1.48!important;
+  white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+  word-break:normal!important;hyphens:auto!important;
+}
+.cv-page-modern .cv-page-section-heading,.cv-page-creative .cv-page-section-heading,
+.cv-page-executive .cv-page-section-heading,.cv-page-classic .cv-page-section-heading{
+  border-radius:6px!important;padding:5px 9px!important;
+  background:color-mix(in srgb,var(--cv-accent,#2457a7) 11%,white)!important;
+}
+.cv-page-sidebar .cv-page-section-heading,.cv-page-elegant .cv-page-section-heading,
+.cv-page-academic .cv-page-section-heading{border-bottom-width:2px!important}
+.cv-page-student .cv-page-section-heading,.cv-page-compact .cv-page-section-heading{font-size:1em!important}
+.cv-page-section-actions{opacity:.45!important}
+.cv-page-section-actions button{border-radius:5px!important}
+.cv-page .cv-preview-section{display:flex!important;flex-direction:column!important;gap:4px!important}
+.cv-page .cv-preview-section b{color:var(--cv-accent,#2457a7)!important;font-weight:800!important}
+@media(max-width:700px){
+ .cv-page-section{margin-bottom:10px!important}
+ .cv-page-section-heading{font-size:10px!important;line-height:1.25!important}
+ .cv-inline-content{font-size:10px!important;line-height:1.45!important}
+}
+@media print{
+ .cv-page-section,.cv-page-header{break-inside:avoid!important;page-break-inside:avoid!important}
+ .cv-page{box-shadow:none!important}
+}

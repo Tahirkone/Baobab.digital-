@@ -11,7 +11,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
 export type CVEditorData = {
   firstName: string; lastName: string; jobTitle: string; phone: string; email: string;
   city: string; birthDate: string; nationality: string; drivingLicense: string; linkedin: string; website: string; maritalStatus: string; summary: string; education: string; experience: string;
-  skills: string; languages: string; interests: string;
+  skills: string; languages: string; interests: string; objective: string; certifications: string; projects: string; availability: string; references: string;
 };
 export type CVDesign = { accentColor: string; fontFamily: string; sectionOrder: string[]; fontSize?: number; textAlign?: "left" | "center" | "right"; photoDataUrl?: string; photoScale?: number; photoOffsetX?: number; photoOffsetY?: number; datePlace?: string; documentDate?: string; signatureDataUrl?: string; elements?: import("./CVFreeCanvas").CVCanvasElement[] };
 const sections = [
@@ -21,6 +21,11 @@ const sections = [
   { id: "skills", label: "Compétences", title: "COMPÉTENCES" },
   { id: "languages", label: "Langues", title: "LANGUES" },
   { id: "interests", label: "Centres d’intérêt", title: "CENTRES D’INTÉRÊT" },
+  { id: "objective", label: "Objectif professionnel", title: "OBJECTIF PROFESSIONNEL" },
+  { id: "certifications", label: "Certifications", title: "CERTIFICATIONS ET ATTESTATIONS" },
+  { id: "projects", label: "Projets réalisés", title: "PROJETS RÉALISÉS" },
+  { id: "availability", label: "Disponibilité et mobilité", title: "DISPONIBILITÉ ET MOBILITÉ" },
+  { id: "references", label: "Références professionnelles", title: "RÉFÉRENCES PROFESSIONNELLES" },
 ];
 const presets = [
   { name: "Bleu professionnel", value: "#2457a7" },
@@ -187,7 +192,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
     return missing.length ? { ...design, elements: [...existing, ...missing] } : design;
   }, [design]);
   const [dragging, setDragging] = useState<string | null>(null);
-  const previewSections = useMemo(() => design.sectionOrder.map(id => sections.find(x => x.id === id)).filter((section): section is NonNullable<typeof section> => !!section && String(value[section.id as keyof CVEditorData] ?? "").trim().length > 0), [design.sectionOrder, value]);
+  const previewSections = useMemo(() => [...design.sectionOrder,...sections.map(x=>x.id).filter(id=>!design.sectionOrder.includes(id))].map(id => sections.find(x => x.id === id)).filter((section): section is NonNullable<typeof section> => !!section && String(value[section.id as keyof CVEditorData] ?? "").trim().length > 0), [design.sectionOrder, value]);
   const setField = (key: keyof CVEditorData, text: string) => onChange({ ...value, [key]: text });
   const move = (id: string, direction: -1 | 1) => {
     const order = [...design.sectionOrder]; const index = order.indexOf(id); const next = index + direction;

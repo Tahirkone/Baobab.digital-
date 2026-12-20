@@ -29,7 +29,12 @@ const fields: { key: keyof CVEditorData; label: string; placeholder: string; row
   {key:"education",label:"Formation",placeholder:"Diplômes, établissements et dates…",rows:4},
   {key:"skills",label:"Compétences",placeholder:"Une compétence par ligne…",rows:3},
   {key:"languages",label:"Langues",placeholder:"Ex. Français : courant",rows:2},
-  {key:"interests",label:"Centres d’intérêt",placeholder:"Vos centres d’intérêt…",rows:2}
+  {key:"interests",label:"Centres d’intérêt",placeholder:"Vos centres d’intérêt…",rows:2},
+  {key:"objective",label:"Objectif professionnel",placeholder:"Le poste visé et ce que vous souhaitez apporter…",rows:3},
+  {key:"certifications",label:"Certifications et attestations",placeholder:"Une certification par ligne, avec organisme et année…",rows:3},
+  {key:"projects",label:"Projets réalisés",placeholder:"Projet, rôle, dates et résultats obtenus…",rows:3},
+  {key:"availability",label:"Disponibilité et mobilité",placeholder:"Ex. Immédiate · Disponible pour déplacements…",rows:2},
+  {key:"references",label:"Références professionnelles",placeholder:"Nom, fonction, organisation et contact (avec accord)…",rows:3}
 ];
 
 
