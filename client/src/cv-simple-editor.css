@@ -376,3 +376,8 @@
  .cv-reference-paper{box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
  .cv-reference-sidebar,.cv-reference-main{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+.cv-simple-editor>.cv-simple-heading{display:none}
+.cv-simple-editor{max-width:1120px;background:#f4f8fd}
+.cv-simple-editor:has(.cv-reference-paper){padding-top:8px}
+.cv-reference-paper .cv-reference-sidebar .cv-photo-direct{touch-action:pan-y}
