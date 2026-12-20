@@ -36,7 +36,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   userId: string; guest: boolean; services: Service[]; onAuth: () => void; onBack: () => void; onOpenOrder: (number: string) => void;
 }) {
   const [form,setForm] = useState<CVData>(emptyCV);
-  const [template,setTemplate] = useState<Draft["template"]>("modern");
+  const [template,setTemplate] = useState<Draft["template"]>("classic");
   const [design,setDesign] = useState<CVDesign>({accentColor:"#2457a7",fontFamily:"Arial",sectionOrder:["summary","experience","education","skills","languages","interests"],fontSize:10,textAlign:"left"});
   const [drafts,setDrafts] = useState<Draft[]>([]);
   const [orders,setOrders] = useState<Record<string,Order>>({});

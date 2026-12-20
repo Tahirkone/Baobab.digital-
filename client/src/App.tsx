@@ -1987,7 +1987,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           <button className="small" style={{ marginTop: 8, color: "var(--primary)", background: "transparent", border: 0, padding: 0, textDecoration: "underline" }} onClick={() => setTab(4)}>Retrouver les réglages des notifications</button>
         </div>}
 
-        <section className="client-cv-quick-action"><span>CV</span><div><b>Créer mon CV</b><small>En quelques étapes</small></div><button type="button" onClick={() => setTab(7)}>Créer →</button></section>
+        <div className="client-cv-create-row"><button type="button" onClick={() => setTab(7)}>＋ Créer mon CV <span>→</span></button></div>
         <section className="client-tools-shortcuts" aria-label="Outils gratuits pour les documents">
           <div className="client-tools-shortcuts-heading"><div><small>ACCÈS DIRECT</small><h2>Outils gratuits</h2><p>Choisissez un outil en touchant son icône.</p></div><button type="button" onClick={() => setTab(5)}>Tout voir <span>›</span></button></div>
           <div className="client-tools-shortcuts-grid">
