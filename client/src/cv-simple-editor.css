@@ -311,3 +311,68 @@
 .cv-repeatable-entry label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#42536b}
 .cv-repeatable-entry input,.cv-repeatable-entry textarea{width:100%;box-sizing:border-box;border:1px solid #d5deea;border-radius:9px;padding:11px 12px;font:inherit;color:#182b45;background:white}
 .cv-repeatable-entry textarea{resize:vertical;min-height:76px}
+
+
+/* CYBER reference-matched CV workspace */
+.cv-reference-toolbar{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0 auto 16px;padding:5px;background:rgba(255,255,255,.96);border:1px solid #dce5f2;border-radius:16px;box-shadow:0 7px 22px rgba(24,55,94,.12);backdrop-filter:blur(12px)}
+.cv-reference-toolbar button{min-width:0;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-right:1px solid #e5ebf4;background:transparent;color:#52647d;font-size:12px;font-weight:750}
+.cv-reference-toolbar button:last-child{border-right:0}
+.cv-reference-toolbar button span{font-size:23px;line-height:1;color:#31577f}
+.cv-reference-toolbar button.active{margin:0 3px;border:0;border-radius:12px;background:#0860dc;color:white;box-shadow:0 5px 13px rgba(0,85,210,.22)}
+.cv-reference-toolbar button.active span{color:white}
+.cv-reference-paper{display:grid!important;grid-template-columns:minmax(155px,34%) minmax(0,66%);gap:0!important;width:100%;max-width:900px;min-height:1120px;margin:0 auto 18px!important;padding:0!important;overflow:hidden;border:1px solid #d7e1ed!important;border-top:0!important;border-radius:0!important;background:#fff;box-shadow:0 12px 30px rgba(22,52,91,.16)!important;color:#1e2b3d}
+.cv-reference-sidebar{grid-column:1;grid-row:1;background:#0d315c;color:#fff;padding:25px 17px 22px;min-width:0}
+.cv-reference-sidebar>.cv-photo-direct{width:100px;height:112px;margin:0 auto 23px;border:4px solid #fff;border-radius:50%;overflow:hidden;background:#eaf1fa}
+.cv-reference-sidebar>.cv-photo-direct img{width:100%;height:100%;object-fit:cover}
+.cv-reference-side-section{margin:0 0 17px!important;padding:0!important;break-inside:avoid}
+.cv-reference-side-section h3,.cv-reference-main-section h3{display:flex;align-items:center;gap:8px;margin:0 0 8px!important;padding:0 0 6px!important;font-size:13px!important;line-height:1.2;font-weight:850;letter-spacing:.2px;text-transform:uppercase;border-bottom:1px solid currentColor!important}
+.cv-reference-side-section h3{color:#fff!important}
+.cv-reference-side-section h3 span,.cv-reference-main-section h3 span{display:inline-grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:50%;background:#1686e8;color:white;font-size:14px}
+.cv-reference-side-section .cv-rich-content{min-height:0;color:#f3f7fc!important;font-size:11px!important;line-height:1.45!important;white-space:pre-wrap}
+.cv-reference-main{grid-column:2;grid-row:1;min-width:0;padding:30px 25px 24px}
+.cv-reference-head{padding:0 0 14px;margin:0 0 17px;border-bottom:2px solid #d5e6f7}
+.cv-reference-name{font-size:clamp(23px,3vw,34px);font-weight:900;line-height:1.04;letter-spacing:-.7px;color:#122e50;overflow-wrap:anywhere}
+.cv-reference-name::first-line{color:#122e50}
+.cv-reference-role{display:inline-block;margin:8px 0 11px;padding:5px 9px;border-radius:8px;background:#e8f2ff;color:#214c7c;font-size:12px;font-weight:700;line-height:1.35}
+.cv-reference-main .cv-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding:8px 0 0}
+.cv-reference-main .cv-contact-item{display:flex;align-items:center;gap:6px;min-width:0;color:#23364d;font-size:10px;line-height:1.25}
+.cv-reference-main .cv-contact-item span{min-width:0;overflow-wrap:anywhere;word-break:normal}
+.cv-reference-main .cv-contact-icon{width:15px;height:15px;flex:0 0 15px;color:#1766bd}
+.cv-reference-main-section{margin:0 0 16px!important;break-inside:avoid!important;page-break-inside:avoid!important}
+.cv-reference-main-section h3{background:#e3efff;color:#183c69!important;border:0!important;border-radius:7px;padding:6px 9px!important;font-size:13px!important}
+.cv-reference-main-section .cv-rich-content{min-height:0;padding:0 5px;color:#202b39!important;font-size:11.5px!important;line-height:1.42!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.cv-reference-main-section .cv-rich-content p{margin:0 0 4px}
+.cv-reference-main-section .cv-rich-content ul,.cv-reference-side-section .cv-rich-content ul{padding-left:17px;margin:4px 0}
+.cv-reference-paper .cv-simple-paper-footer{grid-column:2;grid-row:2;margin:0 25px 22px;padding:0 0 10px;text-align:right}
+.cv-reference-paper .cv-date-signature-line{font-size:11px;font-style:italic;color:#1c2736}
+.cv-reference-paper .cv-simple-paper-footer img{display:block;width:115px;height:45px;object-fit:contain;margin:5px 0 0 auto}
+.cv-reference-paper .cv-simple-paper-image{grid-column:2;max-width:90%}
+@media(max-width:600px){
+ .cv-simple-editor{padding:8px 7px 24px}
+ .cv-reference-toolbar{margin-bottom:10px;border-radius:13px}
+ .cv-reference-toolbar button{min-height:61px;font-size:10px;gap:4px}
+ .cv-reference-toolbar button span{font-size:20px}
+ .cv-reference-paper{grid-template-columns:32% 68%;min-height:0}
+ .cv-reference-sidebar{padding:15px 8px 14px}
+ .cv-reference-sidebar>.cv-photo-direct{width:70px;height:78px;margin-bottom:14px}
+ .cv-reference-side-section{margin-bottom:12px!important}
+ .cv-reference-side-section h3,.cv-reference-main-section h3{font-size:9px!important;gap:4px;padding-bottom:4px!important}
+ .cv-reference-side-section h3 span,.cv-reference-main-section h3 span{width:19px;height:19px;flex-basis:19px;font-size:11px}
+ .cv-reference-side-section .cv-rich-content{font-size:8px!important;line-height:1.35!important}
+ .cv-reference-main{padding:17px 10px 14px}
+ .cv-reference-name{font-size:21px;letter-spacing:-.35px}
+ .cv-reference-role{font-size:8px;margin:6px 0 8px;padding:4px 6px}
+ .cv-reference-main .cv-contact-grid{gap:6px 5px;padding-top:5px}
+ .cv-reference-main .cv-contact-item{font-size:7.5px;gap:3px;line-height:1.2}
+ .cv-reference-main .cv-contact-icon{width:11px;height:11px;flex-basis:11px}
+ .cv-reference-main-section{margin-bottom:11px!important}
+ .cv-reference-main-section h3{font-size:9px!important;padding:5px 6px!important}
+ .cv-reference-main-section .cv-rich-content{font-size:8px!important;line-height:1.35!important;padding:0 3px}
+ .cv-reference-paper .cv-simple-paper-footer{margin:0 10px 12px}
+ .cv-reference-paper .cv-date-signature-line{font-size:8px}
+ .cv-reference-paper .cv-simple-paper-footer img{width:75px;height:30px}
+}
+@media print{
+ .cv-reference-paper{box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
+ .cv-reference-sidebar,.cv-reference-main{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
