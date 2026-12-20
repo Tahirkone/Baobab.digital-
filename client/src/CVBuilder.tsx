@@ -94,7 +94,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   useEffect(() => {
     if (guest || !userId || !hasLoadedDraft) return;
     const hasContent = Object.values(form).some(value => String(value || "").trim()) ||
-      !!(design.elements?.length || design.photoDataUrl);
+      !!(design.elements?.length || design.photoDataUrl || design.datePlace?.trim() || design.documentDate || design.signatureDataUrl);
     if (!hasContent) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     const sequence = ++latestSave.current;
