@@ -20,7 +20,12 @@ const sections = [
   { id: "education", label: "Formation", title: "FORMATION" },
   { id: "skills", label: "Compétences", title: "COMPÉTENCES" },
   { id: "languages", label: "Langues", title: "LANGUES" },
-  { id: "interests", label: "Centres d’intérêt", title: "CENTRES D’INTÉRÊT" },\n  { id: "objective", label: "Objectif professionnel", title: "OBJECTIF PROFESSIONNEL" },\n  { id: "certifications", label: "Certifications", title: "CERTIFICATIONS ET ATTESTATIONS" },\n  { id: "projects", label: "Projets réalisés", title: "PROJETS RÉALISÉS" },\n  { id: "availability", label: "Disponibilité et mobilité", title: "DISPONIBILITÉ ET MOBILITÉ" },\n  { id: "references", label: "Références professionnelles", title: "RÉFÉRENCES PROFESSIONNELLES" },
+  { id: "interests", label: "Centres d’intérêt", title: "CENTRES D’INTÉRÊT" },
+  { id: "objective", label: "Objectif professionnel", title: "OBJECTIF PROFESSIONNEL" },
+  { id: "certifications", label: "Certifications", title: "CERTIFICATIONS ET ATTESTATIONS" },
+  { id: "projects", label: "Projets réalisés", title: "PROJETS RÉALISÉS" },
+  { id: "availability", label: "Disponibilité et mobilité", title: "DISPONIBILITÉ ET MOBILITÉ" },
+  { id: "references", label: "Références professionnelles", title: "RÉFÉRENCES PROFESSIONNELLES" },
 ];
 const presets = [
   { name: "Bleu professionnel", value: "#2457a7" },
