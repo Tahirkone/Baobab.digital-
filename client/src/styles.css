@@ -6966,3 +6966,129 @@ body { overflow: hidden; }
 @media (max-width:380px) {
   .app.app-client { --cyber-discussion-header:48px; --cyber-discussion-bottom:72px; }
 }
+
+
+/* CYBER CLIENT — correctif structurel des vues plein écran mobiles.
+   Le builder ne doit pas recouvrir le bandeau commun : il reste dans le flux
+   et occupe uniquement l'espace restant sous l'en-tête. */
+@media (max-width:699px) {
+  .app.app-client .cv-builder-fullscreen {
+    position:relative !important;
+    inset:auto !important;
+    top:auto !important;
+    right:auto !important;
+    bottom:auto !important;
+    left:auto !important;
+    width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding:0 0 calc(84px + env(safe-area-inset-bottom,0px)) !important;
+    overflow:visible !important;
+    transform:none !important;
+    z-index:auto !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-models-page {
+    position:relative !important;
+    inset:auto !important;
+    width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding:0 0 24px !important;
+    overflow:visible !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-model-gallery-page {
+    position:relative !important;
+    inset:auto !important;
+    width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding:0 12px 28px !important;
+    overflow:visible !important;
+    transform:none !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-model-gallery-page .cv-canva-top {
+    position:relative !important;
+    top:auto !important;
+    margin:0 0 14px !important;
+    padding:12px 0 !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-model-gallery-page .cv-gallery-search {
+    position:relative !important;
+    top:auto !important;
+    margin:0 0 12px !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-model-gallery-page .cv-template-gallery {
+    position:relative !important;
+    inset:auto !important;
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    grid-auto-rows:max-content !important;
+    align-content:start !important;
+    gap:14px 10px !important;
+    width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:12px 0 0 !important;
+    padding:0 0 24px !important;
+    overflow:visible !important;
+    transform:none !important;
+    background:transparent !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-model-gallery-page .cv-gallery-card {
+    position:relative !important;
+    inset:auto !important;
+    display:flex !important;
+    width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:0 !important;
+    overflow:visible !important;
+    transform:none !important;
+    opacity:1 !important;
+    visibility:visible !important;
+    background:#fff !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-model-gallery-page .cv-gallery-paper,
+  .app.app-client .cv-builder-fullscreen .cv-model-gallery-page .cv-gallery-blank-paper {
+    position:relative !important;
+    inset:auto !important;
+    display:flex !important;
+    width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    opacity:1 !important;
+    visibility:visible !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-app-bottom-nav {
+    position:relative !important;
+    inset:auto !important;
+    width:100% !important;
+    margin:18px 0 0 !important;
+    transform:none !important;
+  }
+  .app.app-client .messages-inbox-full,
+  .app.app-client .messages-fullscreen:not(.cv-builder-fullscreen) {
+    top:calc(env(safe-area-inset-top,0px) + 48px) !important;
+  }
+  .app.app-client .messages-inbox-full {
+    padding-top:12px !important;
+  }
+}
+@media (max-width:380px) {
+  .app.app-client .cv-builder-fullscreen .cv-model-gallery-page {
+    padding-left:8px !important;
+    padding-right:8px !important;
+  }
+  .app.app-client .cv-builder-fullscreen .cv-model-gallery-page .cv-template-gallery {
+    gap:10px 8px !important;
+  }
+}
