@@ -656,7 +656,6 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
          <span style={{ display: "block", minWidth: 0, flex: 1 }}><span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 7, margin: "1px 0 8px" }}><b style={{ fontSize: 16, lineHeight: 1.3 }}>{item.title}</b>{item.free && <small className="document-tool-free-badge">SANS ABONNEMENT*</small>}</span><small style={{ display: "block", color: "#777984", fontSize: 13, lineHeight: 1.45 }}>{item.detail}</small></span>
        </button>)}</div>
       <p style={{ color: "#64748b", fontSize: 11, lineHeight: 1.45, margin: "12px 2px" }}>Les outils marqués « SANS ABONNEMENT » ne nécessitent pas de formule payante. Certains traitements demandent un compte CYBER et restent soumis aux quotas ou limites propres à chaque outil.</p>
-      <section style={styles.panel}><h3 style={{ marginTop: 0 }}>Autres outils</h3><p style={{ marginBottom: 6 }}>Suppression d'arrière-plan IA, conversion PDF vers Word/Excel, protection par mot de passe et traduction IA.</p><small style={{ color: "var(--muted,#64748b)" }}>Ces fonctions avancées ne sont pas activées : elles nécessitent un moteur et des tests supplémentaires. CYBER ne prétend pas les traiter pour le moment.</small></section>
     </> : <>
       <button type="button" onClick={() => setTool(null)} style={{ border: 0, background: "transparent", color: "#1769e8", padding: "8px 0", fontWeight: 700 }}>‹ Tous les outils</button>
       <section style={styles.panel}>
