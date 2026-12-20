@@ -127,12 +127,19 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
     ["references","RÉFÉRENCES PROFESSIONNELLES","references",value.references]
   ].filter(item=>String(item[3]||"").replace(/<[^>]*>/g,"").trim());
   const mainTextLength = mainCandidates.reduce((total,item)=>total+String(item[3]||"").replace(/<[^>]*>/g,"").length,0);
-  // Keep the profile in the sidebar; move secondary blocks into the main column
-  // whenever the supplied content would otherwise leave a large empty area.
-  const movedToMain = mainTextLength < 760 ? sidebarCandidates.slice(1)
-    : mainTextLength < 1150 ? sidebarCandidates.slice(2) : [];
-  const visibleSidebar = sidebarCandidates.filter((item,index)=>index===0 || !movedToMain.includes(item));
+  // Balance the two columns using the actual amount of supplied text.
+  // A long profile is moved out of the narrow blue rail to prevent tall, cramped lines.
+  const plainLength = (item: (string | keyof CVEditorData)[]) => String(item[3]||"").replace(/<[^>]*>/g,"").trim().length;
+  const profile = sidebarCandidates.find(item=>item[0]==="summary");
+  const moveProfile = !!profile && plainLength(profile)>170;
+  const moveOtherSidebar = mainTextLength < 900 ? sidebarCandidates.filter(item=>item[0]!=="summary")
+    : mainTextLength < 1250 ? sidebarCandidates.filter(item=>item[0]==="languages"||item[0]==="interests") : [];
+  const movedKeys = new Set<string>([...(moveProfile?["summary"]:[]),...moveOtherSidebar.map(item=>String(item[0]))]);
+  const movedToMain = sidebarCandidates.filter(item=>movedKeys.has(String(item[0])));
+  const visibleSidebar = sidebarCandidates.filter(item=>!movedKeys.has(String(item[0])));
   const visibleMain = [...movedToMain,...mainCandidates];
+  const totalTextLength = [...sidebarCandidates,...mainCandidates].reduce((sum,item)=>sum+plainLength(item),0);
+  const densityClass = totalTextLength > 1450 ? "cv-density-compact" : totalTextLength < 520 ? "cv-density-roomy" : "cv-density-normal";
   const update = (key:keyof CVEditorData,next:string) => onChange({...value,[key]:next});
   const updateEntry = (key:"experience"|"education",index:number,field:keyof CVEntry,next:string) => {
     const entries=parseEntries(value[key]); entries[index]={...entries[index],[field]:next};
@@ -176,9 +183,15 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
     };
     return Array.from(parsed.body.childNodes).map(clean).join("");
   };
-  const editableHtml = (input:string) => /<(p|div|br|b|strong|i|em|u|ul|ol|li)(\s|>|\/)/i.test(input)
-    ? sanitizeRichHtml(input)
-    : escapeHtml(input).replace(/\r?\n/g,"<br>");
+  const editableHtml = (input:string, field?:string) => {
+    if (/<(p|div|br|b|strong|i|em|u|ul|ol|li)(?:\s|>|\/)/i.test(input)) return sanitizeRichHtml(input);
+    const lines=input.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+    const listFields=new Set(["skills","languages","interests","certifications","projects","availability","references"]);
+    const bulletLines=lines.map(line=>line.replace(/^(?:[•●▪◦*-]|\d+[.)])\s*/,"").trim()).filter(Boolean);
+    if (listFields.has(field||"") && bulletLines.length>0) return "<ul>"+bulletLines.map(line=>"<li>"+escapeHtml(line)+"</li>").join("")+"</ul>";
+    if (lines.length>1 && lines.every(line=>/^(?:[•●▪◦*-]|\d+[.)])\s*/.test(line))) return "<ul>"+lines.map(line=>"<li>"+escapeHtml(line.replace(/^(?:[•●▪◦*-]|\d+[.)])\s*/,""))+"</li>").join("")+"</ul>";
+    return escapeHtml(input).replace(/\r?\n/g,"<br>");
+  };
   const applyFormat = (command:"bold"|"italic"|"underline") => {
     activeEditorRef.current?.focus();
     document.execCommand(command,false);
@@ -290,13 +303,13 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
       </div></section>
     </> : <>
       {Object.values(value).some(item=>String(item||"").replace(/<[^>]*>/g,"").trim()) ? (
-      <article className={"cv-simple-paper cv-reference-paper cv-page-"+template} style={{borderTopColor:accent,"--cv-accent":accent,"--cv-photo-scale":`${(design.photoScale||100)/100}`} as React.CSSProperties}>
+      <article className={"cv-simple-paper cv-reference-paper cv-page-"+template+" "+densityClass} style={{borderTopColor:accent,"--cv-accent":accent,"--cv-photo-scale":`${(design.photoScale||100)/100}`} as React.CSSProperties}>
         <aside className="cv-reference-sidebar">
           {design.photoDataUrl&&<DirectPhoto src={design.photoDataUrl} alt="Photo du candidat" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>}
           {visibleSidebar.map(([key,title,icon,content])=><section className="cv-reference-side-section" key={String(key)}>
             <h3><span><CVIcon name={String(icon)}/></span>{title}</h3>
             <div className="cv-rich-content" contentEditable={false} suppressContentEditableWarning role="textbox" aria-label={"Modifier "+title} aria-multiline="true"
-              ref={node=>{if(activeField===key)activeEditorRef.current=node;if(node&&document.activeElement!==node)node.innerHTML=editableHtml(String(content||""));}}
+              ref={node=>{if(activeField===key)activeEditorRef.current=node;if(node&&document.activeElement!==node)node.innerHTML=editableHtml(String(content||""),String(key));}}
               onFocus={e=>{setActiveField(key as keyof CVEditorData);activeEditorRef.current=e.currentTarget;}}
               onInput={e=>update(key as keyof CVEditorData,sanitizeRichHtml(e.currentTarget.innerHTML))}/>
           </section>)}
