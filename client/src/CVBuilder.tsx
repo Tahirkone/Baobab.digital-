@@ -346,7 +346,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const projectTitle = (draft: Draft) => [draft.data.firstName,draft.data.lastName].filter(Boolean).join(" ").trim() || "Sans titre";
   const templateIndex = (draft: Draft) => ["modern","classic","student","minimal","elegant","creative","executive","compact","sidebar","academic"].indexOf(draft.template);
   const recentDrafts = drafts;
-  return <div className="screen messages-fullscreen cv-builder-fullscreen cv-workspace-shell">
+  return <div className="screen cv-builder-fullscreen cv-workspace-shell">
     {workspaceTab === "projects" && <header className="cv-projects-app-header">
       <button type="button" className="cv-workspace-back" onClick={onBack} aria-label="Retour à l’accueil">← Retour</button>
       <div><small>CYBER · CRÉATION</small><h1>Tous les projets</h1></div>
