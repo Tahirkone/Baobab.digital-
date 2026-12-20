@@ -6858,3 +6858,111 @@ body { overflow: hidden; }
     .app.app-client { --cyber-discussion-header: 46px; }
   }
 }
+
+
+/* CYBER CLIENT — correction visuelle après captures Android.
+   La galerie CV est une page autonome : aucun panneau latéral ni pseudo-élément
+   ne doit recouvrir la grille. Le bandeau partagé ne reçoit qu'un seul offset. */
+.app.app-client .cv-builder-fullscreen .cv-models-page {
+  position:relative !important;
+  z-index:1 !important;
+  display:block !important;
+  width:100% !important;
+  min-height:0 !important;
+  padding:0 0 calc(88px + env(safe-area-inset-bottom,0px)) !important;
+  background:#f5f8ff !important;
+}
+.app.app-client .cv-builder-fullscreen .cv-model-gallery-page {
+  position:relative !important;
+  z-index:2 !important;
+  display:block !important;
+  width:100% !important;
+  min-height:0 !important;
+  height:auto !important;
+  overflow:visible !important;
+  background:transparent !important;
+  isolation:isolate !important;
+}
+.app.app-client .cv-builder-fullscreen .cv-model-gallery-page::before,
+.app.app-client .cv-builder-fullscreen .cv-model-gallery-page::after,
+.app.app-client .cv-builder-fullscreen .cv-template-gallery::before,
+.app.app-client .cv-builder-fullscreen .cv-template-gallery::after {
+  content:none !important;
+  display:none !important;
+}
+.app.app-client .cv-builder-fullscreen .cv-template-gallery {
+  position:relative !important;
+  z-index:3 !important;
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  align-items:start !important;
+  overflow:visible !important;
+  background:transparent !important;
+}
+.app.app-client .cv-builder-fullscreen .cv-gallery-card {
+  position:relative !important;
+  z-index:1 !important;
+  display:flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  overflow:visible !important;
+  background:#fff !important;
+}
+.app.app-client .cv-builder-fullscreen .cv-gallery-paper,
+.app.app-client .cv-builder-fullscreen .cv-gallery-blank-paper {
+  display:flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
+.app.app-client .cv-builder-fullscreen .cv-app-bottom-nav {
+  position:fixed !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:0 !important;
+  z-index:120 !important;
+  width:100% !important;
+  margin:0 !important;
+  background:rgba(255,255,255,.97) !important;
+}
+
+/* L'application Android/PWA réserve déjà la barre système native.
+   Supprimer le padding artificiel de 52px qui abaissait tout le contenu. */
+@media (display-mode: standalone) {
+  .app.app-client {
+    padding-top:0 !important;
+    padding-bottom:0 !important;
+  }
+  .app.app-client > .client-shared-topbar,
+  .app.app-client > .tech-topbar.client-shared-topbar,
+  .app.app-client > .client-messages-topbar {
+    position:relative !important;
+    inset:auto !important;
+    top:0 !important;
+    transform:none !important;
+    margin-top:0 !important;
+    margin-bottom:0 !important;
+    flex:0 0 48px !important;
+    height:48px !important;
+    min-height:48px !important;
+    max-height:48px !important;
+  }
+  .app.app-client .cv-builder-fullscreen {
+    top:0 !important;
+    margin-top:0 !important;
+  }
+}
+
+/* Discussions : mesurer leur zone sous le bandeau réel, sans valeur desktop
+   appliquée par erreur aux petits écrans. */
+@media (max-width:699px) {
+  .app.app-client { --cyber-discussion-header:48px; --cyber-discussion-bottom:76px; }
+  .app.app-client .messages-inbox-full,
+  .app.app-client .messages-fullscreen:not(.cv-builder-fullscreen) {
+    top:48px !important;
+    bottom:76px !important;
+    height:auto !important;
+  }
+}
+@media (max-width:380px) {
+  .app.app-client { --cyber-discussion-header:48px; --cyber-discussion-bottom:72px; }
+}
