@@ -73,7 +73,6 @@ function DirectPhoto({src,scale=100,offsetX=0,offsetY=0,onChange,alt}:{src:strin
   </div>;
 }
 
-export default 
 type CVEntry = { title: string; organization: string; period: string; details: string };
 const ENTRY_SEPARATOR = "\n\n---\n\n";
 function parseEntries(raw: string): CVEntry[] {
@@ -85,7 +84,7 @@ function parseEntries(raw: string): CVEntry[] {
   });
 }
 function serializeEntries(entries: CVEntry[]): string {
-  return entries.map(e=>"▸ "+[e.title,e.organization,e.period,e.details].map(x=>x.trim()).join("\\n")).join(ENTRY_SEPARATOR);
+  return entries.map(e=>"▸ "+[e.title,e.organization,e.period,e.details].map(x=>x.trim()).join("\n")).join(ENTRY_SEPARATOR);
 }
 export default function CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels}:Props) {
   const [tab,setTab] = useState<"edit"|"preview">("edit");
