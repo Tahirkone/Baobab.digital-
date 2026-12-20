@@ -1833,13 +1833,11 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>
         {detail.deliveryMethod !== "digital" && <div className="card order-detail-card order-detail-physical-delivery"><h2>Livraison</h2>
           <p><b>{detail.deliveryMethod === "home" ? "Livraison à domicile" : detail.deliveryMethod === "pickup" ? "Retrait dans un point officiel CYBER" : "Livraison numérique"}</b></p>
-          <>
             <div className="row between"><span className="muted small">État</span><b>{({ a_preparer: "À préparer", en_preparation: "En préparation", prete: "Prête", en_livraison: "En livraison", livree: "Livrée", disponible_retrait: "Disponible au retrait", retiree: "Retirée", echec: "Incident de livraison" } as Record<string,string>)[detail.deliveryStatus] || "En attente de prise en charge"}</b></div>
             {detail.deliveryCity && <p className="small">Ville : {detail.deliveryCity}</p>}
             {detail.deliveryAddress && <p className="small">Adresse / point de retrait : {detail.deliveryAddress}</p>}
             {detail.deliveryFee > 0 && <p className="small">Frais de livraison enregistrés : {fcfa(detail.deliveryFee)}</p>}
             {detail.deliveryInstructions && <p className="small muted">Consignes : {detail.deliveryInstructions}</p>}
-          </>}
         </div>}
         {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && detail.files.filter((file) => file.kind === "deliverable").map((file) => <button key={file.id} className="btn order-download-primary" onClick={async () => { try { await downloadOrderDocument(file.path, file.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}>↓ Télécharger mon document</button>)}
         {detail.products.length > 0 && <div className="card order-detail-card"><h2>Produits numériques</h2>
