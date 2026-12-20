@@ -111,6 +111,28 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
     image.src=design.signatureDataUrl;
   },[design.signatureDataUrl,tab]);
 
+  const sidebarCandidates = [
+    ["summary","PROFIL","profile",value.summary],
+    ["skills","COMPÉTENCES","skills",value.skills],
+    ["languages","LANGUES","languages",value.languages],
+    ["interests","CENTRES D’INTÉRÊT","interests",value.interests]
+  ].filter(item=>String(item[3]||"").replace(/<[^>]*>/g,"").trim());
+  const mainCandidates = [
+    ["education","FORMATION","education",value.education],
+    ["experience","EXPÉRIENCE","experience",value.experience],
+    ["objective","OBJECTIF PROFESSIONNEL","objective",value.objective],
+    ["certifications","CERTIFICATIONS ET ATTESTATIONS","certifications",value.certifications],
+    ["projects","PROJETS RÉALISÉS","projects",value.projects],
+    ["availability","DISPONIBILITÉ ET MOBILITÉ","availability",value.availability],
+    ["references","RÉFÉRENCES PROFESSIONNELLES","references",value.references]
+  ].filter(item=>String(item[3]||"").replace(/<[^>]*>/g,"").trim());
+  const mainTextLength = mainCandidates.reduce((total,item)=>total+String(item[3]||"").replace(/<[^>]*>/g,"").length,0);
+  // Keep the profile in the sidebar; move secondary blocks into the main column
+  // whenever the supplied content would otherwise leave a large empty area.
+  const movedToMain = mainTextLength < 760 ? sidebarCandidates.slice(1)
+    : mainTextLength < 1150 ? sidebarCandidates.slice(2) : [];
+  const visibleSidebar = sidebarCandidates.filter((item,index)=>index===0 || !movedToMain.includes(item));
+  const visibleMain = [...movedToMain,...mainCandidates];
   const update = (key:keyof CVEditorData,next:string) => onChange({...value,[key]:next});
   const updateEntry = (key:"experience"|"education",index:number,field:keyof CVEntry,next:string) => {
     const entries=parseEntries(value[key]); entries[index]={...entries[index],[field]:next};
@@ -271,12 +293,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
       <article className={"cv-simple-paper cv-reference-paper cv-page-"+template} style={{borderTopColor:accent,"--cv-accent":accent,"--cv-photo-scale":`${(design.photoScale||100)/100}`} as React.CSSProperties}>
         <aside className="cv-reference-sidebar">
           {design.photoDataUrl&&<DirectPhoto src={design.photoDataUrl} alt="Photo du candidat" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>}
-          {[
-            ["summary","PROFIL","profile",value.summary],
-            ["skills","COMPÉTENCES","skills",value.skills],
-            ["languages","LANGUES","languages",value.languages],
-            ["interests","CENTRES D’INTÉRÊT","interests",value.interests]
-          ].filter(item=>String(item[3]||"").trim()).map(([key,title,icon,content])=><section className="cv-reference-side-section" key={String(key)}>
+          {visibleSidebar.map(([key,title,icon,content])=><section className="cv-reference-side-section" key={String(key)}>
             <h3><span><CVIcon name={String(icon)}/></span>{title}</h3>
             <div className="cv-rich-content" contentEditable={false} suppressContentEditableWarning role="textbox" aria-label={"Modifier "+title} aria-multiline="true"
               ref={node=>{if(activeField===key)activeEditorRef.current=node;if(node&&document.activeElement!==node)node.innerHTML=editableHtml(String(content||""));}}
@@ -292,16 +309,8 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
               {[{icon:"phone",text:value.phone},{icon:"mail",text:value.email},{icon:"map",text:value.city},{icon:"calendar",text:value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""},{icon:"flag",text:value.nationality},{icon:"car",text:value.drivingLicense ? "Permis "+value.drivingLicense : ""},{icon:"linkedin",text:value.linkedin},{icon:"globe",text:value.website},{icon:"heart",text:value.maritalStatus}].filter(item=>item.text?.trim()).map((item,index)=><div className="cv-contact-item" key={index}><CVContactIcon name={item.icon}/><span>{item.text}</span></div>)}
             </div>
           </header>
-          {[
-            ["education","FORMATION","education",value.education],
-            ["experience","EXPÉRIENCE","experience",value.experience],
-            ["objective","OBJECTIF PROFESSIONNEL","objective",value.objective],
-            ["certifications","CERTIFICATIONS ET ATTESTATIONS","certifications",value.certifications],
-            ["projects","PROJETS RÉALISÉS","projects",value.projects],
-            ["availability","DISPONIBILITÉ ET MOBILITÉ","availability",value.availability],
-            ["references","RÉFÉRENCES PROFESSIONNELLES","references",value.references]
-          ].filter(item=>String(item[3]||"").replace(/<[^>]*>/g,"").trim()).map(([key,title,icon,content])=><section className="cv-reference-main-section" key={String(key)}>
-            <h3><span>{icon}</span>{title}</h3>
+          {visibleMain.map(([key,title,icon,content])=><section className="cv-reference-main-section" key={String(key)}>
+            <h3><span><CVIcon name={String(icon)}/></span>{title}</h3>
             <div className="cv-rich-content" contentEditable suppressContentEditableWarning role="textbox" aria-label={"Modifier "+title} aria-multiline="true"
               ref={node=>{if(activeField===key)activeEditorRef.current=node;if(node&&document.activeElement!==node)node.innerHTML=editableHtml(String(content||""));}}
               onFocus={e=>{setActiveField(key as keyof CVEditorData);activeEditorRef.current=e.currentTarget;}}
@@ -314,7 +323,6 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
           {design.signatureDataUrl&&<img src={design.signatureDataUrl} alt="Signature manuscrite"/>}
         </footer>}
       </article>) : <div className="cv-reference-empty" role="status"><div className="cv-reference-empty-icon"><CVIcon name="edit"/></div><h3>Votre CV est prêt à être créé</h3><p>Ajoutez votre nom, vos coordonnées, votre profil et votre parcours dans « Modifier ». Votre CV professionnel apparaîtra ici automatiquement.</p></div>}
-      <button type="button" className="cv-simple-preview-button" onClick={()=>setTab("edit")}>← Retour à la modification</button>
     </>}
   </section>;
 }
