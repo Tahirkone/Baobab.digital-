@@ -7257,3 +7257,26 @@ body { overflow: hidden; }
  .app.app-client .tech-template-art svg { width:28px !important; height:28px !important; }
  .app.app-client .tech-template>b { font-size:11px !important; }
 }
+
+
+/* CYBER CLIENT — commandes : réduire le bruit visuel sans retirer les fonctions */
+.app.app-client .client-orders-heading > div > p { display:none !important; }
+.app.app-client .client-orders-heading { margin-bottom:10px !important; }
+.app.app-client .client-orders-screen section[aria-label="Carte de fidélité CYBER"] {
+  padding:8px 10px !important;
+  margin:7px 0 10px !important;
+  border-radius:15px !important;
+  box-shadow:0 2px 8px rgba(22,55,105,.04) !important;
+}
+.app.app-client .client-orders-screen section[aria-label="Carte de fidélité CYBER"] > .row:first-child { margin:0 !important; }
+.app.app-client .client-orders-screen section[aria-label="Carte de fidélité CYBER"] > .row:first-child > span { font-size:18px !important; }
+.app.app-client .client-orders-screen section[aria-label="Carte de fidélité CYBER"] [style*="grid-template-columns"] { gap:4px !important; margin:6px 0 !important; }
+.app.app-client .client-orders-screen section[aria-label="Carte de fidélité CYBER"] [style*="grid-template-columns"] > div { padding:5px 2px !important; border-radius:8px !important; }
+.app.app-client .client-orders-screen .client-order-summary { gap:7px !important; margin:10px 0 !important; }
+.app.app-client .client-orders-screen .client-order-summary button { min-height:66px !important; padding:8px 4px !important; border-radius:13px !important; }
+.app.app-client .client-orders-screen .client-order-summary button b { font-size:20px !important; }
+.app.app-client .client-orders-screen .client-order-summary button span { font-size:10px !important; }
+@media(max-width:390px) {
+ .app.app-client .client-orders-screen .client-order-summary { grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:5px !important; }
+ .app.app-client .client-orders-screen .client-order-summary button { min-height:60px !important; }
+}
