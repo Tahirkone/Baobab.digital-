@@ -6065,3 +6065,85 @@ body { overflow: hidden; }
   .cv-gallery-card{padding:3px}
   .cv-gallery-caption b{font-size:9px}
 }
+
+
+/* ===== CYBER CLIENT : adaptation grands écrans (ordinateur) ===== */
+@media (min-width: 900px) {
+  html, body, #root { min-height: 100%; height: auto; }
+  body { min-width: 760px; }
+  .app.app-client {
+    width: 100%;
+    max-width: none;
+    min-height: 100vh;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    box-shadow: none;
+  }
+  .app.app-client > .header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    width: 100%;
+    min-height: 78px;
+    padding: 14px max(32px, calc((100vw - 1320px) / 2));
+    background: rgba(255,255,255,.96);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 12px rgba(11,42,111,.05);
+  }
+  .app.app-client > .screen {
+    width: min(100% - 64px, 1320px);
+    max-width: 1320px;
+    min-height: calc(100vh - 150px);
+    margin: 0 auto;
+    padding: 28px 0 44px;
+    overflow: visible;
+  }
+  .app.app-client > .screen > h1 { font-size: 32px; letter-spacing: -.7px; }
+  .app.app-client > .screen > h2 { font-size: 21px; }
+  .app.app-client .card { padding: 22px; border-radius: 18px; }
+  .app.app-client .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .app.app-client .tile { min-height: 180px; aspect-ratio: auto; }
+  .app.app-client .money { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app.app-client .money .full { grid-column: auto; }
+  .app.app-client .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .app.app-client .filters .full { grid-column: 1 / -1; }
+  .app.app-client .tabbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 25;
+    width: min(100%, 1320px);
+    margin: 0 auto;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 10px 18px;
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -5px 22px rgba(11,42,111,.06);
+  }
+  .app.app-client .tab { flex-direction: row; justify-content: center; gap: 9px; padding: 10px 14px; font-size: 13px; }
+  .app.app-client .tab span:first-child { font-size: 19px; }
+  .app.app-client .list-row { padding: 17px 20px; }
+  .app.app-client .btn { max-width: 520px; }
+  .app.app-client .btn.small { max-width: none; }
+  .app.app-client .tech-home,
+  .app.app-client .client-catalog-screen,
+  .app.app-client .client-orders-screen { max-width: 1320px; }
+  .app.app-client .client-tools-shortcuts-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .app.app-client .tech-template-grid,
+  .app.app-client .tech-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .app.app-client .catalog-service-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+  .app.app-client .catalog-service-list > .list-row { margin: 0; min-width: 0; }
+  .app.app-client .client-order-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .app.app-client .client-order-card { min-width: 0; }
+  .app.app-client .cv-free-editor { position: fixed; }
+}
+@media (min-width: 900px) and (max-width: 1100px) {
+  .app.app-client > .screen { width: calc(100% - 48px); }
+  .app.app-client .tech-template-grid,
+  .app.app-client .tech-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) and (max-width: 1050px) {
+  .app.app-client .header .icons { gap: 4px; }
+  .app.app-client .header { gap: 10px; }
+}
