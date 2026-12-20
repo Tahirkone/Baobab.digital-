@@ -25,8 +25,6 @@ const fields: { key: keyof CVEditorData; label: string; placeholder: string; row
   {key:"website",label:"Site Internet / Portfolio",placeholder:"www.votre-portfolio.com"},
   {key:"maritalStatus",label:"Situation matrimoniale",placeholder:"Ex. Célibataire, marié(e), etc."},
   {key:"summary",label:"Profil",placeholder:"Présentez-vous en quelques phrases…",rows:3},
-  {key:"experience",label:"Expérience professionnelle",placeholder:"Poste, entreprise, dates et missions…",rows:5},
-  {key:"education",label:"Formation",placeholder:"Diplômes, établissements et dates…",rows:4},
   {key:"skills",label:"Compétences",placeholder:"Une compétence par ligne…",rows:3},
   {key:"languages",label:"Langues",placeholder:"Ex. Français : courant",rows:2},
   {key:"interests",label:"Centres d’intérêt",placeholder:"Vos centres d’intérêt…",rows:2},
@@ -75,7 +73,22 @@ function DirectPhoto({src,scale=100,offsetX=0,offsetY=0,onChange,alt}:{src:strin
   </div>;
 }
 
-export default function CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels}:Props) {
+export default 
+type CVEntry = { title: string; organization: string; period: string; details: string };
+const ENTRY_SEPARATOR = "\\n\\n---\\n\\n";
+function parseEntries(raw: string): CVEntry[] {
+  if (!raw.trim()) return [{title:"",organization:"",period:"",details:""}];
+  const blocks=raw.split(ENTRY_SEPARATOR);
+  return blocks.map((block,index)=>{
+    const lines=block.split("\\n");
+    if(lines.length>=3) return {title:lines[0]||"",organization:lines[1]||"",period:lines[2]||"",details:lines.slice(3).join("\\n")};
+    return {title:index===0?"": "",organization:"",period:"",details:block};
+  });
+}
+function serializeEntries(entries: CVEntry[]): string {
+  return entries.map(e=>[e.title,e.organization,e.period,e.details].map(x=>x.trim()).filter(Boolean).join("\\n")).filter(Boolean).join(ENTRY_SEPARATOR);
+}
+\nfunction CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels}:Props) {
   const [tab,setTab] = useState<"edit"|"preview">("edit");
   const [busy,setBusy] = useState(false);
   const [activeField,setActiveField] = useState<keyof CVEditorData>("summary");
@@ -94,6 +107,31 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
   },[design.signatureDataUrl,tab]);
 
   const update = (key:keyof CVEditorData,next:string) => onChange({...value,[key]:next});
+  const updateEntry = (key:"experience"|"education",index:number,field:keyof CVEntry,next:string) => {
+    const entries=parseEntries(value[key]); entries[index]={...entries[index],[field]:next};
+    update(key,serializeEntries(entries));
+  };
+  const addEntry = (key:"experience"|"education") => {
+    const entries=parseEntries(value[key]); entries.push({title:"",organization:"",period:"",details:""});
+    update(key,serializeEntries(entries));
+  };
+  const removeEntry = (key:"experience"|"education",index:number) => {
+    const entries=parseEntries(value[key]); entries.splice(index,1);
+    update(key,serializeEntries(entries));
+  };
+  const renderEntryGroup = (key:"experience"|"education",title:string,labels:{title:string;organization:string;period:string;details:string}) => {
+    const entries=parseEntries(value[key]);
+    return <section className="cv-simple-card cv-repeatable-group" key={key}>
+      <div className="cv-repeatable-heading"><h3>{title}</h3><button type="button" onClick={()=>addEntry(key)}>＋ Ajouter</button></div>
+      {entries.map((entry,index)=><div className="cv-repeatable-entry" key={index}>
+        <div className="cv-repeatable-entry-top"><b>{title} {index+1}</b>{entries.length>1&&<button type="button" onClick={()=>removeEntry(key,index)} aria-label={"Supprimer "+title.toLowerCase()+" "+(index+1)}>Supprimer</button>}</div>
+        <label>{labels.title}<input value={entry.title} placeholder={key==="experience"?"Ex. Assistant commercial":"Ex. Baccalauréat série A"} onChange={e=>updateEntry(key,index,"title",e.target.value)}/></label>
+        <label>{labels.organization}<input value={entry.organization} placeholder={key==="experience"?"Entreprise / Organisation":"Établissement / Université"} onChange={e=>updateEntry(key,index,"organization",e.target.value)}/></label>
+        <label>{labels.period}<input value={entry.period} placeholder="Ex. Janvier 2024 – Juin 2025" onChange={e=>updateEntry(key,index,"period",e.target.value)}/></label>
+        <label>{labels.details}<textarea rows={3} value={entry.details} placeholder={key==="experience"?"Missions, responsabilités et résultats (une idée par ligne)…":"Spécialité, mention ou matières principales…"} onChange={e=>updateEntry(key,index,"details",e.target.value)}/></label>
+      </div>)}
+    </section>;
+  };
   const escapeHtml = (input:string) => input.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   const sanitizeRichHtml = (input:string) => {
     const parsed = new DOMParser().parseFromString(input,"text/html");
@@ -204,6 +242,8 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
       <section className="cv-simple-card"><h3>Informations personnelles</h3><div className="cv-simple-fields">
         {fields.slice(0,11).map(f=><label key={f.key}>{f.label}<input type={f.type||"text"} value={value[f.key]} placeholder={f.type==="date"?undefined:f.placeholder} onChange={e=>update(f.key,e.target.value)}/></label>)}
       </div></section>
+      {renderEntryGroup("experience","Expériences professionnelles",{title:"Poste occupé",organization:"Entreprise / Organisation",period:"Période",details:"Missions et réalisations"})}
+      {renderEntryGroup("education","Formations et diplômes",{title:"Diplôme / Formation",organization:"Établissement",period:"Année / Période",details:"Spécialité / Mention"})}
       {fields.slice(11).map(f=><section className="cv-simple-card" key={f.key}><label className="cv-simple-field">{f.label}<textarea rows={f.rows||3} value={value[f.key]} placeholder={f.placeholder} onChange={e=>update(f.key,e.target.value)}/></label></section>)}
       <section className="cv-simple-card cv-date-signature-card"><h3>Date et signature</h3>
         <div className="cv-date-row">
