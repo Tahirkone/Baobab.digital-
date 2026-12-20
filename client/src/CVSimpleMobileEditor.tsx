@@ -131,12 +131,20 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
   // A long profile is moved out of the narrow blue rail to prevent tall, cramped lines.
   const plainLength = (item: (string | keyof CVEditorData)[]) => String(item[3]||"").replace(/<[^>]*>/g,"").trim().length;
   const profile = sidebarCandidates.find(item=>item[0]==="summary");
-  const moveProfile = !!profile && plainLength(profile)>170;
-  const moveOtherSidebar = mainTextLength < 900 ? sidebarCandidates.filter(item=>item[0]!=="summary")
-    : mainTextLength < 1250 ? sidebarCandidates.filter(item=>item[0]==="languages"||item[0]==="interests") : [];
+  const moveProfile = !!profile && plainLength(profile)>170 && sidebarCandidates.length>1;
+  // Move only secondary blocks to fill the white column; always keep at least one
+  // useful section in the blue rail so it never appears as an empty decoration.
+  const secondaryCandidates = sidebarCandidates.filter(item=>item[0]==="languages"||item[0]==="interests");
+  const moveOtherSidebar = mainTextLength < 900 ? secondaryCandidates.slice(0,1)
+    : mainTextLength < 1250 ? secondaryCandidates.slice(0,1) : [];
   const movedKeys = new Set<string>([...(moveProfile?["summary"]:[]),...moveOtherSidebar.map(item=>String(item[0]))]);
+  let visibleSidebar = sidebarCandidates.filter(item=>!movedKeys.has(String(item[0])));
+  if (visibleSidebar.length===0 && sidebarCandidates.length>0) {
+    const keepKey=String(sidebarCandidates[0][0]);
+    movedKeys.delete(keepKey);
+    visibleSidebar=sidebarCandidates.filter(item=>!movedKeys.has(String(item[0])));
+  }
   const movedToMain = sidebarCandidates.filter(item=>movedKeys.has(String(item[0])));
-  const visibleSidebar = sidebarCandidates.filter(item=>!movedKeys.has(String(item[0])));
   const visibleMain = [...movedToMain,...mainCandidates];
   const totalTextLength = [...sidebarCandidates,...mainCandidates].reduce((sum,item)=>sum+plainLength(item),0);
   const densityClass = totalTextLength > 1450 ? "cv-density-compact" : totalTextLength < 520 ? "cv-density-roomy" : "cv-density-normal";
