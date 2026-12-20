@@ -398,3 +398,46 @@
   .cv-workspace-shell .cv-project-main>span,.cv-workspace-shell .cv-project-main>small{font-size:10px}
   .cv-workspace-shell .cv-project-more{width:33px;height:35px}
 }
+
+/* CYBER mobile workspace refresh: native scrolling and clearer navigation */
+.cv-workspace-shell{
+ display:flex!important;flex-direction:column!important;flex:1 1 auto!important;
+ min-height:0!important;height:auto!important;max-height:none!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain;touch-action:pan-y;
+ padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;
+}
+.cv-workspace-shell .cv-app-bottom-nav{
+ position:sticky!important;bottom:0!important;z-index:35!important;
+ display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;
+ width:100%!important;margin:auto 0 0!important;
+ padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))!important;
+ border-top:1px solid #e6edf5!important;background:rgba(255,255,255,.98)!important;
+ box-shadow:0 -5px 18px rgba(25,55,90,.06)!important;
+}
+.cv-workspace-shell .cv-app-bottom-nav button{
+ display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
+ gap:9px!important;min-height:48px!important;padding:9px 12px!important;
+ border:1px solid transparent!important;border-radius:13px!important;
+ background:transparent!important;color:#718096!important;font-size:13px!important;font-weight:700!important;
+}
+.cv-workspace-shell .cv-app-bottom-nav button.active{
+ border-color:#dce8f7!important;background:#edf4fd!important;color:#1764c0!important;
+}
+.cv-workspace-shell .cv-nav-icon{display:grid;place-items:center;width:21px;height:21px}
+.cv-workspace-shell .cv-nav-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cv-workspace-shell .cv-projects-section-heading{align-items:center}
+.cv-workspace-shell .cv-project-count{
+ padding:7px 11px;border:1px solid #dce7f5;border-radius:20px;
+ background:#f4f8fe;color:#315b91;font-size:11px;font-weight:750;
+}
+.cv-workspace-shell .cv-project-row{transition:transform .15s,box-shadow .15s}
+.cv-workspace-shell .cv-project-row:active{transform:scale(.99)}
+.cv-workspace-shell .cv-project-menu{position:absolute}
+.cv-workspace-shell .cv-editor-page{width:100%;padding-top:12px!important}
+@media(max-width:760px){
+ .cv-workspace-shell{padding-bottom:0!important}
+ .cv-workspace-shell .cv-models-page{padding-top:12px!important;padding-bottom:28px!important}
+ .cv-workspace-shell .cv-projects-screen{width:calc(100% - 28px)!important;padding-bottom:28px!important}
+ .cv-workspace-shell .cv-app-bottom-nav{margin-top:12px!important}
+}
