@@ -6534,3 +6534,51 @@ body { overflow: hidden; }
   bottom: 0 !important;
   z-index: 100 !important;
 }
+
+
+/* Override à spécificité supérieure aux règles desktop .screen:not(.tech-home).
+   Les écrans plein écran doivent rester hors du layout desktop standard. */
+@media (min-width: 700px) {
+  .app.app-client .screen.messages-inbox-full:not(.tech-home) {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1000 !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 0 24px !important;
+    overflow-x: hidden !important;
+    overflow-y: scroll !important;
+    overscroll-behavior-y: contain !important;
+    touch-action: pan-y !important;
+  }
+  .app.app-client .screen.cv-builder-fullscreen:not(.tech-home) {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1000 !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 0 120px !important;
+    overflow-x: hidden !important;
+    overflow-y: scroll !important;
+    overscroll-behavior-y: contain !important;
+    touch-action: pan-y !important;
+  }
+  .app.app-client .screen.cv-builder-fullscreen:not(.tech-home) > *,
+  .app.app-client .screen.cv-builder-fullscreen:not(.tech-home) .cv-models-page,
+  .app.app-client .screen.cv-builder-fullscreen:not(.tech-home) .cv-projects-screen,
+  .app.app-client .screen.cv-builder-fullscreen:not(.tech-home) .cv-editor-page {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
