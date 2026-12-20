@@ -7280,3 +7280,76 @@ body { overflow: hidden; }
  .app.app-client .client-orders-screen .client-order-summary { grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:5px !important; }
  .app.app-client .client-orders-screen .client-order-summary button { min-height:60px !important; }
 }
+
+
+/* CYBER CLIENT — ajustements finaux demandés */
+.app.app-client .tech-template-art {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  overflow:visible !important;
+  box-sizing:border-box !important;
+  flex-shrink:0 !important;
+}
+.app.app-client .tech-template-art img,
+.app.app-client .tech-template-art svg,
+.app.app-client .tech-template-art .service-icon {
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  max-width:100% !important;
+  max-height:100% !important;
+  object-fit:contain !important;
+  object-position:center !important;
+  overflow:visible !important;
+}
+.app.app-client .tech-template-art img { padding:2px !important; }
+.app.app-client .tech-template { overflow:visible !important; min-width:0 !important; }
+.app.app-client .client-cv-quick-action {
+  display:flex !important;
+  align-items:center !important;
+  gap:11px !important;
+  margin:18px 0 !important;
+  padding:12px 14px !important;
+  border:1px solid #dce7f6 !important;
+  border-radius:15px !important;
+  background:#fff !important;
+  box-shadow:0 2px 8px rgba(22,55,105,.04) !important;
+}
+.app.app-client .client-cv-quick-action > span {
+  display:grid !important;
+  place-items:center !important;
+  flex:0 0 42px !important;
+  width:42px !important;
+  height:42px !important;
+  border-radius:12px !important;
+  background:#edf4ff !important;
+  color:#1764bd !important;
+  font-weight:850 !important;
+}
+.app.app-client .client-cv-quick-action > div { display:flex !important; flex:1 1 auto !important; min-width:0 !important; flex-direction:column !important; gap:3px !important; }
+.app.app-client .client-cv-quick-action b { color:#183f78 !important; font-size:14px !important; }
+.app.app-client .client-cv-quick-action small { color:#718096 !important; font-size:11px !important; }
+.app.app-client .client-cv-quick-action button { flex:0 0 auto !important; min-height:38px !important; padding:0 12px !important; border-radius:10px !important; background:#1764bd !important; color:#fff !important; font-size:12px !important; font-weight:750 !important; }
+.app.app-client .client-order-detail-screen { gap:10px !important; }
+.app.app-client .client-order-detail-screen .order-detail-heading { padding:13px 14px !important; }
+.app.app-client .client-order-detail-screen .order-detail-card { padding:13px 14px !important; }
+.app.app-client .client-order-detail-screen .order-detail-card h2 { margin-bottom:8px !important; font-size:15px !important; }
+.app.app-client .order-cancel-details {
+  padding:12px 14px !important;
+  border:1px solid #e5eaf2 !important;
+  border-radius:14px !important;
+  background:#fff !important;
+}
+.app.app-client .order-cancel-details summary {
+  color:#a54b4b !important;
+  font-weight:750 !important;
+  font-size:13px !important;
+  cursor:pointer !important;
+  list-style-position:inside !important;
+}
+.app.app-client .order-cancel-details p { margin:10px 0 6px !important; }
+.app.app-client .order-cancel-details textarea { min-height:76px !important; margin:5px 0 8px !important; }
+.app.app-client .order-cancel-details .btn { min-height:40px !important; }
+.app.app-client .order-download-primary { min-height:48px !important; border-radius:13px !important; font-weight:800 !important; }
+.app.app-client .order-detail-physical-delivery { border-left:3px solid #2873c8 !important; }
