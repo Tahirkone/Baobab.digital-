@@ -6374,3 +6374,81 @@ body { overflow: hidden; }
   .app.app-client .client-shared-topbar,
   .app.app-client .tech-tabbar { flex-shrink: 0 !important; }
 }
+
+
+
+/* CYBER CLIENT — défilement dédié aux onglets Discussions et Créer un CV.
+   Ces deux vues utilisent un plein écran fixe : elles doivent gérer leur
+   propre zone de défilement, sans dépendre du scroll du document parent. */
+.messages-inbox-full {
+  display: block !important;
+  height: var(--cyber-stable-height, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: var(--cyber-stable-height, 100dvh) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+  scrollbar-gutter: stable;
+}
+.messages-inbox-full > * {
+  flex-shrink: 0 !important;
+}
+.messages-fullscreen:not(.cv-builder-fullscreen) {
+  overflow: hidden !important;
+}
+.messages-fullscreen:not(.cv-builder-fullscreen) .wa-chat {
+  min-height: 0 !important;
+  flex: 1 1 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+}
+.cv-builder-fullscreen {
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: var(--cyber-stable-height, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+  scrollbar-gutter: stable;
+  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.cv-builder-fullscreen > .cv-projects-app-header,
+.cv-builder-fullscreen > .cv-models-page,
+.cv-builder-fullscreen > .cv-projects-screen,
+.cv-builder-fullscreen > .cv-editor-page,
+.cv-builder-fullscreen > .cv-workspace-notice {
+  flex-shrink: 0 !important;
+  overflow: visible !important;
+}
+.cv-builder-fullscreen .cv-app-bottom-nav {
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 100 !important;
+}
+@media (min-width: 700px) {
+  .messages-inbox-full,
+  .cv-builder-fullscreen {
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow-y: auto !important;
+  }
+  .cv-builder-fullscreen .cv-models-page,
+  .cv-builder-fullscreen .cv-projects-screen,
+  .cv-builder-fullscreen .cv-editor-page {
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
