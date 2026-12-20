@@ -138,6 +138,8 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
   const movedToMain = sidebarCandidates.filter(item=>movedKeys.has(String(item[0])));
   const visibleSidebar = sidebarCandidates.filter(item=>!movedKeys.has(String(item[0])));
   const visibleMain = [...movedToMain,...mainCandidates];
+  const totalTextLength = [...sidebarCandidates,...mainCandidates].reduce((sum,item)=>sum+plainLength(item),0);
+  const densityClass = totalTextLength > 1450 ? "cv-density-compact" : totalTextLength < 520 ? "cv-density-roomy" : "cv-density-normal";
   const update = (key:keyof CVEditorData,next:string) => onChange({...value,[key]:next});
   const updateEntry = (key:"experience"|"education",index:number,field:keyof CVEntry,next:string) => {
     const entries=parseEntries(value[key]); entries[index]={...entries[index],[field]:next};
@@ -301,7 +303,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
       </div></section>
     </> : <>
       {Object.values(value).some(item=>String(item||"").replace(/<[^>]*>/g,"").trim()) ? (
-      <article className={"cv-simple-paper cv-reference-paper cv-page-"+template} style={{borderTopColor:accent,"--cv-accent":accent,"--cv-photo-scale":`${(design.photoScale||100)/100}`} as React.CSSProperties}>
+      <article className={"cv-simple-paper cv-reference-paper cv-page-"+template+" "+densityClass} style={{borderTopColor:accent,"--cv-accent":accent,"--cv-photo-scale":`${(design.photoScale||100)/100}`} as React.CSSProperties}>
         <aside className="cv-reference-sidebar">
           {design.photoDataUrl&&<DirectPhoto src={design.photoDataUrl} alt="Photo du candidat" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>}
           {visibleSidebar.map(([key,title,icon,content])=><section className="cv-reference-side-section" key={String(key)}>
