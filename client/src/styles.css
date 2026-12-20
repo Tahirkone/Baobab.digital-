@@ -6284,3 +6284,40 @@ body { overflow: hidden; }
   .app.app-client .tech-tabbar { padding-left:20px !important; padding-right:20px !important; gap:4px !important; }
   .app.app-client .tech-tabbar button { padding-left:10px !important; padding-right:10px !important; }
 }
+
+
+/* Correctif défilement : sur ordinateur, la page défile au niveau du document,
+   sans enfermer le contenu dans une zone de hauteur fixe. Le mobile reste inchangé. */
+@media (min-width: 900px) {
+  html {
+    min-height: 100%;
+    height: auto !important;
+    overflow-y: auto !important;
+  }
+  body,
+  #root {
+    min-height: 100vh !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  .app.app-client {
+    min-height: 100vh !important;
+    height: auto !important;
+    flex: 0 0 auto !important;
+    overflow: visible !important;
+  }
+  .app.app-client > .screen {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .app.app-client .tech-home {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+}
