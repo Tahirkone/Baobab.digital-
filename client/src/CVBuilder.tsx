@@ -348,13 +348,13 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const recentDrafts = drafts;
   return <div className="screen cv-builder-fullscreen cv-workspace-shell">
     {workspaceTab === "projects" && <header className="cv-projects-app-header">
-      <button type="button" className="cv-workspace-back" onClick={onBack} aria-label="Retour à l’accueil">← Retour</button>
+      <button type="button" className="cv-workspace-back cv-project-home" onClick={onBack} aria-label="Retour à l’accueil">⌂</button>
       <div><small>CYBER · CRÉATION</small><h1>Tous les projets</h1></div>
       <button type="button" aria-label="Actualiser les projets" onClick={()=>void reload()} disabled={loading}>↻</button>
     </header>}
     {notice && <div className="notice cv-workspace-notice" role="status">{notice}</div>}
     {workspaceTab === "models" && <section className="cv-models-page">
-      <button type="button" className="cv-workspace-back" onClick={()=>setWorkspaceTab("projects")}>← Retour aux projets</button>
+      
       <CVVisualEditor screen="gallery" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} />
     </section>}
     {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={create}>
