@@ -406,3 +406,42 @@
  .cv-reference-main .cv-contact-grid{grid-template-columns:minmax(0,1fr);gap:6px}
  .cv-reference-main .cv-contact-item{font-size:8px}
 }
+
+/* Intelligent A4 composition: fit the page to the content instead of forcing empty height */
+.cv-reference-paper{
+  min-height:0!important;
+  height:auto!important;
+  aspect-ratio:210 / 297;
+  align-content:start;
+  grid-template-rows:min-content auto;
+}
+.cv-reference-sidebar,.cv-reference-main{min-height:0}
+.cv-reference-sidebar{align-self:stretch}
+.cv-reference-main{align-self:stretch}
+.cv-reference-main-section{break-inside:avoid;page-break-inside:avoid}
+.cv-reference-main-section .cv-rich-content,.cv-reference-side-section .cv-rich-content{
+  overflow-wrap:break-word;
+  word-break:normal;
+  hyphens:auto;
+}
+.cv-reference-main-section .cv-rich-content{font-size:clamp(11px,1.65vw,13px)!important;line-height:1.48!important}
+.cv-reference-side-section .cv-rich-content{font-size:clamp(10px,1.45vw,12px)!important;line-height:1.48!important}
+.cv-reference-main-section h3{font-size:clamp(11px,1.8vw,14px)!important}
+.cv-reference-side-section h3{font-size:clamp(10px,1.5vw,12px)!important}
+.cv-reference-main .cv-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.cv-reference-main .cv-contact-item span{overflow-wrap:anywhere;word-break:normal;hyphens:none}
+.cv-reference-main .cv-contact-item{min-width:0}
+.cv-reference-main .cv-contact-icon{flex:0 0 15px}
+.cv-reference-paper .cv-simple-paper-footer{align-self:end}
+@media(max-width:600px){
+ .cv-reference-paper{aspect-ratio:210 / 297;min-height:0!important}
+ .cv-reference-main{padding:18px 12px 15px}
+ .cv-reference-main-section .cv-rich-content{font-size:9px!important;line-height:1.45!important}
+ .cv-reference-side-section .cv-rich-content{font-size:8.5px!important;line-height:1.4!important}
+ .cv-reference-main-section h3{font-size:9px!important}
+ .cv-reference-side-section h3{font-size:8.5px!important}
+ .cv-reference-main .cv-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 7px}
+ .cv-reference-main .cv-contact-item{font-size:8px;line-height:1.25}
+ .cv-reference-main .cv-contact-icon{width:12px;height:12px;flex-basis:12px}
+}
+.cv-simple-preview-button{display:none!important}
