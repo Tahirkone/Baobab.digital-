@@ -115,11 +115,11 @@ async function extractFile(file: File): Promise<string> {
   throw new Error("Format non pris en charge. Importez un PDF ou un fichier Word .docx.");
 }
 
-export default function CVVisualEditor({ value, onChange, template, onTemplateChange, design, onDesignChange, screen = "editor", onTemplateSelected, onBackToModels }: {
+export default function CVVisualEditor({ value, onChange, template, onTemplateChange, design, onDesignChange, screen = "editor", onTemplateSelected, onBackToModels, onSave, onExportPDF }: {
   value: CVEditorData; onChange: (value: CVEditorData) => void;
   template: typeof templates[number]["id"]; onTemplateChange: (value: typeof templates[number]["id"]) => void;
   design: CVDesign; onDesignChange: (value: CVDesign) => void;
-  screen?: "gallery" | "editor"; onTemplateSelected?: () => void; onBackToModels?: () => void;
+  screen?: "gallery" | "editor"; onTemplateSelected?: () => void; onBackToModels?: () => void; onSave?: () => void; onExportPDF?: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
@@ -219,7 +219,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
     } catch (error) { setMessage(error instanceof Error ? error.message : "Impossible de lire ce fichier."); }
     finally { setImporting(false); if (fileRef.current) fileRef.current.value = ""; }
   };
-  if (screen === "editor") return <CVSimpleMobileEditor value={value} onChange={onChange} design={design} onDesignChange={onDesignChange} template={template} onBackToModels={onBackToModels} />;
+  if (screen === "editor") return <CVSimpleMobileEditor value={value} onChange={onChange} design={design} onDesignChange={onDesignChange} template={template} onBackToModels={onBackToModels} onSave={onSave} onExportPDF={onExportPDF} />;
   if (screen === "gallery") return <section className="cv-canva cv-model-gallery-page">
     <div className="cv-canva-top"><div><b>Qu’allez-vous créer aujourd’hui ?</b><small>Choisissez un modèle gratuit pour commencer votre CV.</small></div></div>
     <label className="cv-gallery-search"><span aria-hidden="true">⌕</span><input value={templateSearch} onChange={event=>setTemplateSearch(event.target.value)} placeholder="Rechercher un modèle de CV" aria-label="Rechercher un modèle de CV"/>{templateSearch && <button type="button" onClick={()=>setTemplateSearch("")} aria-label="Effacer la recherche">×</button>}</label>
