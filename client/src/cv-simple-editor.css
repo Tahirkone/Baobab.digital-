@@ -381,3 +381,28 @@
 .cv-simple-editor{max-width:1120px;background:#f4f8fd}
 .cv-simple-editor:has(.cv-reference-paper){padding-top:8px}
 .cv-reference-paper .cv-reference-sidebar .cv-photo-direct{touch-action:pan-y}
+
+/* Final polish: restrained icons, clean preview state and readable contact rows */
+.cv-reference-toolbar button svg{width:22px;height:22px;display:block;color:currentColor}
+.cv-reference-toolbar button{font-size:12px;letter-spacing:.1px}
+.cv-reference-toolbar button.active{background:#1558b8}
+.cv-reference-toolbar button:not(.active):hover{background:#f3f7fc}
+.cv-rich-toolbar-hidden{display:none!important}
+.cv-reference-side-section h3 span,.cv-reference-main-section h3 span{display:inline-flex;align-items:center;justify-content:center}
+.cv-reference-side-section h3 span svg,.cv-reference-main-section h3 span svg{width:15px;height:15px;display:block}
+.cv-reference-empty{width:100%;max-width:900px;min-height:360px;margin:0 auto 18px;padding:40px 24px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#fff;border:1px solid #dce5ef;border-radius:16px;box-shadow:0 10px 28px rgba(22,52,91,.08);color:#26364a}
+.cv-reference-empty-icon{width:54px;height:54px;border-radius:15px;background:#edf4ff;color:#2457a7;display:grid;place-items:center;margin-bottom:15px}
+.cv-reference-empty-icon svg{width:26px;height:26px}
+.cv-reference-empty h3{margin:0 0 8px;font-size:19px;font-weight:800}
+.cv-reference-empty p{max-width:440px;margin:0;color:#65758a;font-size:14px;line-height:1.6}
+.cv-reference-main .cv-contact-grid{grid-template-columns:minmax(0,1fr);gap:7px}
+.cv-reference-main .cv-contact-item{white-space:normal;overflow-wrap:break-word;word-break:normal}
+.cv-reference-main .cv-contact-item span{overflow-wrap:break-word;word-break:normal}
+@media(max-width:600px){
+ .cv-reference-toolbar button svg{width:20px;height:20px}
+ .cv-reference-empty{min-height:300px;padding:28px 18px}
+ .cv-reference-empty h3{font-size:17px}
+ .cv-reference-empty p{font-size:13px}
+ .cv-reference-main .cv-contact-grid{grid-template-columns:minmax(0,1fr);gap:6px}
+ .cv-reference-main .cv-contact-item{font-size:8px}
+}

@@ -362,8 +362,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement automatique en cours…</div>}
       {saveState === "saved" && <div className="cv-save-status cv-save-status-success" role="status">✓ Modifications enregistrées dans vos Projets.</div>}
       {saveState === "error" && <div className="cv-save-status" role="alert">La sauvegarde a échoué. Vérifiez votre connexion puis utilisez « Enregistrer le CV dans Projets » pour réessayer.</div>}
-      <button className="btn cv-single-save-continue" type="button" onClick={()=>void saveProjectManually()} disabled={manualSaving || busy}>{manualSaving?"Enregistrement…":"Enregistrer le CV dans Projets"}</button>
-      <button className="btn cv-single-save-continue" type="submit" disabled={busy}>{busy?"Enregistrement…":"Enregistrer dans Projets et continuer"}</button>
+      <button className="btn cv-single-save-continue" type="submit" disabled={busy}>{busy?"Préparation…":"Commander ce CV"}</button>
     </form>)}
     {workspaceTab === "projects" && <section className="cv-projects-screen">
       <div className="cv-projects-section-heading"><div><small>VOTRE ESPACE</small><h2>Mes projets</h2></div><button type="button" className="cv-project-new" onClick={()=>setWorkspaceTab("models")}>＋ Nouveau CV</button></div>
