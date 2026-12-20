@@ -7131,3 +7131,53 @@ body { overflow: hidden; }
     flex:0 0 auto !important;
   }
 }
+
+
+/* CYBER CLIENT — simplification fidélité, prestations et détails de commande */
+.client-orders-screen > section[aria-label="Carte de fidélité CYBER"]{
+  padding:8px!important;
+  margin:7px 0 10px!important;
+  border-radius:14px!important;
+  box-shadow:none!important;
+}
+.client-orders-screen > section[aria-label="Carte de fidélité CYBER"] .row:first-child{gap:6px!important}
+.client-orders-screen > section[aria-label="Carte de fidélité CYBER"] .row:first-child > span{font-size:18px!important}
+.client-orders-screen > section[aria-label="Carte de fidélité CYBER"] .row:first-child .small{font-size:11px!important;letter-spacing:.8px!important}
+.client-orders-screen > section[aria-label="Carte de fidélité CYBER"] > div[style*="grid-template-columns"]{gap:4px!important;margin:6px 0!important}
+.client-orders-screen > section[aria-label="Carte de fidélité CYBER"] > div[style*="grid-template-columns"] > div{padding:4px 2px!important;border-radius:8px!important}
+.client-orders-screen > section[aria-label="Carte de fidélité CYBER"] > div[style*="grid-template-columns"] > div > div:first-child{font-size:14px!important}
+.client-orders-screen > section[aria-label="Carte de fidélité CYBER"] > div[style*="grid-template-columns"] > div > div:last-child{font-size:9px!important}
+.client-orders-screen > section[aria-label="Carte de fidélité CYBER"] .row.between{font-size:12px!important;margin-top:4px!important}
+.tech-template-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+}
+.tech-template{
+  min-width:0!important;
+  min-height:76px!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  padding:9px!important;
+  border:1px solid var(--border)!important;
+  border-radius:13px!important;
+  background:#fff!important;
+  box-shadow:none!important;
+  text-align:left!important;
+}
+.tech-template-art{
+  flex:0 0 48px!important;
+  width:48px!important;
+  height:48px!important;
+  display:grid!important;
+  place-items:center!important;
+  border-radius:11px!important;
+  background:#eef3fb!important;
+}
+.tech-template-art .service-icon{width:42px!important;height:42px!important;font-size:25px!important;background:transparent!important}
+.tech-template>b{min-width:0!important;font-size:12px!important;line-height:1.3!important;overflow-wrap:anywhere!important}
+.tech-template small{display:none!important}
+@media(max-width:390px){.tech-template-grid{grid-template-columns:1fr!important}.tech-template{min-height:66px!important}}
