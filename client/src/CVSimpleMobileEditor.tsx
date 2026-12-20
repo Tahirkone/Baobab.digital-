@@ -78,15 +78,14 @@ type CVEntry = { title: string; organization: string; period: string; details: s
 const ENTRY_SEPARATOR = "\\n\\n---\\n\\n";
 function parseEntries(raw: string): CVEntry[] {
   if (!raw.trim()) return [{title:"",organization:"",period:"",details:""}];
-  const blocks=raw.split(ENTRY_SEPARATOR);
-  return blocks.map((block,index)=>{
-    const lines=block.split("\\n");
-    if(lines.length>=3) return {title:lines[0]||"",organization:lines[1]||"",period:lines[2]||"",details:lines.slice(3).join("\\n")};
-    return {title:index===0?"": "",organization:"",period:"",details:block};
+  return raw.split(ENTRY_SEPARATOR).map(block=>{
+    if (!block.startsWith("▸ ")) return {title:"",organization:"",period:"",details:block};
+    const lines=block.slice(2).split("\\n");
+    return {title:lines[0]||"",organization:lines[1]||"",period:lines[2]||"",details:lines.slice(3).join("\\n")};
   });
 }
 function serializeEntries(entries: CVEntry[]): string {
-  return entries.map(e=>[e.title,e.organization,e.period,e.details].map(x=>x.trim()).filter(Boolean).join("\\n")).filter(Boolean).join(ENTRY_SEPARATOR);
+  return entries.map(e=>"▸ "+[e.title,e.organization,e.period,e.details].map(x=>x.trim()).join("\\n")).join(ENTRY_SEPARATOR);
 }
 \nfunction CVSimpleMobileEditor({value,onChange,design,template,onDesignChange,onBackToModels}:Props) {
   const [tab,setTab] = useState<"edit"|"preview">("edit");
