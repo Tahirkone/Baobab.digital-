@@ -883,7 +883,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
           <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></div>
-        <div className="card"><h2>Détails de la demande</h2><div>{detail.item}</div>
+        <div className="card order-detail-card order-detail-summary"><h2>Votre demande</h2><div>{detail.item}</div>
           {!detail.priceFinalized && <div className="notice">Cette commande attend votre validation du prix. Vérifiez ou modifiez le montant, puis quittez le champ pour enregistrer le prix définitif.</div>}
           {(detail.pay === "non_confirme" || detail.pay === "confirme") && <div className="notice">Le montant est verrouillé car un paiement est en attente ou déjà confirmé.</div>}
           <Field label={detail.priceFinalized ? "Prix définitif (FCFA)" : "Confirmer le prix définitif (FCFA)"}><input type="number" min="0" disabled={detail.pay === "non_confirme" || detail.pay === "confirme"} key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix définitif enregistré")} /></Field>
@@ -1818,19 +1818,20 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     if (tab === 8) return <Suspense fallback={<div className="screen">Chargement de votre bibliothèque…</div>}><LazyPersonalLibrary userId={guest ? "" : user.id} guest={guest} onAuth={() => onAuth?.(false)} toast={toast} onBack={() => setTab(0)} onOpenOrder={(orderId) => { setTab(1); setOpen(orderId); void reload(); }} /></Suspense>;
     if (tab === 5) return <div className="screen document-tools-screen"><Suspense fallback={<div>Chargement des outils documents…</div>}><LazyDocumentTools onBack={() => setTab(0)} toast={toast} logo={brand.logo} brandName={brand.name} slogan={s.slogan} onAuth={() => onAuth?.(false)} /></Suspense></div>;
     if (detail) return (
-      <div className="screen">
-        <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
-        <h2>{detail.num}</h2>
-        <div className="row between"><span className="muted">{detail.date}</span><ClientOrderBadge order={detail} /></div>
+      <div className="screen client-order-detail-screen">
+        <button className="back order-detail-back" onClick={() => setOpen(null)}>‹ Mes commandes</button>
+        <div className="order-detail-heading">
+          <div><span className="order-detail-eyebrow">SUIVI DE COMMANDE</span><h1>{detail.num}</h1><span className="muted">{detail.date}</span></div>
+          <ClientOrderBadge order={detail} />
+        </div>
         {whatsappHref(s.whatsappPhone, `Bonjour CYBER, je souhaite des informations concernant ma commande ${detail.num}.`) && <a className="btn second" href={whatsappHref(s.whatsappPhone, `Bonjour CYBER, je souhaite des informations concernant ma commande ${detail.num}.`)} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",textDecoration:"none"}}>Question sur cette commande · WhatsApp</a>}
         {detail.pay === "non_confirme" && <div className="notice">Un paiement est en cours de vérification. Vous ne pouvez pas annuler cette commande tant que le paiement n’a pas été refusé ou confirmé. En cas de difficulté, contactez CYBER.</div>}
          {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && detail.pay !== "non_confirme" && <div className="card"><h2>Annuler ma demande</h2><p className="muted small">Indiquez pourquoi vous souhaitez annuler. Ce motif sera enregistré.</p><Field label="Motif obligatoire"><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Expliquez la raison de l'annulation…" /></Field><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer l'annulation</button></div>}
         <div className="card"><h2>Détails de la demande</h2>
           <div className="row between"><span>{detail.item}</span><span className="price">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</span></div>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
-          <p className="small muted"></p>
         </div>
-        <div className="card"><h2>Mode et suivi de livraison</h2>
+        <div className="card order-detail-card"><h2>Livraison</h2>
           <p><b>{detail.deliveryMethod === "home" ? "Livraison à domicile" : detail.deliveryMethod === "pickup" ? "Retrait dans un point officiel CYBER" : "Livraison numérique"}</b></p>
           {detail.deliveryMethod !== "digital" && <>
             <div className="row between"><span className="muted small">État</span><b>{({ a_preparer: "À préparer", en_preparation: "En préparation", prete: "Prête", en_livraison: "En livraison", livree: "Livrée", disponible_retrait: "Disponible au retrait", retiree: "Retirée", echec: "Incident de livraison" } as Record<string,string>)[detail.deliveryStatus] || "En attente de prise en charge"}</b></div>
@@ -1841,7 +1842,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           </>}
           {detail.deliveryMethod === "digital" && <p className="small muted">Votre document sera accessible dans cette commande après sa préparation et la confirmation du paiement.</p>}
         </div>
-        <div className="card"><h2>Votre document</h2>
+        <div className="card order-detail-card"><h2>Document livré</h2>
           {detail.files.filter((file) => file.kind === "deliverable").length === 0
             ? <div className="document-preview"><span>📄</span><b>{detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0) ? "Document en préparation" : "NON PAYÉ"}</b><p className="small muted">Le document final sera accessible ici après sa livraison et la confirmation du paiement.</p></div>
             : detail.files.filter((file) => file.kind === "deliverable").map((file) => detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)
@@ -1857,12 +1858,12 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                   } catch (e: any) { previewWindow?.close(); toast(e.message || "Aperçu indisponible."); }
                 }}>Aperçu · NON PAYÉ</button>)}
         </div>
-        {detail.products.length > 0 && <div className="card"><h2>Mes produits numériques</h2>
+        {detail.products.length > 0 && <div className="card order-detail-card"><h2>Produits numériques</h2>
           {detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0) ? detail.products.map((product) => <button key={product.id} className="list-row" onClick={async () => { try { await downloadProduct(detail.id, product.id, product.name); } catch (e: any) { toast(e.message || "Téléchargement indisponible."); } }}><span className="grow">{product.name}</span><span className="price small">Télécharger</span></button>)
             : <p className="muted small">Vos produits seront disponibles après confirmation du paiement.</p>}
         </div>}
-        {detail.status === "terminee" && <div className="card">
-          <h2>Votre avis sur cette commande</h2>
+        {detail.status === "terminee" && <div className="card order-detail-card order-detail-review">
+          <h2>Votre avis</h2>
           {reviewLoading ? <p className="muted small">Chargement…</p> : orderReview ? <>
             <div className="price">{"★".repeat(orderReview.rating)}{"☆".repeat(5 - orderReview.rating)} · {orderReview.rating}/5</div>
             {orderReview.comment && <p>{orderReview.comment}</p>}
@@ -1887,7 +1888,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>}
         <button className="btn second" onClick={() => { setMessageOrderNum(detail.num); setTab(2); }}>Discuter avec l'équipe</button>
         {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
-        <div className="card"><div className="row between"><h2>Paiement sécurisé</h2><Badge k={detail.pay} /></div>
+        <div className="card order-detail-card order-detail-payment"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           {!detail.priceFinalized ? <div className="notice">Le prix définitif est en cours de validation par CYBER. Vous pourrez payer dès que le montant sera confirmé.</div> : <>
           <div className="price">{fcfa(detail.total)}</div>
           {detail.total === 0 ? <div className="notice">Commande gratuite. Aucun paiement nécessaire.</div> : (detail.total < 200 || detail.total > 1000000) ? <div className="notice">{detail.total < 200 ? "Le paiement SebPay commence à 200 FCFA." : "Le paiement SebPay est limité à 1 000 000 FCFA par transaction."} Contactez CYBER pour organiser le règlement de ce montant.</div> : <>
