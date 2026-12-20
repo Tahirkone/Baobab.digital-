@@ -7353,3 +7353,54 @@ body { overflow: hidden; }
 .app.app-client .order-cancel-details .btn { min-height:40px !important; }
 .app.app-client .order-download-primary { min-height:48px !important; border-radius:13px !important; font-weight:800 !important; }
 .app.app-client .order-detail-physical-delivery { border-left:3px solid #2873c8 !important; }
+
+
+/* CYBER — carte CV compacte et professionnelle sur l'accueil */
+.client-cv-quick-action {
+  min-height: 104px;
+  margin: 14px 0 18px;
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: 54px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid #dce7f5;
+  border-radius: 18px;
+  background: linear-gradient(110deg,#f7faff 0%,#ffffff 72%);
+  box-shadow: 0 5px 18px rgba(24,62,112,.07);
+}
+.client-cv-quick-action > span {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #e8f0fb;
+  color: #174b83;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+.client-cv-quick-action > div { min-width: 0; display: grid; gap: 4px; }
+.client-cv-quick-action > div b { color: #183b63; font-size: 16px; line-height: 1.25; }
+.client-cv-quick-action > div small { color: #68788e; font-size: 12px; line-height: 1.4; }
+.client-cv-quick-action > button {
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid #1e5b9d;
+  border-radius: 11px;
+  background: #1e5b9d;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(30,91,157,.16);
+}
+.client-cv-quick-action > button:active { transform: translateY(1px); }
+@media(max-width:380px) {
+  .client-cv-quick-action { min-height: 92px; padding: 12px; grid-template-columns: 46px minmax(0,1fr) auto; gap: 10px; }
+  .client-cv-quick-action > span { width: 44px; height: 44px; border-radius: 12px; font-size: 15px; }
+  .client-cv-quick-action > div b { font-size: 14px; }
+  .client-cv-quick-action > div small { font-size: 11px; }
+  .client-cv-quick-action > button { min-height: 37px; padding: 0 11px; font-size: 12px; }
+}
