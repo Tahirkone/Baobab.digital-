@@ -146,6 +146,10 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
   }
   const movedToMain = sidebarCandidates.filter(item=>movedKeys.has(String(item[0])));
   const visibleMain = [...movedToMain,...mainCandidates];
+  // Single-column templates must not reserve a hidden left rail.
+  // Their profile, skills, languages and interests belong in the full-width content flow.
+  const hasSidebar = ["modern","student","elegant","compact","sidebar"].includes(template);
+  const documentMain = hasSidebar ? visibleMain : [...sidebarCandidates,...mainCandidates];
   const totalTextLength = [...sidebarCandidates,...mainCandidates].reduce((sum,item)=>sum+plainLength(item),0);
   const densityClass = totalTextLength > 1450 ? "cv-density-compact" : totalTextLength < 520 ? "cv-density-roomy" : "cv-density-normal";
   const update = (key:keyof CVEditorData,next:string) => onChange({...value,[key]:next});
@@ -312,7 +316,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
     </> : <>
       {Object.values(value).some(item=>String(item||"").replace(/<[^>]*>/g,"").trim()) ? (
       <article className={"cv-simple-paper cv-reference-paper cv-page-"+template+" "+densityClass} style={{borderTopColor:accent,"--cv-accent":accent,"--cv-photo-scale":`${(design.photoScale||100)/100}`} as React.CSSProperties}>
-        <aside className="cv-reference-sidebar">
+        {hasSidebar&&<aside className="cv-reference-sidebar">
           {design.photoDataUrl&&<DirectPhoto src={design.photoDataUrl} alt="Photo du candidat" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>}
           {visibleSidebar.map(([key,title,icon,content])=><section className="cv-reference-side-section" key={String(key)}>
             <h3><span><CVIcon name={String(icon)}/></span>{title}</h3>
@@ -321,8 +325,8 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
               onFocus={e=>{setActiveField(key as keyof CVEditorData);activeEditorRef.current=e.currentTarget;}}
               onInput={e=>update(key as keyof CVEditorData,sanitizeRichHtml(e.currentTarget.innerHTML))}/>
           </section>)}
-        </aside>
-        <main className="cv-reference-main">
+        </aside>}
+        <main className={"cv-reference-main "+(!hasSidebar?"cv-reference-main-full":"")}>
           <header className="cv-reference-head">
             <div className="cv-reference-name">{[value.firstName,value.lastName].filter(Boolean).join(" ")}</div>
             {value.jobTitle?.trim()&&<div className="cv-reference-role">{value.jobTitle}</div>}
@@ -330,7 +334,7 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
               {[{icon:"phone",text:value.phone},{icon:"mail",text:value.email},{icon:"map",text:value.city},{icon:"calendar",text:value.birthDate ? "Né(e) le "+new Date(value.birthDate+"T00:00:00").toLocaleDateString("fr-FR") : ""},{icon:"flag",text:value.nationality},{icon:"car",text:value.drivingLicense ? "Permis "+value.drivingLicense : ""},{icon:"linkedin",text:value.linkedin},{icon:"globe",text:value.website},{icon:"heart",text:value.maritalStatus}].filter(item=>item.text?.trim()).map((item,index)=><div className="cv-contact-item" key={index}><CVContactIcon name={item.icon}/><span>{item.text}</span></div>)}
             </div>
           </header>
-          {visibleMain.map(([key,title,icon,content])=><section className="cv-reference-main-section" key={String(key)}>
+          {documentMain.map(([key,title,icon,content])=><section className="cv-reference-main-section" key={String(key)}>
             <h3><span><CVIcon name={String(icon)}/></span>{title}</h3>
             <div className="cv-rich-content" contentEditable suppressContentEditableWarning role="textbox" aria-label={"Modifier "+title} aria-multiline="true"
               ref={node=>{if(activeField===key)activeEditorRef.current=node;if(node&&document.activeElement!==node)node.innerHTML=editableHtml(String(content||""));}}
