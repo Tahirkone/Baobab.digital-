@@ -416,6 +416,14 @@ export const act = {
     const { error } = await sb.rpc("cancel_order", { oid: orderId, p_reason: reason.trim() });
     if (error) throw error;
   },
+  requestOrderCancellation: async (orderId: string, reason: string) => {
+    const { error } = await sb.rpc("request_order_cancellation", { p_order_id: orderId, p_reason: reason.trim() });
+    if (error) throw error;
+  },
+  reviewOrderCancellation: async (requestId: string, decision: "approved" | "rejected", note = "") => {
+    const { error } = await sb.rpc("review_order_cancellation", { p_request_id: requestId, p_decision: decision, p_admin_note: note.trim() || null });
+    if (error) throw error;
+  },
   setStatus: (orderId: string, status: Status) => sb.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", orderId),
   setPrice: (orderId: string, total: number) => sb.from("orders").update({ total_fcfa: total, price_finalized: true, updated_at: new Date().toISOString() }).eq("id", orderId),
   addFile: insertFile,
