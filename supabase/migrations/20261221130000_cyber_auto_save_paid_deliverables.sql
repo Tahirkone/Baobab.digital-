@@ -3,7 +3,7 @@
 create or replace function public.cyber_sync_paid_deliverables_to_library(p_order_id uuid)
 returns integer
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -62,7 +62,7 @@ $$;
 create or replace function public.cyber_sync_library_after_deliverable_insert()
 returns trigger
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 begin
@@ -76,7 +76,7 @@ $$;
 create or replace function public.cyber_sync_library_after_payment_confirmation()
 returns trigger
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 begin

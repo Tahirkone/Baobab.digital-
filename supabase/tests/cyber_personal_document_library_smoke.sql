@@ -35,5 +35,10 @@ begin
   if has_function_privilege('authenticated','public.cyber_sync_paid_deliverables_to_library(uuid)','EXECUTE') then
     raise exception 'clients must not execute the internal library sync function';
   end if;
+  if not exists (
+    select 1 from pg_proc
+    where oid = 'public.cyber_sync_paid_deliverables_to_library(uuid)'::regprocedure
+      and prosecdef
+  ) then raise exception 'internal library sync must run with controlled trigger privileges'; end if;
 end $$;
 rollback;
