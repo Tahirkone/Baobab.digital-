@@ -7494,3 +7494,9 @@ body { overflow: hidden; }
   .client-tools-shortcuts-grid > button { min-height:102px !important; }
   .client-tools-shortcuts-grid .client-shortcut-icon { width:42px !important; height:42px !important; min-width:42px !important; }
 }
+
+
+/* CYBER — bouton de création CV sans icône + */
+.client-cv-create-row > button { justify-content:center; text-align:center; }
+.client-cv-create-copy { align-items:center; text-align:center; }
+.client-cv-create-arrow { margin-left:4px; }
