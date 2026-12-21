@@ -8,6 +8,7 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "https://cyber-client-live.konetahir10.workers.dev",
   "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type, x-turnstile-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Expose-Headers": "Retry-After",
   "Vary": "Origin",
   "Cache-Control": "no-store",
 };
