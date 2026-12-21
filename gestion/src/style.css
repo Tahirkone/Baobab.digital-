@@ -2199,3 +2199,8 @@ body { overflow: hidden; }
 .cyber-dashboard .dashboard-panel { border-radius:16px; box-shadow:0 8px 24px rgba(26,54,85,.055); }
 .cyber-dashboard .dashboard-panel-title h2 { font-size:16px!important; }
 @media (prefers-reduced-motion: reduce) { .cyber-dashboard .dashboard-kpi { transition:none; } }
+
+
+/* Identité visuelle NEXO : bleu du logo, sans effet sur les autres couleurs de l’interface. */
+.brand { background: linear-gradient(115deg, #0758F5 0%, #0926B8 58%, #061A83 100%); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+.login-heading .brand, .header .brand { color: transparent !important; }
