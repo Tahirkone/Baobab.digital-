@@ -115,6 +115,18 @@ async function extractFile(file: File): Promise<string> {
   throw new Error("Format non pris en charge. Importez un PDF ou un fichier Word .docx.");
 }
 
+function CategoryIcon({category}:{category:string}) {
+  const common={fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round" as const,strokeLinejoin:"round" as const};
+  return <svg className="cv-category-icon" viewBox="0 0 24 24" aria-hidden="true" {...common}>
+    {category==="Tous" ? <><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></>
+    : category==="Professionnel" ? <><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 12h18M10 12v2h4v-2"/></>
+    : category==="Moderne" ? <><path d="M12 3 21 12 12 21 3 12 12 3Z"/><circle cx="12" cy="12" r="2.5"/></>
+    : category==="Étudiant" ? <><path d="m2 9 10-5 10 5-10 5L2 9Z"/><path d="M6 11v5c3 3 9 3 12 0v-5M22 9v6"/></>
+    : category==="Simple" ? <><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></>
+    : <><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></>}
+  </svg>;
+}
+
 export default function CVVisualEditor({ value, onChange, template, onTemplateChange, design, onDesignChange, screen = "editor", onTemplateSelected, onBackToModels, onSave, onExportPDF }: {
   value: CVEditorData; onChange: (value: CVEditorData) => void;
   template: typeof templates[number]["id"]; onTemplateChange: (value: typeof templates[number]["id"]) => void;
@@ -223,16 +235,33 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
   if (screen === "gallery") return <section className="cv-canva cv-model-gallery-page">
     <div className="cv-reference-gallery-top">
       <div className="cv-reference-gallery-title"><b>Modèles de CV</b><small>Choisissez une présentation professionnelle pour votre CV.</small></div>
-      <label className="cv-reference-search"><span aria-hidden="true">⌕</span><input value={templateSearch} onChange={event=>setTemplateSearch(event.target.value)} placeholder="Rechercher un modèle…" aria-label="Rechercher un modèle"/>{templateSearch && <button type="button" onClick={()=>setTemplateSearch("")} aria-label="Effacer">×</button>}</label>
+      <label className="cv-reference-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input value={templateSearch} onChange={event=>setTemplateSearch(event.target.value)} placeholder="Rechercher un modèle…" aria-label="Rechercher un modèle"/>{templateSearch && <button type="button" onClick={()=>setTemplateSearch("")} aria-label="Effacer">×</button>}</label>
     </div>
     <div className="cv-reference-categories" aria-label="Catégories de modèles">
-      {["Tous","Professionnel","Moderne","Étudiant","Simple","Créatif"].map(category=><button type="button" key={category} className={templateCategory===category?"active":""} onClick={()=>setTemplateCategory(category)}><span aria-hidden="true">{category==="Tous"?"▦":category==="Professionnel"?"▣":category==="Moderne"?"◈":category==="Étudiant"?"⌂":category==="Simple"?"▤":"✧"}</span> {category}{category==="Tous"?" (10)":""}</button>)}
+      {["Tous","Professionnel","Moderne","Étudiant","Simple","Créatif"].map(category=><button type="button" key={category} className={templateCategory===category?"active":""} onClick={()=>setTemplateCategory(category)}><CategoryIcon category={category}/>{category}{category==="Tous"?" (10)":""}</button>)}
     </div>
     <div className="cv-reference-template-grid">
       {visibleTemplates.map((item,index)=><article className={"cv-reference-template-card "+(template===item.id?"active":"")} key={item.id}>
         <button type="button" className={"cv-reference-paper cv-reference-"+item.id} onClick={()=>{selectTemplate(item.id);onTemplateSelected?.();}} aria-label={"Aperçu et choisir le modèle "+item.name} aria-pressed={template===item.id}>
-          <span className="cv-ref-sidebar"><i className="cv-ref-avatar"/><b>PROFIL</b><i/><i/><i/><b>COMPÉTENCES</b><i/><i/><b>LANGUES</b><i/><i/><b>INTÉRÊTS</b><i/></span>
-          <span className="cv-ref-main"><b className="cv-ref-name">Prénom NOM</b><small className="cv-ref-role">Intitulé du poste</small><span className="cv-ref-contact"><i/><i/><i/><i/></span><b className="cv-ref-heading">FORMATION</b><i/><i/><i className="short"/><b className="cv-ref-heading">EXPÉRIENCE</b><i/><i/><i className="short"/><b className="cv-ref-heading">COMPÉTENCES</b><i/><i/><i className="short"/><span className="cv-ref-signature"/></span>
+          {item.id!=="classic" && item.id!=="minimal" && item.id!=="academic" && <span className="cv-ref-sidebar">
+            {item.id!=="compact" && <i className="cv-ref-avatar"/>}
+            <b>PROFIL</b><i/><i/><b>{item.id==="student"?"FORMATION":"COMPÉTENCES"}</b><i/><i/>
+            <b>{item.id==="executive"?"EXPÉRIENCE":"LANGUES"}</b><i/><i/>
+            {item.id!=="compact" && <><b>INTÉRÊTS</b><i/></>}
+          </span>}
+          <span className="cv-ref-main">
+            <b className="cv-ref-name">Prénom NOM</b>
+            <small className="cv-ref-role">Intitulé du poste</small>
+            {item.id==="classic" || item.id==="academic" ? <span className="cv-ref-classic-contact">TÉLÉPHONE · E-MAIL · VILLE</span> : null}
+            <span className="cv-ref-contact"><i/><i/><i/><i/></span>
+            {item.id==="student" && <b className="cv-ref-objective">OBJECTIF PROFESSIONNEL</b>}
+            {item.id==="academic" && <b className="cv-ref-academic-line">PARCOURS ET FORMATION</b>}
+            <b className="cv-ref-heading">{item.id==="student"?"FORMATION":item.id==="academic"?"FORMATION ET DIPLÔMES":"FORMATION"}</b><i/><i/><i className="short"/>
+            <b className="cv-ref-heading">{item.id==="executive"?"RÉALISATIONS":item.id==="academic"?"EXPÉRIENCE ACADÉMIQUE":"EXPÉRIENCE"}</b><i/><i/><i className="short"/>
+            <b className="cv-ref-heading">{item.id==="creative"?"SAVOIR-FAIRE":"COMPÉTENCES"}</b><i/><i/><i className="short"/>
+            {item.id==="minimal" && <b className="cv-ref-minimal-footer">LANGUES · CENTRES D’INTÉRÊT</b>}
+            <span className="cv-ref-signature"/>
+          </span>
           <span className="cv-reference-free">GRATUIT</span>
         </button>
         <div className="cv-reference-card-footer"><div><b>{"Modèle "+(index+1)+" · "+item.name}</b><small>{item.detail}</small></div><button type="button" className="cv-reference-preview-button" onClick={()=>{selectTemplate(item.id);onTemplateSelected?.();}}>Utiliser ce modèle</button></div>
