@@ -14,6 +14,18 @@ export function resolveSupabaseUrl(value: string | null | undefined): string | n
   return value;
 }
 
+// Garantit la présence de la clé publique sur chaque requête REST/Auth/Storage
+// vers Supabase, y compris dans le WebView Android/Capacitor.
+const supabaseFetch: typeof fetch = (input, init) => {
+  const requestUrl = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+  if (!requestUrl.startsWith(SUPABASE_URL)) return fetch(input, init);
+  const headers = new Headers(input instanceof Request ? input.headers : undefined);
+  new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
+  if (!headers.has("apikey")) headers.set("apikey", SUPABASE_ANON_KEY);
+  return fetch(input, { ...init, headers });
+};
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  global: { fetch: supabaseFetch },
 });
