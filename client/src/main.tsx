@@ -10,16 +10,16 @@ class StartupBoundary extends React.Component<React.PropsWithChildren, BoundaryS
     return { failed: true, detail: error instanceof Error ? error.message : String(error) };
   }
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error("CYBER CLIENT render failure:", error, info.componentStack);
+    console.error("NEXO render failure:", error, info.componentStack);
   }
   render() {
     if (this.state.failed) {
       return (
         <main style={{ minHeight: "100dvh", display: "grid", placeContent: "center", gap: 14, padding: 24, background: "#f3f7ff", color: "#17243a", fontFamily: "system-ui,sans-serif", textAlign: "center" }}>
           <div style={{ fontSize: 42 }}>⚠️</div>
-          <h1 style={{ margin: 0, fontSize: 23 }}>CYBER CLIENT n'a pas pu s'ouvrir</h1>
+          <h1 style={{ margin: 0, fontSize: 23 }}>NEXO n'a pas pu s'ouvrir</h1>
           <p style={{ margin: 0, lineHeight: 1.6 }}>Une erreur a empêché l'affichage. Rechargez la page. Si le problème continue, communiquez le détail technique ci-dessous.</p>
-          <button onClick={() => window.location.reload()} style={{ minHeight: 48, border: 0, borderRadius: 12, padding: "0 20px", background: "#1769e8", color: "white", fontWeight: 700 }}>Recharger CYBER</button>
+          <button onClick={() => window.location.reload()} style={{ minHeight: 48, border: 0, borderRadius: 12, padding: "0 20px", background: "#1769e8", color: "white", fontWeight: 700 }}>Recharger NEXO</button>
           <details style={{ maxWidth: 520, margin: "0 auto", textAlign: "left", fontSize: 12 }}>
             <summary>Détail technique</summary>
             <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{this.state.detail}</pre>
@@ -54,7 +54,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
       .then((registration) => {
         // Vérifie la version en ligne dès l'ouverture, puis à chaque retour dans l'app.
         const checkForUpdate = () => registration.update().catch((error) => {
-          console.warn("CYBER PWA update check failed:", error);
+          console.warn("NEXO PWA update check failed:", error);
         });
         checkForUpdate();
         document.addEventListener("visibilitychange", () => {
