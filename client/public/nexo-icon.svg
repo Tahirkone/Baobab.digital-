@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <title>CYBER</title>
+  <rect width="400" height="400" rx="88" fill="#ffffff"/>
+  <g fill="#1557E8" transform="translate(14 0)">
+    <path d="M270 52C219 18 150 16 99 47 48 78 25 132 36 184c11 54 55 88 113 88 38 0 72-13 101-39l-39-39c-18 16-38 24-61 24-37 0-62-22-69-54-7-34 9-69 40-87 29-17 68-17 99 2z" transform="translate(0 20) scale(1.05 1.05)"/>
+    <path d="M55 222c103-59 205-122 315-184-42 47-93 94-148 133 54-23 103-38 155-46-97 52-201 91-322 116z" transform="translate(-20 28) scale(1.05 1.05)"/>
+  </g>
+</svg>
