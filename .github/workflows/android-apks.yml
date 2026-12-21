@@ -119,7 +119,7 @@ jobs:
       - name: Configure Firebase Cloud Messaging
         working-directory: ${{ matrix.app }}
         env:
-          APP_ID: ${{ matrix.app == 'client' && 'bf.cyber.client' || 'bf.cyber.gestion' }}
+          APP_ID: ${{ matrix.app == 'client' && 'bf.nexo.client' || 'bf.cyber.gestion' }}
           GOOGLE_SERVICES_JSON: ${{ matrix.app == 'client' && secrets.GOOGLE_SERVICES_CLIENT_JSON || secrets.GOOGLE_SERVICES_GESTION_JSON }}
         run: |
           if [[ -z "$GOOGLE_SERVICES_JSON" ]]; then
