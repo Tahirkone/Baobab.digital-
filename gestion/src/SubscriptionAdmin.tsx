@@ -3,7 +3,7 @@ import { sb } from "./supabase";
 
 type Plan = {
   id: string; code: string; name: string; description: string | null;
-  price_fcfa: number | null; duration_days: number | null; active: boolean; published: boolean;
+  price_fcfa: number | null; duration_days: number | null; active: boolean; published: boolean; sort_order: number;
 };
 type Subscription = {
   id: string; client_id: string; plan_id: string; status: string; price_paid_fcfa: number;
