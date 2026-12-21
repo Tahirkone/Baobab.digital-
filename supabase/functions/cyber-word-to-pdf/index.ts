@@ -41,25 +41,7 @@ Deno.serve(async (request) => {
   if (!file.name.toLowerCase().endsWith(".docx")) return json({ error: "Seuls les fichiers DOCX sont acceptés." }, 415);
   let reservationId: string | null = null;
   try {
-    const reserve = await fetch(`${url}/rest/v1/rpc/reserve_cyber_service_quota`, {
-      method: "POST",
-      headers: { apikey: anon, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_service_code: "word_to_pdf", p_units: 1, p_reference_id: crypto.randomUUID() }),
-    });
-    if (!reserve.ok) return json({ error: "Contrôle du quota temporairement indisponible." }, 503);
-    const raw = await reserve.json();
-    const data = Array.isArray(raw) ? raw[0] : raw;
-    if (!data?.allowed || typeof data.reservation_id !== "string") {
-      const reasons: Record<string,string> = {
-        authentication_required: "Connectez-vous à votre compte CYBER.",
-        no_active_plan: "Aucune formule active n'est disponible.",
-        not_included_in_plan: "La conversion Word vers PDF n'est pas incluse dans votre formule.",
-        quota_exceeded: "Votre quota de conversion Word vers PDF est épuisé.",
-        action_limit_reached: "La limite de pages par conversion est atteinte.",
-      };
-      return json({ error: reasons[String(data?.reason)] || "Votre formule ne permet pas cette opération." }, 403);
-    }
-    reservationId = data.reservation_id;
+
     const accessToken = await getAsposeToken(clientId, clientSecret);
     const upload = new FormData();
     upload.set("Document", file, file.name);
@@ -76,6 +58,30 @@ Deno.serve(async (request) => {
     const signature = new Uint8Array(result.slice(0, 5));
     if (result.byteLength < 100 || result.byteLength > 30 * 1024 * 1024 ||
         String.fromCharCode(...signature) !== "%PDF-") throw new Error("OUTPUT_INVALID");
+
+    // Count the actual output pages before applying the free-plan 20-page limit.
+    const { PDFDocument } = await import("npm:pdf-lib@1.17.1");
+    const pageCount = (await PDFDocument.load(result)).getPageCount();
+    const reserve = await fetch(`${url}/rest/v1/rpc/reserve_cyber_service_quota`, {
+      method: "POST",
+      headers: { apikey: anon, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_service_code: "word_to_pdf", p_units: pageCount, p_reference_id: crypto.randomUUID() }),
+    });
+    if (!reserve.ok) throw new Error("QUOTA_SERVICE_UNAVAILABLE");
+    const raw = await reserve.json();
+    const data = Array.isArray(raw) ? raw[0] : raw;
+    if (!data?.allowed || typeof data.reservation_id !== "string") {
+      const reasons: Record<string,string> = {
+        authentication_required: "Connectez-vous à votre compte CYBER.",
+        no_active_plan: "Aucune formule active n'est disponible.",
+        not_included_in_plan: "La conversion Word vers PDF n'est pas incluse dans votre formule.",
+        quota_exceeded: "Votre quota de conversion Word vers PDF est épuisé.",
+        action_limit_reached: "La formule gratuite est limitée à 20 pages par conversion. Abonnez-vous pour convertir des documents plus longs.",
+      };
+      return json({ error: reasons[String(data?.reason)] || "Votre formule ne permet pas cette opération." }, 403);
+    }
+    reservationId = data.reservation_id;
+
     const commit = await fetch(`${url}/rest/v1/rpc/commit_cyber_service_reservation`, {
       method: "POST",
       headers: { apikey: anon, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

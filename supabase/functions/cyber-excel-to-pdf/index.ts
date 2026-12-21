@@ -42,25 +42,7 @@ Deno.serve(async (request) => {
     const columnCount = Math.max(...rows.map(row => row.length));
     if (columnCount > 8) return json({ error: "Maximum 8 colonnes pour cette conversion PDF." }, 413);
     const cols = Math.max(1, columnCount);
-    const reserve = await fetch(`${url}/rest/v1/rpc/reserve_cyber_service_quota`, {
-      method: "POST",
-      headers: { apikey: anon, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_service_code: "excel_to_pdf", p_units: 1, p_reference_id: crypto.randomUUID() }),
-    });
-    if (!reserve.ok) return json({ error: "Contrôle du quota temporairement indisponible." }, 503);
-    const raw = await reserve.json();
-    const data = Array.isArray(raw) ? raw[0] : raw;
-    if (!data?.allowed || typeof data.reservation_id !== "string") {
-      const reasons: Record<string,string> = {
-        authentication_required: "Connectez-vous à votre compte CYBER.",
-        no_active_plan: "Aucune formule active n'est disponible.",
-        not_included_in_plan: "La conversion Excel vers PDF n'est pas incluse dans votre formule.",
-        quota_exceeded: "Votre quota Excel vers PDF est épuisé.",
-        action_limit_reached: "La limite autorisée pour cette conversion est atteinte.",
-      };
-      return json({ error: reasons[String(data?.reason)] || "Votre formule ne permet pas cette opération." }, 403);
-    }
-    reservationId = data.reservation_id;
+
 
     const pdf = await PDFDocument.create();
     const regular = await pdf.embedFont(StandardFonts.Helvetica);
@@ -99,6 +81,29 @@ Deno.serve(async (request) => {
     }
     const result = await pdf.save({ useObjectStreams: true });
     if (result.byteLength < 8 || result.byteLength > 30 * 1024 * 1024 || pdf.getPageCount() > 100) throw new Error("PDF_OUTPUT_INVALID");
+
+    // Apply the page limit to the generated PDF, not to the number of spreadsheets.
+    const pageCount = pdf.getPageCount();
+    const reserve = await fetch(`${url}/rest/v1/rpc/reserve_cyber_service_quota`, {
+      method: "POST",
+      headers: { apikey: anon, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_service_code: "excel_to_pdf", p_units: pageCount, p_reference_id: crypto.randomUUID() }),
+    });
+    if (!reserve.ok) throw new Error("QUOTA_SERVICE_UNAVAILABLE");
+    const raw = await reserve.json();
+    const data = Array.isArray(raw) ? raw[0] : raw;
+    if (!data?.allowed || typeof data.reservation_id !== "string") {
+      const reasons: Record<string,string> = {
+        authentication_required: "Connectez-vous à votre compte CYBER.",
+        no_active_plan: "Aucune formule active n'est disponible.",
+        not_included_in_plan: "La conversion Excel vers PDF n'est pas incluse dans votre formule.",
+        quota_exceeded: "Votre quota Excel vers PDF est épuisé.",
+        action_limit_reached: "La formule gratuite est limitée à 20 pages par conversion. Abonnez-vous pour convertir des documents plus longs.",
+      };
+      return json({ error: reasons[String(data?.reason)] || "Votre formule ne permet pas cette opération." }, 403);
+    }
+    reservationId = data.reservation_id;
+
     const commit = await fetch(`${url}/rest/v1/rpc/commit_cyber_service_reservation`, {
       method: "POST",
       headers: { apikey: anon, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
