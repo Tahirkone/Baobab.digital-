@@ -276,6 +276,7 @@ Deno.serve(async (request) => {
     });
   }
 
+  let accessToken = "";
   let quotaReservationId: string | null = null;
   try {
     accessToken = await getAsposeToken(clientId, clientSecret);
@@ -283,9 +284,7 @@ Deno.serve(async (request) => {
     // Count pages locally: the former PDF Cloud v3 wordCount endpoint is retired.
     const sourcePdf = await PDFDocument.load(inputBytes, { ignoreEncryption: false });
     const pageCount = sourcePdf.getPageCount();
-    if (pageCount < 1 || pageCount > 500) {
-      throw new Error("PDF_PAGE_LIMIT");
-    }
+    if (pageCount < 1) throw new Error("PDF_PAGE_LIMIT");
 
     const reserveResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/reserve_cyber_service_quota`, {
       method: "POST",
@@ -393,7 +392,7 @@ Deno.serve(async (request) => {
       OCR_EMPTY: "Aucun résultat OCR exploitable n'a été produit.",
       OCR_FAILED: "La reconnaissance du document a échoué.",
       OCR_TIMEOUT: "La reconnaissance prend trop de temps. Réessayez plus tard.",
-      PDF_PAGE_LIMIT: "Ce PDF doit contenir entre 1 et 500 pages.",
+      PDF_PAGE_LIMIT: "Le PDF ne contient aucune page valide.",
       OCR_PAGE_MISMATCH: "La reconnaissance OCR a modifié le nombre de pages. Réessayez.",
       CONVERSION_FAILED: "La conversion Word a échoué. Le service de conversion est peut-être temporairement indisponible.",
       OUTPUT_INVALID: "Le fichier Word généré est invalide.",
