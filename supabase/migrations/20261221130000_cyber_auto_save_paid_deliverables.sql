@@ -28,8 +28,8 @@ begin
       else 'autre'
     end,
     f.storage_path,
-    f.mime_type,
-    coalesce(f.size_bytes, 0),
+    null::text,
+    0::bigint,
     'staff_delivery'
   from public.orders o
   join public.order_files f on f.order_id = o.id and f.kind = 'deliverable'
