@@ -119,12 +119,13 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       <div className="cp-section-head"><h2>Nos formules</h2></div>
       {loading ? <p className="cp-muted">Chargement…</p> : error ? <div className="cp-error">{error}</div> : plans.length === 0 ? <div className="cp-empty"><strong>Aucune formule disponible</strong>Les abonnements seront affichés ici dès leur activation.</div> : plans.map(plan => {
         const included = entitlements.filter(x => x.plan_id === plan.id && x.enabled);
-        const premium = plan.code === "premium";
+        const premium = plan.code.toLowerCase().includes("premium") || plan.name.toLowerCase().includes("premium");
+        const planLabel = premium ? "PREMIUM" : plan.code.toLowerCase() === "basic" || plan.code.toLowerCase().includes("basic") ? "BASIC" : "FORMULE";
         const configured = plan.price_fcfa !== null && plan.duration_days !== null;
         return <section key={plan.id} className={"cp-card" + (premium ? " cp-card-premium" : "")}>
           <div className="cp-card-top">
             <div><h3 className="cp-name">{plan.name}</h3>{plan.description && <p className="cp-desc">{plan.description}</p>}</div>
-            <span className="cp-tag">{premium ? "PREMIUM" : "BASIC"}</span>
+            <span className="cp-tag">{planLabel}</span>
           </div>
           <div className="cp-price-line"><span className="cp-price">{money(plan.price_fcfa)}</span>{plan.duration_days && <span className="cp-period">/ {plan.duration_days} jours</span>}</div>
           <div className="cp-rule"/>
