@@ -22,7 +22,7 @@ const emptyCV: CVData = {
 };
 const labels: Record<Draft["template"], string> = { classic: "Classique", modern: "Moderne", student: "Étudiant", minimal: "Minimaliste", elegant: "Élégant", creative: "Créatif", executive: "Cadre", compact: "Compact", sidebar: "Colonne latérale", academic: "Académique" };
 const money = (n: number) => n.toLocaleString("fr-FR") + " FCFA";
-const fileBase = (d: CVData) => ("CV-" + d.firstName + "-" + d.lastName).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9-]/gi,"-").replace(/-+/g,"-").replace(/^-|-$/g,"") || "CV-CYBER";
+const fileBase = (d: CVData) => ("CV-" + d.firstName + "-" + d.lastName).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9-]/gi,"-").replace(/-+/g,"-").replace(/^-|-$/g,"") || "CV-NEXO";
 const plainText = (value: string) => value
   .replace(/<br\s*\/?\s*>/gi,"\n")
   .replace(/<li\b[^>]*>/gi,"• ")
@@ -131,7 +131,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   };
   const create = async () => {
     if (guest) { onAuth(); return; }
-    if (!cvService) { setNotice("La prestation « CV professionnel » doit être activée dans CYBER GESTION."); return; }
+    if (!cvService) { setNotice("La prestation « CV professionnel » doit être activée dans NEXO GESTION."); return; }
     if (!form.firstName.trim() || !form.lastName.trim() || form.jobTitle.trim().length < 2) {
       setNotice("Renseignez votre prénom, votre nom et le poste recherché."); return;
     }
@@ -153,7 +153,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       await reload();
       setNotice(order.price_finalized && Number(order.total_fcfa) === 0
         ? "Votre forfait couvre cette création de CV : aucun paiement n’est nécessaire."
-        : "Votre CV est enregistré. CYBER doit confirmer le tarif avant le paiement.");
+        : "Votre CV est enregistré. NEXO doit confirmer le tarif avant le paiement.");
       onOpenOrder(order.number);
     } catch (e: any) { setNotice(e?.message || "Impossible d'enregistrer votre CV."); }
     finally { setBusy(false); }
@@ -351,7 +351,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   return <div className="screen cv-builder-fullscreen cv-workspace-shell">
     {workspaceTab === "projects" && <header className="cv-projects-app-header">
       <button type="button" className="cv-workspace-back cv-project-home" onClick={()=>setWorkspaceTab("models")} aria-label="Retour aux modèles" title="Retour aux modèles">←</button>
-      <div><small>CYBER · CRÉATION</small><h1>Tous les projets</h1></div>
+      <div><small>NEXO · CRÉATION</small><h1>Tous les projets</h1></div>
       <button type="button" aria-label="Actualiser les projets" onClick={()=>void reload()} disabled={loading}>↻</button>
     </header>}
     {notice && <div className="notice cv-workspace-notice" role="status">{notice}</div>}
