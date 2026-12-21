@@ -106,12 +106,12 @@ jobs:
               marker = "dependencies {"
               if marker not in source:
                   raise SystemExit("Bloc dependencies introuvable dans android/build.gradle.")
-              root.write_text(source.replace(marker, marker + "\\n        classpath 'com.google.gms:google-services:4.4.2'", 1))
+              root.write_text(source.replace(marker, marker + "\n        classpath 'com.google.gms:google-services:4.4.2'", 1))
           app = Path("android/app/build.gradle")
           source = app.read_text()
           plugin = "apply plugin: 'com.google.gms.google-services'"
           if plugin not in source:
-              app.write_text(source.rstrip() + "\\n\\n" + plugin + "\\n")
+              app.write_text(source.rstrip() + "\n\n" + plugin + "\n")
           print("Firebase Cloud Messaging configuré pour bf.nexo.client.")
           PY
 
