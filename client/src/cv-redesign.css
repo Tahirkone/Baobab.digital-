@@ -1609,3 +1609,29 @@
     max-height:390px!important;
   }
 }
+
+
+/* Final mobile gallery sizing: compact paper previews, never full-page tall thumbnails. */
+.cv-model-gallery-page .cv-reference-template-card{height:auto!important;min-height:0!important;align-self:start!important}
+.cv-model-gallery-page .cv-reference-paper{
+  display:flex!important;
+  width:100%!important;
+  height:clamp(220px,44vw,300px)!important;
+  min-height:0!important;
+  max-height:300px!important;
+  aspect-ratio:auto!important;
+  flex:0 0 auto!important;
+  overflow:hidden!important;
+}
+.cv-model-gallery-page .cv-ref-sidebar,
+.cv-model-gallery-page .cv-ref-main{
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  box-sizing:border-box!important;
+}
+.cv-model-gallery-page .cv-reference-free,
+.cv-model-gallery-page .cv-gallery-free{display:none!important}
+@media(min-width:700px){
+  .cv-model-gallery-page .cv-reference-paper{height:360px!important;max-height:360px!important}
+}
