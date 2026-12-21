@@ -6,8 +6,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#1769E8",
+  "background_color": "#F3F7FF",
+  "theme_color": "#F3F7FF",
   "icons": [
     {
       "src": "/nexo-icon.svg",
