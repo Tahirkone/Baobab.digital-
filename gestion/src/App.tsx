@@ -2259,7 +2259,7 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
     const iconUrl = "/cyber-logo.png?v=2";
-    const mime = "image/svg+xml";
+    const mime = "image/png";
     const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]') ?? document.createElement("link");
     iconLink.rel = "icon"; iconLink.type = mime; iconLink.href = iconUrl;
     if (!iconLink.parentNode) document.head.appendChild(iconLink);
