@@ -1898,13 +1898,11 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         }}>Discuter avec l'équipe <span aria-hidden="true">→</span></button>
         {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
         <div className="card order-detail-card order-detail-payment"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
-          {!detail.priceFinalized && <div className="notice">Le prix définitif est en cours de validation par CYBER. Le bouton de paiement sera activé dès que le montant sera confirmé.</div>}
           {detail.priceFinalized && <div className="price">{fcfa(detail.total)}</div>}
           {detail.priceFinalized && detail.total === 0 && <div className="notice">Commande gratuite. Aucun paiement nécessaire.</div>}
           {detail.priceFinalized && detail.total > 0 && (detail.total < 200 || detail.total > 1000000) && <div className="notice">{detail.total < 200 ? "Le paiement SebPay commence à 200 FCFA." : "Le paiement SebPay est limité à 1 000 000 FCFA par transaction."} Contactez CYBER pour organiser le règlement de ce montant.</div>}
           {detail.pay === "confirme" && <div className="notice">Paiement confirmé. Votre commande est prise en charge.</div>}
           {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà en attente. Reprenez-le ici.</p>}
-          {detail.status === "annulee" && <div className="notice">Cette commande est annulée. Aucun paiement ne peut être effectué.</div>}
           {detail.priceFinalized && detail.total >= 200 && detail.total <= 1000000 && detail.pay !== "confirme" && detail.status !== "annulee" && <p className="muted">Payez en toute sécurité pour démarrer votre commande.</p>}
           <button className="btn" disabled={!detail.priceFinalized || detail.total < 200 || detail.total > 1000000 || detail.pay === "confirme" || detail.status === "annulee" || payingOrderId === detail.id} onClick={async () => {
                 setPayingOrderId(detail.id);
