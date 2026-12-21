@@ -101,9 +101,13 @@ jobs:
           import io
           source = Image.open("assets/icon-only.png").convert("RGBA")
           res = Path("android/app/src/main/res")
-          folders = sorted(p for p in res.glob("mipmap-*") if p.is_dir())
+          folders = sorted(p for p in res.glob("mipmap-*") if p.is_dir() and p.name != "mipmap-anydpi-v26")
           if not folders:
               raise SystemExit("Aucun dossier mipmap Android trouvé.")
+          adaptive = res / "mipmap-anydpi-v26"
+          if adaptive.exists():
+              for filename in ("ic_launcher.xml", "ic_launcher_round.xml"):
+                  (adaptive / filename).unlink(missing_ok=True)
           for folder in folders:
               for filename in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
                   target = folder / filename
