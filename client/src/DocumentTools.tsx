@@ -649,7 +649,6 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
   const categories = ["Tout", "Organiser PDF", "Optimiser le PDF", "Convertir PDF", "Modifier PDF"];
   const visibleTools = toolCards.filter((item) => category === "Tout" || item.category === category);
   return <main style={styles.wrap}>
-    <section style={styles.hero}><h1 style={{ margin: "2px 0 8px", fontSize: 23 }}>Outils documents</h1><p style={{ margin: 0, opacity: .85, lineHeight: 1.45 }}>Modifiez vos PDF et préparez vos documents directement sur cet appareil.</p><small style={{ display: "block", marginTop: 9, opacity: .72 }}>{tool === "pdf-word" ? "Pour PDF vers Word, le fichier est envoyé temporairement au service de conversion. Pour les autres outils, le traitement reste sur cet appareil." : "Les opérations sont traitées par les services CYBER. Le mode de traitement dépend de l’outil choisi."}</small></section>
     {!tool ? <>
       <div style={{ textAlign: "center", padding: "10px 6px 20px" }}>
         <h2 style={{ fontSize: 25, lineHeight: 1.25, margin: "4px 0 10px", color: "#34343d" }}>Tous les outils nécessaires pour travailler sur vos PDF, en un seul endroit</h2>
