@@ -157,8 +157,8 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
 
   if (guest) return <div className="screen">
     <button className="back" onClick={onBack}>‹ Retour</button>
-    <div className="card"><h1>Ma bibliothèque de documents</h1>
-      <p className="muted">Connectez-vous ou créez un compte pour conserver vos documents et les retrouver plus tard.</p>
+    <div className="card"><h1>Mes documents</h1>
+      <p className="muted">Gardez vos CV et fichiers importants dans votre espace personnel. Connectez-vous pour les retrouver à tout moment.</p>
       <button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button>
     </div>
   </div>;
@@ -166,68 +166,90 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
   const visible = rows.filter((row) => filter === "tous" || row.category === filter);
   return <div className="screen personal-library-screen">
     <button className="back" onClick={onBack}>‹ Retour</button>
-    <div className="row between" style={{ alignItems: "center" }}>
-      <div><span className="small muted">ESPACE PERSONNEL</span><h1>Mes documents</h1></div>
-      <span aria-hidden="true" style={{ fontSize: 28 }}>📁</span>
-    </div>
-    <p className="muted">Retrouvez vos fichiers privés au même endroit. Ils restent liés à votre compte.</p>
-    <div className="card">
-      <h2>Ajouter un document</h2>
-      <label className="field"><span>Catégorie</span>
+
+    <header className="library-heading">
+      <div>
+        <span className="small muted">ESPACE PERSONNEL</span>
+        <h1>Mes documents</h1>
+        <p>Vos fichiers importants, réunis au même endroit.</p>
+      </div>
+      <span className="library-heading-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-11Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/><path d="M3.5 10h17" stroke="currentColor" strokeWidth="1.7"/></svg>
+      </span>
+    </header>
+
+    <section className="library-upload card">
+      <div className="library-section-title">
+        <span className="library-upload-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </span>
+        <div><h2>Ajouter un fichier</h2><p>Enregistrez un CV, une lettre ou un autre document.</p></div>
+      </div>
+      <label className="field library-category-field"><span>Type de document</span>
         <select value={category} onChange={(event) => setCategory(event.target.value)}>
           {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <label className="btn second" style={{ display: "block", textAlign: "center", cursor: busy ? "wait" : "pointer" }}>
-        {busy ? "Envoi en cours…" : "＋ Choisir des fichiers"}
+      <label className="btn second library-file-picker" style={{ display: "flex", textAlign: "center", cursor: busy ? "wait" : "pointer" }}>
+        {busy ? "Enregistrement en cours…" : "Choisir un fichier"}
         <input type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" disabled={busy}
           style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}
           onChange={(event) => { void addFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
       </label>
-      <p className="small muted">PDF, Word, Excel, PowerPoint, texte ou image · 10 Mo maximum par fichier · 8 fichiers par ajout.</p>
-    </div>
-    <div className="row between" style={{ alignItems: "center" }}>
-      <h2>Mes fichiers ({rows.length})</h2>
-      <button className="btn small second" onClick={() => void load()} disabled={loading}>Actualiser</button>
-    </div>
-    <div className="field">
-      <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-        <option value="tous">Toutes les catégories</option>
-        {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
-    </div>
-    {loading ? <p className="muted">Chargement de vos documents…</p>
-      : visible.length === 0 ? <div className="card"><p className="muted">Aucun document enregistré dans cette catégorie.</p></div>
-      : visible.map((row) => <div key={row.id}>
-        <article className="list-row">
-          <span aria-hidden="true" style={{ fontSize: 24 }}>📄</span>
-          <div className="grow" style={{ minWidth: 0 }}>
-            <b style={{ overflowWrap: "anywhere" }}>{row.title}</b>
-            <div className="small muted">{CATEGORIES.find(([value]) => value === row.category)?.[1] || "Autre"} · {formatSize(row.size_bytes)}</div>
-            <div className="small muted">{new Date(row.created_at).toLocaleDateString("fr-FR")}{row.source === "staff_delivery" ? " · Livré par CYBER" : row.source === "imported" ? " · Document enregistré par CYBER" : ""}</div>
+      <p className="library-hint">PDF, Word, Excel, PowerPoint ou image · 10 Mo maximum par fichier.</p>
+    </section>
+
+    <section className="library-files-section">
+      <div className="library-files-heading">
+        <div><h2>Mes fichiers</h2><span>{rows.length} document{rows.length > 1 ? "s" : ""} enregistré{rows.length > 1 ? "s" : ""}</span></div>
+        <button className="btn small second library-refresh" onClick={() => void load()} disabled={loading} aria-label="Actualiser la liste">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 0 0-14.8-3L3 11m0-5v5h5m-4 2a8 8 0 0 0 14.8 3L21 13m0 5v-5h-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          Actualiser
+        </button>
+      </div>
+      <label className="field library-filter">
+        <span className="small muted">Afficher</span>
+        <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+          <option value="tous">Toutes les catégories</option>
+          {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      {loading ? <div className="library-empty"><span>Chargement…</span></div>
+        : visible.length === 0 ? <div className="library-empty">
+          <span className="library-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.5h8l4 4V20H6a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/><path d="M14 3.5V8h4M8 12h8M8 15.5h8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+          </span>
+          <b>{filter === "tous" ? "Votre espace est prêt" : "Aucun fichier dans cette catégorie"}</b>
+          <p>{filter === "tous" ? "Ajoutez votre premier document pour le retrouver ici à tout moment." : "Essayez une autre catégorie ou ajoutez un document."}</p>
+        </div>
+        : <div className="library-file-list">{visible.map((row) => <article key={row.id} className="library-file-card">
+          <span className="library-file-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.5h8l4 4V20H6a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/><path d="M14 3.5V8h4M8 12h8M8 15.5h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+          </span>
+          <div className="grow library-file-info">
+            <b>{row.title}</b>
+            <span>{CATEGORIES.find(([value]) => value === row.category)?.[1] || "Autre"} · {formatSize(row.size_bytes)}</span>
+            <span>{new Date(row.created_at).toLocaleDateString("fr-FR")}{row.source === "staff_delivery" ? " · Livré par CYBER" : row.source === "imported" ? " · Enregistré par CYBER" : ""}</span>
+            {revisionStates[row.id] && <span className="library-revision-state">Modification : <b>{revisionStates[row.id] === "requested" ? "En attente d’examen" : revisionStates[row.id] === "in_progress" ? "En cours de traitement" : revisionStates[row.id] === "completed" ? "Nouvelle version livrée" : revisionStates[row.id] === "rejected" ? "Demande refusée" : revisionStates[row.id]}</b></span>}
           </div>
-          <button className="btn small" onClick={() => void openDocument(row)}>Ouvrir</button>
-          {row.source === "client_upload" && <button className="btn small second" aria-label="Supprimer le document" onClick={() => void removeDocument(row)}>Supprimer</button>}
-        </article>
-        {(row.source === "staff_delivery" || row.source === "imported") && <>
-          {revisionStates[row.id] && <p className="small muted" style={{ margin: "6px 0 0", textAlign: "right" }}>
-            Suivi de modification : <b>{revisionStates[row.id] === "requested" ? "En attente d’examen" : revisionStates[row.id] === "in_progress" ? "En cours de traitement" : revisionStates[row.id] === "completed" ? "Nouvelle version livrée" : revisionStates[row.id] === "rejected" ? "Demande refusée" : revisionStates[row.id]}</b>
-          </p>}
-          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 6 }}>
+          <div className="library-file-actions">
+            <button className="btn small" onClick={() => void openDocument(row)}>Ouvrir</button>
+            {row.source === "client_upload" && <button className="btn small second" aria-label="Supprimer le document" onClick={() => void removeDocument(row)}>Supprimer</button>}
+          </div>
+          {(row.source === "staff_delivery" || row.source === "imported") && <div className="library-revision">
             <button className="btn small second" disabled={revisionStates[row.id] === "requested" || revisionStates[row.id] === "in_progress"} onClick={() => { setRevisionFor(revisionFor === row.id ? null : row.id); setRevisionReason(""); }}>
               {revisionFor === row.id ? "Fermer" : revisionStates[row.id] === "completed" ? "Demander une nouvelle modification" : "Demander une modification"}
             </button>
-          </div>
-          {revisionFor === row.id && <div className="card" style={{ marginTop: 8 }}>
-            <h3>Quelle modification souhaitez-vous ?</h3>
-            <p className="small muted">Expliquez clairement ce qu’il faut corriger. L’équipe CYBER examinera votre demande et vous communiquera le prix avant tout paiement.</p>
-            <p className="small muted">Après l’envoi, vous pourrez joindre des fichiers ou enregistrer un message vocal directement dans la conversation de votre demande.</p>
-            <textarea rows={4} maxLength={1500} value={revisionReason} onChange={(event) => setRevisionReason(event.target.value)} placeholder="Exemple : corriger mon numéro de téléphone et modifier mon adresse…" style={{ width: "100%" }} />
-            <button className="btn" disabled={revisionBusy || revisionReason.trim().length < 3} onClick={() => void requestRevision(row)}>
-              {revisionBusy ? "Envoi…" : "Envoyer ma demande"}
-            </button>
+            {revisionFor === row.id && <div className="card library-revision-form">
+              <h3>Quelle modification souhaitez-vous ?</h3>
+              <p className="small muted">Décrivez les corrections souhaitées. L’équipe CYBER vous indiquera le prix avant tout paiement. Vous pourrez ensuite joindre des fichiers ou un message vocal dans la conversation.</p>
+              <textarea rows={4} maxLength={1500} value={revisionReason} onChange={(event) => setRevisionReason(event.target.value)} placeholder="Exemple : corriger mon numéro de téléphone et modifier mon adresse…" style={{ width: "100%" }} />
+              <button className="btn" disabled={revisionBusy || revisionReason.trim().length < 3} onClick={() => void requestRevision(row)}>
+                {revisionBusy ? "Envoi…" : "Envoyer ma demande"}
+              </button>
+            </div>}
           </div>}
-        </>}
-      </div>)}
+        </article>)}</div>}
+    </section>
   </div>;
 }

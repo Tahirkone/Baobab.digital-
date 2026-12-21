@@ -7500,3 +7500,54 @@ body { overflow: hidden; }
 .client-cv-create-row > button { justify-content:center; text-align:center; }
 .client-cv-create-copy { align-items:center; text-align:center; }
 .client-cv-create-arrow { margin-left:4px; }
+
+
+/* CYBER — bibliothèque personnelle, présentation compacte et professionnelle */
+.personal-library-screen { padding-top: 8px; }
+.library-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:8px 2px 2px; }
+.library-heading h1 { margin:3px 0 4px; color:var(--dark); }
+.library-heading p { margin:0; color:var(--muted); font-size:13px; }
+.library-heading-icon { width:48px; height:48px; flex:0 0 48px; display:grid; place-items:center; color:var(--primary); background:var(--soft); border-radius:15px; }
+.library-heading-icon svg { width:27px; height:27px; }
+.library-upload { padding:16px; border:1px solid var(--border); }
+.library-section-title { display:flex; align-items:center; gap:11px; }
+.library-upload-icon { width:40px; height:40px; flex:0 0 40px; display:grid; place-items:center; border-radius:12px; color:var(--primary); background:var(--soft); }
+.library-upload-icon svg { width:22px; height:22px; }
+.library-section-title h2 { margin:0 0 3px; }
+.library-section-title p { margin:0; color:var(--muted); font-size:12px; line-height:1.4; }
+.library-category-field { display:block; margin-top:14px; }
+.library-category-field > span { display:block; margin-bottom:6px; font-size:13px; font-weight:600; }
+.library-file-picker { align-items:center; justify-content:center; min-height:48px; margin-top:10px; border:1px dashed var(--primary); color:var(--primary); font-weight:700; }
+.library-hint { margin:8px 0 0; color:var(--muted); font-size:11px; }
+.library-files-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.library-files-heading h2 { margin:0 0 2px; }
+.library-files-heading span { color:var(--muted); font-size:12px; }
+.library-refresh { display:flex; align-items:center; gap:6px; }
+.library-refresh svg { width:16px; height:16px; }
+.library-filter { display:block; }
+.library-filter > span { display:block; margin-bottom:5px; }
+.library-empty { display:flex; flex-direction:column; align-items:center; text-align:center; gap:7px; padding:25px 18px; background:var(--surface); border:1px solid var(--border); border-radius:18px; }
+.library-empty-icon { width:42px; height:42px; display:grid; place-items:center; color:var(--primary); background:var(--soft); border-radius:13px; }
+.library-empty-icon svg { width:23px; height:23px; }
+.library-empty b { color:var(--dark); font-size:14px; }
+.library-empty p { max-width:260px; margin:0; color:var(--muted); font-size:12px; line-height:1.45; }
+.library-file-list { display:grid; gap:10px; }
+.library-file-card { display:grid; grid-template-columns:40px minmax(0,1fr); align-items:start; gap:10px; padding:13px; background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); }
+.library-file-icon { width:40px; height:40px; display:grid; place-items:center; color:var(--primary); background:var(--soft); border-radius:12px; }
+.library-file-icon svg { width:22px; height:22px; }
+.library-file-info { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.library-file-info > b { font-size:13px; overflow-wrap:anywhere; }
+.library-file-info > span { color:var(--muted); font-size:11px; line-height:1.35; }
+.library-file-info .library-revision-state { color:var(--primary); }
+.library-file-actions { grid-column:2; display:flex; flex-wrap:wrap; gap:7px; }
+.library-revision { grid-column:1 / -1; display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+.library-revision-form { width:100%; }
+.library-revision-form h3 { margin:0; font-size:14px; }
+.library-revision-form p { line-height:1.45; }
+.library-revision-form textarea { box-sizing:border-box; margin-bottom:8px; }
+@media (max-width:360px) {
+  .library-file-card { grid-template-columns:34px minmax(0,1fr); gap:8px; padding:10px; }
+  .library-file-icon { width:34px; height:34px; }
+  .library-files-heading { align-items:flex-start; }
+  .library-refresh { padding:7px 9px; }
+}
