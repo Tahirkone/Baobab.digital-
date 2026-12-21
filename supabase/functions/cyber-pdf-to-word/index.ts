@@ -307,12 +307,10 @@ Deno.serve(async (request) => {
     );
     wordCountUrl.searchParams.set("storage", "CYBER_STORAGE");
     // Count pages locally so a temporary Aspose word-count outage does not block
-    // an otherwise valid conversion. The browser already inspected the PDF with PDF.js;
-    // its scanned flag is used only as a fallback OCR hint, never for access control.
+    // a valid PDF. PDFDocument is used only for its page count, not OCR or trust decisions.
     const pdfDocument = await PDFDocument.load(inputBytes, { ignoreEncryption: false });
     const pageCount = pdfDocument.getPageCount();
     if (pageCount < 1 || pageCount > 100) throw new Error("PAGE_LIMIT");
-    const clientScannedHint = form?.get("scanned") === "true";
     let pageWordCounts: Array<{ Count?: number }> | null = null;
     try {
       const wordCountResponse = await fetch(wordCountUrl, {
@@ -326,9 +324,11 @@ Deno.serve(async (request) => {
     } catch {
       // Aspose word-count is an optimization; continue using the browser's scan hint.
     }
+    // If word-count is unavailable, OCR the whole PDF as the safe fallback:
+    // this preserves scanned pages instead of silently converting them as blank.
     const needsOcr = pageWordCounts
       ? pageWordCounts.some((page) => !Number.isFinite(page?.Count) || Number(page.Count) === 0)
-      : clientScannedHint;
+      : true;
     const reserveResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/reserve_cyber_service_quota`, {
       method: "POST",
       headers: {
