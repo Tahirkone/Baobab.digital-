@@ -143,7 +143,7 @@ jobs:
           if "defaultConfig {" not in source:
               raise SystemExit("Bloc defaultConfig Android introuvable.")
           marker = "defaultConfig {"
-          replacement = marker + f'\\n        versionCode 4\\n        versionName "{version}"'
+          replacement = marker + "\n        versionCode 4\n        versionName \"" + version + "\""
           source = source.replace(marker, replacement, 1)
           path.write_text(source)
           print(f"APK NEXO : versionCode 4, versionName {version}.")
