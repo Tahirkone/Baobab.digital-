@@ -2,6 +2,12 @@ name: Build NEXO signed Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - ".github/workflows/nexo-android-apk.yml"
   push:
     branches:
       - cyber-adaptation
@@ -93,7 +99,7 @@ jobs:
           import re
           path = Path("variables.gradle")
           source = path.read_text()
-          updated, count = re.subn(r"(?m)^(\\s*minSdkVersion\\s*=\\s*)\\d+", r"\\g<1>26", source, count=1)
+          updated, count = re.subn(r"(?m)^(\s*minSdkVersion\s*=\s*)\d+", r"\g<1>26", source, count=1)
           if count != 1:
               raise SystemExit("Impossible de régler minSdkVersion à 26.")
           path.write_text(updated)
