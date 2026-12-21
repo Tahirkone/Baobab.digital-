@@ -36,7 +36,7 @@ const presets = [
 ];
 const defaultDesign: CVDesign = { accentColor: "#2457a7", fontFamily: "Arial", sectionOrder: sections.map(x => x.id) };
 const templates = [
-  { id: "modern", name: "Moderne", detail: "Épuré et actuel", category: "Professionnel" },
+  { id: "modern", name: "Moderne", detail: "Épuré et actuel", category: "Moderne" },
   { id: "classic", name: "Classique", detail: "Sobre et professionnel", category: "Professionnel" },
   { id: "student", name: "Étudiant", detail: "Simple et lisible", category: "Étudiant" },
   { id: "minimal", name: "Minimaliste", detail: "Aéré et élégant", category: "Simple" },
@@ -221,30 +221,23 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
   };
   if (screen === "editor") return <CVSimpleMobileEditor value={value} onChange={onChange} design={design} onDesignChange={onDesignChange} template={template} onBackToModels={onBackToModels} onSave={onSave} onExportPDF={onExportPDF} />;
   if (screen === "gallery") return <section className="cv-canva cv-model-gallery-page">
-    <div className="cv-canva-top"><div><b>Qu’allez-vous créer aujourd’hui ?</b><small>Choisissez un modèle gratuit pour commencer votre CV.</small></div></div>
-    <label className="cv-gallery-search"><span aria-hidden="true">⌕</span><input value={templateSearch} onChange={event=>setTemplateSearch(event.target.value)} placeholder="Rechercher un modèle de CV" aria-label="Rechercher un modèle de CV"/>{templateSearch && <button type="button" onClick={()=>setTemplateSearch("")} aria-label="Effacer la recherche">×</button>}</label>
-    <div className="cv-gallery-filter-heading"><span>Catégorie</span><span>Style</span><span>Langue</span></div>
-    <div className="cv-gallery-filters" aria-label="Filtrer les modèles">{["Tous","Professionnel","Étudiant","Simple","Créatif"].map(category=><button type="button" key={category} className={templateCategory===category?"active":""} onClick={()=>setTemplateCategory(category)}>{category}</button>)}</div>
-    <div className="cv-template-gallery">
-      <button type="button" className="cv-gallery-card cv-gallery-blank" onClick={()=>{chooseBlankDesign();onTemplateSelected?.();}}>
-        <span className="cv-gallery-blank-paper"><span>＋</span><b>Design vierge</b></span><span className="cv-gallery-caption"><b>Design vierge</b><small>Créer mon propre CV</small></span>
-      </button>
-      {visibleTemplates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>{selectTemplate(item.id);onTemplateSelected?.();}} aria-pressed={template===item.id}>
-        <span className={"cv-gallery-paper cv-page-"+item.id} role="img" aria-label={"Aperçu du modèle "+item.name}>
-          <span className="cv-mini-sidebar">
-            <i className="cv-mini-avatar"/><i className="cv-mini-side-title"/>
-            <i/><i/><i/><i/><i/><i className="cv-mini-side-title"/><i/><i/>
-          </span>
-          <span className="cv-mini-content">
-            <i className="cv-mini-name"/><i className="cv-mini-role"/>
-            <i className="cv-mini-contact"/><i className="cv-mini-section"/><i/><i/><i className="short"/>
-            <i className="cv-mini-section"/><i/><i/><i className="short"/>
-            <i className="cv-mini-section"/><i/><i/><i className="short"/>
-            <i className="cv-mini-signature"/>
-          </span>
-        </span>
-        <span className="cv-gallery-caption"><b>{item.name}</b><small>{item.detail}</small></span><span className="cv-gallery-free">GRATUIT</span>
-      </button>)}
+    <div className="cv-reference-gallery-top">
+      <div className="cv-reference-gallery-title"><b>Modèles de CV</b><small>Choisissez une présentation professionnelle pour votre CV.</small></div>
+      <label className="cv-reference-search"><span aria-hidden="true">⌕</span><input value={templateSearch} onChange={event=>setTemplateSearch(event.target.value)} placeholder="Rechercher un modèle…" aria-label="Rechercher un modèle"/>{templateSearch && <button type="button" onClick={()=>setTemplateSearch("")} aria-label="Effacer">×</button>}</label>
+    </div>
+    <div className="cv-reference-categories" aria-label="Catégories de modèles">
+      {["Tous","Professionnel","Moderne","Étudiant","Simple","Créatif"].map(category=><button type="button" key={category} className={templateCategory===category?"active":""} onClick={()=>setTemplateCategory(category)}><span aria-hidden="true">{category==="Tous"?"▦":category==="Professionnel"?"▣":category==="Moderne"?"◈":category==="Étudiant"?"⌂":category==="Simple"?"▤":"✧"}</span> {category}{category==="Tous"?" (10)":""}</button>)}
+    </div>
+    <div className="cv-reference-template-grid">
+      {visibleTemplates.map((item,index)=><article className={"cv-reference-template-card "+(template===item.id?"active":"")} key={item.id}>
+        <button type="button" className={"cv-reference-paper cv-reference-"+item.id} onClick={()=>{selectTemplate(item.id);onTemplateSelected?.();}} aria-label={"Aperçu et choisir le modèle "+item.name} aria-pressed={template===item.id}>
+          <span className="cv-ref-sidebar"><i className="cv-ref-avatar"/><b>PROFIL</b><i/><i/><i/><b>COMPÉTENCES</b><i/><i/><b>LANGUES</b><i/><i/><b>INTÉRÊTS</b><i/></span>
+          <span className="cv-ref-main"><b className="cv-ref-name">Prénom NOM</b><small className="cv-ref-role">Intitulé du poste</small><span className="cv-ref-contact"><i/><i/><i/><i/></span><b className="cv-ref-heading">FORMATION</b><i/><i/><i className="short"/><b className="cv-ref-heading">EXPÉRIENCE</b><i/><i/><i className="short"/><b className="cv-ref-heading">COMPÉTENCES</b><i/><i/><i className="short"/><span className="cv-ref-signature"/></span>
+          <span className="cv-reference-free">GRATUIT</span>
+        </button>
+        <div className="cv-reference-card-footer"><div><b>{"Modèle "+(index+1)+" · "+item.name}</b><small>{item.detail}</small></div><button type="button" className="cv-reference-preview-button" onClick={()=>{selectTemplate(item.id);onTemplateSelected?.();}}>Utiliser ce modèle</button></div>
+      </article>)}
+      <button type="button" className="cv-reference-blank-card" onClick={()=>{chooseBlankDesign();onTemplateSelected?.();}}><span>＋</span><b>Design vierge</b><small>Créer mon propre CV</small></button>
       {!visibleTemplates.length && <p className="cv-gallery-empty">Aucun modèle ne correspond à votre recherche.</p>}
     </div>
   </section>;
