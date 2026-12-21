@@ -8,7 +8,7 @@ import CollaboratorPortal from "./CollaboratorPortal";
 import AgencyPortal from "./AgencyPortal";
 import SubscriptionAdmin from "./SubscriptionAdmin";
 import { sb, SUPABASE_URL, SUPABASE_ANON_KEY, signIn, signUp, signUpWithEmail, me as loadMe, savePushToken, removePushToken, registerWebPush, hasWebPushSubscription, unregisterWebPush, getSettings, downloadUrl, checkFile } from "./supabase";
-import { useNexo, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
+import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
 
 /* ============================================================================
    NEXO : App.tsx (fichier unique) : Nexo Client + Nexo Gestion
@@ -2240,7 +2240,7 @@ const Offline = ({ retry }: { retry: () => void }) => (
 
 /* ================= Application (connexion Supabase, PIN, un seul backend) ================= */
 function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void }) {
-  const { s, reload, err } = useNexo(user.role, user.id);
+  const { s, reload, err } = useCyber(user.role, user.id);
   useEffect(() => {
     const badgeApi = navigator as Navigator & { setAppBadge?: (count: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
     if (s.unread > 0 && badgeApi.setAppBadge) void badgeApi.setAppBadge(s.unread).catch(() => undefined);
