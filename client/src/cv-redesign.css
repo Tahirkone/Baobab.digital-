@@ -1387,3 +1387,108 @@
   .cv-gallery-card{padding:8px}
   .cv-gallery-paper{aspect-ratio:.72}
 }
+
+
+/* Reference-matched CV gallery: compact category rail, two-column cards,
+   and ten visibly different miniature document compositions. */
+.cv-model-gallery-page{width:100%;max-width:none;padding:12px 10px 24px;gap:14px;background:#f3f7ff;border-radius:0}
+.cv-reference-gallery-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cv-reference-gallery-title{display:flex;flex-direction:column;gap:3px}
+.cv-reference-gallery-title b{font-size:20px;color:#172b4d;letter-spacing:-.35px}
+.cv-reference-gallery-title small{font-size:11px;color:#718096}
+.cv-reference-search{display:flex;align-items:center;gap:7px;min-height:38px;flex:1 1 170px;max-width:270px;padding:0 10px;border:1px solid #dce5f1;border-radius:20px;background:#fff;color:#2457a7}
+.cv-reference-search input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;font-size:12px}
+.cv-reference-search button{font-size:18px;color:#64748b}
+.cv-reference-categories{display:flex;gap:7px;overflow-x:auto;padding:2px 0 5px;scrollbar-width:none}
+.cv-reference-categories::-webkit-scrollbar{display:none}
+.cv-reference-categories button{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:37px;padding:7px 12px;border:1px solid #e1e8f2;border-radius:22px;background:#fff;color:#334762;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 7px rgba(26,54,93,.05)}
+.cv-reference-categories button span{font-size:15px;color:#41638d}
+.cv-reference-categories button.active{background:#125bd7;border-color:#125bd7;color:#fff;box-shadow:0 4px 10px rgba(18,91,215,.18)}
+.cv-reference-categories button.active span{color:#fff}
+.cv-reference-template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cv-reference-template-card{display:flex;min-width:0;flex-direction:column;gap:7px;padding:7px;border:1px solid #e5ebf3;border-radius:14px;background:#fff;box-shadow:0 3px 10px rgba(20,43,77,.055)}
+.cv-reference-template-card.active{border:2px solid #2861aa;padding:6px;box-shadow:0 0 0 2px rgba(40,97,170,.08)}
+.cv-reference-paper{position:relative;isolation:isolate;display:flex;overflow:hidden;width:100%;aspect-ratio:.705;padding:0;border:1px solid #dce4ee;border-radius:8px;background:#fff;text-align:left;box-shadow:0 2px 7px rgba(20,43,77,.08)}
+.cv-ref-sidebar{position:relative;display:flex;flex:0 0 34%;flex-direction:column;align-items:stretch;gap:4px;padding:10px 6px 7px;background:#173d60;color:#fff;overflow:hidden}
+.cv-ref-sidebar b{margin-top:5px;font-size:clamp(5px,1.45vw,8px);letter-spacing:.2px;line-height:1.1}
+.cv-ref-sidebar i{display:block;width:92%;height:3px;border-radius:4px;background:rgba(255,255,255,.82)}
+.cv-ref-sidebar i:nth-of-type(2n){width:70%;opacity:.7}
+.cv-ref-avatar{align-self:center;width:42%;aspect-ratio:1;border:2px solid white;border-radius:50%;background:linear-gradient(135deg,#dbe6f2,#a9b8ca)}
+.cv-ref-main{display:flex;flex:1;min-width:0;flex-direction:column;align-items:stretch;gap:4px;padding:10px 7px 7px;overflow:hidden}
+.cv-ref-name{font-size:clamp(7px,2vw,12px);line-height:1.05;color:#172b4d;font-weight:900}
+.cv-ref-role{font-size:clamp(4px,1.15vw,7px);line-height:1.2;color:#45627e}
+.cv-ref-contact{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:4px 0 5px;border-bottom:1px solid #dce5ef}
+.cv-ref-contact i{height:3px;border-radius:3px;background:#9aabc0}
+.cv-ref-heading{display:block;margin-top:4px;padding:4px 4px;border-radius:4px;background:#e5effc;color:#173d60;font-size:clamp(5px,1.35vw,8px);line-height:1.1}
+.cv-ref-main>i{display:block;width:100%;height:3px;border-radius:3px;background:#d8e0e9}
+.cv-ref-main>i.short{width:65%}
+.cv-ref-signature{align-self:flex-end;width:34%;height:7px;margin-top:auto;border-bottom:1px solid #294c79;transform:skew(-24deg)}
+.cv-reference-free{position:absolute;top:5px;right:5px;padding:4px 6px;border-radius:7px;background:#fff;color:#2457a7;font-size:7px;font-weight:900;box-shadow:0 1px 4px #0002}
+.cv-reference-card-footer{display:flex;flex-direction:column;gap:6px}
+.cv-reference-card-footer>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cv-reference-card-footer b{font-size:11px;line-height:1.2;color:#1d2d44}
+.cv-reference-card-footer small{font-size:9px;color:#718096;line-height:1.2}
+.cv-reference-preview-button{width:100%;min-height:30px;padding:6px 5px;border-radius:8px;background:#125bd7;color:#fff;font-size:10px;font-weight:800}
+.cv-reference-blank-card{display:flex;min-height:150px;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed #9bb2d1;border-radius:14px;background:#fff;color:#2457a7}
+.cv-reference-blank-card>span{font-size:38px;font-weight:300;line-height:1}
+.cv-reference-blank-card b{font-size:12px}
+.cv-reference-blank-card small{font-size:10px;color:#718096}
+/* 1 Modern: blue split column and structured contact block. */
+.cv-reference-modern .cv-ref-sidebar{background:linear-gradient(160deg,#0879c9,#173d60)}
+.cv-reference-modern .cv-ref-heading{background:#dceeff;color:#07518b}
+/* 2 Classic: full-width traditional document, no sidebar. */
+.cv-reference-classic .cv-ref-sidebar{display:none}
+.cv-reference-classic .cv-ref-main{padding:12px 10px}
+.cv-reference-classic .cv-ref-name{font-family:Georgia,serif;font-size:clamp(9px,2.5vw,14px);border-bottom:2px solid #233041;padding-bottom:6px}
+.cv-reference-classic .cv-ref-heading{background:transparent;border-bottom:1px solid #233041;border-radius:0;padding-left:0}
+/* 3 Student: green identity rail and compact school sections. */
+.cv-reference-student .cv-ref-sidebar{background:#167653}
+.cv-reference-student .cv-ref-heading{background:#e1f3e9;color:#167653}
+/* 4 Minimal: open white layout with thin typographic dividers. */
+.cv-reference-minimal .cv-ref-sidebar{display:none}
+.cv-reference-minimal .cv-ref-main{padding:14px 11px}
+.cv-reference-minimal .cv-ref-name{font-weight:500;letter-spacing:.3px;font-size:clamp(9px,2.4vw,14px)}
+.cv-reference-minimal .cv-ref-heading{background:transparent;border-bottom:1px solid #cbd5e1;border-radius:0;padding-left:0}
+/* 5 Elegant: warm sand sidebar and serif hierarchy. */
+.cv-reference-elegant .cv-ref-sidebar{background:#78644f}
+.cv-reference-elegant .cv-ref-main{font-family:Georgia,serif}
+.cv-reference-elegant .cv-ref-heading{background:#eee6dc;color:#66523f}
+/* 6 Creative: bold violet blocks and asymmetrical split. */
+.cv-reference-creative .cv-ref-sidebar{flex-basis:42%;background:#48217d}
+.cv-reference-creative .cv-ref-main{padding-top:18px}
+.cv-reference-creative .cv-ref-heading{background:#eee5fa;color:#48217d;border-radius:10px}
+/* 7 Executive: charcoal sidebar, restrained gold details. */
+.cv-reference-executive .cv-ref-sidebar{background:#263342}
+.cv-reference-executive .cv-ref-heading{background:#f1eadb;color:#7a5a22}
+.cv-reference-executive .cv-ref-name{color:#263342}
+/* 8 Compact: narrow margins, dense one-page hierarchy. */
+.cv-reference-compact .cv-ref-sidebar{flex-basis:27%;background:#123f5e}
+.cv-reference-compact .cv-ref-main{gap:3px;padding:7px 5px}
+.cv-reference-compact .cv-ref-heading{margin-top:2px;padding:3px}
+/* 9 Sidebar: blue contact rail and broad white content area. */
+.cv-reference-sidebar .cv-ref-sidebar{flex-basis:31%;background:#0d5d8a}
+.cv-reference-sidebar .cv-ref-main{padding:12px 8px}
+.cv-reference-sidebar .cv-ref-heading{background:#e4f2fb;color:#0d5d8a}
+/* 10 Academic: centered heading and a clean single-column academic CV. */
+.cv-reference-academic .cv-ref-sidebar{display:none}
+.cv-reference-academic .cv-ref-main{padding:14px 11px}
+.cv-reference-academic .cv-ref-name{text-align:center;border-bottom:2px solid #294c79;padding-bottom:6px}
+.cv-reference-academic .cv-ref-role{text-align:center}
+.cv-reference-academic .cv-ref-heading{background:#eef1f5;color:#294c79;border-left:3px solid #294c79}
+@media(max-width:420px){
+ .cv-model-gallery-page{padding:9px 8px 20px;gap:11px}
+ .cv-reference-gallery-title b{font-size:18px}
+ .cv-reference-gallery-title small{font-size:10px}
+ .cv-reference-search{max-width:none;flex-basis:100%}
+ .cv-reference-template-grid{gap:8px}
+ .cv-reference-template-card{padding:6px;border-radius:12px}
+ .cv-reference-template-card.active{padding:5px}
+ .cv-reference-card-footer b{font-size:10px}
+ .cv-reference-card-footer small{font-size:8px}
+ .cv-reference-preview-button{min-height:29px;font-size:9px}
+}
+@media(min-width:700px){
+ .cv-reference-template-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+ .cv-model-gallery-page{padding:18px}
+ .cv-reference-card-footer b{font-size:12px}
+}
