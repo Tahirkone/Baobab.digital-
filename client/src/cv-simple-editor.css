@@ -625,3 +625,67 @@
 @media(max-width:700px){
   .cv-reference-paper.cv-page-modern,.cv-reference-paper.cv-page-classic,.cv-reference-paper.cv-page-student,.cv-reference-paper.cv-page-minimal,.cv-reference-paper.cv-page-elegant,.cv-reference-paper.cv-page-creative,.cv-reference-paper.cv-page-executive,.cv-reference-paper.cv-page-compact,.cv-reference-paper.cv-page-sidebar,.cv-reference-paper.cv-page-academic{grid-template-columns:30% 70%}
 }
+
+/* CV TEMPLATE FIX — each selected model changes the actual document structure. */
+.cv-reference-paper.cv-page-classic,
+.cv-reference-paper.cv-page-minimal,
+.cv-reference-paper.cv-page-academic{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+}
+.cv-reference-paper.cv-page-classic>.cv-reference-sidebar,
+.cv-reference-paper.cv-page-minimal>.cv-reference-sidebar,
+.cv-reference-paper.cv-page-academic>.cv-reference-sidebar{display:none!important}
+.cv-reference-paper.cv-page-classic>.cv-reference-main,
+.cv-reference-paper.cv-page-minimal>.cv-reference-main,
+.cv-reference-paper.cv-page-academic>.cv-reference-main{grid-column:1/-1!important;width:100%!important}
+.cv-reference-paper.cv-page-classic .cv-reference-head{text-align:center!important;border-bottom:3px double var(--cv-accent)!important;padding:18px 10px 16px!important}
+.cv-reference-paper.cv-page-classic .cv-contact-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.cv-reference-paper.cv-page-classic .cv-reference-main-section h3{background:transparent!important;border-bottom:2px solid var(--cv-accent)!important;border-radius:0!important;padding:0 0 6px!important}
+.cv-reference-paper.cv-page-minimal{border:0!important;border-top:7px solid var(--cv-accent)!important;box-shadow:none!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-head{padding:20px 8px 16px!important;border-bottom:1px solid #dce2e9!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-name{font-weight:500!important;letter-spacing:1.2px!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-main-section h3{background:transparent!important;border:0!important;border-left:3px solid var(--cv-accent)!important;border-radius:0!important;padding:3px 0 3px 9px!important}
+.cv-reference-paper.cv-page-academic{border-top:5px double var(--cv-accent)!important}
+.cv-reference-paper.cv-page-academic .cv-reference-head{text-align:left!important;padding:20px 12px 14px!important;border-bottom:1px solid #b9c7d9!important}
+.cv-reference-paper.cv-page-academic .cv-reference-name{font-family:Georgia,serif!important;font-size:clamp(22px,4vw,30px)!important}
+.cv-reference-paper.cv-page-academic .cv-reference-main-section{border-left:2px solid #cbd5e1!important;padding-left:12px!important;margin-left:4px!important}
+.cv-reference-paper.cv-page-academic .cv-reference-main-section h3{background:transparent!important;border:0!important;border-bottom:1px solid #b9c7d9!important;border-radius:0!important}
+.cv-reference-paper.cv-page-modern{grid-template-columns:34% 66%!important}
+.cv-reference-paper.cv-page-modern .cv-reference-sidebar{background:linear-gradient(160deg,#0879c9,#12345d)!important}
+.cv-reference-paper.cv-page-student{grid-template-columns:29% 71%!important}
+.cv-reference-paper.cv-page-student .cv-reference-sidebar{background:#eaf4ed!important;border-right:3px solid #25805a!important}
+.cv-reference-paper.cv-page-student .cv-reference-main-section h3{background:#e5f2e9!important;border-left:4px solid #25805a!important}
+.cv-reference-paper.cv-page-elegant{grid-template-columns:28% 72%!important;border:3px double #bca98f!important}
+.cv-reference-paper.cv-page-elegant .cv-reference-sidebar{background:#e8ddcf!important}
+.cv-reference-paper.cv-page-elegant .cv-reference-main{font-family:Georgia,serif!important}
+.cv-reference-paper.cv-page-creative{grid-template-columns:32% 68%!important;border-left:9px solid #8a3c82!important}
+.cv-reference-paper.cv-page-creative .cv-reference-sidebar{background:linear-gradient(180deg,#39265f,#7b3c80)!important}
+.cv-reference-paper.cv-page-creative .cv-reference-main-section h3{border-radius:12px!important;background:#f3e8f3!important}
+.cv-reference-paper.cv-page-executive{grid-template-columns:25% 75%!important}
+.cv-reference-paper.cv-page-executive .cv-reference-head{background:#25364d!important;color:#fff!important;margin:-20px -14px 16px!important;padding:22px 14px!important}
+.cv-reference-paper.cv-page-executive .cv-reference-name,.cv-reference-paper.cv-page-executive .cv-reference-role,.cv-reference-paper.cv-page-executive .cv-contact-item{color:#fff!important}
+.cv-reference-paper.cv-page-compact{grid-template-columns:23% 77%!important}
+.cv-reference-paper.cv-page-compact .cv-reference-sidebar{background:#12636c!important}
+.cv-reference-paper.cv-page-compact .cv-reference-main-section{margin-bottom:8px!important}
+.cv-reference-paper.cv-page-compact .cv-reference-main-section h3{background:#e5f3f4!important}
+.cv-reference-paper.cv-page-sidebar{grid-template-columns:36% 64%!important;border-left:12px solid #1d4773!important}
+.cv-reference-paper.cv-page-sidebar .cv-reference-sidebar{background:#edf2f8!important;border-right:1px solid #cbd8e6!important}
+@media(max-width:700px){
+ .cv-reference-paper.cv-page-modern,.cv-reference-paper.cv-page-student,.cv-reference-paper.cv-page-elegant,.cv-reference-paper.cv-page-creative,.cv-reference-paper.cv-page-executive,.cv-reference-paper.cv-page-compact,.cv-reference-paper.cv-page-sidebar{grid-template-columns:30% 70%!important}
+ .cv-reference-paper.cv-page-classic>.cv-reference-sidebar,.cv-reference-paper.cv-page-minimal>.cv-reference-sidebar,.cv-reference-paper.cv-page-academic>.cv-reference-sidebar{display:none!important}
+ .cv-reference-paper.cv-page-classic .cv-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
+/* Compact gallery thumbnails: preserve A4 impression without tall blank paper cards. */
+.cv-model-gallery-page .cv-reference-template-card .cv-reference-paper{
+  height:clamp(245px,82vw,330px)!important;
+  min-height:0!important;
+  max-height:330px!important;
+  aspect-ratio:auto!important;
+  overflow:hidden!important;
+  align-self:start!important;
+}
+.cv-model-gallery-page .cv-reference-template-card .cv-reference-paper .cv-reference-sidebar,
+.cv-model-gallery-page .cv-reference-template-card .cv-reference-paper .cv-reference-main{
+  min-height:0!important;height:100%!important;overflow:hidden!important;
+}
