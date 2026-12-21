@@ -100,7 +100,7 @@ jobs:
           import re
           path = Path("app/build.gradle")
           source = path.read_text()
-          source, count = re.subn(r"(versionCode\\s+)\\d+", r"\\g<1>2", source, count=1)
+          source, count = re.subn(r"(versionCode\s+)\d+", r"\g<1>2", source, count=1)
           if count != 1:
               raise SystemExit("Impossible d'augmenter versionCode pour la mise à jour NEXO.")
           path.write_text(source)
