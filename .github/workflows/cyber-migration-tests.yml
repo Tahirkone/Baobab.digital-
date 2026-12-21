@@ -63,7 +63,8 @@ jobs:
             supabase/migrations/20261218100000_cyber_cv_autosave.sql \
             supabase/migrations/20261218120000_cyber_cv_version_history.sql \
             supabase/migrations/20261218140000_cyber_personal_document_library.sql \
-            supabase/migrations/20261218160000_cyber_document_revision_requests.sql
+            supabase/migrations/20261218160000_cyber_document_revision_requests.sql \
+            supabase/migrations/20261221130000_cyber_auto_save_paid_deliverables.sql
           do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"

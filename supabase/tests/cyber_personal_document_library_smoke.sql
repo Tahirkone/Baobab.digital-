@@ -22,5 +22,18 @@ begin
   if has_table_privilege('authenticated','public.cyber_personal_documents','UPDATE') then
     raise exception 'clients must not be able to update immutable document ownership or storage metadata';
   end if;
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'cyber_library_after_deliverable_insert'
+      and not tgisinternal
+  ) then raise exception 'automatic library trigger for delivered files missing'; end if;
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'cyber_library_after_payment_confirmation'
+      and not tgisinternal
+  ) then raise exception 'automatic library trigger for confirmed payments missing'; end if;
+  if has_function_privilege('authenticated','public.cyber_sync_paid_deliverables_to_library(uuid)','EXECUTE') then
+    raise exception 'clients must not execute the internal library sync function';
+  end if;
 end $$;
 rollback;
