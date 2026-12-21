@@ -68,7 +68,7 @@ const openFile = async (path: string, bucket = "order-files") => {
 const downloadOrderDocument = async (path: string, name: string) => {
   const url = await downloadUrl(path);
   const link = document.createElement("a");
-  link.href = url; link.download = name || "document-cyber"; link.rel = "noopener";
+  link.href = url; link.download = name || "document-nexo"; link.rel = "noopener";
   document.body.appendChild(link); link.click(); link.remove();
 };
 const downloadReceipt = async (orderId: string) => {
@@ -95,7 +95,7 @@ const downloadReceipt = async (orderId: string) => {
     return;
   }
   const link = document.createElement("a");
-  link.href = url; link.download = "recu-cyber-" + orderId.slice(0, 8) + ".pdf"; link.rel = "noopener";
+  link.href = url; link.download = "recu-nexo-" + orderId.slice(0, 8) + ".pdf"; link.rel = "noopener";
   document.body.appendChild(link); link.click(); link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 2 * 60 * 1000);
 };
