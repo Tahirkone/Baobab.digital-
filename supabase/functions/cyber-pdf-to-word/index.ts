@@ -281,7 +281,9 @@ Deno.serve(async (request) => {
   let ocrTemporaryPath = "";
   let accessToken = "";
   let quotaReservationId: string | null = null;
+  let failureStage = "initialization";
   try {
+    failureStage = "aspose_auth";
     accessToken = await getAsposeToken(clientId, clientSecret);
     temporaryPath = `cyber-temp/${crypto.randomUUID()}.pdf`;
 
@@ -301,6 +303,7 @@ Deno.serve(async (request) => {
     };
 
     // Determine whether OCR is needed on the server; never trust the CLIENT's "scanned" flag.
+    failureStage = "upload_source_pdf";
     await uploadPdf(temporaryPath, inputBytes);
     const wordCountUrl = new URL(
       "https://api.aspose.cloud/v3.0/pdf/" + temporaryPath.split("/").map(encodeURIComponent).join("/") + "/pages/wordCount",
@@ -308,11 +311,13 @@ Deno.serve(async (request) => {
     wordCountUrl.searchParams.set("storage", "CYBER_STORAGE");
     // Count pages locally so a temporary Aspose word-count outage does not block
     // a valid PDF. PDFDocument is used only for its page count, not OCR or trust decisions.
+    failureStage = "read_pdf_page_count";
     const pdfDocument = await PDFDocument.load(inputBytes, { ignoreEncryption: false });
     const pageCount = pdfDocument.getPageCount();
     if (pageCount < 1 || pageCount > 100) throw new Error("PAGE_LIMIT");
     let pageWordCounts: Array<{ Count?: number }> | null = null;
     try {
+      failureStage = "aspose_word_count";
       const wordCountResponse = await fetch(wordCountUrl, {
         headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
       });
@@ -329,6 +334,7 @@ Deno.serve(async (request) => {
     const needsOcr = pageWordCounts
       ? pageWordCounts.some((page) => !Number.isFinite(page?.Count) || Number(page.Count) === 0)
       : true;
+    failureStage = "reserve_quota";
     const reserveResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/reserve_cyber_service_quota`, {
       method: "POST",
       headers: {
@@ -354,6 +360,7 @@ Deno.serve(async (request) => {
     // OCR the complete PDF when the Aspose analysis found scanned pages, or when
     // Aspose word-count was unavailable and the browser detected a scanned page.
     if (needsOcr) {
+      failureStage = "french_ocr";
       const ocrPdf = await recognizeScannedPdf(inputBytes, accessToken);
       ocrTemporaryPath = `cyber-temp/${crypto.randomUUID()}-ocr.pdf`;
       await uploadPdf(ocrTemporaryPath, ocrPdf);
@@ -365,6 +372,7 @@ Deno.serve(async (request) => {
     convertUrl.searchParams.set("format", "docx");
     convertUrl.searchParams.set("mode", "Flow");
     convertUrl.searchParams.set("storage", "CYBER_STORAGE");
+    failureStage = "convert_to_docx";
     const converted = await fetch(convertUrl, {
       headers: { Authorization: `Bearer ${accessToken}`, Accept: "multipart/form-data" },
     });
@@ -380,6 +388,7 @@ Deno.serve(async (request) => {
       docxSignature[3] !== 0x04
     ) throw new Error("OUTPUT_INVALID");
 
+    failureStage = "commit_quota";
     const commitResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/commit_cyber_service_reservation`, {
       method: "POST",
       headers: {
@@ -421,6 +430,8 @@ Deno.serve(async (request) => {
       }
     }
     const code = error instanceof Error ? error.message : "UNKNOWN";
+    // Log only fixed diagnostic labels; never log file names, contents, OCR text, tokens, or IPs.
+    console.error("CYBER_PDF_WORD_FAILURE", { stage: failureStage, code });
     const messages: Record<string, string> = {
       AUTH_FAILED: "Le service de conversion n'a pas pu s'authentifier.",
       OCR_SUBMIT_FAILED: "La reconnaissance du PDF scanné n'a pas pu démarrer.",
