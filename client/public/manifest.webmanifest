@@ -10,7 +10,7 @@
   "theme_color": "#1769E8",
   "icons": [
     {
-      "src": "/cyber-logo.png?v=2",
+      "src": "/nexo-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
