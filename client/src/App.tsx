@@ -1693,6 +1693,8 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const mine = s.orders;
+  // Une commande annulée ne doit plus avoir de fil de discussion côté client.
+  const messageOrders = mine.filter((order) => order.status !== "annulee");
   const wall = localStorage.getItem("cyber_wall");
   const notificationInit = useRef(false);
   const seenNotificationIds = useRef(new Set<string>());
@@ -2215,14 +2217,14 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     }
 
     if (tab === 2) {
-      const selected = mine.find((o) => o.num === messageOrderNum);
+      const selected = messageOrders.find((o) => o.num === messageOrderNum);
       if (supportOpen) return <SupportChat user={user} toast={toast} onBack={() => setSupportOpen(false)} />;
       if (!selected) return <div className="screen messages-inbox-full">
         <button type="button" className="messages-thread-row" onClick={() => setSupportOpen(true)}>
           <div className="wa-avatar">C</div><div className="messages-thread-copy"><b>Équipe CYBER</b><span>Assistance et renseignements</span></div><span className="messages-thread-arrow">›</span>
         </button>
         <div className="messages-inbox-section">Discussions de commandes</div>
-        {mine.length === 0 ? <Empty text="Vos discussions de commande apparaîtront ici" /> : mine.map((o) => <button key={o.num} className="messages-thread-row" onClick={() => setMessageOrderNum(o.num)}>
+        {messageOrders.length === 0 ? <Empty text="Aucune discussion de commande" /> : messageOrders.map((o) => <button key={o.num} className="messages-thread-row" onClick={() => setMessageOrderNum(o.num)}>
           <div className="wa-avatar">📄</div><div className="messages-thread-copy"><b>{o.num}</b><span>{o.msgs.length ? (o.msgs[o.msgs.length - 1].kind === "file" ? "📎 " + (o.msgs[o.msgs.length - 1].fileName || "Document joint") : o.msgs[o.msgs.length - 1].kind === "voice" ? "🎤 Message vocal" : o.msgs[o.msgs.length - 1].text || "Message") : "Démarrer la discussion"}</span></div><span className="messages-thread-arrow">›</span>
         </button>)}
       </div>;
@@ -2373,7 +2375,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           const selected = mine.find((o) => o.num === messageOrderNum);
           if (!selected) return <div>
             <p className="muted small">Vos conversations par commande. Les fichiers et messages vocaux restent ici.</p>
-            {mine.length === 0 ? <Empty text="Aucune commande" /> : mine.map((o) => <button key={o.num} className="list-row" style={{ width: "100%", textAlign: "left" }} onClick={() => setMessageOrderNum(o.num)}>
+            {messageOrders.length === 0 ? <Empty text="Aucune discussion de commande" /> : messageOrders.map((o) => <button key={o.num} className="list-row" style={{ width: "100%", textAlign: "left" }} onClick={() => setMessageOrderNum(o.num)}>
               <div className="grow"><div className="bold">{o.num}</div><div className="muted small">{o.msgs.length ? (o.msgs[o.msgs.length - 1].text || "Pièce jointe") : "Démarrer la conversation"}</div></div><span className="chev">›</span>
             </button>)}
           </div>;
