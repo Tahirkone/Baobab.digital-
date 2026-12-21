@@ -9,7 +9,7 @@ import "./styles.css";
 import FreemiumPlans from "./FreemiumPlans";
 import { DocumentToolShortcutIcon } from "./DocumentTools";
 import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
-import { useNexo, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type Service, type AssistantMessage, type SupportMessage, type DeliveryMethod } from "./store";
+import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type Service, type AssistantMessage, type SupportMessage, type DeliveryMethod } from "./store";
 
 /* ============================================================================
    NEXO : App.tsx (fichier unique) : Nexo Client + Nexo Gestion
@@ -1263,7 +1263,7 @@ const FALLBACK_PHONE_COUNTRIES: PhoneCountry[] = [
   { code: "GB", name: "Royaume-Uni", dialCode: "+44", flag: "🇬🇧" },
 ];
 function PublicHome({ onAuth }: { onAuth: () => void }) {
-  const { s, err } = useNexo("client", "public-home", true);
+  const { s, err } = useCyber("client", "public-home", true);
   const services = s.services.filter((item) => item.active);
   return <div className="screen">
     <header className="row between" style={{ alignItems: "center", marginBottom: 18 }}>
@@ -2479,7 +2479,7 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
 }
 
 function Main({ mode, user, toast, openClient, guest = false, onAuth }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void; guest?: boolean; onAuth?: (signup?: boolean) => void }) {
-  const { s, reload, err } = useNexo(user.role, user.id, guest);
+  const { s, reload, err } = useCyber(user.role, user.id, guest);
   useEffect(() => {
     const urlCode = new URLSearchParams(window.location.search).get("parrain");
     if (urlCode && !localStorage.getItem("cyber_pending_referral_code")) localStorage.setItem("cyber_pending_referral_code", urlCode.trim().toUpperCase());
