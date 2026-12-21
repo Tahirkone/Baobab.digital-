@@ -2007,9 +2007,11 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           <div className="row between" style={{ alignItems: "center", gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <b style={{ display: "block", marginBottom: 4 }}>🔔 Ne manquez aucune alerte NEXO</b>
-              <span className="small muted">Activez les notifications pour être averti des nouvelles commandes, messages et paiements, même lorsque l’application est fermée.</span>
+              <span className="small muted">{Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true" ? "Les notifications de cette version Android attendent la configuration Firebase. Consultez les réglages pour connaître l’étape à terminer." : "Activez les notifications pour être averti des nouvelles commandes, messages et paiements, même lorsque l’application est fermée."}</span>
             </div>
-            <button className="btn small" disabled={homePushBusy} onClick={() => void activateHomePush()}>{homePushBusy ? "Activation…" : "Activer"}</button>
+            {Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true"
+              ? <button className="btn small" onClick={() => setTab(4)}>Voir les réglages</button>
+              : <button className="btn small" disabled={homePushBusy} onClick={() => void activateHomePush()}>{homePushBusy ? "Activation…" : "Activer"}</button>}
           </div>
           <button className="small" style={{ marginTop: 8, color: "var(--primary)", background: "transparent", border: 0, padding: 0, textDecoration: "underline" }} onClick={() => setTab(4)}>Retrouver les réglages des notifications</button>
         </div>}
@@ -2173,6 +2175,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>);
       return (
         <div className="screen client-catalog-screen">
+          {guest && <div className="guest-catalog-back-wrap"><button type="button" className="guest-catalog-back" onClick={() => { setTab(0); setQ(""); setCatalogCategory("tout"); }}><span aria-hidden="true">‹</span> Retour à l’accueil</button></div>}
           <section className="catalog-hero">
             <div className="catalog-hero-orb" aria-hidden="true">✦</div>
             <span className="catalog-eyebrow"><i /> {s.catalogEyebrow}</span>
