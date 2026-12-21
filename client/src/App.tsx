@@ -1639,6 +1639,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     };
   }, [user.id, reload]);
   const [cancelReason, setCancelReason] = useState("");
+  const [cancelRequest, setCancelRequest] = useState<{ id: string; status: string; reason: string } | null>(null);
   const [orderReview, setOrderReview] = useState<{ rating: number; comment: string; created_at: string } | null>(null);
   const [reviewDraft, setReviewDraft] = useState({ rating: 5, comment: "" });
   const [reviewLoading, setReviewLoading] = useState(false);
@@ -1796,6 +1797,19 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
   const detail = mine.find((o) => o.num === open || o.id === open);
   useEffect(() => {
+    let active = true;
+    setCancelRequest(null);
+    if (detail?.id) {
+      void sb.from("cyber_order_cancellation_requests").select("id,status,reason").eq("order_id", detail.id).maybeSingle()
+        .then(({ data, error }) => {
+          if (!active) return;
+          if (error) { console.warn("CYBER cancellation request:", error.message); return; }
+          setCancelRequest(data || null);
+        });
+    }
+    return () => { active = false; };
+  }, [detail?.id]);
+  useEffect(() => {
     if (!detail || detail.status !== "terminee") { setOrderReview(null); return; }
     let active = true;
     setReviewLoading(true);
@@ -1826,7 +1840,13 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>
         {whatsappHref(s.whatsappPhone, `Bonjour CYBER, je souhaite des informations concernant ma commande ${detail.num}.`) && <a className="btn second" href={whatsappHref(s.whatsappPhone, `Bonjour CYBER, je souhaite des informations concernant ma commande ${detail.num}.`)} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",textDecoration:"none"}}>Question sur cette commande · WhatsApp</a>}
         {detail.pay === "non_confirme" && <div className="notice">Un paiement est en cours de vérification. Vous ne pouvez pas annuler cette commande tant que le paiement n’a pas été refusé ou confirmé. En cas de difficulté, contactez CYBER.</div>}
-         {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && detail.pay !== "non_confirme" && !/création automatique de cv|cv créé par le client|créé automatiquement par le client/i.test(`${detail.item} ${detail.desc}`) && <details className="order-cancel-details"><summary>Annuler cette demande</summary><p className="muted small">Motif de l'annulation</p><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Votre motif…" /><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.cancelOrder(detail.id, cancelReason); setCancelReason(""); setOpen(null); toast("Demande annulée."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d'annuler cette demande."); } }}>Confirmer</button></details>}
+        {cancelRequest?.status === "pending" && <div className="notice"><b>Demande d’annulation envoyée</b><p className="small">Votre motif : {cancelRequest.reason}</p><p className="small">CYBER doit encore accepter ou refuser votre demande. La commande reste active jusque-là.</p></div>}
+        {cancelRequest?.status === "rejected" && <div className="notice"><b>Demande d’annulation refusée</b><p className="small">Votre commande reste active. Vous pouvez contacter CYBER pour en discuter.</p></div>}
+        {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && detail.pay !== "non_confirme" && !cancelRequest?.status?.match(/pending|approved/) && (
+          /création automatique de cv|cv créé par le client|créé automatiquement par le client/i.test(`${detail.item} ${detail.desc}`)
+            ? <button className="btn danger order-cancel-direct" onClick={async () => { if (!window.confirm("Confirmer l’annulation de cette commande ? Elle ne pourra plus être payée.")) return; try { await act.cancelOrder(detail.id, "Annulation directe : document réalisé par le client lui-même."); setOpen(null); toast("Commande annulée. Aucun paiement ne sera désormais accepté."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d’annuler cette commande."); } }}>✕ Annuler ma commande</button>
+            : <details className="order-cancel-details"><summary>Demander l’annulation</summary><p className="muted small">Expliquez pourquoi vous souhaitez annuler. CYBER examinera votre demande.</p><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Votre motif d’annulation…" /><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.requestOrderCancellation(detail.id, cancelReason); setCancelReason(""); const { data } = await sb.from("cyber_order_cancellation_requests").select("id,status,reason").eq("order_id", detail.id).maybeSingle(); setCancelRequest(data || null); toast("Demande envoyée à CYBER pour validation."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d’envoyer la demande."); } }}>Envoyer la demande</button></details>
+        )}
         <div className="card order-detail-card order-detail-summary"><h2>Demande</h2>
           <div className="row between"><span>{detail.item}</span><span className="price">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</span></div>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
