@@ -1898,13 +1898,15 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         }}>Discuter avec l'équipe <span aria-hidden="true">→</span></button>
         {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
         <div className="card order-detail-card order-detail-payment"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
-          {!detail.priceFinalized ? <div className="notice">Le prix définitif est en cours de validation par CYBER. Vous pourrez payer dès que le montant sera confirmé.</div> : <>
-          <div className="price">{fcfa(detail.total)}</div>
-          {detail.total === 0 ? <div className="notice">Commande gratuite. Aucun paiement nécessaire.</div> : (detail.total < 200 || detail.total > 1000000) ? <div className="notice">{detail.total < 200 ? "Le paiement SebPay commence à 200 FCFA." : "Le paiement SebPay est limité à 1 000 000 FCFA par transaction."} Contactez CYBER pour organiser le règlement de ce montant.</div> : <>
-            {detail.pay === "confirme" ? <div className="notice">Paiement confirmé. Votre commande est prise en charge.</div> : <>
-              <p className="muted">Payez en toute sécurité pour démarrer votre commande.</p>
-              {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà en attente. Reprenez-le ici.</p>}
-              <button className="btn" disabled={payingOrderId === detail.id} onClick={async () => {
+          {!detail.priceFinalized && <div className="notice">Le prix définitif est en cours de validation par CYBER. Le bouton de paiement sera activé dès que le montant sera confirmé.</div>}
+          {detail.priceFinalized && <div className="price">{fcfa(detail.total)}</div>}
+          {detail.priceFinalized && detail.total === 0 && <div className="notice">Commande gratuite. Aucun paiement nécessaire.</div>}
+          {detail.priceFinalized && detail.total > 0 && (detail.total < 200 || detail.total > 1000000) && <div className="notice">{detail.total < 200 ? "Le paiement SebPay commence à 200 FCFA." : "Le paiement SebPay est limité à 1 000 000 FCFA par transaction."} Contactez CYBER pour organiser le règlement de ce montant.</div>}
+          {detail.pay === "confirme" && <div className="notice">Paiement confirmé. Votre commande est prise en charge.</div>}
+          {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà en attente. Reprenez-le ici.</p>}
+          {detail.status === "annulee" && <div className="notice">Cette commande est annulée. Aucun paiement ne peut être effectué.</div>}
+          {detail.priceFinalized && detail.total >= 200 && detail.total <= 1000000 && detail.pay !== "confirme" && detail.status !== "annulee" && <p className="muted">Payez en toute sécurité pour démarrer votre commande.</p>}
+          <button className="btn" disabled={!detail.priceFinalized || detail.total < 200 || detail.total > 1000000 || detail.pay === "confirme" || detail.status === "annulee" || payingOrderId === detail.id} onClick={async () => {
                 setPayingOrderId(detail.id);
                 try {
                   // Rester dans la même fenêtre évite les onglets bloqués ou perdus
@@ -1977,11 +1979,9 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                   toast(e.message || "Paiement indisponible. Réessayez dans un instant.");
                   setPayingOrderId(null);
                 }
-              }}>{payingOrderId === detail.id ? "Ouverture du paiement…" : detail.pay === "non_confirme" ? "Reprendre le paiement" : "Payer maintenant"}</button>
-              <p className="small muted">Votre commande démarre après confirmation. Vos documents sont livrés ensuite.</p>
-            </>}
-          </>}
-          </>}
+
+          }}>{payingOrderId === detail.id ? "Ouverture du paiement…" : detail.pay === "non_confirme" ? "Reprendre le paiement" : detail.pay === "confirme" ? "Paiement confirmé" : detail.status === "annulee" ? "Commande annulée" : !detail.priceFinalized ? "En attente du prix" : detail.total === 0 ? "Aucun paiement nécessaire" : "Payer maintenant"}</button>
+          {detail.priceFinalized && detail.total >= 200 && detail.total <= 1000000 && detail.pay !== "confirme" && detail.status !== "annulee" && <p className="small muted">Votre commande démarre après confirmation. Vos documents sont livrés ensuite.</p>}
         </div>
       </div>);
 
