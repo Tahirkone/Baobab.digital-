@@ -30,8 +30,8 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "NEXO";
   const options = {
     body: payload.body || "Vous avez une nouvelle activité sur NEXO.",
-    icon: "/cyber-logo.png",
-    badge: "/cyber-logo.png",
+    icon: "/nexo-icon.svg",
+    badge: "/nexo-icon.svg",
     tag: payload.tag || payload.notificationId || "nexo-notification",
     renotify: true,
     data: { url: payload.url || "/" },
