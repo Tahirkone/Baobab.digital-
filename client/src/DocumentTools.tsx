@@ -623,7 +623,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     }
     const output = await response.blob();
     if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le PDF reçu est invalide.");
-    saveBlob(output, conversionFile.name.replace(/\\.(xlsx?|csv)$/i, "") + "-converti.pdf");
+    saveBlob(output, conversionFile.name.replace(/\.(xlsx?|csv)$/i, "") + "-converti.pdf");
   });
   const toolCards: { id: Tool; icon: string; title: string; detail: string; category: string; tone: string; free: boolean }[] = [
     { id: "merge", icon: "↘", title: "Fusionner PDF", detail: "Fusionner et combiner plusieurs fichiers PDF dans l'ordre souhaité.", category: "Organiser PDF", tone: "#ff704f", free: true },
