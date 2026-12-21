@@ -566,6 +566,13 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     });
     if (!response.ok) {
       const problem = await response.json().catch(() => ({}));
+      if (response.status === 429) {
+        const retryAfter = Number(response.headers.get("Retry-After") || 0);
+        const waitMinutes = retryAfter > 0 ? Math.max(1, Math.ceil(retryAfter / 60)) : null;
+        throw new Error(waitMinutes
+          ? `Limite de sécurité atteinte : maximum 5 tentatives par heure depuis cette connexion. Réessayez dans environ ${waitMinutes} min.`
+          : (typeof problem.error === "string" ? problem.error : "Limite de sécurité atteinte. Réessayez plus tard."));
+      }
       throw new Error(typeof problem.error === "string" ? problem.error : "La conversion a échoué. Réessayez.");
     }
     const output = await response.blob();
