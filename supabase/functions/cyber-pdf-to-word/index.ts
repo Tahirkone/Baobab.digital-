@@ -1,3 +1,5 @@
+import { PDFDocument } from "npm:pdf-lib@1.17.1";
+
 // CYBER CLIENT PDF -> editable DOCX through Aspose Cloud.
 // Public endpoint is protected by Cloudflare Turnstile; the CLIENT flow does not require a user account.
 // Never log uploaded documents, credentials, tokens, or OCR results.
@@ -304,15 +306,29 @@ Deno.serve(async (request) => {
       "https://api.aspose.cloud/v3.0/pdf/" + temporaryPath.split("/").map(encodeURIComponent).join("/") + "/pages/wordCount",
     );
     wordCountUrl.searchParams.set("storage", "CYBER_STORAGE");
-    const wordCountResponse = await fetch(wordCountUrl, {
-      headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
-    });
-    if (!wordCountResponse.ok) throw new Error("TEXT_EXTRACTION_FAILED");
-    const wordCountData = await wordCountResponse.json();
-    const pageWordCounts = wordCountData?.WordsPerPage?.List;
-    if (!Array.isArray(pageWordCounts) || pageWordCounts.length === 0) {
-      throw new Error("TEXT_EXTRACTION_FAILED");
+    // Count pages locally so a temporary Aspose word-count outage does not block
+    // a valid PDF. PDFDocument is used only for its page count, not OCR or trust decisions.
+    const pdfDocument = await PDFDocument.load(inputBytes, { ignoreEncryption: false });
+    const pageCount = pdfDocument.getPageCount();
+    if (pageCount < 1 || pageCount > 100) throw new Error("PAGE_LIMIT");
+    let pageWordCounts: Array<{ Count?: number }> | null = null;
+    try {
+      const wordCountResponse = await fetch(wordCountUrl, {
+        headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
+      });
+      if (wordCountResponse.ok) {
+        const wordCountData = await wordCountResponse.json();
+        const list = wordCountData?.WordsPerPage?.List;
+        if (Array.isArray(list) && list.length === pageCount) pageWordCounts = list;
+      }
+    } catch {
+      // Aspose word-count is an optimization; continue using the browser's scan hint.
     }
+    // If word-count is unavailable, OCR the whole PDF as the safe fallback:
+    // this preserves scanned pages instead of silently converting them as blank.
+    const needsOcr = pageWordCounts
+      ? pageWordCounts.some((page) => !Number.isFinite(page?.Count) || Number(page.Count) === 0)
+      : true;
     const reserveResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/reserve_cyber_service_quota`, {
       method: "POST",
       headers: {
@@ -322,7 +338,7 @@ Deno.serve(async (request) => {
       },
       body: JSON.stringify({
         p_service_code: "pdf_to_word",
-        p_units: pageWordCounts.length,
+        p_units: pageCount,
         p_reference_id: crypto.randomUUID(),
       }),
     });
@@ -335,11 +351,8 @@ Deno.serve(async (request) => {
     }
     quotaReservationId = reservation.reservation_id;
 
-    // If at least one page has no extractable words, OCR the complete PDF so mixed
-    // documents (text pages + scanned pages) are not silently left without OCR.
-    const needsOcr = pageWordCounts.some(
-      (page: { Count?: number }) => !Number.isFinite(page?.Count) || Number(page.Count) === 0,
-    );
+    // OCR the complete PDF when the Aspose analysis found scanned pages, or when
+    // Aspose word-count was unavailable and the browser detected a scanned page.
     if (needsOcr) {
       const ocrPdf = await recognizeScannedPdf(inputBytes, accessToken);
       ocrTemporaryPath = `cyber-temp/${crypto.randomUUID()}-ocr.pdf`;
