@@ -133,7 +133,7 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
       if (!orderId) throw new Error("La demande a été créée, mais sa commande n’a pas pu être retrouvée.");
       setRevisionFor(null);
       setRevisionReason("");
-      toast("Demande envoyée. Le prix sera confirmé par l’équipe CYBER.");
+      toast("Demande envoyée. Le prix sera confirmé par l’équipe NEXO.");
       onOpenOrder?.(orderId);
     } catch (error: any) {
       toast(error?.message || "Impossible d’envoyer la demande de modification.");
@@ -229,7 +229,7 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
           <div className="grow library-file-info">
             <b>{row.title}</b>
             <span>{CATEGORIES.find(([value]) => value === row.category)?.[1] || "Autre"} · {formatSize(row.size_bytes)}</span>
-            <span>{new Date(row.created_at).toLocaleDateString("fr-FR")}{row.source === "staff_delivery" ? " · Livré par CYBER" : row.source === "imported" ? " · Enregistré par CYBER" : ""}</span>
+            <span>{new Date(row.created_at).toLocaleDateString("fr-FR")}{row.source === "staff_delivery" ? " · Livré par NEXO" : row.source === "imported" ? " · Enregistré par NEXO" : ""}</span>
             {revisionStates[row.id] && <span className="library-revision-state">Modification : <b>{revisionStates[row.id] === "requested" ? "En attente d’examen" : revisionStates[row.id] === "in_progress" ? "En cours de traitement" : revisionStates[row.id] === "completed" ? "Nouvelle version livrée" : revisionStates[row.id] === "rejected" ? "Demande refusée" : revisionStates[row.id]}</b></span>}
           </div>
           <div className="library-file-actions">
@@ -242,7 +242,7 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
             </button>
             {revisionFor === row.id && <div className="card library-revision-form">
               <h3>Quelle modification souhaitez-vous ?</h3>
-              <p className="small muted">Décrivez les corrections souhaitées. L’équipe CYBER vous indiquera le prix avant tout paiement. Vous pourrez ensuite joindre des fichiers ou un message vocal dans la conversation.</p>
+              <p className="small muted">Décrivez les corrections souhaitées. L’équipe NEXO vous indiquera le prix avant tout paiement. Vous pourrez ensuite joindre des fichiers ou un message vocal dans la conversation.</p>
               <textarea rows={4} maxLength={1500} value={revisionReason} onChange={(event) => setRevisionReason(event.target.value)} placeholder="Exemple : corriger mon numéro de téléphone et modifier mon adresse…" style={{ width: "100%" }} />
               <button className="btn" disabled={revisionBusy || revisionReason.trim().length < 3} onClick={() => void requestRevision(row)}>
                 {revisionBusy ? "Envoi…" : "Envoyer ma demande"}
