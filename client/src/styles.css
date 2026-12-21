@@ -7688,3 +7688,8 @@ body { overflow: hidden; }
   font-size: 13px !important;
 }
 
+
+
+/* Identité visuelle NEXO : bleu du logo, sans effet sur les autres couleurs de l’interface. */
+.brand { background: linear-gradient(115deg, #0758F5 0%, #0926B8 58%, #061A83 100%); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+.login-heading .brand, .header .brand { color: transparent !important; }
