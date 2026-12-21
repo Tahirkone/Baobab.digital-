@@ -1,6 +1,6 @@
 {
-  "name": "CYBER GESTION",
-  "short_name": "CYBER GESTION",
+  "name": "NEXO GESTION",
+  "short_name": "NEXO GESTION",
   "description": "Espace privé d'administration de CYBER.",
   "lang": "fr",
   "start_url": "/",
@@ -10,9 +10,9 @@
   "theme_color": "#1E5FE6",
   "icons": [
     {
-      "src": "/cyber-logo.png?v=2",
-      "sizes": "256x256",
-      "type": "image/png",
+      "src": "/nexo-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
