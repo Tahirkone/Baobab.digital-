@@ -11,9 +11,9 @@ import { sb, SUPABASE_URL, SUPABASE_ANON_KEY, signIn, signUp, signUpWithEmail, m
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type SupportMessage } from "./store";
 
 /* ============================================================================
-   CYBER : App.tsx (fichier unique) : Cyber Client + Cyber Gestion
+   NEXO : App.tsx (fichier unique) : Nexo Client + Nexo Gestion
    1. Composants communs  2. Fil d'actualités et paramètres Client
-   3. Cyber Gestion       4. Connexion, PIN, Cyber Client, application
+   3. Nexo Gestion       4. Connexion, PIN, Nexo Client, application
    ========================================================================== */
 
 /* ================= 1. COMPOSANTS COMMUNS ================= */
@@ -127,7 +127,7 @@ const Photo = ({ url, h }: { url: string | null; h?: number }) => (
 
 /* ================= Composants communs (style.css) ================= */
 const Logo = ({ url, size = 52 }: { url?: string | null; size?: number }) => (
-  <div className="logo" role="img" aria-label="Logo officiel CYBER" style={{ width: size, height: size, backgroundImage: `url("${url || "/cyber-logo.png?v=2"}")`, backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent", color: "transparent" }} />
+  <div className="logo" role="img" aria-label="Logo officiel NEXO" style={{ width: size, height: size, backgroundImage: `url("${url || "/nexo-icon.svg"}")`, backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent", color: "transparent" }} />
 );
 const Header = ({ sub, right }: { sub: string; right?: ReactNode }) => (
   <div className="header">
@@ -235,7 +235,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <button className="btn second" onClick={() => pick(async (x) => setAv(x), toast, "Photo choisie", "image/*")}>Changer l'avatar</button>
       <button className="btn" disabled={!av} onClick={guard(async () => { await act.setAvatar(user.id, av!); setAv(null); }, "Photo enregistrée")}>Enregistrer</button></>;
     else if (sub === "Informations personnelles") content = <>
-      <div className="notice">Vos informations restent privées : seul l'administrateur Cyber peut les voir.</div>
+      <div className="notice">Vos informations restent privées : seul l'administrateur Nexo peut les voir.</div>
       <h2>Identité</h2>
       <Field label="Nom"><input disabled={!edit} value={pf.last} onChange={(e) => setPf({ ...pf, last: e.target.value })} /></Field>
       <Field label="Prénom"><input disabled={!edit} value={pf.first} onChange={(e) => setPf({ ...pf, first: e.target.value })} /></Field>
@@ -247,7 +247,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <Field label="E-mail"><input disabled={!edit} value={pf.email} onChange={(e) => setPf({ ...pf, email: e.target.value })} /></Field>
       <button className="btn second" onClick={() => setEdit(true)}>Modifier</button>
       <button className="btn" disabled={!edit} onClick={guard(async () => { await act.saveProfile(user.id, { last_name: pf.last, first_name: pf.first, birth_date: pf.birth || null, sex: pf.sex || null, id_document: pf.idDoc || null, email: pf.email || null }); setEdit(false); }, "Informations enregistrées")}>Enregistrer</button></>;
-    else if (sub === "Mes points et récompenses") content = <><h2>Mes points de fidélité</h2>{loyaltyLoading?<p className="muted">Chargement de vos points…</p>:!loyaltyInfo.enabled?<div className="notice">Le programme de fidélité n’est pas encore activé par CYBER.</div>:<><div className="card"><div className="muted small">Votre solde disponible</div><div className="price" style={{fontSize:30}}>{loyaltyInfo.balance} points</div><p className="small muted">Les points sont ajoutés après confirmation du paiement intégral d’une commande éligible.</p></div><h3>Récompenses disponibles</h3>{loyaltyInfo.rewards.length===0?<Empty text="Aucune récompense disponible pour le moment."/>:loyaltyInfo.rewards.map(r=><div className="card" key={r.id}><b>{r.title}</b><div className="row between"><span className="muted small">{r.description||"Avantage CYBER"}</span><b>{r.points_cost} points</b></div>{loyaltyInfo.balance>=r.points_cost?(loyaltyInfo.requests.some(x=>x.reward_id===r.id)?<span className="badge">Demande en attente</span>:<button className="btn small" onClick={async()=>{const {error}=await sb.from("cyber_loyalty_redemption_requests").insert({client_id:user.id,reward_id:r.id,points_cost:r.points_cost});if(error)toast(error.message);else{toast("Demande de récompense envoyée à CYBER.");setLoyaltyInfo(v=>({...v,requests:[...v.requests,{reward_id:r.id,status:"pending"}]}));}}}>Demander cette récompense</button>):<span className="muted small">Il vous manque {r.points_cost-loyaltyInfo.balance} points</span>}</div>)}<h3>Historique des points</h3>{loyaltyInfo.entries.length===0?<Empty text="Aucun mouvement de points."/>:loyaltyInfo.entries.map(e=><div className="list-row" key={e.id}><div className="grow"><b>{e.points_delta>0?"+":""}{e.points_delta} points</b><div className="muted small">{e.note||e.entry_type}</div></div><span className="small muted">{new Date(e.created_at).toLocaleDateString("fr-FR")}</span></div>)}</>}</>;
+    else if (sub === "Mes points et récompenses") content = <><h2>Mes points de fidélité</h2>{loyaltyLoading?<p className="muted">Chargement de vos points…</p>:!loyaltyInfo.enabled?<div className="notice">Le programme de fidélité n’est pas encore activé par NEXO.</div>:<><div className="card"><div className="muted small">Votre solde disponible</div><div className="price" style={{fontSize:30}}>{loyaltyInfo.balance} points</div><p className="small muted">Les points sont ajoutés après confirmation du paiement intégral d’une commande éligible.</p></div><h3>Récompenses disponibles</h3>{loyaltyInfo.rewards.length===0?<Empty text="Aucune récompense disponible pour le moment."/>:loyaltyInfo.rewards.map(r=><div className="card" key={r.id}><b>{r.title}</b><div className="row between"><span className="muted small">{r.description||"Avantage NEXO"}</span><b>{r.points_cost} points</b></div>{loyaltyInfo.balance>=r.points_cost?(loyaltyInfo.requests.some(x=>x.reward_id===r.id)?<span className="badge">Demande en attente</span>:<button className="btn small" onClick={async()=>{const {error}=await sb.from("cyber_loyalty_redemption_requests").insert({client_id:user.id,reward_id:r.id,points_cost:r.points_cost});if(error)toast(error.message);else{toast("Demande de récompense envoyée à NEXO.");setLoyaltyInfo(v=>({...v,requests:[...v.requests,{reward_id:r.id,status:"pending"}]}));}}}>Demander cette récompense</button>):<span className="muted small">Il vous manque {r.points_cost-loyaltyInfo.balance} points</span>}</div>)}<h3>Historique des points</h3>{loyaltyInfo.entries.length===0?<Empty text="Aucun mouvement de points."/>:loyaltyInfo.entries.map(e=><div className="list-row" key={e.id}><div className="grow"><b>{e.points_delta>0?"+":""}{e.points_delta} points</b><div className="muted small">{e.note||e.entry_type}</div></div><span className="small muted">{new Date(e.created_at).toLocaleDateString("fr-FR")}</span></div>)}</>}</>;
     else if (sub === "Changer mon mot de passe") content = <>
       <Field label="Nouveau mot de passe"><div className="row"><input type={eye ? "text" : "password"} value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} /><button className="icon-btn" onClick={() => setEye(!eye)}>👁</button></div></Field>
       <Field label="Confirmation"><input type={eye ? "text" : "password"} value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} /></Field>
@@ -288,7 +288,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   );
 }
 
-/* ================= 3. CYBER GESTION ================= */
+/* ================= 3. NEXO GESTION ================= */
 type R = PromiseLike<{ error: { message: string } | null }>;
 const today = () => new Date().toISOString().slice(0, 10);
 const PERIODS = ["Aujourd'hui", "7 jours", "Ce mois", "6 mois"];
@@ -347,7 +347,7 @@ function SupportChat({ user, toast }: { user: Profile; toast: (message: string) 
   const refresh = async () => { try { setMessages(await act.loadSupportMessages(user.id)); } catch (error: any) { toast(error?.message || "Impossible de charger le support."); } };
   useEffect(() => { let active = true; act.loadSupportMessages(user.id).then((rows) => { if (active) setMessages(rows); }).catch((error: any) => { if (active) toast(error?.message || "Impossible de charger le support."); }); return () => { active = false; }; }, [user.id]);
   const send = async () => { if (!draft.trim() || busy) return; const value = draft; setDraft(""); setBusy(true); try { await act.sendSupportMessage(user.id, value, "client", user.id); } catch (error: any) { toast(error?.message || "Le message n'a pas pu être envoyé."); } finally { await refresh(); setBusy(false); } };
-  return <div className="card support-chat-card"><div className="row between"><h2>Écrire à CYBER</h2><button className="btn small second" onClick={refresh}>Actualiser</button></div>
+  return <div className="card support-chat-card"><div className="row between"><h2>Écrire à NEXO</h2><button className="btn small second" onClick={refresh}>Actualiser</button></div>
     <p className="muted small">Cette conversation est indépendante de vos commandes. L’assistant IA peut vous orienter et l’administration peut reprendre la discussion.</p>
     <div className="chat wa-chat">{messages.map((m) => <div key={m.id} className={"bubble " + (m.sender_role === "client" ? "client" : "admin")}>{m.sender_role === "ai" && <b className="small">Assistant IA · </b>}{m.kind === "voice" && m.audio_path ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audio_path} /></> : m.kind === "file" && m.attachment_path ? <AttachmentCard name={m.file_name || "Fichier joint"} onOpen={() => openFile(m.attachment_path!).catch((e: any) => toast(e.message || "Ouverture impossible."))} /> : m.body}</div>)}</div>
     <div className="row"><div className="field grow"><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Votre message…" /></div><button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(user.id, file, "client", user.id); await refresh(); }, toast, "Fichier envoyé")}>📎</button><VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(user.id, file, "client", user.id); await refresh(); }} /><button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}>➤</button></div></div>;
@@ -503,13 +503,13 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
             <button type="button" className="support-mobile-back" aria-label="Retour aux conversations" onClick={() => setMobileThreadOpen(false)}>‹</button>
             <span className="support-avatar large">{(client?.name || client?.phone || "C").trim().charAt(0).toUpperCase()}</span>
             <div className="grow"><b>{client?.name || "Client sans nom"}</b><small>{client?.phone || "Téléphone non renseigné"} · Réf. client : {clientRef(selected)} · Support général</small></div>
-            {whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace CYBER (réf. ${clientRef(selected)}).`) && <a className="btn small second" href={whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace CYBER (réf. ${clientRef(selected)}).`)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+            {whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace NEXO (réf. ${clientRef(selected)}).`) && <a className="btn small second" href={whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace NEXO (réf. ${clientRef(selected)}).`)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
             <span className="support-status"><i /> Conversation</span>
           </header>
           <div className="support-thread">
             <div className="support-date-label">Conversation avec {client?.name || "le client"}</div>
             {thread.map((m) => {
-              const author = m.sender_role === "client" ? "Client" : m.sender_role === "ai" ? "Assistant CYBER" : "Vous · Gestion";
+              const author = m.sender_role === "client" ? "Client" : m.sender_role === "ai" ? "Assistant NEXO" : "Vous · Gestion";
               const content = m.kind === "voice" ? "Message vocal" : m.kind === "file" ? (m.file_name || "Fichier joint") : (m.body || "");
               return <div key={m.id} className={"support-message-row " + (m.sender_role === "client" ? "from-client" : "from-team")}>
                 <GestionMessageActions text={content} canDelete={m.sender_role === "admin"} toast={toast}
@@ -592,7 +592,7 @@ function ComplaintsInbox({ s, user, toast }: { s: Store; user: Profile; toast: (
     finally { setSaving(""); }
   };
   return <section className="screen">
-    <div className="row between"><div><h1>Réclamations clients</h1><p className="muted small">Consultez les demandes reçues dans CYBER CLIENT et enregistrez leur traitement.</p></div><button className="btn small second" onClick={() => void load()}>↻ Actualiser</button></div>
+    <div className="row between"><div><h1>Réclamations clients</h1><p className="muted small">Consultez les demandes reçues dans NEXO CLIENT et enregistrez leur traitement.</p></div><button className="btn small second" onClick={() => void load()}>↻ Actualiser</button></div>
     <div className="row" style={{gap:8,flexWrap:"wrap",margin:"12px 0 18px"}}>
       <button className={filter === "open" ? "chip on" : "chip"} onClick={() => setFilter("open")}>À traiter</button>
       <button className={filter === "closed" ? "chip on" : "chip"} onClick={() => setFilter("closed")}>Traitées</button>
@@ -735,7 +735,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     let active = true;
     setAdminCancelRequest(null);
     if (detail?.id) void sb.from("cyber_order_cancellation_requests").select("id,reason,status,admin_note,created_at").eq("order_id", detail.id).maybeSingle()
-      .then(({data,error}) => { if (!active) return; if (error) { console.warn("CYBER cancellation request:",error.message); return; } setAdminCancelRequest(data || null); });
+      .then(({data,error}) => { if (!active) return; if (error) { console.warn("NEXO cancellation request:",error.message); return; } setAdminCancelRequest(data || null); });
     return () => { active = false; };
   }, [detail?.id]);
   const decideCancellation = async (decision:"approved"|"rejected") => {
@@ -834,7 +834,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           </>}
           {detail.deliveryMethod === "digital" && <p className="small muted">La livraison numérique est suivie par l’envoi du document final dans la commande.</p>}
         </div>
-        {detail.status === "annulee" && <button className="btn danger" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par CYBER.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Retirer cette commande de ma liste</button>}
+        {detail.status === "annulee" && <button className="btn danger" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par NEXO.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Retirer cette commande de ma liste</button>}
 
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
           <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => void updateOrderStatus(detail.id, st)}>{LABEL[st]}</button>)}</div></div>
@@ -1010,13 +1010,13 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <Field label="Titre"><input defaultValue={s.welcomeTitle} onBlur={(e) => ok(act.saveSettings({ welcome_title: e.target.value }), "Enregistré")} /></Field>
           <Field label="Texte"><input defaultValue={s.welcomeText} onBlur={(e) => ok(act.saveSettings({ welcome_text: e.target.value }), "Enregistré")} /></Field>
           <Field label="Bouton"><input defaultValue={s.welcomeButton} onBlur={(e) => ok(act.saveSettings({ welcome_button_label: e.target.value }), "Enregistré")} /></Field>
-          <p className="small muted">Visible tout de suite dans Cyber Client.</p></div>
+          <p className="small muted">Visible tout de suite dans Nexo Client.</p></div>
         <div className="card gestion-vitrine-card"><h2>Textes de la page Services & produits</h2>
           <Field label="Petit titre"><input defaultValue={s.catalogEyebrow} onBlur={(e) => ok(act.saveSettings({ catalog_eyebrow: e.target.value }), "Enregistré")} /></Field>
           <Field label="Titre principal"><input defaultValue={s.catalogTitle} onBlur={(e) => ok(act.saveSettings({ catalog_title: e.target.value }), "Enregistré")} /></Field>
           <Field label="Description"><textarea rows={4} defaultValue={s.catalogDescription} onBlur={(e) => ok(act.saveSettings({ catalog_description: e.target.value }), "Enregistré")} /></Field>
           <Field label="Message de confirmation"><input defaultValue={s.catalogTrustText} onBlur={(e) => ok(act.saveSettings({ catalog_trust_text: e.target.value }), "Enregistré")} /></Field>
-          <p className="small muted">Ces quatre textes s’affichent dans CYBER CLIENT. Touchez un champ, modifiez-le puis sortez du champ pour enregistrer.</p></div>
+          <p className="small muted">Ces quatre textes s’affichent dans NEXO CLIENT. Touchez un champ, modifiez-le puis sortez du champ pour enregistrer.</p></div>
         <div className="card gestion-vitrine-card"><h2>Publier une actualité</h2>
           <Field label="Titre court"><input value={nw.t} onChange={(e) => setNw({ ...nw, t: e.target.value })} /></Field>
           <Field label="Texte"><textarea value={nw.b} onChange={(e) => setNw({ ...nw, b: e.target.value })} /></Field>
@@ -1061,7 +1061,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <h1>Plus</h1>
         <div className="hero"><div className="row"><div className="avatar">{name[0].toUpperCase()}</div><div><b>{name}</b><div className="small">Administrateur · {brand.name}</div></div></div></div>
-        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Fidélité, parrainage et avis", () => setMore("client-programs")], ["Abonnements", () => setMore("subscriptions")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille CYBER", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
+        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Fidélité, parrainage et avis", () => setMore("client-programs")], ["Abonnements", () => setMore("subscriptions")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille NEXO", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
           <button key={r} className="list-row" onClick={fn}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
         <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
       </div>);
@@ -1074,7 +1074,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     <>
       <div className="gestion-layout">
         <aside className="gestion-sidebar">
-          <div className="gestion-sidebar-brand"><Logo url={brand.logo} size={42} /><div><b>CYBER</b><small>GESTION</small></div></div>
+          <div className="gestion-sidebar-brand"><Logo url={brand.logo} size={42} /><div><b>NEXO</b><small>GESTION</small></div></div>
           <nav className="gestion-side-nav" aria-label="Navigation principale">
             <button className={tab===0?"active":""} onClick={()=>go(0)}><span><Home size={25} fill="currentColor"/></span>Tableau de bord</button>
             <button className={tab===1?"active":""} onClick={()=>go(1)}><span><ShoppingBag size={24}/></span>Commandes <b className="side-chevron">›</b></button>
@@ -1086,11 +1086,11 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button onClick={()=>{setTab(4);setMore("settings");}}><span><Settings size={25}/></span>Paramètres <b className="side-chevron">›</b></button>
             <button onClick={()=>{setTab(4);setMore("msgs");}}><span><MoreHorizontal size={25}/></span>Plus <b className="side-chevron">›</b></button>
           </nav>
-          <button className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("msgs");}}><Headset size={36}/><b>Support<br/>CYBER</b></button>
+          <button className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("msgs");}}><Headset size={36}/><b>Support<br/>NEXO</b></button>
           <div className="gestion-sidebar-tagline">Ensemble, développons<br/>votre activité.</div>
         </aside>
         <main className="gestion-main">
-          <Header sub="Espace de gestion" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans CYBER GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
+          <Header sub="Espace de gestion" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans NEXO GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
           {body()}
           <TabBar on={tab} set={(i) => go(i)} tabs={navTabs} />
         </main>
@@ -1134,13 +1134,13 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <p className="muted small">La promotion active la plus élevée est appliquée automatiquement par le serveur au moment de la commande.</p>
         {s.promotions.map((p) => <div key={p.id} className="list-row"><div className="grow"><b>{p.label}</b><div className="small muted">Réduction : {p.percent}%</div></div><Switch on={p.active} set={(active) => ok(act.setPromotion(p.id, active), "Promotion mise à jour")} /></div>)}
         <div className="card"><h2>Créer une promotion</h2>
-          <Field label="Nom"><input value={promo.label} onChange={(e) => setPromo({ ...promo, label: e.target.value })} placeholder="Ex. Lancement CYBER" /></Field>
+          <Field label="Nom"><input value={promo.label} onChange={(e) => setPromo({ ...promo, label: e.target.value })} placeholder="Ex. Lancement NEXO" /></Field>
           <Field label="Réduction (%)"><input type="number" min="1" max="100" value={promo.percent} onChange={(e) => setPromo({ ...promo, percent: e.target.value })} /></Field>
           <button className="btn" disabled={!promo.label.trim() || Number(promo.percent) < 1 || Number(promo.percent) > 100} onClick={() => ok(act.addPromotion(promo.label.trim(), Number(promo.percent)), "Promotion créée").then(() => setPromo({ label: "", percent: "100" }))}>Créer la promotion</button>
         </div>
       </Sheet>}
 
-      {tab === 4 && more === "wallet" && <Sheet title="Portefeuille CYBER" close={() => setMore(null)}>
+      {tab === 4 && more === "wallet" && <Sheet title="Portefeuille NEXO" close={() => setMore(null)}>
         <div className="stat sold"><span className="small">Solde enregistré</span><b>{fcfa(sum(s.wallet.map((w) => w.kind === "credit" ? w.amount : -w.amount)))}</b></div>
         <div className="card"><h2>Enregistrer un retrait</h2>
           <Field label="Montant (FCFA)"><input type="number" min="1" value={withdrawal.amount} onChange={(e) => setWithdrawal({ ...withdrawal, amount: e.target.value })} /></Field>
@@ -1156,7 +1156,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
       {tab === 4 && more === "services" && <Sheet title="Services, produits et prix" close={() => setMore(null)}>
         <section className="card">
-          <h2>Rubriques de l'accueil CYBER CLIENT</h2>
+          <h2>Rubriques de l'accueil NEXO CLIENT</h2>
           <p className="small muted">Choisissez les rubriques visibles et la façon de sélectionner les prestations mises en avant.</p>
           <div className="row between"><b>Afficher « Prestations populaires »</b><Switch on={s.showPopularServices} set={(v) => void updateHomeSections({ show_popular_services: v })} /></div>
           {s.showPopularServices && <>
@@ -1167,7 +1167,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               </select>
             </Field>
             {s.popularServicesMode === "automatic"
-              ? <p className="small muted">CYBER CLIENT affichera automatiquement les prestations actives les plus commandées par les clients au cours des 30 derniers jours. Les commandes annulées ne comptent pas.</p>
+              ? <p className="small muted">NEXO CLIENT affichera automatiquement les prestations actives les plus commandées par les clients au cours des 30 derniers jours. Les commandes annulées ne comptent pas.</p>
               : <div>
                   <p className="small muted">Cochez les prestations à afficher. Elles apparaîtront dans l'ordre de sélection et jusqu'à quatre seront visibles.</p>
                   {s.services.filter((x) => x.kind === "prestation" && x.active).map((x) => <label key={x.id} className="row" style={{alignItems:"center",gap:10,padding:"8px 0"}}>
@@ -1361,7 +1361,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
             localStorage.setItem("cyber_push_token_" + user.id, token.value);
             setPushEnabled(true);
             setPushStatus("registered");
-            toast("Notifications Android de CYBER GESTION activées.");
+            toast("Notifications Android de NEXO GESTION activées.");
           } catch {
             setPushStatus("error");
             toast("Impossible d’enregistrer cet appareil auprès du service de notifications.");
@@ -1377,7 +1377,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
       await registerWebPush(user.id, "gestion");
       setPushEnabled(true);
       setPushStatus("registered");
-      toast("Notifications CYBER GESTION activées sur cet appareil.");
+      toast("Notifications NEXO GESTION activées sur cet appareil.");
     } catch (error: any) {
       if (error?.message?.includes("Autorisation refusée")) setPushStatus("denied");
       else if (error?.message?.includes("nécessitent encore")) setPushStatus("unsupported");
@@ -1453,7 +1453,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
     try {
       const { error } = await act.saveClientIconConfig(clientIcons);
       if (error) throw error;
-      toast("Toutes les icônes de CYBER CLIENT ont été enregistrées.");
+      toast("Toutes les icônes de NEXO CLIENT ont été enregistrées.");
       reload();
     } catch (error: any) { toast(error?.message || "Impossible d'enregistrer les icônes."); }
     finally { setSavingClientIcons(false); }
@@ -1467,16 +1467,16 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
   return (
     <div className="screen">
       <button className="back" onClick={back}>‹ Retour</button>
-      <div className="card"><h2>Notifications CYBER GESTION</h2>
+      <div className="card"><h2>Notifications NEXO GESTION</h2>
         <p className="small muted">Recevez les alertes des nouvelles commandes, paiements, messages clients et activités de votre espace administrateur.</p>
         <div className="row between"><span className="bold">Son des nouvelles notifications</span><Switch on={pushSoundEnabled} set={(value) => { setPushSoundEnabled(value); localStorage.setItem("cyber_notifications_sound_" + user.id, String(value)); }} /></div>
         <button className="btn" disabled={pushStatus === "loading" || pushEnabled || (Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true")} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushEnabled ? "Notifications activées" : Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true" ? "Configuration Firebase requise" : "Activer les notifications push"}</button>
         {pushEnabled && <button className="btn second" disabled={pushStatus === "loading"} onClick={() => void disablePush()}>Désactiver les notifications push</button>}
         {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré pour les alertes administrateur.</div>}
-        {pushStatus === "denied" && <div className="notice">Autorisation refusée. Autorisez les notifications CYBER dans les réglages de votre appareil.</div>}
+        {pushStatus === "denied" && <div className="notice">Autorisation refusée. Autorisez les notifications NEXO dans les réglages de votre appareil.</div>}
         {pushStatus === "unsupported" && <div className="notice">{Capacitor.isNativePlatform() ? "Les notifications Android nécessitent les identifiants Firebase sécurisés, qui ne sont pas encore configurés dans la compilation actuelle." : "Ce navigateur ne prend pas en charge les notifications push."}</div>}
         {pushStatus === "error" && <div className="notice">L’activation a échoué. Vérifiez l’autorisation et votre connexion, puis réessayez.</div>}
-        <p className="small muted">Sur iPhone, ouvrez CYBER GESTION depuis son icône sur l’écran d’accueil. Sur Android PWA, autorisez les notifications dans le navigateur.</p>
+        <p className="small muted">Sur iPhone, ouvrez NEXO GESTION depuis son icône sur l’écran d’accueil. Sur Android PWA, autorisez les notifications dans le navigateur.</p>
       </div>
       <div className="card"><h2>Mise à jour de l’application</h2>
         <div className="row between"><span>Version installée</span><b>{APP_VERSION}</b></div>
@@ -1485,7 +1485,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         {updateStatus === "available" && <div className="notice">Une mise à jour WEB est disponible. Actualisez l’application pour charger la nouvelle version. Pour les applications Android et iOS installées nativement, la mise à jour doit passer par Google Play ou l’App Store, ou par une installation autorisée.</div>}
         {updateStatus === "current" && <div className="uptodate">Votre application WEB est à jour.</div>}
         {updateStatus === "error" && <div className="notice">Vérification impossible. Vérifiez votre connexion puis réessayez.</div>}
-        <button className="btn" disabled={updateStatus !== "available"} onClick={async () => { try { const registration = await navigator.serviceWorker?.getRegistration(); await registration?.update(); window.location.reload(); } catch { window.location.reload(); } }}>Actualiser CYBER WEB</button>
+        <button className="btn" disabled={updateStatus !== "available"} onClick={async () => { try { const registration = await navigator.serviceWorker?.getRegistration(); await registration?.update(); window.location.reload(); } catch { window.location.reload(); } }}>Actualiser NEXO WEB</button>
         <p className="small muted">WEB/PWA : vérification et actualisation en direct. Android/iOS : cette version utilise les fichiers intégrés à l’application native ; pour les mises à jour automatiques natives, il faut publier via Google Play/App Store ou configurer un service Live Updates dédié.</p>
         {Capacitor.isNativePlatform() && <div className="notice">Application native détectée ({Capacitor.getPlatform().toUpperCase()}). Le bouton ci-dessus actualise le contenu WEB si disponible ; il ne remplace pas une mise à jour native signée.</div>}
       </div>
@@ -1494,9 +1494,9 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <Field label="Nom de la marque"><input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
         <Field label="Slogan"><input value={v.slogan} onChange={(e) => setV({ ...v, slogan: e.target.value })} /></Field>
         <div className="row"><Logo url={logo ? URL.createObjectURL(logo) : s.logoUrl} /><button className="btn small second" onClick={() => pick(async (x) => setLogo(x), toast, "Logo prêt", "image/*")}>Changer le logo</button></div>
-        <p className="small muted">Le même logo et le même nom s'affichent dans Cyber Client et Cyber Gestion.</p></div>
+        <p className="small muted">Le même logo et le même nom s'affichent dans Nexo Client et Nexo Gestion.</p></div>
       <div className="card client-icon-settings">
-        <div className="row between"><div><h2>Icônes de CYBER CLIENT</h2><p className="small muted">Remplace les icônes de l’accueil, du menu et de la barre du bas avec des images choisies depuis ton téléphone.</p></div><span className="badge">Personnalisable</span></div>
+        <div className="row between"><div><h2>Icônes de NEXO CLIENT</h2><p className="small muted">Remplace les icônes de l’accueil, du menu et de la barre du bas avec des images choisies depuis ton téléphone.</p></div><span className="badge">Personnalisable</span></div>
         <div className="client-icon-settings-grid">
           {clientIconSlots.map(([key, label]) => <div className="client-icon-setting" key={key}>
             <div className="client-icon-preview">{clientIcons[key] ? <img src={clientIcons[key]} alt="" /> : <span>◇</span>}</div>
@@ -1508,28 +1508,28 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <button type="button" className="btn" disabled={savingClientIcons} onClick={saveClientIcons}>{savingClientIcons ? "Enregistrement…" : "Enregistrer toutes les icônes Client"}</button>
       </div>
       <div className="card"><h2>Paiement et téléchargement</h2>
-        <p className="small muted">Ce numéro sera affiché aux clients dans Cyber Client. Il ne confirme jamais un paiement automatiquement.</p>
+        <p className="small muted">Ce numéro sera affiché aux clients dans Nexo Client. Il ne confirme jamais un paiement automatiquement.</p>
         <Field label="Numéro Orange Money (paiement manuel non intégré)"><input inputMode="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="Ex. 70 00 00 00" /></Field>
         <p className="small muted">Ce numéro est enregistré dans les paramètres, mais il n'est pas utilisé par le paiement en ligne SebPay ni affiché dans le parcours de commande actuel.</p>
-        <Field label="Lien de téléchargement de CYBER CLIENT"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
+        <Field label="Lien de téléchargement de NEXO CLIENT"><input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl(e.target.value)} placeholder="https://…" /></Field>
         <button className="btn" onClick={async () => { try { const { error } = await act.saveSettings({ pay_phone: payPhone.trim() || null, app_download_url: appDownloadUrl.trim() || null }); if (error) throw error; toast("Paramètres de paiement et téléchargement enregistrés"); reload(); } catch (e: any) { toast(e?.message || "Impossible d'enregistrer les paramètres."); } }}>Enregistrer</button>
       </div>
       <div className="card">
-        <h2>Options de livraison CYBER CLIENT</h2>
-        <p className="small muted">Activez uniquement les modes que CYBER peut réellement assurer. Les villes, frais et points actifs seront proposés aux clients au moment de la commande.</p>
+        <h2>Options de livraison NEXO CLIENT</h2>
+        <p className="small muted">Activez uniquement les modes que NEXO peut réellement assurer. Les villes, frais et points actifs seront proposés aux clients au moment de la commande.</p>
         <div className="row between"><b>Livraison numérique</b><Switch on={deliveryConfig.digital} set={(value) => setDeliveryConfig((current) => ({ ...current, digital: value }))} /></div>
         <div className="row between"><b>Livraison à domicile</b><Switch on={deliveryConfig.home} set={(value) => setDeliveryConfig((current) => ({ ...current, home: value }))} /></div>
         {deliveryConfig.home && <>
           <Field label="Villes desservies (séparez par des virgules)"><textarea rows={2} value={deliveryConfig.cities} onChange={(event) => setDeliveryConfig((current) => ({ ...current, cities: event.target.value }))} placeholder="Ex. Bobo-Dioulasso, Ouagadougou" /></Field>
           <Field label="Frais de livraison (FCFA)"><input type="number" min="0" step="1" value={deliveryConfig.fee} onChange={(event) => setDeliveryConfig((current) => ({ ...current, fee: event.target.value }))} /></Field>
         </>}
-        <div className="row between"><b>Retrait dans un point CYBER</b><Switch on={deliveryConfig.pickup} set={(value) => setDeliveryConfig((current) => ({ ...current, pickup: value }))} /></div>
+        <div className="row between"><b>Retrait dans un point NEXO</b><Switch on={deliveryConfig.pickup} set={(value) => setDeliveryConfig((current) => ({ ...current, pickup: value }))} /></div>
         <h3>Points de retrait</h3>
         {deliveryPoints.length === 0 ? <p className="small muted">Aucun point de retrait configuré.</p> : deliveryPoints.map((point) => <div className="list-row" key={point.id}>
           <div className="grow"><b>{point.name}</b><div className="small muted">{point.city} · {point.address}</div></div>
           <Switch on={point.active} set={(value) => void toggleDeliveryPoint(point, value)} />
         </div>)}
-        <Field label="Nom du point"><input value={deliveryPointForm.name} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ex. Agence CYBER Centre" /></Field>
+        <Field label="Nom du point"><input value={deliveryPointForm.name} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ex. Agence NEXO Centre" /></Field>
         <Field label="Ville"><input value={deliveryPointForm.city} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, city: event.target.value }))} /></Field>
         <Field label="Adresse complète"><textarea rows={2} value={deliveryPointForm.address} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, address: event.target.value }))} /></Field>
         <Field label="Consignes (facultatif)"><input value={deliveryPointForm.instructions} onChange={(event) => setDeliveryPointForm((current) => ({ ...current, instructions: event.target.value }))} /></Field>
@@ -1537,9 +1537,9 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <button type="button" className="btn" disabled={deliveryBusy} onClick={() => void saveDeliveryConfig()}>{deliveryBusy ? "Enregistrement…" : "Enregistrer les modes de livraison"}</button>
       </div>
       <div className="card"><h2>Contact WhatsApp officiel</h2>
-        <p className="small muted">Ce numéro sera visible dans CYBER CLIENT. Utilise le numéro WhatsApp Business officiel de CYBER au format international, par exemple +226 70 00 00 00.</p>
+        <p className="small muted">Ce numéro sera visible dans NEXO CLIENT. Utilise le numéro WhatsApp Business officiel de NEXO au format international, par exemple +226 70 00 00 00.</p>
         <Field label="Numéro WhatsApp officiel"><input inputMode="tel" value={whatsappPhone} onChange={(e) => setWhatsappPhone(e.target.value)} placeholder="+226 XX XX XX XX" /></Field>
-        <Field label="Nom affiché sur WhatsApp"><input value={whatsappBusinessName} onChange={(e) => setWhatsappBusinessName(e.target.value)} placeholder="CYBER" /></Field>
+        <Field label="Nom affiché sur WhatsApp"><input value={whatsappBusinessName} onChange={(e) => setWhatsappBusinessName(e.target.value)} placeholder="NEXO" /></Field>
         <Field label="Message d’accueil"><textarea value={whatsappGreeting} onChange={(e) => setWhatsappGreeting(e.target.value)} rows={2} /></Field>
         <Field label="Heures de disponibilité"><input value={whatsappHours} onChange={(e) => setWhatsappHours(e.target.value)} placeholder="Ex. Lun–Sam : 8h–18h" /></Field>
         <Field label="Message en cas d’absence"><textarea value={whatsappAbsenceMessage} onChange={(e) => setWhatsappAbsenceMessage(e.target.value)} rows={2} placeholder="Nous sommes absents pour le moment. Laissez-nous votre message." /></Field>
@@ -1547,7 +1547,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
           try {
             const { error } = await act.saveSettings({
               whatsapp_phone: whatsappPhone.trim(),
-              whatsapp_business_name: whatsappBusinessName.trim() || "CYBER",
+              whatsapp_business_name: whatsappBusinessName.trim() || "NEXO",
               whatsapp_greeting: whatsappGreeting.trim(),
               whatsapp_hours: whatsappHours.trim(),
               whatsapp_absence_message: whatsappAbsenceMessage.trim()
@@ -1558,8 +1558,8 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
           } catch (e: any) { toast(e?.message || "Impossible d'enregistrer WhatsApp."); }
         }}>Enregistrer le contact WhatsApp</button>
       </div>
-      <div className="card"><h2>Icône de Cyber Client</h2>
-        <p className="small muted">Choisissez le logo PNG qui apparaîtra comme icône de Cyber Client lors de l'installation. Format PNG, 2 Mo maximum.</p>
+      <div className="card"><h2>Icône de Nexo Client</h2>
+        <p className="small muted">Choisissez le logo PNG qui apparaîtra comme icône de Nexo Client lors de l'installation. Format PNG, 2 Mo maximum.</p>
         <div className="row"><Logo url={s.logoUrl} /><span className="small muted">{clientIcon ? clientIcon.name : "Icône actuelle ou icône par défaut"}</span></div>
         <button className="btn second" onClick={() => pick(async (x) => setClientIcon(x), toast, "Image PNG sélectionnée", "image/png")}>Choisir une icône PNG</button>
         <button className="btn" disabled={!clientIcon || iconBusy} onClick={async () => {
@@ -1570,7 +1570,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
             const { data, error } = await sb.functions.invoke("update-client-icon", { body: form });
             if (error) throw error;
             if (!data?.success) throw new Error(data?.error || "Enregistrement de l'icône impossible.");
-            setClientIcon(null); toast("Icône de Cyber Client mise à jour. Fermez puis rouvrez l'application pour actualiser l'icône."); reload();
+            setClientIcon(null); toast("Icône de Nexo Client mise à jour. Fermez puis rouvrez l'application pour actualiser l'icône."); reload();
           } catch (e: any) { toast(e?.message || "Impossible de mettre à jour l'icône."); }
           finally { setIconBusy(false); }
         }}>{iconBusy ? "Enregistrement…" : "Enregistrer l'icône Client"}</button>
@@ -1669,7 +1669,7 @@ function GuestOrdersAdmin({ toast, back }: { toast: (t: string) => void; back: (
       {row.files?.length > 0 && <div><h3>Documents, photos et messages vocaux</h3>{row.files.map((file) => <button className="list-row" key={file.path} onClick={() => void openFile(file)}><span className="grow">{file.name}</span><span className="small">Ouvrir ›</span></button>)}</div>}
       {row.admin_note && <div className="notice"><b>Note actuelle</b><p className="small">{row.admin_note}</p></div>}
       <div className="row" style={{flexWrap:"wrap"}}>
-        <button className="btn small second" disabled={busyId === row.id} onClick={() => window.open("https://wa.me/" + row.phone.replace(/\D/g,"") + "?text=" + encodeURIComponent("Bonjour " + row.full_name + ", nous vous contactons au sujet de votre demande " + row.reference + " auprès de CYBER."), "_blank", "noopener,noreferrer")}>Contacter WhatsApp</button>
+        <button className="btn small second" disabled={busyId === row.id} onClick={() => window.open("https://wa.me/" + row.phone.replace(/\D/g,"") + "?text=" + encodeURIComponent("Bonjour " + row.full_name + ", nous vous contactons au sujet de votre demande " + row.reference + " auprès de NEXO."), "_blank", "noopener,noreferrer")}>Contacter WhatsApp</button>
         <button className="btn small" disabled={busyId === row.id} onClick={() => void updateStatus(row,"contacted")}>Marquer contacté</button>
         <button className="btn small" disabled={busyId === row.id} onClick={() => void updateStatus(row,"accepted")}>Accepter</button>
         <button className="btn small danger" disabled={busyId === row.id} onClick={() => void updateStatus(row,"rejected")}>Refuser</button>
@@ -1729,10 +1729,10 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
   return <div className="screen">
     <button className="back" onClick={back}>‹ Retour</button>
     <h1>Programmes clients</h1>
-    <p className="muted">Gérez la fidélité, le parrainage et consultez les avis déposés depuis CYBER CLIENT.</p>
+    <p className="muted">Gérez la fidélité, le parrainage et consultez les avis déposés depuis NEXO CLIENT.</p>
     {loading ? <p className="muted">Chargement…</p> : <>
       <div className="card">
-        <h2>Carte de fidélité CYBER</h2>
+        <h2>Carte de fidélité NEXO</h2>
         <p>Un tampon est ajouté automatiquement après la confirmation du paiement intégral d’une commande composée exclusivement de prestations de la catégorie « Secrétariat et documents ».</p>
         <p><b>4 commandes éligibles payées = 1 cadeau au choix :</b> lettre gratuite (3 pages maximum), CV professionnel gratuit ou saisie gratuite (3 pages maximum).</p>
         <p className="small muted">Les produits, matériels, impressions, graphismes et services informatiques ne donnent pas de tampon. La demande de cadeau crée automatiquement une commande à 0 FCFA dans la liste normale des commandes. Après réalisation et clôture de cette commande, une nouvelle carte démarre.</p>
@@ -1774,7 +1774,7 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
   </div>;
 }
 
-/* ================= 4. CONNEXION, PIN, CYBER CLIENT ET APPLICATION ================= */
+/* ================= 4. CONNEXION, PIN, NEXO CLIENT ET APPLICATION ================= */
 function Pin({ title, heading, sub, err, ini, onCode, forgot, forgotLabel = "PIN oublié ?" }: {
   title: string; ini: string; heading: string; sub: string; err: string; onCode: (c: string) => Promise<void>; forgot: () => void; forgotLabel?: string;
 }) {
@@ -1791,7 +1791,7 @@ function Pin({ title, heading, sub, err, ini, onCode, forgot, forgotLabel = "PIN
           try {
             await onCode(next);
           } catch (error) {
-            console.error("CYBER: erreur inattendue pendant la vérification du PIN", error);
+            console.error("NEXO: erreur inattendue pendant la vérification du PIN", error);
           } finally {
             setCode("");
             setChecking(false);
@@ -1929,7 +1929,7 @@ function AdminPinLogin({ toast, onSuccess, onSetup }: { toast: (t: string) => vo
       setErr(e?.context?.status === 429 ? "Trop de tentatives. Réessayez dans 15 minutes." : e?.message || "Connexion impossible. Vérifiez le PIN.");
     } finally { setBusy(false); }
   };
-  return <Pin title="CYBER Gestion" heading="Connexion administrateur" sub={busy ? "Vérification en cours…" : "Saisissez votre code PIN à 4 chiffres"} err={err} ini="A" onCode={onCode} forgot={onSetup} forgotLabel="Première connexion ou PIN oublié ?" />;
+  return <Pin title="NEXO Gestion" heading="Connexion administrateur" sub={busy ? "Vérification en cours…" : "Saisissez votre code PIN à 4 chiffres"} err={err} ini="A" onCode={onCode} forgot={onSetup} forgotLabel="Première connexion ou PIN oublié ?" />;
 }
 
 function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLogin }: { toast: (t: string) => void; allowSignup: boolean; allowEmail: boolean; emailOnly?: boolean; onPasswordLogin?: () => void }) {
@@ -2000,7 +2000,7 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
   };
   return (
     <div className="screen login-screen">
-      <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{emailOnly ? "Espace sécurisé CYBER GESTION" : allowEmail ? "Espace privé d'administration" : "Espace client"}</div></div></div>
+      <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{emailOnly ? "Espace sécurisé NEXO GESTION" : allowEmail ? "Espace privé d'administration" : "Espace client"}</div></div></div>
       <h1>{up ? "Créer mon compte" : "Connexion"}</h1>
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : seuls les comptes autorisés peuvent entrer dans Gestion.</div>}{up && allowEmail && <div className="notice">Phase provisoire : tout compte créé peut accéder à Gestion avec son e-mail et son mot de passe.</div>}
@@ -2016,7 +2016,7 @@ function Login({ toast, allowSignup, allowEmail, emailOnly = false, onPasswordLo
   );
 }
 
-/* ================= CYBER CLIENT ================= */
+/* ================= NEXO CLIENT ================= */
 function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t: string) => void; reload: () => void }) {
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
@@ -2139,7 +2139,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       if (checkout) return (
         <div className="screen">
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
-          <h1>Passer commande</h1><p className="muted">Les tarifs affichés sont indicatifs. CYBER confirme le prix définitif avant tout paiement.</p>
+          <h1>Passer commande</h1><p className="muted">Les tarifs affichés sont indicatifs. NEXO confirme le prix définitif avant tout paiement.</p>
           <div className="card">{cartItems.map((c) => <div key={c.id} className="row between"><b>{c.name} × 1</b><span className="price">{fcfa(c.price)}</span></div>)}
             <div className="small muted">Prix indicatif</div></div>
           <h2>Comment voulez-vous l'envoyer ?</h2>
@@ -2258,17 +2258,17 @@ function Main({ mode, user, toast, openClient }: { mode: "client" | "gestion"; u
   }, [mode]);
   // Le logo partagé devient aussi l'icône web installable (PWA) de cette application.
   useEffect(() => {
-    const iconUrl = "/cyber-logo.png?v=2";
-    const mime = "image/svg+xml";
+    const iconUrl = "/nexo-icon.svg";
+    const mime = "image/png";
     const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]') ?? document.createElement("link");
     iconLink.rel = "icon"; iconLink.type = mime; iconLink.href = iconUrl;
     if (!iconLink.parentNode) document.head.appendChild(iconLink);
     const appleLink = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]') ?? document.createElement("link");
     appleLink.rel = "apple-touch-icon"; appleLink.href = iconUrl;
     if (!appleLink.parentNode) document.head.appendChild(appleLink);
-    const appName = mode === "client" ? "CYBER CLIENT" : "CYBER GESTION";
+    const appName = mode === "client" ? "NEXO" : "NEXO GESTION";
     const manifest = {
-      name: appName, short_name: mode === "client" ? "CYBER" : "CYBER GESTION",
+      name: appName, short_name: mode === "client" ? "NEXO" : "NEXO",
       description: appName, lang: "fr", start_url: "/", scope: "/", display: "standalone",
       background_color: "#ffffff", theme_color: "#1E5FE6",
       icons: [{ src: iconUrl, sizes: "192x192", type: mime, purpose: "any" }, { src: iconUrl, sizes: "512x512", type: mime, purpose: "any" }]
@@ -2310,7 +2310,7 @@ export default function App() {
       window.dispatchEvent(new Event("cyber-open-notifications"));
     };
     const onServiceWorkerMessage = (event: MessageEvent) => {
-      if (event.data?.type === "CYBER_OPEN_NOTIFICATIONS") openInbox();
+      if (event.data?.type === "NEXO_OPEN_NOTIFICATIONS") openInbox();
     };
     navigator.serviceWorker?.addEventListener("message", onServiceWorkerMessage);
     let active = true;
@@ -2324,7 +2324,7 @@ export default function App() {
         });
         if (active) { actionHandle = action; receivedHandle = received; }
         else { void action.remove(); void received.remove(); }
-      }).catch((error) => console.error("CYBER GESTION push listener:", error));
+      }).catch((error) => console.error("NEXO GESTION push listener:", error));
     }
     return () => {
       active = false;
@@ -2352,7 +2352,7 @@ export default function App() {
         ]);
         setUser((profile as Profile | null) ?? null);
       } catch (e: any) {
-        console.error("CYBER: échec du chargement du profil", e);
+        console.error("NEXO: échec du chargement du profil", e);
         setUser(null);
         toast(e?.message || "Impossible de charger votre compte. Vérifiez Internet puis réessayez.");
       } finally {
@@ -2389,8 +2389,8 @@ export default function App() {
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : mode === "gestion" && user.role === "collaborator" ? <CollaboratorPortal user={user} />
         : mode === "gestion" && user.role === "agency" ? <AgencyPortal user={user} />
-        : mode === "gestion" ? (!unlocked ? <PinGate user={user} title="CYBER Gestion" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} /> : <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} />)
-        : !unlocked ? <PinGate user={user} title="Cyber" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
+        : mode === "gestion" ? (!unlocked ? <PinGate user={user} title="NEXO Gestion" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} /> : <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} />)
+        : !unlocked ? <PinGate user={user} title="Nexo" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
       {offline && <div className="toast" role="status">Connexion réseau signalée indisponible par le navigateur. L’application reste accessible ; vérifiez Internet si une opération échoue.</div>}

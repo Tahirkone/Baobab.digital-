@@ -45,12 +45,12 @@ const defaults: Store = {
   autoplay: true, interval: 4, showServices: true, showHow: true, showContact: true,
   cardShape: "arrondie", unread: 0, notifications: [], recettes: 0, depenses: 0, months: [],
 };
-export const brand = { name: "Cyber", slogan: "", logo: null as string | null };
+export const brand = { name: "NEXO", slogan: "", logo: null as string | null };
 export function applyBrand(row: any) {
   if (!row) return;
-  brand.name = row.brand_name ?? brand.name;
+  brand.name = "NEXO";
   brand.slogan = row.slogan ?? "";
-  brand.logo = resolveSupabaseUrl(row.logo_url);
+  brand.logo = "/nexo-icon.svg";
   document.documentElement.style.setProperty("--primary", row.color_primary ?? "#1E5FE6");
   document.documentElement.style.setProperty("--primary-dark", row.color_dark ?? "#0B2A6F");
   document.documentElement.style.setProperty("--accent", row.color_accent ?? "#F5A623");
