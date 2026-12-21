@@ -34,6 +34,7 @@ jobs:
       VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9' }}
       VITE_APP: client
+      VITE_FCM_ENABLED: "true"
 
     steps:
       - name: Checkout NEXO source
@@ -81,6 +82,31 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Configure Firebase Cloud Messaging for NEXO Android
+        working-directory: client/android
+        run: |
+          test -s ../google-services.json
+          cp ../google-services.json app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("build.gradle")
+          source = root.read_text()
+          plugin = "classpath 'com.google.gms:google-services:4.4.2'"
+          if plugin not in source:
+              marker = "dependencies {"
+              if marker not in source:
+                  raise SystemExit("Bloc dependencies Gradle racine introuvable.")
+              source = source.replace(marker, marker + "\\n        " + plugin, 1)
+              root.write_text(source)
+          app = Path("app/build.gradle")
+          source = app.read_text()
+          apply = "apply plugin: 'com.google.gms.google-services'"
+          if apply not in source:
+              source += "\\n" + apply + "\\n"
+              app.write_text(source)
+          print("Configuration Firebase NEXO ajoutée au projet Android.")
+          PY
 
       - name: Generate the exact NEXO launcher icon for Android
         working-directory: client
@@ -141,14 +167,14 @@ jobs:
           source = path.read_text()
           if "defaultConfig {" not in source:
               raise SystemExit("Bloc defaultConfig Android introuvable.")
-          source, code_count = re.subn(r"(?m)^(\s*versionCode\s*(?:=)?\s*)[^\n]+", r"\g<1>4", source, count=1)
+          source, code_count = re.subn(r"(?m)^(\s*versionCode\s*(?:=)?\s*)[^\n]+", r"\g<1>5", source, count=1)
           if code_count == 0:
-              source = source.replace("defaultConfig {", "defaultConfig {\n        versionCode 4", 1)
+              source = source.replace("defaultConfig {", "defaultConfig {\n        versionCode 5", 1)
           source, name_count = re.subn(r"(?m)^(\s*versionName\s*(?:=)?\s*)[^\n]+", lambda m: m.group(1) + chr(34) + version + chr(34), source, count=1)
           if name_count == 0:
               source = source.replace("defaultConfig {", "defaultConfig {\n        versionName \"" + version + "\"", 1)
           path.write_text(source)
-          print(f"APK NEXO : versionCode 4, versionName {version}.")
+          print(f"APK NEXO : versionCode 5, versionName {version}.")
           PY
 
       - name: Set compatible minimum Android version
