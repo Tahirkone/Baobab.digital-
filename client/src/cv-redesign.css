@@ -1492,3 +1492,47 @@
  .cv-model-gallery-page{padding:18px}
  .cv-reference-card-footer b{font-size:12px}
 }
+
+
+/* CYBER CV gallery — make every miniature read as a complete, distinct page. */
+.cv-reference-paper{height:auto;min-height:0;align-items:stretch}
+.cv-ref-sidebar{height:100%;min-height:100%;justify-content:space-between;gap:clamp(3px,.8vw,7px);padding:clamp(7px,1.4vw,12px) clamp(5px,1vw,9px)}
+.cv-ref-sidebar b{font-size:clamp(5px,1.15vw,8px);line-height:1.15;overflow-wrap:anywhere}
+.cv-ref-sidebar i{height:clamp(3px,.55vw,5px);flex:0 0 auto}
+.cv-ref-avatar{width:48%;flex:0 0 auto}
+.cv-ref-main{height:100%;min-height:100%;justify-content:space-between;gap:clamp(3px,.7vw,6px);padding:clamp(7px,1.4vw,12px) clamp(6px,1.1vw,10px)}
+.cv-ref-name{font-size:clamp(7px,1.65vw,12px);line-height:1.12;overflow-wrap:anywhere}
+.cv-ref-role{font-size:clamp(4px,1vw,7px);line-height:1.25}
+.cv-ref-contact{flex:0 0 auto}
+.cv-ref-heading{font-size:clamp(5px,1.05vw,8px);line-height:1.2;margin-top:clamp(2px,.5vw,5px);padding:clamp(3px,.65vw,6px)}
+.cv-ref-main>i{height:clamp(3px,.55vw,5px);flex:0 0 auto}
+.cv-ref-main>i.short{width:58%}
+.cv-ref-signature{margin-top:4px;min-height:7px;flex:0 0 7px}
+.cv-reference-template-card{min-width:0}
+.cv-reference-card-footer{min-height:62px;justify-content:space-between}
+.cv-reference-preview-button{font-size:clamp(9px,1vw,11px);min-height:32px}
+.cv-reference-classic .cv-ref-main{justify-content:flex-start;gap:clamp(5px,1vw,9px);padding-top:16px}
+.cv-reference-classic .cv-ref-name{text-align:center;font-family:Georgia,serif}
+.cv-reference-classic .cv-ref-role,.cv-reference-classic .cv-ref-contact{justify-content:center;text-align:center}
+.cv-reference-student .cv-ref-sidebar{background:linear-gradient(180deg,#16845f,#0d6048)}
+.cv-reference-student .cv-ref-main{justify-content:space-evenly}
+.cv-reference-minimal .cv-ref-main{justify-content:flex-start;gap:clamp(7px,1.3vw,12px)}
+.cv-reference-minimal .cv-ref-name{text-align:center;font-weight:500;letter-spacing:.5px}
+.cv-reference-minimal .cv-ref-contact{border-bottom:1px solid #d6dce4}
+.cv-reference-elegant .cv-ref-sidebar{background:linear-gradient(180deg,#8a735c,#5e4b3c)}
+.cv-reference-elegant .cv-ref-main{font-family:Georgia,serif}
+.cv-reference-creative .cv-ref-sidebar{flex-basis:39%;background:linear-gradient(160deg,#6631a0,#35145f)}
+.cv-reference-creative .cv-ref-main{background:linear-gradient(145deg,#fff 0%,#faf7ff 100%)}
+.cv-reference-executive .cv-ref-sidebar{background:linear-gradient(180deg,#313c4d,#172333)}
+.cv-reference-executive .cv-ref-heading{border-left:3px solid #b28a45;background:#f5f0e5;color:#574321}
+.cv-reference-compact .cv-ref-sidebar{flex-basis:25%;padding-left:4px;padding-right:4px}
+.cv-reference-compact .cv-ref-main{gap:3px;padding:6px 5px}
+.cv-reference-sidebar .cv-ref-sidebar{flex-basis:30%;background:linear-gradient(180deg,#0c6f9d,#123c68)}
+.cv-reference-sidebar .cv-ref-main{justify-content:space-evenly}
+.cv-reference-academic .cv-ref-main{justify-content:flex-start;gap:clamp(7px,1.2vw,11px)}
+.cv-reference-academic .cv-ref-name{font-family:Georgia,serif;letter-spacing:.3px}
+.cv-reference-academic .cv-ref-heading{border-left:3px solid #294c79;background:#edf1f5}
+@media(max-width:420px){
+ .cv-reference-paper{aspect-ratio:.68}
+ .cv-reference-card-footer{min-height:58px}
+}
