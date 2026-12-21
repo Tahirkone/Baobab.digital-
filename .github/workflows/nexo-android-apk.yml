@@ -1,4 +1,4 @@
-name: Build NEXO Android APK
+name: Build NEXO signed Android APK
 
 on:
   workflow_dispatch:
@@ -13,17 +13,22 @@ permissions:
   contents: read
 
 jobs:
-  build-nexo-apk:
+  build-nexo-release:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9' }}
       VITE_APP: client
+
     steps:
-      - name: Checkout source
+      - name: Checkout NEXO source
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -37,12 +42,25 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Verify existing permanent Android signing configuration
+        shell: bash
+        run: |
+          missing=()
+          [[ -n "$ANDROID_KEYSTORE_BASE64" ]] || missing+=("ANDROID_KEYSTORE_BASE64")
+          [[ -n "$ANDROID_KEY_ALIAS" ]] || missing+=("ANDROID_KEY_ALIAS")
+          [[ -n "$ANDROID_KEYSTORE_PASSWORD" ]] || missing+=("ANDROID_KEYSTORE_PASSWORD")
+          [[ -n "$ANDROID_KEY_PASSWORD" ]] || missing+=("ANDROID_KEY_PASSWORD")
+          if (( ${#missing[@]} )); then
+            printf '::error::Secrets de signature absents : %s\n' "${missing[*]}"
+            exit 1
+          fi
+
       - name: Install Android SDK packages
         run: |
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Install web dependencies
+      - name: Install NEXO dependencies
         working-directory: client
         run: npm install --no-audit --no-fund
 
@@ -50,27 +68,37 @@ jobs:
         working-directory: client
         run: npm run build
 
-      - name: Create Android icon assets from the exact NEXO logo
+      - name: Prepare the exact NEXO logo for Android launcher
         working-directory: client
         run: |
           python3 -m pip install --quiet pillow cairosvg
           mkdir -p assets
           python3 - <<'PY'
           import cairosvg
-          cairosvg.svg2png(
-              url="public/nexo-icon.svg",
-              write_to="assets/icon-only.png",
-              output_width=1024,
-              output_height=1024,
-          )
+          cairosvg.svg2png(url="public/nexo-icon.svg", write_to="assets/icon-only.png", output_width=1024, output_height=1024)
           PY
           npx --yes @capacitor/assets@4.0.0 generate --android
 
-      - name: Generate and sync native Android project
+      - name: Generate and synchronize native Android project
         working-directory: client
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Set compatible minimum Android version
+        working-directory: client/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("variables.gradle")
+          source = path.read_text()
+          updated, count = re.subn(r"(?m)^(\\s*minSdkVersion\\s*=\\s*)\\d+", r"\\g<1>26", source, count=1)
+          if count != 1:
+              raise SystemExit("Impossible de régler minSdkVersion à 26.")
+          path.write_text(updated)
+          print("minSdkVersion réglé à 26 pour la compatibilité du navigateur de paiement.")
+          PY
 
       - name: Remove the oversized Android startup logo
         working-directory: client/android
@@ -88,60 +116,80 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          candidates = list(Path("app/src/main/res/values").glob("*.xml"))
-          target = None
-          for path in candidates:
+          for path in Path("app/src/main/res/values").glob("*.xml"):
               source = path.read_text()
-              if "AppTheme.NoActionBarLaunch" in source:
-                  target = path
-                  source = re.sub(
-                      r'<item name="windowSplashScreenAnimatedIcon">.*?</item>',
-                      '<item name="windowSplashScreenAnimatedIcon">@drawable/nexo_splash_transparent</item>',
-                      source,
-                      flags=re.S,
+              if "AppTheme.NoActionBarLaunch" not in source:
+                  continue
+              source, count = re.subn(
+                  r'<item name="windowSplashScreenAnimatedIcon">.*?</item>',
+                  '<item name="windowSplashScreenAnimatedIcon">@drawable/nexo_splash_transparent</item>',
+                  source,
+                  flags=re.S,
+              )
+              if count == 0:
+                  source = source.replace(
+                      'parent="Theme.SplashScreen">',
+                      'parent="Theme.SplashScreen">\\n        <item name="windowSplashScreenAnimatedIcon">@drawable/nexo_splash_transparent</item>',
+                      1,
                   )
-                  if "windowSplashScreenAnimatedIcon" not in source:
-                      source = source.replace(
-                          '<style name="AppTheme.NoActionBarLaunch"',
-                          '<style name="AppTheme.NoActionBarLaunch"',
-                          1,
-                      )
-                      source = source.replace(
-                          'parent="Theme.SplashScreen">',
-                          'parent="Theme.SplashScreen">\\n        <item name="windowSplashScreenAnimatedIcon">@drawable/nexo_splash_transparent</item>',
-                          1,
-                      )
-                  if "windowSplashScreenBackground" in source:
-                      source = re.sub(
-                          r'<item name="windowSplashScreenBackground">.*?</item>',
-                          '<item name="windowSplashScreenBackground">#FFFFFFFF</item>',
-                          source,
-                          flags=re.S,
-                      )
-                  path.write_text(source)
-                  break
-          if target is None:
-              raise SystemExit("Thème de démarrage Android introuvable : impossible de retirer le logo géant.")
-          print(f"Écran de démarrage Android simplifié dans {target}.")
+              source = re.sub(
+                  r'<item name="windowSplashScreenBackground">.*?</item>',
+                  '<item name="windowSplashScreenBackground">#FFFFFFFF</item>',
+                  source,
+                  flags=re.S,
+              )
+              path.write_text(source)
+              print(f"Écran de démarrage NEXO simplifié : {path}")
+              break
+          else:
+              raise SystemExit("Thème de démarrage Android introuvable.")
           PY
 
-      - name: Build installable Android debug APK
+      - name: Configure permanent release signing
         working-directory: client/android
-        run: ./gradlew --no-daemon assembleDebug
-
-      - name: Verify APK output
         run: |
-          APK="client/android/app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          sha256sum "$APK" > "$APK.sha256"
-          echo "NEXO APK generated: $APK"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > nexo-release.jks
+          test -s nexo-release.jks
+          cat >> app/build.gradle <<'GRADLE'
 
-      - name: Publish NEXO APK artifact
+          android {
+            signingConfigs {
+              release {
+                storeFile file("../nexo-release.jks")
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+            }
+            buildTypes {
+              release {
+                signingConfig signingConfigs.release
+                minifyEnabled false
+              }
+            }
+          }
+          GRADLE
+
+      - name: Build signed production APK
+        working-directory: client/android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Verify signed APK and create checksum
+        working-directory: client/android
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^package: name='bf.nexo.client'"
+          sha256sum "$APK" > "$APK.sha256"
+          rm -f nexo-release.jks
+
+      - name: Publish signed NEXO release APK
         uses: actions/upload-artifact@v4
         with:
-          name: NEXO-Android-APK
+          name: NEXO-Android-Release-SIGNED
           path: |
-            client/android/app/build/outputs/apk/debug/app-debug.apk
-            client/android/app/build/outputs/apk/debug/app-debug.apk.sha256
+            client/android/app/build/outputs/apk/release/app-release.apk
+            client/android/app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
