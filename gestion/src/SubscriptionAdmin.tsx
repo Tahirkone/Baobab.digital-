@@ -15,6 +15,7 @@ type PaymentForm = { method: string; reference: string };
 type Service = { id: string; code: string; name: string; unit_label: string; active: boolean };
 type Entitlement = { id: string; plan_id: string; service_id: string; quota: number | null; max_units_per_action: number | null; enabled: boolean };
 type EntitlementForm = { quota: string; max: string; enabled: boolean };
+type PlanEdit = { name: string; description: string; price: string; days: string; active: boolean; published: boolean };
 const entitlementKey = (planId: string, serviceId: string) => planId + ":" + serviceId;
 
 const money = (value: number) => value.toLocaleString("fr-FR") + " FCFA";
@@ -28,7 +29,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
   const [forms,setForms] = useState<Record<string,PaymentForm>>({});
   const [loading,setLoading] = useState(true);
   const [busy,setBusy] = useState("");
-  const [editing,setEditing] = useState<Record<string,{price:string;days:string;active:boolean;published:boolean}>>({});
+  const [editing,setEditing] = useState<Record<string,PlanEdit>>({});
   const [services,setServices] = useState<Service[]>([]);
   const [entitlementForms,setEntitlementForms] = useState<Record<string,EntitlementForm>>({});
   const [newPlan,setNewPlan] = useState({name:"",description:"",price:"",days:""});
@@ -49,7 +50,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
       setPlans(planRows);
       setServices(serviceRows);
       setRequests((s.data || []) as Subscription[]);
-      setEditing(Object.fromEntries(planRows.map(x=>[x.id,{price:x.price_fcfa===null?"":String(x.price_fcfa),days:x.duration_days===null?"":String(x.duration_days),active:x.active,published:x.published}])));
+      setEditing(Object.fromEntries(planRows.map(x=>[x.id,{name:x.name,description:x.description || "",price:x.price_fcfa===null?"":String(x.price_fcfa),days:x.duration_days===null?"":String(x.duration_days),active:x.active,published:x.published}])));
       const byKey: Record<string,EntitlementForm> = {};
       entitlementRows.forEach(x=>{byKey[entitlementKey(x.plan_id,x.service_id)]={quota:x.quota===null?"":String(x.quota),max:x.max_units_per_action===null?"":String(x.max_units_per_action),enabled:x.enabled};});
       setEntitlementForms(byKey);
@@ -84,11 +85,17 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
     if (price !== null && (!Number.isInteger(price) || price < 0)) { toast("Le prix doit être un nombre entier positif."); return; }
     if (days !== null && (!Number.isInteger(days) || days < 1 || days > 3660)) { toast("La durée doit être comprise entre 1 et 3660 jours."); return; }
     if (value.published && (!value.active || price === null || price <= 0 || days === null)) { toast("Pour publier une formule, activez-la et renseignez son prix et sa durée."); return; }
-    if (value.published && !services.some(service=>entitlementForms[entitlementKey(plan.id,service.id)]?.enabled)) { toast("Ajoutez au moins un service inclus avant de publier cette formule."); return; }
+    if (value.name.trim().length < 2 || value.name.trim().length > 60) { toast("Le nom doit contenir entre 2 et 60 caractères."); return; }
+    if (value.description.length > 180) { toast("La description ne doit pas dépasser 180 caractères."); return; }
+    if (value.published) {
+      const { data: savedEntitlements, error: entitlementError } = await sb.from("cyber_plan_entitlements").select("id").eq("plan_id", plan.id).eq("enabled", true).limit(1);
+      if (entitlementError) { toast(entitlementError.message || "Impossible de vérifier les services inclus."); return; }
+      if (!savedEntitlements?.length) { toast("Enregistrez au moins un service inclus avant de publier cette formule."); return; }
+    }
     setBusy("plan:"+plan.id);
     try {
       const {error} = await sb.from("cyber_subscription_plans").update({
-        price_fcfa:price,duration_days:days,active:value.active,published:value.published,updated_at:new Date().toISOString()
+        name:value.name.trim(),description:value.description.trim()||null,price_fcfa:price,duration_days:days,active:value.active,published:value.published,updated_at:new Date().toISOString()
       }).eq("id",plan.id);
       if(error) throw error;
       toast("Formule enregistrée.");
@@ -173,7 +180,8 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
           if(!value)return null;
           return <article key={plan.id} className="card" style={{margin:"12px 0",padding:14}}>
             <div className="row between"><b>{plan.name}</b><span className="small muted">{plan.code.toUpperCase()}</span></div>
-            <p className="small muted">{plan.description}</p>
+            <label className="field"><span>Nom de la formule</span><input value={value.name} maxLength={60} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],name:e.target.value}}))}/></label>
+            <label className="field"><span>Description</span><input value={value.description} maxLength={180} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],description:e.target.value}}))}/></label>
             <div className="grid-two">
               <label className="field"><span>Prix (FCFA)</span><input inputMode="numeric" value={value.price} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],price:e.target.value}}))} placeholder="Ex. 500"/></label>
               <label className="field"><span>Durée (jours)</span><input inputMode="numeric" value={value.days} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],days:e.target.value}}))} placeholder="Ex. 30"/></label>
