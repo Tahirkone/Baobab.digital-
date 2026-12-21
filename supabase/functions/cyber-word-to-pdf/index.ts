@@ -25,7 +25,7 @@ Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
   if (request.headers.get("Origin") !== allowedOrigin) return json({ error: "Origine non autorisée." }, 403);
-  const token = (request.headers.get("Authorization") || "").match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = (request.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
   const url = Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const clientId = Deno.env.get("ASPOSE_CLIENT_ID");
@@ -85,7 +85,7 @@ Deno.serve(async (request) => {
     const committed = await commit.json();
     if (committed !== "committed" && committed !== "already_committed") throw new Error("QUOTA_COMMIT_FAILED");
     reservationId = null;
-    const safeName = file.name.replace(/\\.docx$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "document";
+    const safeName = file.name.replace(/\.docx$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "document";
     return new Response(result, { headers: { ...corsHeaders, "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${safeName}-converti.pdf"` } });
   } catch (error) {
     if (reservationId) await fetch(`${url}/rest/v1/rpc/release_cyber_service_reservation`, {
