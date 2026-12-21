@@ -262,7 +262,6 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
             {item.id==="minimal" && <b className="cv-ref-minimal-footer">LANGUES · CENTRES D’INTÉRÊT</b>}
             <span className="cv-ref-signature"/>
           </span>
-          <span className="cv-reference-free">GRATUIT</span>
         </button>
         <div className="cv-reference-card-footer"><div><b>{"Modèle "+(index+1)+" · "+item.name}</b><small>{item.detail}</small></div><button type="button" className="cv-reference-preview-button" onClick={()=>{selectTemplate(item.id);onTemplateSelected?.();}}>Utiliser ce modèle</button></div>
       </article>)}
@@ -309,7 +308,7 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
           <span className="cv-mini-content"><i className="cv-mini-name"/><i className="cv-mini-role"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/></span>
         </span>
               <span className="cv-gallery-caption"><b>{item.name}</b><small>{item.detail}</small></span>
-              <span className="cv-gallery-menu" aria-hidden="true">•••</span><span className="cv-gallery-free">GRATUIT</span>
+              <span className="cv-gallery-menu" aria-hidden="true">•••</span>
               {template===item.id && <span className="cv-gallery-check">✓</span>}
             </button>)}
             {!visibleTemplates.length && <p className="cv-gallery-empty">Aucun modèle ne correspond à votre recherche.</p>}
