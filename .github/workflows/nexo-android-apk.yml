@@ -92,6 +92,38 @@ jobs:
           npx --yes @capacitor/assets@4.0.0 generate --android
           npx cap sync android
 
+      - name: Force the approved NEXO logo into every Android launcher icon
+        working-directory: client
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import io
+          source = Image.open("assets/icon-only.png").convert("RGBA")
+          res = Path("android/app/src/main/res")
+          folders = sorted(p for p in res.glob("mipmap-*") if p.is_dir())
+          if not folders:
+              raise SystemExit("Aucun dossier mipmap Android trouvé.")
+          for folder in folders:
+              for filename in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  target = folder / filename
+                  if not target.exists() and filename == "ic_launcher_foreground.png":
+                      continue
+                  size = 432 if "xxxhdpi" in folder.name else 324 if "xxhdpi" in folder.name else 216 if "xhdpi" in folder.name else 162 if "hdpi" in folder.name else 108
+                  icon = source.resize((size, size), Image.Resampling.LANCZOS)
+                  if filename == "ic_launcher_foreground.png":
+                      canvas = Image.new("RGBA", (size, size), (0,0,0,0))
+                      icon.thumbnail((int(size*.72), int(size*.72)), Image.Resampling.LANCZOS)
+                      canvas.alpha_composite(icon, ((size-icon.width)//2, (size-icon.height)//2))
+                      icon = canvas
+                  elif filename.endswith(".png"):
+                      bg = Image.new("RGBA", (size,size), "white")
+                      bg.alpha_composite(icon)
+                      icon = bg
+                  icon.save(target, format="PNG")
+          print("Icônes launcher Android remplacées par le logo NEXO approuvé dans", len(folders), "dossiers mipmap.")
+          PY
+
       - name: Increment Android release version for in-place update
         working-directory: client/android
         run: |
@@ -104,7 +136,7 @@ jobs:
           if count != 1:
               raise SystemExit("Impossible d'augmenter versionCode pour la mise à jour NEXO.")
           path.write_text(source)
-          print("versionCode Android réglé à 2.")
+          print("versionCode Android réglé à 3.")
           PY
 
       - name: Set compatible minimum Android version
