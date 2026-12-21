@@ -1989,7 +1989,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
         <div className="client-cv-create-row">
           <button type="button" onClick={() => setTab(7)} aria-label="Créer mon CV">
-            <span className="client-cv-create-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/></svg></span>
             <span className="client-cv-create-copy"><strong>Créer mon CV</strong><small>Un CV professionnel, simplement</small></span>
             <span className="client-cv-create-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
           </button>
