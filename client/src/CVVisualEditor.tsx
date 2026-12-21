@@ -231,8 +231,17 @@ export default function CVVisualEditor({ value, onChange, template, onTemplateCh
       </button>
       {visibleTemplates.map(item=><button type="button" key={item.id} className={"cv-gallery-card "+(template===item.id?"active":"")} onClick={()=>{selectTemplate(item.id);onTemplateSelected?.();}} aria-pressed={template===item.id}>
         <span className={"cv-gallery-paper cv-page-"+item.id} role="img" aria-label={"Aperçu du modèle "+item.name}>
-          <span className="cv-mini-sidebar"><i className="cv-mini-avatar"/><i className="cv-mini-side-title"/><i/><i/><i/><i/><i/></span>
-          <span className="cv-mini-content"><i className="cv-mini-name"/><i className="cv-mini-role"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i className="short"/><i className="cv-mini-section"/><i/><i/><i/><i className="short"/></span>
+          <span className="cv-mini-sidebar">
+            <i className="cv-mini-avatar"/><i className="cv-mini-side-title"/>
+            <i/><i/><i/><i/><i/><i className="cv-mini-side-title"/><i/><i/>
+          </span>
+          <span className="cv-mini-content">
+            <i className="cv-mini-name"/><i className="cv-mini-role"/>
+            <i className="cv-mini-contact"/><i className="cv-mini-section"/><i/><i/><i className="short"/>
+            <i className="cv-mini-section"/><i/><i/><i className="short"/>
+            <i className="cv-mini-section"/><i/><i/><i className="short"/>
+            <i className="cv-mini-signature"/>
+          </span>
         </span>
         <span className="cv-gallery-caption"><b>{item.name}</b><small>{item.detail}</small></span><span className="cv-gallery-free">GRATUIT</span>
       </button>)}
