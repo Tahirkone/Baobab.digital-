@@ -1,7 +1,7 @@
 {
   "name": "NEXO GESTION",
   "short_name": "NEXO GESTION",
-  "description": "Espace privé d'administration de CYBER.",
+  "description": "Espace privé d'administration de NEXO.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
