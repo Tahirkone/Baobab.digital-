@@ -362,7 +362,8 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       </header>
       <section className="cv-models-page">
       <CVVisualEditor screen="gallery" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} />
-    </section>}
+      </section>
+    </>}
     {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={(event)=>event.preventDefault()}>
       <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} onSave={()=>void saveProjectManually()} onExportPDF={()=>void create()} /></div>
       {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement automatique en cours…</div>}
