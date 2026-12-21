@@ -130,25 +130,23 @@ jobs:
           print("Icônes launcher Android remplacées par le logo NEXO approuvé dans", len(folders), "dossiers mipmap.")
           PY
 
-      - name: Increment Android release version for in-place update
+      - name: Set Android release version
         working-directory: client/android
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
+          import json
+          package = json.loads(Path("../package.json").read_text())
+          version = package["version"]
           path = Path("app/build.gradle")
           source = path.read_text()
-          source, count = re.subn(r"(versionCode\s+)\d+", r"\g<1>4", source, count=1)
-          if count != 1:
-              raise SystemExit("Impossible d'augmenter versionCode pour la mise à jour NEXO.")
+          if "defaultConfig {" not in source:
+              raise SystemExit("Bloc defaultConfig Android introuvable.")
+          marker = "defaultConfig {"
+          replacement = marker + f'\\n        versionCode 4\\n        versionName "{version}"'
+          source = source.replace(marker, replacement, 1)
           path.write_text(source)
-          package = __import__("json").loads(Path("../package.json").read_text())
-          version = package["version"]
-          source, version_count = re.subn(r'(versionName\s+")[^"]+("), rf"\g<1>{version}\g<2>", source, count=1)
-          if version_count != 1:
-              raise SystemExit("Impossible de synchroniser versionName Android avec package.json.")
-          path.write_text(source)
-          print(f"versionCode Android réglé à 4 ; versionName synchronisé sur {version}.")
+          print(f"APK NEXO : versionCode 4, versionName {version}.")
           PY
 
       - name: Set compatible minimum Android version
