@@ -195,7 +195,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
       <section className="card">
         <h2>Services inclus et quotas</h2>
         <p className="small muted">Configurez ce que chaque formule autorise. Un quota vide signifie illimité ; désactivez un service pour ne pas l’inclure. Les quotas sont calculés par période d’abonnement (ou par mois pour l’accès gratuit).</p>
-        {plans.filter(p=>p.code!=="gratuit").map(plan=><article key={plan.id} className="card" style={{margin:"12px 0",padding:14}}>
+        {plans.map(plan=><article key={plan.id} className="card" style={{margin:"12px 0",padding:14}}>
           <b>{plan.name}</b>
           {services.filter(service=>service.active).map(service=>{
             const key=entitlementKey(plan.id,service.id);
