@@ -3,7 +3,7 @@ import { sb } from "./supabase";
 
 type Plan = {
   id: string; code: string; name: string; description: string | null;
-  price_fcfa: number | null; duration_days: number | null; active: boolean; published: boolean;
+  price_fcfa: number | null; duration_days: number | null; active: boolean; published: boolean; sort_order: number;
 };
 type Subscription = {
   id: string; client_id: string; plan_id: string; status: string; price_paid_fcfa: number;
@@ -31,6 +31,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
   const [editing,setEditing] = useState<Record<string,{price:string;days:string;active:boolean;published:boolean}>>({});
   const [services,setServices] = useState<Service[]>([]);
   const [entitlementForms,setEntitlementForms] = useState<Record<string,EntitlementForm>>({});
+  const [newPlan,setNewPlan] = useState({name:"",description:"",price:"",days:""});
 
   const refresh = async () => {
     setLoading(true);
@@ -56,6 +57,24 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
     finally { setLoading(false); }
   };
   useEffect(()=>{void refresh();},[]);
+
+  const createPlan = async () => {
+    const name=newPlan.name.trim(), price=Number(newPlan.price), days=Number(newPlan.days);
+    if(name.length<2 || name.length>60){toast("Le nom doit contenir entre 2 et 60 caractères.");return;}
+    if(!Number.isInteger(price)||price<=0){toast("Saisissez un prix positif en FCFA.");return;}
+    if(!Number.isInteger(days)||days<1||days>3660){toast("La durée doit être comprise entre 1 et 3660 jours.");return;}
+    const base=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,30);
+    const code=(base||"formule")+"_"+Date.now().toString(36);
+    setBusy("create-plan");
+    try{
+      const {error}=await sb.from("cyber_subscription_plans").insert({code,name,description:newPlan.description.trim()||null,price_fcfa:price,duration_days:days,active:true,published:false,sort_order:Math.max(0,...plans.map(p=>p.sort_order||0))+1});
+      if(error) throw error;
+      setNewPlan({name:"",description:"",price:"",days:""});
+      toast("Formule créée. Ajoutez ses services et quotas, puis publiez-la.");
+      await refresh();
+    }catch(e:any){toast(e?.message||"Impossible de créer cette formule.");}
+    finally{setBusy("");}
+  };
 
   const savePlan = async (plan:Plan) => {
     const value = editing[plan.id];
@@ -136,6 +155,17 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
     <h1>Abonnements CYBER</h1>
     <p className="muted">Configurez les formules et traitez les demandes. Activez un abonnement uniquement après avoir vérifié le paiement reçu.</p>
     {loading ? <p>Chargement…</p> : <>
+      <section className="card">
+        <h2>Créer une nouvelle formule</h2>
+        <p className="small muted">Créez une offre personnalisée. Elle restera invisible aux clients jusqu’à sa publication.</p>
+        <label className="field"><span>Nom de la formule</span><input value={newPlan.name} maxLength={60} onChange={e=>setNewPlan(v=>({...v,name:e.target.value}))} placeholder="Ex. Étudiant Plus"/></label>
+        <label className="field"><span>Description courte</span><input value={newPlan.description} maxLength={180} onChange={e=>setNewPlan(v=>({...v,description:e.target.value}))} placeholder="Ex. Pour les étudiants et leurs documents"/></label>
+        <div className="grid-two">
+          <label className="field"><span>Prix (FCFA)</span><input inputMode="numeric" value={newPlan.price} onChange={e=>setNewPlan(v=>({...v,price:e.target.value}))} placeholder="Ex. 2500"/></label>
+          <label className="field"><span>Durée (jours)</span><input inputMode="numeric" value={newPlan.days} onChange={e=>setNewPlan(v=>({...v,days:e.target.value}))} placeholder="Ex. 30"/></label>
+        </div>
+        <button className="btn" disabled={busy==="create-plan"} onClick={()=>void createPlan()}>{busy==="create-plan"?"Création…":"Créer la formule"}</button>
+      </section>
       <section className="card">
         <h2>Formules disponibles</h2>
         {plans.filter(p=>p.code!=="gratuit").map(plan=>{
