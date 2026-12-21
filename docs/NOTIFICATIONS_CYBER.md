@@ -24,14 +24,14 @@ Les notifications sont ensuite envoyées pour les événements créés dans la t
 Dans Firebase Console :
 
 1. Créer ou ouvrir le projet Firebase CYBER.
-2. Ajouter une application Android avec l'identifiant exact `bf.cyber.client`.
+2. Ajouter une application Android avec l'identifiant exact `bf.nexo.client`.
 3. Ajouter une deuxième application Android dans le même projet Firebase avec l'identifiant exact `bf.cyber.gestion`.
 4. Télécharger à nouveau `google-services.json` après avoir ajouté les deux applications. Le fichier doit contenir les deux identifiants de package.
 
 Dans GitHub, dépôt `Tahirkone/Baobab.digital-` :
 
 - **Settings → Secrets and variables → Actions → New repository secret**
-- Nom : `GOOGLE_SERVICES_JSON`
+- Nom : `GOOGLE_SERVICES_CLIENT_JSON`
 - Valeur : contenu complet du fichier `google-services.json`.
 
 Ne jamais publier ce fichier dans le dépôt.
@@ -47,7 +47,7 @@ Dans Firebase Console → Project settings → Service accounts :
 
 Ne jamais copier cette clé dans le code, dans GitHub ou dans une conversation.
 
-Après ajout du secret GitHub, reconstruire les deux APK. Le workflow vérifie que le fichier contient bien les deux identifiants Android. Après ajout du secret Supabase, la fonction `web-push` distribue les notifications FCM aux appareils Android du compte concerné, qu'il s'agisse d'un client ou de l'administrateur.
+Pour NEXO Client, le workflow de publication signé utilise le secret GitHub `GOOGLE_SERVICES_CLIENT_JSON` et vérifie le package `bf.nexo.client`. Pour CYBER GESTION, utiliser `GOOGLE_SERVICES_GESTION_JSON` et le package `bf.cyber.gestion`. Après ajout du secret GitHub correspondant, reconstruire l'APK. Après ajout du secret Supabase `FIREBASE_SERVICE_ACCOUNT_JSON`, la fonction `web-push` peut distribuer les notifications FCM aux appareils Android concernés.
 
 ## 4. Vérification
 
@@ -59,4 +59,4 @@ Après ajout du secret GitHub, reconstruire les deux APK. Le workflow vérifie q
 ## Limites
 
 - Les notifications PWA ne fonctionnent pas dans un simple onglet Safari sur iPhone : l'application doit être installée sur l'écran d'accueil.
-- Les notifications natives de l'APK Android restent inactives tant que `GOOGLE_SERVICES_JSON` et `FIREBASE_SERVICE_ACCOUNT_JSON` ne sont pas configurés.
+- Les notifications natives de l'APK Android restent inactives tant que `GOOGLE_SERVICES_CLIENT_JSON` et `FIREBASE_SERVICE_ACCOUNT_JSON` ne sont pas configurés.
