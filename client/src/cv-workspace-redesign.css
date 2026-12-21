@@ -702,3 +702,17 @@
   border-radius:10px!important;background:#effaf3!important;color:#216b45!important;
   font-size:13px!important;font-weight:700!important;
 }
+
+/* Gallery cards: short paper previews on mobile; never stretch to a full A4 height. */
+.cv-model-gallery-page .cv-reference-template-card{min-height:0!important;align-self:start!important}
+.cv-model-gallery-page .cv-reference-template-card .cv-reference-paper{
+  box-sizing:border-box!important;
+  height:clamp(245px,82vw,330px)!important;
+  min-height:0!important;max-height:330px!important;
+  aspect-ratio:auto!important;overflow:hidden!important;
+}
+.cv-model-gallery-page .cv-reference-template-card .cv-reference-card-footer{padding-top:10px!important}
+.cv-model-gallery-page .cv-reference-template-card .cv-reference-paper .cv-reference-sidebar,
+.cv-model-gallery-page .cv-reference-template-card .cv-reference-paper .cv-reference-main{
+  height:100%!important;min-height:0!important;overflow:hidden!important;
+}
