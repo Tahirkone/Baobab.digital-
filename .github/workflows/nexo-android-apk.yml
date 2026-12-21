@@ -74,7 +74,13 @@ jobs:
         working-directory: client
         run: npm run build
 
-      - name: Prepare the exact NEXO logo for Android launcher
+      - name: Generate and synchronize native Android project
+        working-directory: client
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Generate the exact NEXO launcher icon for Android
         working-directory: client
         run: |
           python3 -m pip install --quiet pillow cairosvg
@@ -84,11 +90,6 @@ jobs:
           cairosvg.svg2png(url="public/nexo-icon.svg", write_to="assets/icon-only.png", output_width=1024, output_height=1024)
           PY
           npx --yes @capacitor/assets@4.0.0 generate --android
-
-      - name: Generate and synchronize native Android project
-        working-directory: client
-        run: |
-          npx cap add android
           npx cap sync android
 
       - name: Set compatible minimum Android version
@@ -135,7 +136,7 @@ jobs:
               if count == 0:
                   source = source.replace(
                       'parent="Theme.SplashScreen">',
-                      'parent="Theme.SplashScreen">\\n        <item name="windowSplashScreenAnimatedIcon">@drawable/nexo_splash_transparent</item>',
+                      'parent="Theme.SplashScreen">\n        <item name="windowSplashScreenAnimatedIcon">@drawable/nexo_splash_transparent</item>',
                       1,
                   )
               source = re.sub(
