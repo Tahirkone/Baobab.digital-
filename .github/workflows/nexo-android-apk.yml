@@ -69,10 +69,10 @@ jobs:
               print("Firebase ne correspond pas au package NEXO bf.nexo.client.")
               print("Packages trouvés dans le fichier :", ", ".join(packages) or "(aucun)")
               with open(__import__("os").environ["GITHUB_OUTPUT"], "a") as output:
-                  output.write("enabled=false\\n")
+                  output.write("enabled=false\n")
           else:
               with open(__import__("os").environ["GITHUB_OUTPUT"], "a") as output:
-                  output.write("enabled=true\\n")
+                  output.write("enabled=true\n")
               print("Firebase correspond au package NEXO bf.nexo.client.")
           PY
 
