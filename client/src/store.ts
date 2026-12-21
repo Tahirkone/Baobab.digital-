@@ -179,11 +179,11 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
     welcomeTitle: st.welcome_title ?? defaults.welcomeTitle, welcomeText: st.welcome_text ?? defaults.welcomeText,
     welcomeButton: st.welcome_button_label ?? defaults.welcomeButton,
     deliveryDigitalEnabled: st.delivery_digital_enabled ?? true, deliveryHomeEnabled: st.delivery_home_enabled ?? false, deliveryHomeCities: st.delivery_home_cities ?? [], deliveryHomeFee: Number(st.delivery_home_fee_fcfa ?? 0), deliveryPickupEnabled: st.delivery_pickup_enabled ?? false, pickupPoints: (pickupPoints.data ?? []).map((p: any) => ({ id: p.id, name: p.name, city: p.city, address: p.address, instructions: p.instructions ?? null })),
-     payPhone: st.pay_phone ?? "", payInstructions: st.pay_instructions ?? defaults.payInstructions, appDownloadUrl: st.app_download_url ?? "", whatsappPhone: st.whatsapp_phone ?? "", whatsappBusinessName: st.whatsapp_business_name ?? "CYBER", whatsappGreeting: st.whatsapp_greeting ?? defaults.whatsappGreeting, whatsappHours: st.whatsapp_hours ?? "", whatsappAbsenceMessage: st.whatsapp_absence_message ?? "",
+     payPhone: st.pay_phone ?? "", payInstructions: st.pay_instructions ?? defaults.payInstructions, appDownloadUrl: st.app_download_url ?? "", whatsappPhone: st.whatsapp_phone ?? "", whatsappBusinessName: st.whatsapp_business_name ?? "NEXO", whatsappGreeting: st.whatsapp_greeting ?? defaults.whatsappGreeting, whatsappHours: st.whatsapp_hours ?? "", whatsappAbsenceMessage: st.whatsapp_absence_message ?? "",
     autoplay: st.ads_autoplay ?? true, interval: st.ads_interval_seconds ?? 4,
     showServices: st.show_services ?? true, showHow: st.show_how_it_works ?? true,
     showContact: st.show_contact ?? true, cardShape: st.card_shape ?? "arrondie",
-    notifications: (notifications.data ?? []).map((n: any) => ({ id: n.id, title: n.title ?? "Notification CYBER", body: n.body ?? "", type: n.type ?? "info", order_id: n.order_id ?? null, read_at: n.read_at ?? null, created_at: n.created_at })),
+    notifications: (notifications.data ?? []).map((n: any) => ({ id: n.id, title: n.title ?? "Notification NEXO", body: n.body ?? "", type: n.type ?? "info", order_id: n.order_id ?? null, read_at: n.read_at ?? null, created_at: n.created_at })),
     unread: (notifications.data ?? []).filter((n: any) => !n.read_at).length, recettes: ps.reduce((a: number,b: any) => a+b.amount,0),
     depenses: ex.reduce((a: number,b: any) => a+b.amount,0),
     months: Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); const key = d.toISOString().slice(0, 7); return { label: d.toLocaleDateString("fr-FR", { month: "short" }), m: d.toLocaleDateString("fr-FR", { month: "short" }), r: ps.filter((p: any) => p.iso.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0), d: ex.filter((p: any) => p.date.slice(0,7) === key).reduce((a: number,p: any) => a+p.amount,0) }; }),
@@ -243,7 +243,7 @@ export function useCyber(role: string, userId: string, guest = false) {
       writeStoreCache(role, userId, next);
       setS(next); setHasCache(true); setErr(false); applyCurrentBrand(next);
     } catch (e) {
-      console.error("CYBER data load:", e);
+      console.error("NEXO data load:", e);
       // Si une copie locale existe, conserver l'application utilisable pendant une panne réseau.
       setErr(!readStoreCache(role, userId));
     }
@@ -311,7 +311,7 @@ export function useCyber(role: string, userId: string, guest = false) {
           return next;
         });
       } catch (error) {
-        console.error("CYBER popular services refresh:", error);
+        console.error("NEXO popular services refresh:", error);
       }
     };
     const timer = window.setInterval(() => { void refreshPopularity(); }, 5 * 60 * 1000);
