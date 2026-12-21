@@ -716,3 +716,35 @@
 .cv-model-gallery-page .cv-reference-template-card .cv-reference-paper .cv-reference-main{
   height:100%!important;min-height:0!important;overflow:hidden!important;
 }
+
+
+/* NEXO — boutons de retour cohérents sur les écrans CV et catalogue invité */
+.cv-workspace-shell .cv-models-app-header{
+  width:min(100% - 28px,1120px);margin:0 auto;padding:14px 0 0;
+  display:flex;align-items:center;gap:13px;
+}
+.cv-workspace-shell .cv-models-back{
+  min-height:44px;display:inline-flex;align-items:center;gap:7px;padding:0 15px 0 11px;
+  border:1px solid #d8e4f5;border-radius:14px;color:#174f9d;
+  background:linear-gradient(135deg,#fff 0%,#edf4ff 100%);
+  box-shadow:0 5px 15px rgba(36,87,167,.10);font:750 13px system-ui,sans-serif;
+  transition:transform .15s,box-shadow .15s;
+}
+.cv-workspace-shell .cv-models-back:active{transform:scale(.97);box-shadow:0 2px 7px rgba(36,87,167,.12)}
+.cv-workspace-shell .cv-models-back span{font-size:27px;line-height:1;font-weight:500}
+.cv-workspace-shell .cv-models-app-header>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cv-workspace-shell .cv-models-app-header small{font-size:9px;letter-spacing:1px;color:#2457a7;font-weight:850}
+.cv-workspace-shell .cv-models-app-header strong{font-size:13px;color:#25344a}
+.guest-catalog-back-wrap{width:min(100% - 28px,1120px);margin:0 auto 12px}
+.guest-catalog-back{
+  min-height:42px;display:inline-flex;align-items:center;gap:8px;padding:0 15px 0 12px;
+  border:1px solid #d6e3f5;border-radius:13px;background:linear-gradient(135deg,#fff,#edf4ff);
+  color:#1757aa;font:750 13px system-ui,sans-serif;box-shadow:0 5px 16px rgba(31,82,151,.10);
+}
+.guest-catalog-back span{font-size:24px;line-height:1}
+.guest-catalog-back:active{transform:scale(.98)}
+@media(max-width:650px){
+ .cv-workspace-shell .cv-models-app-header{width:calc(100% - 28px);padding-top:12px}
+ .cv-workspace-shell .cv-models-back{min-height:42px}
+ .guest-catalog-back-wrap{width:calc(100% - 28px);margin-bottom:10px}
+}
