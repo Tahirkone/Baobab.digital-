@@ -1,13 +1,13 @@
-// CYBER CLIENT PWA — privilégier les fichiers en ligne et garder le cache comme secours hors connexion.
+// NEXO PWA — privilégier les fichiers en ligne et garder le cache comme secours hors connexion.
 const CACHE_PREFIX = "cyber-client-";
-const CACHE = CACHE_PREFIX + "shell-v46";
-const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/cyber-logo.png", "/brand-logo.svg"];
+const CACHE = CACHE_PREFIX + "shell-v47";
+const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/nexo-icon.svg", "/brand-logo.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE)
       .then((cache) => cache.addAll(SHELL))
-      .catch((error) => console.warn("CYBER offline shell cache skipped:", error))
+      .catch((error) => console.warn("NEXO offline shell cache skipped:", error))
   );
   // Active immédiatement la nouvelle version du service worker.
   self.skipWaiting();
@@ -27,12 +27,12 @@ self.addEventListener("push", (event) => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; }
   catch { payload = { body: event.data ? event.data.text() : "" }; }
-  const title = payload.title || "CYBER CLIENT";
+  const title = payload.title || "NEXO";
   const options = {
-    body: payload.body || "Vous avez une nouvelle activité sur CYBER.",
+    body: payload.body || "Vous avez une nouvelle activité sur NEXO.",
     icon: "/cyber-logo.png",
     badge: "/cyber-logo.png",
-    tag: payload.tag || payload.notificationId || "cyber-notification",
+    tag: payload.tag || payload.notificationId || "nexo-notification",
     renotify: true,
     data: { url: payload.url || "/" },
   };
@@ -81,7 +81,7 @@ self.addEventListener("fetch", (event) => {
             const cache = await caches.open(CACHE);
             await cache.put(request, response.clone());
           } catch (cacheError) {
-            console.warn("CYBER asset cache skipped:", url.pathname, cacheError);
+            console.warn("NEXO asset cache skipped:", url.pathname, cacheError);
           }
           return response;
         }
