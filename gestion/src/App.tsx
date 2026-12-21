@@ -729,7 +729,27 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const waiting = s.orders.filter((o) => o.priceFinalized && o.pay === "non_confirme").length;
   const running = s.orders.filter((o) => o.status === "en_cours").length;
   const toProcess = s.orders.filter((o) => o.pay === "confirme" && !o.hasDeliverable && o.status !== "annulee").length;
+  const [adminCancelRequest, setAdminCancelRequest] = useState<{id:string;reason:string;status:string;admin_note:string|null;created_at:string}|null>(null);
   const detail = s.orders.find((o) => o.id === open);
+  useEffect(() => {
+    let active = true;
+    setAdminCancelRequest(null);
+    if (detail?.id) void sb.from("cyber_order_cancellation_requests").select("id,reason,status,admin_note,created_at").eq("order_id", detail.id).maybeSingle()
+      .then(({data,error}) => { if (!active) return; if (error) { console.warn("CYBER cancellation request:",error.message); return; } setAdminCancelRequest(data || null); });
+    return () => { active = false; };
+  }, [detail?.id]);
+  const decideCancellation = async (decision:"approved"|"rejected") => {
+    if (!adminCancelRequest) return;
+    const note = window.prompt(decision === "approved" ? "Note pour le client (facultatif) :" : "Pourquoi refusez-vous l’annulation ? (facultatif) :", adminCancelRequest.admin_note || "") || "";
+    try {
+      const { error } = await sb.rpc("review_order_cancellation", { p_request_id: adminCancelRequest.id, p_decision: decision, p_admin_note: note.trim() || null });
+      if (error) throw error;
+      toast(decision === "approved" ? "Annulation acceptée. La commande est annulée et ne peut plus être payée." : "Annulation refusée. La commande reste active.");
+      await reload();
+      const { data } = await sb.from("cyber_order_cancellation_requests").select("id,reason,status,admin_note,created_at").eq("order_id", detail!.id).maybeSingle();
+      setAdminCancelRequest(data || null);
+    } catch (error:any) { toast(error?.message || "Impossible de traiter cette demande."); }
+  };
   const isRevisionOrder = Boolean(detail?.desc.includes("DEMANDE DE MODIFICATION DU DOCUMENT"));
   const revisionDocumentId = detail?.desc.match(/Référence du document\s*:\s*([0-9a-f-]{36})/i)?.[1] || null;
   const revisionReason = detail?.desc.match(/Motif demandé\s*:\s*([\s\S]*?)(?:$)/i)?.[1]?.trim() || "";
@@ -784,6 +804,17 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {detail.phone ? <a href={`tel:${detail.phone}`} className="btn second">☎ Appeler {detail.phone}</a> : <p className="muted small">Aucun numéro de téléphone renseigné</p>}
           <div className="row between"><span className="muted small">{detail.date}</span><Badge k={detail.status} /></div>
         </div>
+        {adminCancelRequest && <div className="card">
+          <h2>Demande d’annulation du client</h2>
+          <div className="row between"><b>{adminCancelRequest.status === "pending" ? "En attente de décision" : adminCancelRequest.status === "approved" ? "Acceptée" : "Refusée"}</b><span className="muted small">{new Date(adminCancelRequest.created_at).toLocaleString("fr-FR")}</span></div>
+          <div className="notice"><b>Motif du client</b><p>{adminCancelRequest.reason}</p></div>
+          {adminCancelRequest.admin_note && <p className="small muted">Note : {adminCancelRequest.admin_note}</p>}
+          {adminCancelRequest.status === "pending" && <div className="row" style={{flexWrap:"wrap"}}>
+            <button className="btn" onClick={() => void decideCancellation("approved")}>Accepter l’annulation</button>
+            <button className="btn danger" onClick={() => void decideCancellation("rejected")}>Refuser l’annulation</button>
+          </div>}
+          {adminCancelRequest.status === "pending" && <p className="small muted">Si vous acceptez, la commande sera immédiatement annulée. Si vous refusez, elle restera active.</p>}
+        </div>}
         <div className="card">
           <h2>Résumé de la commande</h2>
           <div className="row between"><span>Paiement</span><span className={`badge ${detail.pay}`}>{PAYLABEL[detail.pay]}</span></div>
