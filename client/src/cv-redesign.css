@@ -1324,3 +1324,66 @@
  .cv-page-section,.cv-page-header{break-inside:avoid!important;page-break-inside:avoid!important}
  .cv-page{box-shadow:none!important}
 }
+
+
+/* Ten genuinely different CV model previews in the gallery. */
+.cv-gallery-paper .cv-mini-contact{height:3px;width:88%;background:#9aabba;border-radius:4px;margin:2% 0 5%}
+.cv-gallery-paper .cv-mini-signature{width:35%;height:8px;border-bottom:1px solid var(--cv-accent);transform:skew(-18deg);margin:5% 0 0 auto}
+.cv-gallery-paper .cv-mini-content .cv-mini-section{background:var(--cv-accent,#2457a7)}
+.cv-gallery-paper .cv-mini-content .cv-mini-name{color:#18334f}
+.cv-gallery-paper.cv-page-modern{--cv-accent:#1768b5;grid-template-columns:34% 66%}
+.cv-gallery-paper.cv-page-modern .cv-mini-sidebar{background:linear-gradient(155deg,#0879c9,#12345d)}
+.cv-gallery-paper.cv-page-modern .cv-mini-avatar{width:58%;box-shadow:0 0 0 3px rgba(255,255,255,.65)}
+.cv-gallery-paper.cv-page-classic{--cv-accent:#173b63;grid-template-columns:1fr;border-top:7px solid #173b63!important}
+.cv-gallery-paper.cv-page-classic .cv-mini-sidebar{display:none}
+.cv-gallery-paper.cv-page-classic .cv-mini-content{padding:10% 11%}
+.cv-gallery-paper.cv-page-classic .cv-mini-name{height:9px;width:75%;margin:0 auto 3%;text-align:center}
+.cv-gallery-paper.cv-page-classic .cv-mini-role{width:50%;margin:0 auto 9%}
+.cv-gallery-paper.cv-page-classic .cv-mini-section{border-radius:0;height:5px;width:42%;border-bottom:1px solid #173b63}
+.cv-gallery-paper.cv-page-student{--cv-accent:#25805a;grid-template-columns:1fr;border-top:18px solid #25805a!important}
+.cv-gallery-paper.cv-page-student .cv-mini-sidebar{display:none}
+.cv-gallery-paper.cv-page-student .cv-mini-content{padding:9% 10%}
+.cv-gallery-paper.cv-page-student .cv-mini-name{background:#25805a;width:76%;height:8px}
+.cv-gallery-paper.cv-page-student .cv-mini-section{background:#e5f2eb;border-left:4px solid #25805a;height:8px;width:88%}
+.cv-gallery-paper.cv-page-minimal{--cv-accent:#475569;grid-template-columns:1fr;border:0!important;box-shadow:none!important}
+.cv-gallery-paper.cv-page-minimal .cv-mini-sidebar{display:none}
+.cv-gallery-paper.cv-page-minimal .cv-mini-content{padding:14% 12%;gap:4%}
+.cv-gallery-paper.cv-page-minimal .cv-mini-name{height:6px;width:60%;background:#263342}
+.cv-gallery-paper.cv-page-minimal .cv-mini-section{height:2px;width:100%;background:#aab4c0}
+.cv-gallery-paper.cv-page-elegant{--cv-accent:#9a7956;grid-template-columns:29% 71%;border:3px double #bca98f!important}
+.cv-gallery-paper.cv-page-elegant .cv-mini-sidebar{background:#e8ddcf}
+.cv-gallery-paper.cv-page-elegant .cv-mini-sidebar i:not(.cv-mini-avatar){background:#9a7956}
+.cv-gallery-paper.cv-page-elegant .cv-mini-avatar{border-color:#9a7956}
+.cv-gallery-paper.cv-page-elegant .cv-mini-name{font-family:Georgia,serif;color:#73583d}
+.cv-gallery-paper.cv-page-elegant .cv-mini-section{background:#bca98f}
+.cv-gallery-paper.cv-page-creative{--cv-accent:#8a3c82;grid-template-columns:1fr;border-left:9px solid #8a3c82!important}
+.cv-gallery-paper.cv-page-creative .cv-mini-sidebar{display:none}
+.cv-gallery-paper.cv-page-creative .cv-mini-content{padding:10% 9%}
+.cv-gallery-paper.cv-page-creative .cv-mini-name{background:#8a3c82;width:86%;height:9px}
+.cv-gallery-paper.cv-page-creative .cv-mini-section{height:8px;border-radius:5px;background:#f0e3f1;width:90%;border-left:4px solid #8a3c82}
+.cv-gallery-paper.cv-page-executive{--cv-accent:#25364d;grid-template-columns:1fr;border-top:25px solid #25364d!important}
+.cv-gallery-paper.cv-page-executive .cv-mini-sidebar{display:none}
+.cv-gallery-paper.cv-page-executive .cv-mini-content{padding:8% 10%}
+.cv-gallery-paper.cv-page-executive .cv-mini-name{background:#25364d;width:82%;height:9px}
+.cv-gallery-paper.cv-page-executive .cv-mini-role{background:#8795a6}
+.cv-gallery-paper.cv-page-compact{--cv-accent:#167b86;grid-template-columns:27% 73%;border-top:4px solid #167b86!important}
+.cv-gallery-paper.cv-page-compact .cv-mini-sidebar{background:#12636c;padding:9% 7%;gap:3%}
+.cv-gallery-paper.cv-page-compact .cv-mini-avatar{width:42%;margin-bottom:5%}
+.cv-gallery-paper.cv-page-compact .cv-mini-content{padding:8% 7%;gap:2.4%}
+.cv-gallery-paper.cv-page-compact .cv-mini-content i{height:2px}
+.cv-gallery-paper.cv-page-compact .cv-mini-content .cv-mini-section{height:3px;margin-top:3%}
+.cv-gallery-paper.cv-page-sidebar{--cv-accent:#1d4773;grid-template-columns:12% 88%;border-left:0!important}
+.cv-gallery-paper.cv-page-sidebar .cv-mini-sidebar{background:#1d4773;padding:10% 15%}
+.cv-gallery-paper.cv-page-sidebar .cv-mini-avatar{width:100%;border-radius:50%}
+.cv-gallery-paper.cv-page-sidebar .cv-mini-side-title{display:none}
+.cv-gallery-paper.cv-page-sidebar .cv-mini-content{padding:10% 8%}
+.cv-gallery-paper.cv-page-academic{--cv-accent:#344f7a;grid-template-columns:1fr;border-top:3px double #344f7a!important}
+.cv-gallery-paper.cv-page-academic .cv-mini-sidebar{display:none}
+.cv-gallery-paper.cv-page-academic .cv-mini-content{padding:11% 10%}
+.cv-gallery-paper.cv-page-academic .cv-mini-name{font-family:Georgia,serif;background:#344f7a;width:70%;height:8px}
+.cv-gallery-paper.cv-page-academic .cv-mini-section{height:3px;background:#344f7a}
+@media(max-width:700px){
+  .cv-template-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .cv-gallery-card{padding:8px}
+  .cv-gallery-paper{aspect-ratio:.72}
+}
