@@ -32,6 +32,8 @@ jobs:
       VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9' }}
       VITE_APP: client
+      VITE_FCM_ENABLED: ${{ secrets.GOOGLE_SERVICES_CLIENT_JSON != '' }}
+      GOOGLE_SERVICES_CLIENT_JSON: ${{ secrets.GOOGLE_SERVICES_CLIENT_JSON }}
 
     steps:
       - name: Checkout NEXO source
@@ -79,6 +81,39 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Configure Firebase Cloud Messaging for NEXO Android
+        working-directory: client
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_CLIENT_JSON }}
+        run: |
+          if [[ -z "$GOOGLE_SERVICES_JSON" ]]; then
+            echo "::warning::Notifications Android non activées : ajoutez le secret GitHub GOOGLE_SERVICES_CLIENT_JSON après avoir créé l'application Firebase bf.nexo.client."
+            exit 0
+          fi
+          mkdir -p android/app
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("android/app/google-services.json").read_text())
+          packages = [item.get("client_info", {}).get("android_client_info", {}).get("package_name") for item in config.get("client", [])]
+          if "bf.nexo.client" not in packages:
+              raise SystemExit("Le fichier Firebase doit contenir exactement l'application Android bf.nexo.client.")
+          root = Path("android/build.gradle")
+          source = root.read_text()
+          if "com.google.gms:google-services" not in source:
+              marker = "dependencies {"
+              if marker not in source:
+                  raise SystemExit("Bloc dependencies introuvable dans android/build.gradle.")
+              root.write_text(source.replace(marker, marker + "\\n        classpath 'com.google.gms:google-services:4.4.2'", 1))
+          app = Path("android/app/build.gradle")
+          source = app.read_text()
+          plugin = "apply plugin: 'com.google.gms.google-services'"
+          if plugin not in source:
+              app.write_text(source.rstrip() + "\\n\\n" + plugin + "\\n")
+          print("Firebase Cloud Messaging configuré pour bf.nexo.client.")
+          PY
 
       - name: Generate the exact NEXO launcher icon for Android
         working-directory: client
