@@ -51,7 +51,7 @@ const saveBlob = (blob: Blob, name: string) => {
   const a = document.createElement("a"); a.href = url; a.download = name; a.rel = "noopener";
   document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 };
-const safeName = (name: string) => (name.replace(/\.pdf$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "document") + "-cyber.pdf";
+const safeName = (name: string) => (name.replace(/\.pdf$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "document") + "-nexo.pdf";
 const canvasPngBytes = (canvas: HTMLCanvasElement): Uint8Array => {
   const encoded = canvas.toDataURL("image/png").split(",")[1];
   const binary = atob(encoded);
