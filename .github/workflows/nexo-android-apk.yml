@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - cyber-adaptation
+      - feat/nexo-signed-release-apk
     paths:
       - "client/**"
       - ".github/workflows/nexo-android-apk.yml"
@@ -140,7 +141,13 @@ jobs:
           if count != 1:
               raise SystemExit("Impossible d'augmenter versionCode pour la mise à jour NEXO.")
           path.write_text(source)
-          print("versionCode Android réglé à 3.")
+          package = __import__("json").loads(Path("../../package.json").read_text())
+          version = package["version"]
+          source, version_count = re.subn(r'(versionName\\s+")[^"]+("') , rf"\\g<1>{version}\\g<2>", source, count=1)
+          if version_count != 1:
+              raise SystemExit("Impossible de synchroniser versionName Android avec package.json.")
+          path.write_text(source)
+          print(f"versionCode Android réglé à 4 ; versionName synchronisé sur {version}.")
           PY
 
       - name: Set compatible minimum Android version
