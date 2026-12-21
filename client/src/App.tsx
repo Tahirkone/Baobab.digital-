@@ -1888,7 +1888,14 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             }}>{reviewSaving ? "Envoi…" : "Envoyer mon avis"}</button>
           </>}
         </div>}
-        <button className="btn second" onClick={() => { setMessageOrderNum(detail.num); setTab(2); }}>Discuter avec l'équipe</button>
+        <button className="btn second order-discuss-button" onClick={() => {
+          setOpen(null);
+          setSupportOpen(false);
+          setMsg("");
+          setOrderReplyTo(null);
+          setMessageOrderNum(detail.num);
+          setTab(2);
+        }}>Discuter avec l'équipe <span aria-hidden="true">→</span></button>
         {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger mon reçu PDF</button>}
         <div className="card order-detail-card order-detail-payment"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           {!detail.priceFinalized ? <div className="notice">Le prix définitif est en cours de validation par CYBER. Vous pourrez payer dès que le montant sera confirmé.</div> : <>
