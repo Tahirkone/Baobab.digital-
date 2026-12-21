@@ -273,7 +273,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) {
       onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour fusionner des PDF.");
+      throw new Error("Connectez-vous à votre compte NEXO pour fusionner des PDF.");
     }
     const form = new FormData();
     files.forEach((file) => form.append("files", file, file.name));
@@ -288,7 +288,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     }
     const output = await response.blob();
     if (output.size < 8 || output.size > 30 * 1024 * 1024) throw new Error("Le fichier fusionné reçu est invalide.");
-    saveBlob(output, "cyber-fusion.pdf");
+    saveBlob(output, "nexo-fusion.pdf");
   });
   const split = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
@@ -298,7 +298,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) {
       onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour extraire des pages.");
+      throw new Error("Connectez-vous à votre compte NEXO pour extraire des pages.");
     }
     const form = new FormData();
     form.append("file", files[0], files[0].name);
@@ -322,7 +322,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) {
       onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour modifier les pages.");
+      throw new Error("Connectez-vous à votre compte NEXO pour modifier les pages.");
     }
     const form = new FormData();
     form.append("file", files[0], files[0].name);
@@ -369,7 +369,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) {
       onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour compresser un PDF.");
+      throw new Error("Connectez-vous à votre compte NEXO pour compresser un PDF.");
     }
     const form = new FormData();
     form.append("file", files[0], files[0].name);
@@ -411,7 +411,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) {
       onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour créer un PDF depuis des photos.");
+      throw new Error("Connectez-vous à votre compte NEXO pour créer un PDF depuis des photos.");
     }
     const form = new FormData();
     images.forEach((file) => form.append("images", file, file.name));
@@ -426,7 +426,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     }
     const output = await response.blob();
     if (output.size < 8 || output.size > 80 * 1024 * 1024) throw new Error("Le PDF reçu est invalide.");
-    saveBlob(output, "photos-cyber.pdf");
+    saveBlob(output, "photos-nexo.pdf");
   });
   const signPdf = () => run(async () => {
     if (!files[0]) throw new Error("Choisissez un PDF.");
@@ -437,7 +437,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) {
       onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour signer un PDF.");
+      throw new Error("Connectez-vous à votre compte NEXO pour signer un PDF.");
     }
     const signatureBlob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Signature indisponible.")), "image/png")
@@ -476,7 +476,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) {
       onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour utiliser la reconnaissance OCR.");
+      throw new Error("Connectez-vous à votre compte NEXO pour utiliser la reconnaissance OCR.");
     }
 
     setOcrProgress(0);
@@ -549,7 +549,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) {
       onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour utiliser la conversion PDF vers Word.");
+      throw new Error("Connectez-vous à votre compte NEXO pour utiliser la conversion PDF vers Word.");
     }
 
     const form = new FormData();
@@ -591,7 +591,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) {
       onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour convertir un document Word.");
+      throw new Error("Connectez-vous à votre compte NEXO pour convertir un document Word.");
     }
     const form = new FormData();
     form.append("file", conversionFile, conversionFile.name);
@@ -615,7 +615,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) {
       onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour convertir un tableur.");
+      throw new Error("Connectez-vous à votre compte NEXO pour convertir un tableur.");
     }
     const form = new FormData();
     form.append("file", conversionFile, conversionFile.name);
