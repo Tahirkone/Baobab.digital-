@@ -1987,7 +1987,13 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           <button className="small" style={{ marginTop: 8, color: "var(--primary)", background: "transparent", border: 0, padding: 0, textDecoration: "underline" }} onClick={() => setTab(4)}>Retrouver les réglages des notifications</button>
         </div>}
 
-        <div className="client-cv-create-row"><button type="button" onClick={() => setTab(7)}>＋ Créer mon CV <span>→</span></button></div>
+        <div className="client-cv-create-row">
+          <button type="button" onClick={() => setTab(7)} aria-label="Créer mon CV">
+            <span className="client-cv-create-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/></svg></span>
+            <span className="client-cv-create-copy"><strong>Créer mon CV</strong><small>Un CV professionnel, simplement</small></span>
+            <span className="client-cv-create-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
+          </button>
+        </div>
         <section className="client-tools-shortcuts" aria-label="Outils gratuits pour les documents">
           <div className="client-tools-shortcuts-heading"><div><small>ACCÈS DIRECT</small><h2>Outils gratuits</h2><p>Choisissez un outil en touchant son icône.</p></div><button type="button" onClick={() => setTab(5)}>Tout voir <span>›</span></button></div>
           <div className="client-tools-shortcuts-grid">
