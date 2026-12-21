@@ -1,4 +1,5 @@
-// CYBER CLIENT PDF -> editable DOCX through Aspose Cloud.
+// CYBER CLIENT PDF -> editable DOCX through Aspose.Words Cloud v4.0.
+import { PDFDocument } from "npm:pdf-lib@1.17.1";
 // Public endpoint is protected by Cloudflare Turnstile; the CLIENT flow does not require a user account.
 // Never log uploaded documents, credentials, tokens, or OCR results.
 
@@ -275,44 +276,17 @@ Deno.serve(async (request) => {
     });
   }
 
-  let temporaryPath = "";
-  let ocrTemporaryPath = "";
-  let accessToken = "";
   let quotaReservationId: string | null = null;
   try {
     accessToken = await getAsposeToken(clientId, clientSecret);
-    temporaryPath = `cyber-temp/${crypto.randomUUID()}.pdf`;
 
-    const uploadPdf = async (targetPath: string, bytes: Uint8Array) => {
-      const uploadForm = new FormData();
-      uploadForm.set("file", new Blob([bytes.slice().buffer as ArrayBuffer], { type: "application/pdf" }), "source.pdf");
-      const uploadUrl = new URL(
-        "https://api.aspose.cloud/v3.0/pdf/storage/file/" + targetPath.split("/").map(encodeURIComponent).join("/"),
-      );
-      uploadUrl.searchParams.set("storageName", "CYBER_STORAGE");
-      const upload = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: { Authorization: `Bearer ${accessToken}` },
-        body: uploadForm,
-      });
-      if (!upload.ok) throw new Error("UPLOAD_FAILED");
-    };
-
-    // Determine whether OCR is needed on the server; never trust the CLIENT's "scanned" flag.
-    await uploadPdf(temporaryPath, inputBytes);
-    const wordCountUrl = new URL(
-      "https://api.aspose.cloud/v3.0/pdf/" + temporaryPath.split("/").map(encodeURIComponent).join("/") + "/pages/wordCount",
-    );
-    wordCountUrl.searchParams.set("storage", "CYBER_STORAGE");
-    const wordCountResponse = await fetch(wordCountUrl, {
-      headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
-    });
-    if (!wordCountResponse.ok) throw new Error("TEXT_EXTRACTION_FAILED");
-    const wordCountData = await wordCountResponse.json();
-    const pageWordCounts = wordCountData?.WordsPerPage?.List;
-    if (!Array.isArray(pageWordCounts) || pageWordCounts.length === 0) {
-      throw new Error("TEXT_EXTRACTION_FAILED");
+    // Count pages locally: the former PDF Cloud v3 wordCount endpoint is retired.
+    const sourcePdf = await PDFDocument.load(inputBytes, { ignoreEncryption: false });
+    const pageCount = sourcePdf.getPageCount();
+    if (pageCount < 1 || pageCount > 500) {
+      throw new Error("PDF_PAGE_LIMIT");
     }
+
     const reserveResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/reserve_cyber_service_quota`, {
       method: "POST",
       headers: {
@@ -322,7 +296,7 @@ Deno.serve(async (request) => {
       },
       body: JSON.stringify({
         p_service_code: "pdf_to_word",
-        p_units: pageWordCounts.length,
+        p_units: pageCount,
         p_reference_id: crypto.randomUUID(),
       }),
     });
@@ -335,25 +309,29 @@ Deno.serve(async (request) => {
     }
     quotaReservationId = reservation.reservation_id;
 
-    // If at least one page has no extractable words, OCR the complete PDF so mixed
-    // documents (text pages + scanned pages) are not silently left without OCR.
-    const needsOcr = pageWordCounts.some(
-      (page: { Count?: number }) => !Number.isFinite(page?.Count) || Number(page.Count) === 0,
-    );
-    if (needsOcr) {
-      const ocrPdf = await recognizeScannedPdf(inputBytes, accessToken);
-      ocrTemporaryPath = `cyber-temp/${crypto.randomUUID()}-ocr.pdf`;
-      await uploadPdf(ocrTemporaryPath, ocrPdf);
+    // The browser detects scanned pages with PDF.js; the server still validates the
+    // uploaded PDF signature and page count before accepting this hint.
+    let conversionPdf = inputBytes;
+    if (form?.get("scanned") === "true") {
+      conversionPdf = await recognizeScannedPdf(inputBytes, accessToken);
+      const ocrDocument = await PDFDocument.load(conversionPdf, { ignoreEncryption: false });
+      if (ocrDocument.getPageCount() !== pageCount) throw new Error("OCR_PAGE_MISMATCH");
     }
 
-    const convertUrl = new URL(
-      "https://api.aspose.cloud/v3.0/pdf/" + (ocrTemporaryPath || temporaryPath).split("/").map(encodeURIComponent).join("/") + "/convert/doc",
+    // Aspose.Words Cloud v4.0 accepts the PDF directly and returns the DOCX bytes.
+    const conversionForm = new FormData();
+    conversionForm.set(
+      "Document",
+      new Blob([conversionPdf.slice().buffer as ArrayBuffer], { type: "application/pdf" }),
+      "source.pdf",
     );
-    convertUrl.searchParams.set("format", "docx");
-    convertUrl.searchParams.set("mode", "Flow");
-    convertUrl.searchParams.set("storage", "CYBER_STORAGE");
-    const converted = await fetch(convertUrl, {
-      headers: { Authorization: `Bearer ${accessToken}`, Accept: "multipart/form-data" },
+    const converted = await fetch("https://api.aspose.cloud/v4.0/words/convert?format=docx", {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/octet-stream",
+      },
+      body: conversionForm,
     });
     if (!converted.ok) throw new Error("CONVERSION_FAILED");
     const docx = await converted.arrayBuffer();
@@ -415,9 +393,9 @@ Deno.serve(async (request) => {
       OCR_EMPTY: "Aucun résultat OCR exploitable n'a été produit.",
       OCR_FAILED: "La reconnaissance du document a échoué.",
       OCR_TIMEOUT: "La reconnaissance prend trop de temps. Réessayez plus tard.",
-      UPLOAD_FAILED: "Impossible de préparer temporairement le document.",
-      TEXT_EXTRACTION_FAILED: "Impossible de vérifier le texte du PDF.",
-      CONVERSION_FAILED: "La conversion Word a échoué.",
+      PDF_PAGE_LIMIT: "Ce PDF doit contenir entre 1 et 500 pages.",
+      OCR_PAGE_MISMATCH: "La reconnaissance OCR a modifié le nombre de pages. Réessayez.",
+      CONVERSION_FAILED: "La conversion Word a échoué. Le service de conversion est peut-être temporairement indisponible.",
       OUTPUT_INVALID: "Le fichier Word généré est invalide.",
       RATE_LIMIT_CONFIG: "La protection anti-abus n'est pas configurée.",
       RATE_LIMIT_UNAVAILABLE: "La protection anti-abus est temporairement indisponible.",
@@ -431,24 +409,5 @@ Deno.serve(async (request) => {
       PLAN_QUOTA_SERVICE_UNAVAILABLE: "Ce service est temporairement indisponible.",
     };
     return json({ error: messages[code] || "La conversion a échoué. Réessayez avec un autre PDF." }, 502);
-  } finally {
-    if (accessToken) {
-      for (const path of [temporaryPath, ocrTemporaryPath]) {
-        if (!path) continue;
-        try {
-          const deleteUrl = new URL(
-            "https://api.aspose.cloud/v3.0/pdf/storage/file/" +
-              path.split("/").map(encodeURIComponent).join("/"),
-          );
-          deleteUrl.searchParams.set("storageName", "CYBER_STORAGE");
-          await fetch(deleteUrl, {
-            method: "DELETE",
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-        } catch {
-          // Aspose's configured storage retention remains the fallback cleanup.
-        }
-      }
-    }
   }
 });
