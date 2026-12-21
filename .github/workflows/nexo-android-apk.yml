@@ -1,0 +1,149 @@
+name: Build NEXO Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - ".github/workflows/nexo-android-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-nexo-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9' }}
+      VITE_APP: client
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install web dependencies
+        working-directory: client
+        run: npm install --no-audit --no-fund
+
+      - name: Build NEXO web application
+        working-directory: client
+        run: npm run build
+
+      - name: Create Android icon assets from the exact NEXO logo
+        working-directory: client
+        run: |
+          python3 -m pip install --quiet pillow cairosvg
+          mkdir -p assets
+          python3 - <<'PY'
+          import cairosvg
+          cairosvg.svg2png(
+              url="public/nexo-icon.svg",
+              write_to="assets/icon-only.png",
+              output_width=1024,
+              output_height=1024,
+          )
+          PY
+          npx --yes @capacitor/assets@4.0.0 generate --android
+
+      - name: Generate and sync native Android project
+        working-directory: client
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Remove the oversized Android startup logo
+        working-directory: client/android
+        run: |
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/nexo_splash_transparent.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="1dp"
+              android:height="1dp"
+              android:viewportWidth="1"
+              android:viewportHeight="1">
+              <path android:fillColor="#00FFFFFF" android:pathData="M0,0h1v1h-1z" />
+          </vector>
+          XML
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = list(Path("app/src/main/res/values").glob("*.xml"))
+          target = None
+          for path in candidates:
+              source = path.read_text()
+              if "AppTheme.NoActionBarLaunch" in source:
+                  target = path
+                  source = re.sub(
+                      r'<item name="windowSplashScreenAnimatedIcon">.*?</item>',
+                      '<item name="windowSplashScreenAnimatedIcon">@drawable/nexo_splash_transparent</item>',
+                      source,
+                      flags=re.S,
+                  )
+                  if "windowSplashScreenAnimatedIcon" not in source:
+                      source = source.replace(
+                          '<style name="AppTheme.NoActionBarLaunch"',
+                          '<style name="AppTheme.NoActionBarLaunch"',
+                          1,
+                      )
+                      source = source.replace(
+                          'parent="Theme.SplashScreen">',
+                          'parent="Theme.SplashScreen">\\n        <item name="windowSplashScreenAnimatedIcon">@drawable/nexo_splash_transparent</item>',
+                          1,
+                      )
+                  if "windowSplashScreenBackground" in source:
+                      source = re.sub(
+                          r'<item name="windowSplashScreenBackground">.*?</item>',
+                          '<item name="windowSplashScreenBackground">#FFFFFFFF</item>',
+                          source,
+                          flags=re.S,
+                      )
+                  path.write_text(source)
+                  break
+          if target is None:
+              raise SystemExit("Thème de démarrage Android introuvable : impossible de retirer le logo géant.")
+          print(f"Écran de démarrage Android simplifié dans {target}.")
+          PY
+
+      - name: Build installable Android debug APK
+        working-directory: client/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK output
+        run: |
+          APK="client/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          echo "NEXO APK generated: $APK"
+
+      - name: Publish NEXO APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXO-Android-APK
+          path: |
+            client/android/app/build/outputs/apk/debug/app-debug.apk
+            client/android/app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
