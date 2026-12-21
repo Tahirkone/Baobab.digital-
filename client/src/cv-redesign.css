@@ -1536,3 +1536,39 @@
  .cv-reference-paper{aspect-ratio:.68}
  .cv-reference-card-footer{min-height:58px}
 }
+
+
+/* Galerie CV — finition professionnelle : icônes cohérentes et aperçus mieux répartis. */
+.cv-reference-search>svg{flex:0 0 18px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cv-reference-search>span{display:none!important}
+.cv-reference-categories button{gap:7px}
+.cv-reference-categories .cv-category-icon{display:block;flex:0 0 17px;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cv-reference-paper{display:flex;align-items:stretch;min-height:0}
+.cv-ref-sidebar{align-self:stretch;flex:0 0 32%;height:auto;min-height:100%;justify-content:flex-start;gap:clamp(5px,1vw,10px)}
+.cv-ref-sidebar b{font-size:clamp(5px,1.1vw,8px);white-space:normal;overflow-wrap:normal;word-break:normal}
+.cv-ref-main{align-self:stretch;flex:1 1 0;height:auto;min-height:100%;min-width:0;justify-content:space-between;gap:clamp(5px,.9vw,9px)}
+.cv-ref-name{white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;font-size:clamp(8px,1.7vw,13px)}
+.cv-ref-role{white-space:normal;overflow-wrap:normal}
+.cv-ref-contact{min-height:16px}
+.cv-ref-heading{white-space:normal;overflow-wrap:normal;word-break:normal}
+.cv-ref-classic-contact,.cv-ref-objective,.cv-ref-academic-line,.cv-ref-minimal-footer{display:block;font-size:clamp(5px,1vw,7px);line-height:1.4;font-weight:700;letter-spacing:.15px;color:#53657a;padding:3px 0;border-bottom:1px solid #dce4ed}
+.cv-reference-classic .cv-ref-main,.cv-reference-minimal .cv-ref-main,.cv-reference-academic .cv-ref-main{width:100%;flex:1 1 100%;padding:8% 9%;gap:clamp(7px,1.2vw,12px)}
+.cv-reference-classic .cv-ref-name{font-size:clamp(10px,2.1vw,16px);line-height:1.15;text-align:center}
+.cv-reference-classic .cv-ref-role,.cv-reference-academic .cv-ref-role{text-align:center}
+.cv-reference-minimal .cv-ref-name{font-size:clamp(11px,2.2vw,16px);text-align:left;letter-spacing:.2px}
+.cv-reference-minimal .cv-ref-heading{background:transparent;border-bottom:1px solid #cbd5e1;border-radius:0;padding:3px 0}
+.cv-reference-academic .cv-ref-name{font-size:clamp(10px,2vw,15px);text-align:center}
+.cv-reference-student .cv-ref-main{gap:clamp(6px,1vw,10px)}
+.cv-reference-student .cv-ref-objective{color:#167653;border-color:#b8ddc8}
+.cv-reference-elegant .cv-ref-name{font-family:Georgia,serif}
+.cv-reference-creative .cv-ref-sidebar{flex-basis:38%}
+.cv-reference-executive .cv-ref-heading{border-left:2px solid #b28a45}
+.cv-reference-compact .cv-ref-sidebar{flex-basis:25%}
+.cv-reference-compact .cv-ref-main{gap:4px;padding:6px 5px}
+.cv-reference-sidebar .cv-ref-sidebar{flex-basis:30%}
+@media(max-width:420px){
+ .cv-reference-categories button{min-height:36px;padding:7px 10px;font-size:10px}
+ .cv-reference-categories .cv-category-icon{width:15px;height:15px;flex-basis:15px}
+ .cv-ref-name{font-size:clamp(8px,2.1vw,11px)}
+ .cv-ref-sidebar b,.cv-ref-heading{font-size:clamp(5px,1.3vw,7px)}
+}
