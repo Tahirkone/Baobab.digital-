@@ -92,6 +92,21 @@ jobs:
           npx --yes @capacitor/assets@4.0.0 generate --android
           npx cap sync android
 
+      - name: Increment Android release version for in-place update
+        working-directory: client/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("app/build.gradle")
+          source = path.read_text()
+          source, count = re.subn(r"(versionCode\\s+)\\d+", r"\\g<1>2", source, count=1)
+          if count != 1:
+              raise SystemExit("Impossible d'augmenter versionCode pour la mise à jour NEXO.")
+          path.write_text(source)
+          print("versionCode Android réglé à 2.")
+          PY
+
       - name: Set compatible minimum Android version
         working-directory: client/android
         run: |
