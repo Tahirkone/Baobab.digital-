@@ -99,14 +99,14 @@ export async function registerWebPush(userId: string, appId: "client" | "gestion
   const installed = window.matchMedia("(display-mode: standalone)").matches
     || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   if (isAppleMobile && !installed) {
-    throw new Error("Sur iPhone, ajoutez d’abord CYBER à l’écran d’accueil, puis ouvrez l’application depuis son icône.");
+    throw new Error("Sur iPhone, ajoutez d’abord NEXO à l’écran d’accueil, puis ouvrez l’application depuis son icône.");
   }
 
   // iOS exige que la demande d'autorisation parte directement du clic de l'utilisateur.
   let permission = Notification.permission;
   if (permission === "default") permission = await Notification.requestPermission();
   if (permission !== "granted") {
-    throw new Error("Autorisation refusée. Activez les notifications CYBER dans les réglages de votre appareil.");
+    throw new Error("Autorisation refusée. Activez les notifications NEXO dans les réglages de votre appareil.");
   }
 
   const { data: { session }, error: sessionError } = await sb.auth.getSession();
