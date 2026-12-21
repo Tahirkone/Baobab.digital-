@@ -13,6 +13,31 @@ type Props = {
   onExportPDF?: () => void;
 };
 
+const fieldHelp: Partial<Record<keyof CVEditorData, string>> = {
+  firstName:"Écrivez votre ou vos prénoms comme ils doivent apparaître sur le CV.",
+  lastName:"Indiquez votre nom de famille.",
+  jobTitle:"Précisez le métier ou le poste recherché. Exemple : Vendeur, Secrétaire, Chauffeur.",
+  phone:"Ajoutez un numéro sur lequel un employeur peut vous joindre.",
+  email:"Utilisez une adresse e-mail correcte si vous en avez une.",
+  city:"Indiquez votre ville ou votre quartier. Évitez de mettre votre adresse complète.",
+  birthDate:"Information facultative. Vous pouvez laisser ce champ vide.",
+  nationality:"Exemple : Burkinabè. Vous pouvez laisser vide si vous ne souhaitez pas l’indiquer.",
+  drivingLicense:"Indiquez la catégorie si vous avez un permis. Exemple : B ou C.",
+  linkedin:"Ajoutez le lien de votre profil LinkedIn si vous en possédez un.",
+  website:"Ajoutez le lien de votre portfolio ou de votre site si vous en avez un.",
+  maritalStatus:"Information facultative : célibataire, marié(e), etc.",
+  summary:"En 3 à 5 phrases, présentez votre profil, vos qualités et ce que vous pouvez apporter. Exemple : « Sérieux et motivé, je sais travailler en équipe… »",
+  skills:"Notez vos savoir-faire, un par ligne. Exemple : accueil, Word, conduite, vente, travail en équipe.",
+  languages:"Indiquez chaque langue et votre niveau. Exemple : Français (bon niveau), Dioula (courant).",
+  interests:"Ajoutez 2 ou 3 activités qui vous intéressent. Exemple : sport, lecture, bénévolat.",
+  objective:"Expliquez le type de poste que vous cherchez et votre objectif professionnel.",
+  certifications:"Ajoutez les formations courtes, attestations ou certificats obtenus, avec l’année si possible.",
+  projects:"Présentez un projet auquel vous avez participé et votre rôle.",
+  availability:"Précisez si vous êtes disponible immédiatement et si vous pouvez vous déplacer.",
+  references:"Ajoutez une personne pouvant parler de votre travail, uniquement avec son accord. Ce champ est facultatif."
+};
+const fieldHelpText = (key: keyof CVEditorData) => fieldHelp[key];
+
 const fields: { key: keyof CVEditorData; label: string; placeholder: string; rows?: number; type?: string }[] = [
   {key:"firstName",label:"Prénom",placeholder:"Votre prénom"},
   {key:"lastName",label:"Nom",placeholder:"Votre nom"},
@@ -273,6 +298,10 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
       <button type="button" className="cv-simple-back-icon" onClick={onBackToModels} aria-label="Retour aux modèles">◀</button>
       <div><h2>Modifier mon CV</h2><p>Remplissez les champs simplement, puis vérifiez votre CV.</p></div>
     </header>
+    <section className="cv-form-welcome">
+      <span className="cv-form-welcome-icon"><CVIcon name="profile"/></span>
+      <div><h3>Remplissez votre CV étape par étape</h3><p>Écrivez simplement vos informations. Les exemples sous chaque champ vous montrent quoi mettre. Les champs marqués « Facultatif » peuvent rester vides.</p></div>
+    </section>
     <nav className="cv-reference-toolbar" aria-label="Outils du CV">
       <button type="button" className={tab==="edit"?"active":""} onClick={()=>setTab("edit")}><CVIcon name="edit"/>Modifier</button>
       <button type="button" onClick={onBackToModels}><CVIcon name="layers"/>Modèle</button>
@@ -281,8 +310,9 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
       <button type="button" onClick={()=>onExportPDF?.()}><CVIcon name="download"/>PDF</button>
     </nav>
     {tab==="edit" ? <>
+      <section className="cv-form-section-heading"><span>01</span><div><h3>Photo du CV</h3><p>Vous pouvez ajouter une photo nette, de préférence avec un fond simple. Cette étape est facultative.</p></div></section>
       <section className="cv-simple-card">
-        <h3>Photo et images</h3><p>Importez une photo depuis la galerie de votre iPhone ou ajoutez une autre image.</p>
+        <h3>Photo et images</h3><p>Choisissez une photo dans votre téléphone. Vous pourrez la déplacer ou la redimensionner dans l’aperçu.</p>
         <div className="cv-simple-photo">
           {design.photoDataUrl?<DirectPhoto src={design.photoDataUrl} alt="Photo du CV" scale={design.photoScale||100} offsetX={design.photoOffsetX||0} offsetY={design.photoOffsetY||0} onChange={v=>onDesignChange({...design,photoScale:v.scale,photoOffsetX:v.offsetX,photoOffsetY:v.offsetY})}/>:<span>Photo</span>}
           <div><button type="button" onClick={()=>photoRef.current?.click()} disabled={busy}>{design.photoDataUrl?"Changer la photo":"Importer une photo"}</button>
@@ -294,13 +324,17 @@ export default function CVSimpleMobileEditor({value,onChange,design,template,onD
         {extras.map(item=><div className="cv-simple-extra" key={item.id}><img src={item.src} alt="Image ajoutée"/><button type="button" onClick={()=>onDesignChange({...design,elements:(design.elements||[]).filter(x=>x.id!==item.id)})}>Supprimer</button></div>)}
         {busy&&<small>Préparation de l’image…</small>}
       </section>
-      <section className="cv-simple-card"><h3>Informations personnelles</h3><div className="cv-simple-fields">
-        {fields.slice(0,11).map(f=><label key={f.key}>{f.label}<input type={f.type||"text"} value={value[f.key]} placeholder={f.type==="date"?undefined:f.placeholder} onChange={e=>update(f.key,e.target.value)}/></label>)}
+      <section className="cv-form-section-heading"><span>02</span><div><h3>Vos informations personnelles</h3><p>Ces informations permettent à l’employeur de vous identifier et de vous contacter. Les champs marqués « Facultatif » peuvent rester vides.</p></div></section>
+      <section className="cv-simple-card"><div className="cv-simple-fields">
+        {fields.slice(0,11).map(f=><label key={f.key}><span className="cv-form-field-label">{f.label}{["birthDate","nationality","drivingLicense","linkedin","website","maritalStatus"].includes(f.key)&&<em>Facultatif</em>}</span><small className="cv-form-field-help">{fieldHelpText(f.key)}</small><input type={f.type||"text"} value={value[f.key]} placeholder={f.type==="date"?undefined:f.placeholder} onChange={e=>update(f.key,e.target.value)}/></label>)}
       </div></section>
-      {renderEntryGroup("experience","Expériences professionnelles",{title:"Poste occupé",organization:"Entreprise / Organisation",period:"Période",details:"Missions et réalisations"})}
-      {renderEntryGroup("education","Formations et diplômes",{title:"Diplôme / Formation",organization:"Établissement",period:"Année / Période",details:"Spécialité / Mention"})}
-      {fields.slice(11).map(f=><section className="cv-simple-card" key={f.key}><label className="cv-simple-field">{f.label}<textarea rows={f.rows||3} value={value[f.key]} placeholder={f.placeholder} onChange={e=>update(f.key,e.target.value)}/></label></section>)}
-      <section className="cv-simple-card cv-date-signature-card"><h3>Date et signature</h3>
+      <section className="cv-form-section-heading"><span>03</span><div><h3>Votre parcours</h3><p>Commencez par votre expérience la plus récente ou votre dernier diplôme. Utilisez « Ajouter » pour en inscrire plusieurs.</p></div></section>
+      {renderEntryGroup("experience","Expériences professionnelles",{title:"Métier ou poste occupé",organization:"Nom de l’entreprise ou de l’organisation",period:"Dates ou période",details:"Que faisiez-vous ? Notez vos principales tâches et réalisations."})}
+      {renderEntryGroup("education","Formations et diplômes",{title:"Nom du diplôme ou de la formation",organization:"École, centre ou université",period:"Année ou période",details:"Série, spécialité, niveau ou mention (si utile)."})}
+      <section className="cv-form-section-heading"><span>04</span><div><h3>Vos atouts</h3><p>Ces rubriques sont facultatives. Remplissez uniquement celles qui vous concernent.</p></div></section>
+      {fields.slice(11).map(f=><section className="cv-simple-card" key={f.key}><label className="cv-simple-field"><span className="cv-form-field-label">{f.label}{["summary","skills","languages","interests"].includes(f.key)&&<em>Conseillé</em>}{["objective","certifications","projects","availability","references"].includes(f.key)&&<em>Facultatif</em>}</span><small className="cv-form-field-help">{fieldHelpText(f.key)}</small><textarea rows={f.rows||3} value={value[f.key]} placeholder={f.placeholder} onChange={e=>update(f.key,e.target.value)}/></label></section>)}
+      <section className="cv-form-section-heading"><span>05</span><div><h3>Terminez votre CV</h3><p>Ajoutez le lieu, la date et votre signature si vous le souhaitez.</p></div></section>
+      <section className="cv-simple-card cv-date-signature-card"><h3>Date et signature</h3><p className="cv-form-field-help">Exemple : « Bobo, le 31 décembre 2026 ». Vous pouvez aussi signer directement avec votre doigt sur l’écran.</p>
         <div className="cv-date-row">
           <label className="cv-simple-field">Lieu<input value={design.datePlace||""} placeholder="Bobo" onChange={e=>onDesignChange({...design,datePlace:e.target.value})}/></label>
           <label className="cv-simple-field">Date<input type="date" value={design.documentDate||""} onChange={e=>onDesignChange({...design,documentDate:e.target.value})}/></label>
