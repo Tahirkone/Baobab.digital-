@@ -7693,3 +7693,27 @@ body { overflow: hidden; }
 /* Identité visuelle NEXO : bleu du logo, sans effet sur les autres couleurs de l’interface. */
 .brand { background: linear-gradient(115deg, #0758F5 0%, #0926B8 58%, #061A83 100%); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
 .login-heading .brand, .header .brand { color: transparent !important; }
+
+
+/* Navigation de retour NEXO : bouton tactile cohérent avec l'identité bleue. */
+.nexo-back-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 44px; padding: 0 17px; margin: 0 0 14px;
+  border: 1px solid rgba(30,95,230,.2); border-radius: 999px;
+  color: #1558c8; background: linear-gradient(135deg,#fff 0%,#edf4ff 100%);
+  box-shadow: 0 5px 16px rgba(24,83,178,.12), inset 0 1px 0 rgba(255,255,255,.95);
+  font-size: 14px; font-weight: 750; letter-spacing: .01em;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.nexo-back-button:active { transform: translateY(1px) scale(.98); box-shadow: 0 2px 7px rgba(24,83,178,.14); }
+.nexo-back-button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.catalog-back-button { margin: 0 0 16px 2px; }
+.news-image-fallback {
+  display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:8px;
+  box-sizing:border-box; padding:22px; color:#fff;
+  background: radial-gradient(circle at 90% 10%,rgba(255,255,255,.22),transparent 34%),linear-gradient(125deg,#0b2a6f,#1769e8 58%,#6554d9);
+  overflow:hidden;
+}
+.news-image-fallback span { font-size:12px; font-weight:900; letter-spacing:.22em; opacity:.85; }
+.news-image-fallback b { font-size:clamp(18px,4vw,25px); line-height:1.2; }
+.news-image-fallback small { font-size:11px; font-weight:700; opacity:.8; }
