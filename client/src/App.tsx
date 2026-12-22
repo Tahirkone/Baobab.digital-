@@ -8,7 +8,7 @@ const LazyPersonalLibrary = lazy(() => import("./PersonalLibrary"));
 import "./styles.css";
 import FreemiumPlans from "./FreemiumPlans";
 import { DocumentToolShortcutIcon } from "./DocumentTools";
-import { sb, signIn, signUp, me as loadMe, savePushToken, registerNativePush, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
+import { sb, signIn, signUp, me as loadMe, registerNativePush, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type Service, type AssistantMessage, type SupportMessage, type DeliveryMethod } from "./store";
 
 /* ============================================================================
