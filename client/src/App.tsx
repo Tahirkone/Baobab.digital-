@@ -461,15 +461,26 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [updateStatus, setUpdateStatus] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
   const [latestVersion, setLatestVersion] = useState(APP_VERSION);
   const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [releaseApkUrl, setReleaseApkUrl] = useState("");
+  const compareVersions = (left: string, right: string) => {
+    const a = left.split(".").map((part) => Number(part) || 0);
+    const b = right.split(".").map((part) => Number(part) || 0);
+    for (let index = 0; index < Math.max(a.length, b.length); index++) {
+      const delta = (a[index] || 0) - (b[index] || 0);
+      if (delta) return delta;
+    }
+    return 0;
+  };
   const checkForUpdate = async () => {
     setUpdateStatus("checking");
     try {
-      const response = await fetch("/version.json?check=" + Date.now(), { cache: "no-store" });
+      const response = await fetch("https://pub-eb2f969156de44a4a914789cd73d7908.r2.dev/nexo/version.json?check=" + Date.now(), { cache: "no-store" });
       if (!response.ok) throw new Error("Impossible de vérifier la version.");
-      const info = await response.json() as { version?: string };
-      if (!info.version) throw new Error("Version distante invalide.");
+      const info = await response.json() as { version?: string; apk_url?: string; package?: string };
+      if (!info.version || info.package !== "bf.nexo.client" || !info.apk_url || !info.apk_url.startsWith("https://")) throw new Error("Manifeste de mise à jour invalide.");
       setLatestVersion(info.version);
-      const available = info.version !== APP_VERSION;
+      setReleaseApkUrl(info.apk_url);
+      const available = compareVersions(info.version, APP_VERSION) > 0;
       setUpdateAvailable(available);
       setUpdateStatus(available ? "available" : "current");
       const registration = await navigator.serviceWorker?.getRegistration();
@@ -477,6 +488,12 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
     } catch {
       setUpdateStatus("error");
     }
+  };
+  const downloadAndInstallUpdate = () => {
+    if (!releaseApkUrl) { toast("Le lien de téléchargement est indisponible. Vérifiez à nouveau."); return; }
+    if (Capacitor.isNativePlatform()) window.open(releaseApkUrl, "_system");
+    else window.open(releaseApkUrl, "_blank", "noopener,noreferrer");
+    toast("Téléchargement lancé. Ouvrez le fichier téléchargé puis confirmez l’installation Android.");
   };
   useEffect(() => {
     void checkForUpdate();
