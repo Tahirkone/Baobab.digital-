@@ -357,7 +357,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
     {notice && <div className="notice cv-workspace-notice" role="status">{notice}</div>}
     {workspaceTab === "models" && <>
       <header className="cv-models-app-header">
-        <button type="button" className="cv-models-back" onClick={onBack} aria-label="Retour à l’accueil" title="Retour à l’accueil"><span aria-hidden="true">‹</span><b>Retour</b></button>
+        <button type="button" className="cv-models-back nexo-back-button" onClick={onBack} aria-label="Retour à l’accueil" title="Retour à l’accueil"><span aria-hidden="true">‹</span><b>Retour</b></button>
         <div><small>NEXO · CRÉATION</small><strong>Choisissez votre modèle</strong></div>
       </header>
       <section className="cv-models-page">
@@ -365,6 +365,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       </section>
     </>}
     {workspaceTab === "editor" && (guest ? <div className="card"><p>Connectez-vous pour sauvegarder vos modifications et retrouver votre CV dans vos projets.</p><button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button></div> : <form className="cv-create-form cv-editor-page" onSubmit={(event)=>event.preventDefault()}>
+      <header className="cv-editor-app-header"><button type="button" className="cv-workspace-back nexo-back-button" onClick={()=>setWorkspaceTab("models")} aria-label="Retour aux modèles de CV"><span aria-hidden="true">←</span><b>Retour aux modèles</b></button><div><small>NEXO · CRÉATION</small><strong>Modifier mon CV</strong></div></header>
       <div id="cv-visual-editor"><CVVisualEditor key="cyber-cv-editor" screen="editor" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} onSave={()=>void saveProjectManually()} onExportPDF={()=>void create()} /></div>
       {saveState === "saving" && <div className="cv-save-status" role="status">Enregistrement automatique en cours…</div>}
       {saveState === "saved" && <div className="cv-save-status cv-save-status-success" role="status">✓ Modifications enregistrées dans vos Projets.</div>}
