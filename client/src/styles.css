@@ -7693,3 +7693,17 @@ body { overflow: hidden; }
 /* Identité visuelle NEXO : bleu du logo, sans effet sur les autres couleurs de l’interface. */
 .brand { background: linear-gradient(115deg, #0758F5 0%, #0926B8 58%, #061A83 100%); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
 .login-heading .brand, .header .brand { color: transparent !important; }
+
+
+/* NEXO CLIENT — système unique de boutons Retour, y compris hors de l'espace CV */
+.app-client .back,.app-client .sub-head .back,.app-client .wa-header .back,.app-client .order-detail-back,.app-client .guest-catalog-back {
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;
+ min-height:44px!important;padding:0 16px!important;border:1px solid #d7e4f5!important;border-radius:14px!important;
+ background:linear-gradient(135deg,#fff 0%,#f1f6ff 100%)!important;color:#1759b8!important;
+ font-size:14px!important;font-weight:750!important;line-height:1.2!important;text-decoration:none!important;
+ box-shadow:0 4px 13px rgba(25,82,160,.10)!important;cursor:pointer;
+}
+.app-client .back:active,.app-client .guest-catalog-back:active {transform:translateY(1px);box-shadow:0 2px 7px rgba(25,82,160,.12)!important;}
+.app-client .client-account-detail-screen .sub-head .back {width:44px;padding:0!important;font-size:24px!important;}
+.app-client .client-order-detail-screen .order-detail-back {width:max-content;margin:4px 0 12px!important;}
+.app-client .guest-catalog-back {width:max-content;margin:4px 0 10px!important;}
