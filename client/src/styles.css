@@ -7762,3 +7762,53 @@ body { overflow: hidden; }
 .app-client .cv-project-home {
   margin: 8px 12px !important;
 }
+
+/* NEXO FINAL — styles partagés des boutons de retour (chargés dès l'accueil,
+   sans dépendre du chargement différé de CVBuilder). */
+.app-client .guest-catalog-back,
+.app-client .back,
+.app-client .sub-head .back,
+.app-client .wa-header .back,
+.app-client .order-detail-back,
+.app-client .client-account-detail-screen .back,
+.app-client .login-screen .back,
+.app-client .nexo-back-button {
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:9px!important;
+  min-height:46px!important;
+  width:max-content!important;
+  max-width:100%!important;
+  padding:0 17px!important;
+  border:1px solid #c8dcf5!important;
+  border-radius:15px!important;
+  background:linear-gradient(135deg,#ffffff 0%,#edf5ff 100%)!important;
+  color:#1559b5!important;
+  font:750 14px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  text-decoration:none!important;
+  box-shadow:0 5px 15px rgba(24,82,155,.13),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  cursor:pointer!important;
+  -webkit-tap-highlight-color:transparent;
+}
+.app-client .guest-catalog-back span,
+.app-client .nexo-back-button span,
+.app-client .back svg {
+  display:inline-grid!important;
+  place-items:center!important;
+  font-size:25px!important;
+  line-height:1!important;
+}
+.app-client .guest-catalog-back:active,
+.app-client .back:active,
+.app-client .nexo-back-button:active {
+  transform:translateY(1px) scale(.985)!important;
+  box-shadow:0 2px 7px rgba(24,82,155,.12)!important;
+}
+.app-client .guest-catalog-back-wrap {margin:8px auto 12px!important}
+@media(max-width:420px){
+ .app-client .guest-catalog-back,.app-client .back,.app-client .nexo-back-button{
+  min-height:44px!important;padding:0 14px!important;font-size:13px!important;
+ }
+}
