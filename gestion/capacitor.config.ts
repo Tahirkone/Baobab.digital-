@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "bf.cyber.gestion",
-  appName: "CYBER GESTION",
+  appId: "bf.nexo.gestion",
+  appName: "NEXO GESTION",
   webDir: "dist",
   bundledWebRuntime: false,
 };
