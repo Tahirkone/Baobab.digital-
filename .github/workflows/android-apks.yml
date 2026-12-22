@@ -66,6 +66,7 @@ jobs:
       - name: Prepare original NEXO logo for web and Android
         working-directory: ${{ matrix.app }}
         run: |
+          python3 -m pip install --quiet pillow
           mkdir -p assets public
           base64 --decode ../assets/nexo-icon-original-256.png.b64 > /tmp/nexo-icon-original.png
           python3 - <<'PY'
