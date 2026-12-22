@@ -634,8 +634,11 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
         <div className="row between"><span>Version installée</span><b>{APP_VERSION}</b></div>
         <div className="row between"><span>Dernière version publiée</span><b>{latestVersion}</b></div>
       </div>
-      <button className="btn" disabled={updateStatus === "checking"} onClick={() => void checkForUpdate()}>{updateStatus === "checking" ? "Vérification…" : updateAvailable ? "Vérifier à nouveau" : "Vérifier les mises à jour"}</button>
-      {updateStatus === "available" && <div className="notice">Une nouvelle version ({latestVersion}) est disponible. Le téléphone va actualiser NEXO dès que les nouveaux fichiers seront prêts. Si l'application ne s'actualise pas, fermez-la puis rouvrez-la.</div>}
+      <button className="btn second" disabled={updateStatus === "checking"} onClick={() => void checkForUpdate()}>{updateStatus === "checking" ? "Vérification…" : "Vérifier les mises à jour"}</button>
+      {updateStatus === "available" && <>
+        <div className="notice">Une nouvelle version ({latestVersion}) est disponible. Téléchargez-la puis ouvrez le fichier APK et confirmez l’installation pour remplacer NEXO sans perdre votre compte.</div>
+        <button className="btn" onClick={downloadAndInstallUpdate}>Télécharger et installer la mise à jour</button>
+      </>}
       {updateStatus === "current" && <div className="uptodate">Votre application est à jour.</div>}
       {updateStatus === "error" && <div className="notice">Vérification impossible. Vérifiez votre connexion puis réessayez.</div>}
     </>;
