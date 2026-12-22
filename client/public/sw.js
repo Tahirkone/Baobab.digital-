@@ -1,6 +1,6 @@
 // NEXO PWA — privilégier les fichiers en ligne et garder le cache comme secours hors connexion.
 const CACHE_PREFIX = "cyber-client-";
-const CACHE = CACHE_PREFIX + "shell-v47";
+const CACHE = CACHE_PREFIX + "shell-v48";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/nexo-icon.svg", "/brand-logo.svg"];
 
 self.addEventListener("install", (event) => {
