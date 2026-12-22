@@ -650,7 +650,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
         <section key={g} className="account-group"><h2 className="account-group-title">{g}</h2>
           {rows.map((r) => <button key={r} className="list-row account-option-row" onClick={() => setSub(r)}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
         </section>))}
-      <button className="btn second account-logout" onClick={() => act.logout()}>Se déconnecter</button>
+      <button className="btn second account-logout" onClick={async () => { await act.logout(); window.location.assign("/"); }}>Se déconnecter</button>
     </div>
   );
 }
@@ -2175,7 +2175,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>);
       return (
         <div className="screen client-catalog-screen">
-          {guest && <div className="guest-catalog-back-wrap"><button type="button" className="guest-catalog-back" onClick={() => { setTab(0); setQ(""); setCatalogCategory("tout"); }}><span aria-hidden="true">‹</span> Retour à l’accueil</button></div>}
+          {guest && <div className="guest-catalog-back-wrap"><button type="button" className="guest-catalog-back nexo-back-button" onClick={() => { setTab(0); setQ(""); setCatalogCategory("tout"); }}><span aria-hidden="true">‹</span> Retour à l’accueil</button></div>}
           <section className="catalog-hero">
             <div className="catalog-hero-orb" aria-hidden="true">✦</div>
             <span className="catalog-eyebrow"><i /> {s.catalogEyebrow}</span>
