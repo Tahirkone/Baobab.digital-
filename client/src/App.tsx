@@ -252,12 +252,18 @@ function NewsFeed({ s, user, toast, reload }: { s: Store; user: Profile; toast: 
       {list.map((n) => (
         <div key={n.id} className="card">
           <div className="row"><Logo url={brand.logo} size={40} /><div><b>{brand.name}</b></div></div>
-          {n.img ? <img className="post-img news-poster" src={n.img} alt={"Affiche : " + n.t} loading="lazy" decoding="async" /> : <div className="news-poster news-poster-empty"><span>NEXO</span><b>{n.t}</b></div>}
+          {n.img ? <NewsImage className="post-img news-poster" src={n.img} title={n.t} /> : <div className="news-poster news-poster-empty"><span>NEXO</span><b>{n.t}</b></div>}
           <h2>{n.t}</h2><p>{n.b}</p>
           <div className="row"><button className="chip" onClick={() => act.like(n.id, user.id, n.liked).then(reload)}>{n.liked ? "♥" : "♡"} {n.likes}</button><span className="muted small">💬 0</span></div>
         </div>))}
     </div>
   );
+}
+
+function NewsImage({ src, title, className }: { src: string; title: string; className: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !src) return <div className={className + " news-image-fallback"} role="img" aria-label={"Visuel NEXO : " + title}><span>NEXO</span><b>{title}</b><small>Actualité NEXO</small></div>;
+  return <img className={className} src={src} alt={"Visuel : " + title} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
 }
 
 /* Bandeau horizontal des actualités : défilement fini, puis retour à la première actualité. */
@@ -345,7 +351,7 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
           if (dragged.current) { event.preventDefault(); event.stopPropagation(); return; }
           setSelectedNews(n);
         }} aria-label={`Ouvrir l’affiche : ${n.t}`}>
-          {n.img ? <img className="home-news-banner-image" src={n.img} alt="" loading="lazy" decoding="async" /> : <div className="home-news-banner-mark">NEXO</div>}
+          {n.img ? <NewsImage className="home-news-banner-image" src={n.img} title={n.t} /> : <div className="home-news-banner-mark">NEXO</div>}
           <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ</div><h3>{n.t}</h3><p>{n.b}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
         </button>)}
     </div>
@@ -353,7 +359,7 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
       <section className="news-poster-dialog" role="dialog" aria-modal="true" aria-label={selectedNews.t} onClick={(event) => event.stopPropagation()}>
         <div className="news-poster-dialog-head"><div><b>{selectedNews.t}</b></div><button type="button" className="news-poster-close" onClick={closePoster} aria-label="Retour">← Retour</button></div>
         {selectedNews.img
-          ? <img className="news-poster-full" src={selectedNews.img} alt={`Affiche complète : ${selectedNews.t}`} decoding="async" />
+          ? <NewsImage className="news-poster-full" src={selectedNews.img} title={selectedNews.t} />
           : <div className="news-poster-full news-poster-full-empty"><b>NEXO</b><h2>{selectedNews.t}</h2></div>}
         {selectedNews.b && <p className="news-poster-description">{selectedNews.b}</p>}
       </section>
@@ -1367,7 +1373,7 @@ function Login({ toast, allowSignup, onBack, initialSignup = false }: { toast: (
   return (
     <div className="screen login-screen">
       <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{allowSignup ? "Espace client" : "Espace privé d'administration"}</div></div></div>
-      {allowSignup && onBack && <button className="back" onClick={onBack}>‹ Retour à l’accueil</button>}
+      {allowSignup && onBack && <button type="button" className="nexo-back-button" onClick={onBack}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg><span>Retour à l’accueil</span></button>}
       <h1>{up ? "Créer mon compte" : "Connexion"}</h1>
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : les comptes administrateurs sont créés par le responsable. Il n'y a pas d'inscription publique dans Gestion.</div>}
@@ -2145,6 +2151,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>);
       return (
         <div className="screen client-catalog-screen">
+          <button type="button" className="nexo-back-button catalog-back-button" onClick={() => setTab(0)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg><span>Retour à l’accueil</span></button>
           <section className="catalog-hero">
             <div className="catalog-hero-orb" aria-hidden="true">✦</div>
             <span className="catalog-eyebrow"><i /> {s.catalogEyebrow}</span>
