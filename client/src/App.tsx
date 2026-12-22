@@ -39,6 +39,7 @@ const SERVICE_CATEGORIES = [
   { value: "materiel_informatique", label: "Matériels informatiques" },
 ] as const;
 const serviceCategoryLabel = (value?: string) => SERVICE_CATEGORIES.find((item) => item.value === value)?.label || "Autres services";
+const cleanNexoPublicText = (value: string) => value.replace(/\\bCYBER\\b/gi, "NEXO");
 const normalizeSearchText = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const androidApkUrl = (import.meta.env.VITE_ANDROID_APK_URL as string | undefined) || "";
 
@@ -351,17 +352,17 @@ function HomeNewsCarousel({ news }: { news: Store["news"] }) {
           if (dragged.current) { event.preventDefault(); event.stopPropagation(); return; }
           setSelectedNews(n);
         }} aria-label={`Ouvrir l’affiche : ${n.t}`}>
-          {n.img ? <NewsImage className="home-news-banner-image" src={n.img} title={n.t} /> : <div className="home-news-banner-mark">NEXO</div>}
-          <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ</div><h3>{n.t}</h3><p>{n.b}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
+          {n.img ? <NewsImage className="home-news-banner-image" src={n.img} title={cleanNexoPublicText(n.t)} /> : <div className="home-news-banner-mark">NEXO</div>}
+          <div className="home-news-banner-copy"><div className="home-news-banner-meta">ACTUALITÉ</div><h3>{cleanNexoPublicText(n.t)}</h3><p>{cleanNexoPublicText(n.b)}</p><span className="home-news-open-hint">Toucher pour voir l’affiche complète ↗</span></div>
         </button>)}
     </div>
     {selectedNews && <div className="news-poster-overlay" role="presentation" onClick={closePoster}>
       <section className="news-poster-dialog" role="dialog" aria-modal="true" aria-label={selectedNews.t} onClick={(event) => event.stopPropagation()}>
-        <div className="news-poster-dialog-head"><div><b>{selectedNews.t}</b></div><button type="button" className="news-poster-close" onClick={closePoster} aria-label="Retour">← Retour</button></div>
+        <div className="news-poster-dialog-head"><div><b>{cleanNexoPublicText(selectedNews.t)}</b></div><button type="button" className="news-poster-close" onClick={closePoster} aria-label="Retour">← Retour</button></div>
         {selectedNews.img
-          ? <NewsImage className="news-poster-full" src={selectedNews.img} title={selectedNews.t} />
-          : <div className="news-poster-full news-poster-full-empty"><b>NEXO</b><h2>{selectedNews.t}</h2></div>}
-        {selectedNews.b && <p className="news-poster-description">{selectedNews.b}</p>}
+          ? <NewsImage className="news-poster-full" src={selectedNews.img} title={cleanNexoPublicText(selectedNews.t)} />
+          : <div className="news-poster-full news-poster-full-empty"><b>NEXO</b><h2>{cleanNexoPublicText(selectedNews.t)}</h2></div>}
+        {selectedNews.b && <p className="news-poster-description">{cleanNexoPublicText(selectedNews.b)}</p>}
       </section>
     </div>}
   </>;
