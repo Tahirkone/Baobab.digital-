@@ -1,6 +1,7 @@
 // NEXO PWA — privilégier les fichiers en ligne et garder le cache comme secours hors connexion.
 const CACHE_PREFIX = "cyber-client-";
-const CACHE = CACHE_PREFIX + "shell-v48";
+const CACHE = CACHE_PREFIX + "shell-v49";
+const IMAGE_CACHE = CACHE_PREFIX + "images-v1";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/nexo-icon.svg", "/brand-logo.svg"];
 
 self.addEventListener("install", (event) => {
@@ -61,7 +62,25 @@ self.addEventListener("notificationclick", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.method !== "GET") return;
+
+  // Images distantes publiques : garder une copie après le premier affichage.
+  if (request.destination === "image" && url.origin !== self.location.origin) {
+    event.respondWith((async () => {
+      const cache = await caches.open(IMAGE_CACHE);
+      try {
+        const response = await fetch(request);
+        if (response && (response.ok || response.type === "opaque")) {
+          try { await cache.put(request, response.clone()); } catch { /* Cache facultatif */ }
+        }
+        return response;
+      } catch {
+        return (await cache.match(request)) || Response.error();
+      }
+    })());
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
 
   // Les API et le fichier de version ne doivent jamais être servis depuis le cache PWA.
   if (url.pathname === "/version.json" || url.pathname.startsWith("/supabase/") ||
