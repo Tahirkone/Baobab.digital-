@@ -1,7 +1,11 @@
 name: Build NEXO Android APKs
 on:
-  # APK builds stay manual until both web applications are fully validated.
   workflow_dispatch:
+  push:
+    branches:
+      - cyber-adaptation
+    paths:
+      - ".github/workflows/android-apks.yml"
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -47,7 +51,7 @@ jobs:
       - name: Install dependencies
         working-directory: ${{ matrix.app }}
         run: npm install --no-audit --no-fund
-      - name: Check CYBER CLIENT Supabase configuration
+      - name: Check NEXO CLIENT Supabase configuration
         if: matrix.app == 'client'
         working-directory: client
         env:
@@ -58,27 +62,27 @@ jobs:
           if [[ -z "$VITE_SUPABASE_URL" || -z "$VITE_SUPABASE_ANON_KEY" ]]; then
             echo "::warning::Supabase GitHub Actions secrets are not fully configured; the CLIENT APK may not connect to the live database."
           fi
-      - name: Prepare official CYBER logo for web and Android
+      - name: Prepare official NEXO logo for web and Android
         working-directory: ${{ matrix.app }}
         env:
-          OFFICIAL_CYBER_LOGO_URL: https://viqburwdsjdatystlaxf.supabase.co/storage/v1/object/public/vitrine/brand/4d22cda3-6be9-4b12-b3ac-ca5d7c1ea179.jpg
+          
         run: |
-          python3 -m pip install --quiet pillow
-          curl --fail --location --silent --show-error "$OFFICIAL_CYBER_LOGO_URL" --output /tmp/cyber-official-logo.jpg
+          python3 -m pip install --quiet pillow cairosvg
+          
           mkdir -p assets public
           python3 - <<'PY'
           from PIL import Image
-          source = Image.open("/tmp/cyber-official-logo.jpg").convert("RGBA")
+          import cairosvg\ncairosvg.svg2png(url="public/nexo-icon.svg", write_to="/tmp/nexo-icon.png", output_width=1024, output_height=1024)\nsource = Image.open("/tmp/nexo-icon.png").convert("RGBA")
           canvas = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
           source.thumbnail((920, 920), Image.Resampling.LANCZOS)
           x = (1024 - source.width) // 2
           y = (1024 - source.height) // 2
           canvas.alpha_composite(source, (x, y))
           canvas.convert("RGB").save("assets/icon-only.png", quality=95)
-          canvas.save("public/cyber-logo.png", optimize=True)
-          print("Logo officiel CYBER préparé pour le site et l'application.")
+          canvas.save("public/nexo-logo.png", optimize=True)
+          print("Logo officiel NEXO préparé pour le site et l'application.")
           PY
-      - name: Build CYBER CLIENT web application
+      - name: Build NEXO CLIENT web application
         if: matrix.app == 'client'
         working-directory: client
         env:
@@ -170,7 +174,7 @@ jobs:
           path.write_text(source)
           print(f"Android versionCode={os.environ['VERSION_CODE']} versionName={os.environ['VERSION_NAME']}")
           PY
-      - name: Generate Android launcher resources from official CYBER logo
+      - name: Generate Android launcher resources from official NEXO logo
         working-directory: ${{ matrix.app }}
         run: npx --yes @capacitor/assets@4.0.0 generate --android
       - name: Use Google-hosted Maven Central mirror
@@ -227,7 +231,7 @@ jobs:
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: cyber-${{ matrix.app }}-android-release-apk
+          name: NEXO-${{ matrix.app }}-Android-Release-SIGNED
           path: |
             ${{ matrix.app }}/android/app/build/outputs/apk/release/app-release.apk
             ${{ matrix.app }}/android/app/build/outputs/apk/release/app-release.apk.sha256
