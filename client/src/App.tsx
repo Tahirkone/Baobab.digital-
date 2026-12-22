@@ -650,7 +650,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
         <section key={g} className="account-group"><h2 className="account-group-title">{g}</h2>
           {rows.map((r) => <button key={r} className="list-row account-option-row" onClick={() => setSub(r)}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
         </section>))}
-      <button className="btn second account-logout" onClick={async () => { await act.logout(); window.location.assign("/"); }}>Se déconnecter</button>
+      <button type="button" className="btn second account-logout nexo-back-action" onClick={async () => { setTab(0); setSub(null); setOpen(null); setCheckout(false); try { await act.logout(); window.location.replace("/"); } catch (error: any) { toast(error?.message || "La déconnexion a échoué. Réessayez."); } }}>Se déconnecter</button>
     </div>
   );
 }
