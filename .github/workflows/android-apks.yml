@@ -9,6 +9,8 @@ on:
     paths:
       - ".github/workflows/android-apks.yml"
       - "assets/nexo-icon-original-256.png.b64"
+      - "client/**"
+      - "gestion/**"
 jobs:
   build-apk:
     runs-on: ubuntu-latest
