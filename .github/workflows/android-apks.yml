@@ -6,6 +6,8 @@ on:
       - cyber-adaptation
     paths:
       - ".github/workflows/android-apks.yml"
+      - "client/public/nexo-icon.svg"
+      - "gestion/public/nexo-icon.svg"
 jobs:
   build-apk:
     runs-on: ubuntu-latest
