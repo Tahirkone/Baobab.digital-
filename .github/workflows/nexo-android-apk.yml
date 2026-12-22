@@ -309,7 +309,6 @@ jobs:
       # Publication permanente facultative : nécessite les secrets Cloudflare décrits
       # dans docs/PUBLICATION_APK_CLOUDFLARE.md. Sans eux, l'artefact GitHub reste disponible.
       - name: Publish APK and update manifest to Cloudflare R2
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.NEXO_R2_BUCKET != '' && secrets.NEXO_DOWNLOAD_BASE_URL != '' }}
         working-directory: client
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -318,6 +317,10 @@ jobs:
           NEXO_DOWNLOAD_BASE_URL: ${{ secrets.NEXO_DOWNLOAD_BASE_URL }}
         run: |
           set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$NEXO_R2_BUCKET" || -z "$NEXO_DOWNLOAD_BASE_URL" ]]; then
+            echo "Publication R2 ignorée : configurez les quatre secrets indiqués dans docs/PUBLICATION_APK_CLOUDFLARE.md."
+            exit 0
+          fi
           VERSION="$(node -p "require('./package.json').version")"
           APK="android/app/build/outputs/apk/release/app-release.apk"
           SHA="$(cut -d ' ' -f 1 "$APK.sha256")"
