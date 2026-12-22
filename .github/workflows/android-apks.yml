@@ -257,8 +257,6 @@ jobs:
           test -s dist/NEXO-client.apk
           test -s dist/NEXO-gestion.apk
           TAG="nexo-android-${RUN_NUMBER}"
-          gh release create "$TAG" dist/NEXO-client.apk dist/NEXO-client.apk.sha256 dist/NEXO-gestion.apk dist/NEXO-gestion.apk.sha256 \\
-            --title "NEXO Android ${RUN_NUMBER}" \\
-            --notes "APK Android signées et vérifiées pour NEXO CLIENT et NEXO GESTION. Téléchargements directs, sans archive ZIP."
+          gh release create "$TAG" dist/NEXO-client.apk dist/NEXO-client.apk.sha256 dist/NEXO-gestion.apk dist/NEXO-gestion.apk.sha256 --title "NEXO Android ${RUN_NUMBER}" --notes "APK Android signées et vérifiées pour NEXO CLIENT et NEXO GESTION. Téléchargements directs, sans archive ZIP."
 
 # Final builds are manual: both Firebase app registrations and permanent signing secrets are required.
