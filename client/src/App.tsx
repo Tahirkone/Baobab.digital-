@@ -2611,10 +2611,10 @@ export default function App() {
 
       {isPaymentReturn ? <GuestPaymentReturn token={paymentReturnToken} paymentResult={paymentResult} />
         : user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de NEXO…</b><span className="muted small">Restauration de votre session</span></div>
-        : user === null ? (mode === "client" && !authOpen ? <Main mode="client" user={{ id: "public-home", role: "client", phone: null, first_name: null, last_name: null } as Profile} toast={toast} openClient={() => undefined} guest onAuth={(signup) => { setAuthSignup(!!signup); setAuthOpen(true); }} /> : <Login toast={toast} allowSignup={mode === "client"} initialSignup={authSignup} onBack={mode === "client" ? () => setAuthOpen(false) : undefined} />)
+        : user === null ? (mode === "client" && !authOpen ? <Main key="public-home" mode="client" user={{ id: "public-home", role: "client", phone: null, first_name: null, last_name: null } as Profile} toast={toast} openClient={() => undefined} guest onAuth={(signup) => { setAuthSignup(!!signup); setAuthOpen(true); }} /> : <Login toast={toast} allowSignup={mode === "client"} initialSignup={authSignup} onBack={mode === "client" ? () => setAuthOpen(false) : undefined} />)
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : (!unlocked && !["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Nexo" : "Nexo Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
-        : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
+        : <Main key={user.id} mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
       {offline && <Offline retry={() => setOffline(!navigator.onLine)} />}
     </div>
