@@ -31,6 +31,7 @@ jobs:
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9' }}
       VITE_APP: client
@@ -334,3 +335,28 @@ jobs:
             --file release-meta/version.json --content-type "application/json" --remote
           npx --yes wrangler@4 r2 object put "$NEXO_R2_BUCKET/nexo/NEXO-$VERSION.apk" \
             --file "$APK" --content-type "application/vnd.android.package-archive" --remote
+
+      - name: Notify NEXO clients after successful APK publication
+        env:
+          SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NEXO_DOWNLOAD_BASE_URL: ${{ secrets.NEXO_DOWNLOAD_BASE_URL }}
+        working-directory: client
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_SERVICE_ROLE_KEY" ]]; then
+            echo "::error::Le secret SUPABASE_SERVICE_ROLE_KEY est requis pour envoyer les notifications automatiques."
+            exit 1
+          fi
+          VERSION="$(node -p "require('./package.json').version")"
+          BASE="${NEXO_DOWNLOAD_BASE_URL%/}"
+          export VERSION BASE
+          curl --fail-with-body --silent --show-error \
+            "$SUPABASE_URL/rest/v1/app_release_events?on_conflict=version" \
+            -X POST \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: resolution=ignore-duplicates,return=minimal" \
+            --data-binary "$(python3 -c 'import json,os; print(json.dumps({"version":os.environ["VERSION"],"platform":"android","release_url":os.environ["BASE"]+"/nexo/NEXO.apk"}))')"
+          echo "Notification de sortie de NEXO $VERSION enregistrée."
