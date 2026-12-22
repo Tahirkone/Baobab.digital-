@@ -108,6 +108,26 @@ jobs:
           print("Configuration Firebase NEXO ajoutée au projet Android.")
           PY
 
+      - name: Add Maven Central mirrors to avoid rate limits
+        working-directory: client/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("build.gradle")
+          source = path.read_text()
+          mirrors = """maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+                  maven { url 'https://maven.aliyun.com/repository/central' }
+                  """
+          source = source.replace("mavenCentral()", mirrors + "mavenCentral()")
+          path.write_text(source)
+          settings = Path("settings.gradle")
+          if settings.exists():
+              text = settings.read_text()
+              text = text.replace("gradlePluginPortal()", "gradlePluginPortal()")
+              settings.write_text(text)
+          print("Miroirs Maven Central ajoutés avant le dépôt principal.")
+          PY
+
       - name: Generate the exact NEXO launcher icon for Android
         working-directory: client
         run: |
