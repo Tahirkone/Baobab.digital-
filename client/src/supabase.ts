@@ -54,6 +54,30 @@ export async function me() {
   };
 }
 
+export async function registerNativePush(userId: string): Promise<string> {
+  const { PushNotifications } = await import("@capacitor/push-notifications");
+  const permission = await PushNotifications.requestPermissions();
+  if (permission.receive !== "granted") throw new Error("Autorisation des notifications refusée.");
+
+  let registrationHandle: { remove: () => Promise<void> } | undefined;
+  let errorHandle: { remove: () => Promise<void> } | undefined;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const token = await new Promise<string>(async (resolve, reject) => {
+      registrationHandle = await PushNotifications.addListener("registration", (result) => resolve(result.value));
+      errorHandle = await PushNotifications.addListener("registrationError", (error) => reject(new Error(error.error || "L’enregistrement des notifications Android a échoué.")));
+      timeout = setTimeout(() => reject(new Error("Le service de notifications n’a pas répondu. Vérifiez votre connexion puis réessayez.")), 15000);
+      try { await PushNotifications.register(); } catch (error) { reject(error); }
+    });
+    await savePushToken(token, userId);
+    localStorage.setItem("cyber_push_token_" + userId, token);
+    return token;
+  } finally {
+    if (timeout) clearTimeout(timeout);
+    await Promise.all([registrationHandle?.remove(), errorHandle?.remove()].filter(Boolean));
+  }
+}
+
 export async function savePushToken(token: string, userId: string) {
   // La base existante ne garantit pas encore une contrainte unique sur (user_id, token).
   const { data: existing, error: lookupError } = await sb.from("push_tokens")
