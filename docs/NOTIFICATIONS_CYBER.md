@@ -60,3 +60,17 @@ Après ajout du secret GitHub, reconstruire les deux APK. Le workflow vérifie q
 
 - Les notifications PWA ne fonctionnent pas dans un simple onglet Safari sur iPhone : l'application doit être installée sur l'écran d'accueil.
 - Les notifications natives de l'APK Android restent inactives tant que `GOOGLE_SERVICES_JSON` et `FIREBASE_SERVICE_ACCOUNT_JSON` ne sont pas configurés.
+
+## 5. Notification automatique des nouvelles versions NEXO
+
+- La migration `20261222180000_nexo_automatic_release_notifications.sql` crée `app_release_events` et son déclencheur SQL.
+- Après la publication réussie de l'APK et du manifeste R2, le workflow GitHub ajoute la version publiée à `app_release_events`.
+- Le déclencheur crée une notification `app_update` pour chaque profil dont le rôle est `client`.
+- Le webhook `cyber-web-push` distribue ensuite l'alerte aux appareils Android FCM et aux abonnements Web Push actifs.
+- La version est une clé primaire : relancer une compilation de la même version ne renvoie pas une seconde alerte.
+- La version actuellement publiée `1.0.8` est enregistrée comme version de référence sans envoyer d'alerte rétroactive.
+
+Secret GitHub Actions nécessaire pour créer l'événement après publication :
+- `SUPABASE_SERVICE_ROLE_KEY` : clé service role du projet Supabase `viqburwdsjdatystlaxf`. Elle doit rester uniquement dans les secrets GitHub Actions et ne jamais être placée dans le code ou partagée dans une conversation.
+
+Les clients doivent avoir activé les notifications dans NEXO et disposer d'un abonnement Web Push ou d'un jeton FCM enregistré. Les alertes iPhone natives via l'App Store demanderont aussi la configuration APNs ; les iPhone utilisant la PWA installée à l'écran d'accueil utilisent Web Push.
