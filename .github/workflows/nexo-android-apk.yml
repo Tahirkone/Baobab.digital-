@@ -305,3 +305,29 @@ jobs:
             client/android/app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
           retention-days: 90
+
+      # Publication permanente facultative : nécessite les secrets Cloudflare décrits
+      # dans docs/PUBLICATION_APK_CLOUDFLARE.md. Sans eux, l'artefact GitHub reste disponible.
+      - name: Publish APK and update manifest to Cloudflare R2
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.NEXO_R2_BUCKET != '' && secrets.NEXO_DOWNLOAD_BASE_URL != '' }}
+        working-directory: client
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NEXO_R2_BUCKET: ${{ secrets.NEXO_R2_BUCKET }}
+          NEXO_DOWNLOAD_BASE_URL: ${{ secrets.NEXO_DOWNLOAD_BASE_URL }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          SHA="$(cut -d ' ' -f 1 "$APK.sha256")"
+          BASE="${NEXO_DOWNLOAD_BASE_URL%/}"
+          mkdir -p release-meta
+          printf '{"version":"%s","versionCode":6,"released_at":"%s","apk_url":"%s/nexo/NEXO.apk","sha256":"%s","package":"bf.nexo.client"}\\n' \
+            "$VERSION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$BASE" "$SHA" > release-meta/version.json
+          npx --yes wrangler@4 r2 object put "$NEXO_R2_BUCKET/nexo/NEXO.apk" \
+            --file "$APK" --content-type "application/vnd.android.package-archive" --remote
+          npx --yes wrangler@4 r2 object put "$NEXO_R2_BUCKET/nexo/version.json" \
+            --file release-meta/version.json --content-type "application/json" --remote
+          npx --yes wrangler@4 r2 object put "$NEXO_R2_BUCKET/nexo/NEXO-$VERSION.apk" \
+            --file "$APK" --content-type "application/vnd.android.package-archive" --remote
