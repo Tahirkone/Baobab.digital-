@@ -349,6 +349,10 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const templateIndex = (draft: Draft) => ["modern","classic","student","minimal","elegant","creative","executive","compact","sidebar","academic"].indexOf(draft.template);
   const recentDrafts = drafts;
   return <div className="screen cv-builder-fullscreen cv-workspace-shell">
+    <button type="button" className="cv-builder-back-button" onClick={() => workspaceTab === "editor" ? setWorkspaceTab("models") : onBack()} aria-label={workspaceTab === "editor" ? "Retour aux modèles" : "Retour à l’accueil"} title={workspaceTab === "editor" ? "Retour aux modèles" : "Retour à l’accueil"}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <span>{workspaceTab === "editor" ? "Modèles" : "Accueil"}</span>
+    </button>
     {workspaceTab === "projects" && <header className="cv-projects-app-header">
       <button type="button" className="cv-workspace-back cv-project-home" onClick={()=>setWorkspaceTab("models")} aria-label="Retour aux modèles" title="Retour aux modèles">←</button>
       <div><small>NEXO · CRÉATION</small><h1>Tous les projets</h1></div>
