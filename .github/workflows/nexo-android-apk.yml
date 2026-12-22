@@ -182,8 +182,9 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import json, re
+          import json, re, os
           version = json.loads(Path("../package.json").read_text())["version"]
+          version_code = int(os.environ["GITHUB_RUN_NUMBER"])
           path = Path("app/build.gradle")
           source = path.read_text()
           if "defaultConfig {" not in source:
@@ -195,7 +196,7 @@ jobs:
           if name_count == 0:
               source = source.replace("defaultConfig {", "defaultConfig {\n        versionName \"" + version + "\"", 1)
           path.write_text(source)
-          print(f"APK NEXO : versionCode 6, versionName {version}.")
+          print(f"APK NEXO : versionCode {version_code}, versionName {version}.")
           PY
 
       - name: Set compatible minimum Android version
@@ -327,8 +328,8 @@ jobs:
           SHA="$(cut -d ' ' -f 1 "$APK.sha256")"
           BASE="${NEXO_DOWNLOAD_BASE_URL%/}"
           mkdir -p release-meta
-          printf '{"version":"%s","versionCode":6,"released_at":"%s","apk_url":"%s/nexo/NEXO.apk","sha256":"%s","package":"bf.nexo.client"}\\n' \
-            "$VERSION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$BASE" "$SHA" > release-meta/version.json
+          printf '{"version":"%s","versionCode":%s,"released_at":"%s","apk_url":"%s/nexo/NEXO.apk","sha256":"%s","package":"bf.nexo.client"}\\n' \
+            "$VERSION" "$GITHUB_RUN_NUMBER" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$BASE" "$SHA" > release-meta/version.json
           npx --yes wrangler@4 r2 object put "$NEXO_R2_BUCKET/nexo/NEXO.apk" \
             --file "$APK" --content-type "application/vnd.android.package-archive" --remote
           npx --yes wrangler@4 r2 object put "$NEXO_R2_BUCKET/nexo/version.json" \
