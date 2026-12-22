@@ -7707,3 +7707,70 @@ body { overflow: hidden; }
 .app-client .client-account-detail-screen .sub-head .back {width:44px;padding:0!important;font-size:24px!important;}
 .app-client .client-order-detail-screen .order-detail-back {width:max-content;margin:4px 0 12px!important;}
 .app-client .guest-catalog-back {width:max-content;margin:4px 0 10px!important;}
+
+
+/* NEXO — navigation retour cohérente sur tous les écrans Client.
+   Boutons visibles, tactiles et cohérents dans le catalogue, la connexion
+   invitée et l'espace de création de CV. */
+.app.app-client .nexo-back-button,
+.app-client .nexo-back-button,
+.app.app-client .login-screen .back,
+.app-client .login-screen .back {
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:9px !important;
+  width:max-content !important;
+  min-width:44px !important;
+  min-height:44px !important;
+  padding:0 16px !important;
+  border:1px solid #cbdcf2 !important;
+  border-radius:999px !important;
+  background:linear-gradient(135deg,#ffffff 0%,#edf5ff 100%) !important;
+  color:#1559b5 !important;
+  font-size:14px !important;
+  font-weight:800 !important;
+  line-height:1.2 !important;
+  text-decoration:none !important;
+  box-shadow:0 5px 16px rgba(21,89,181,.14), inset 0 1px 0 rgba(255,255,255,.95) !important;
+  cursor:pointer !important;
+  touch-action:manipulation !important;
+  -webkit-tap-highlight-color:transparent !important;
+}
+.app.app-client .nexo-back-button > span,
+.app-client .nexo-back-button > span {
+  display:inline-grid !important;
+  place-items:center !important;
+  width:24px !important;
+  height:24px !important;
+  border-radius:50% !important;
+  background:#e1edff !important;
+  color:#1559b5 !important;
+  font-size:22px !important;
+  line-height:1 !important;
+}
+.app.app-client .nexo-back-button:active,
+.app-client .nexo-back-button:active,
+.app.app-client .login-screen .back:active,
+.app-client .login-screen .back:active {
+  transform:translateY(1px) scale(.985) !important;
+  box-shadow:0 2px 8px rgba(21,89,181,.12) !important;
+}
+.app.app-client .cv-guest-save-gate,
+.app-client .cv-guest-save-gate {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  gap:14px !important;
+  width:100% !important;
+}
+.app.app-client .cv-guest-back,
+.app-client .cv-guest-back,
+.app.app-client .cv-models-back,
+.app-client .cv-models-back {
+  margin:4px 0 8px !important;
+}
+.app.app-client .cv-guest-save-card,
+.app-client .cv-guest-save-card {
+  width:100% !important;
+}
