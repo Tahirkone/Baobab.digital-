@@ -7707,3 +7707,58 @@ body { overflow: hidden; }
 .app-client .client-account-detail-screen .sub-head .back {width:44px;padding:0!important;font-size:24px!important;}
 .app-client .client-order-detail-screen .order-detail-back {width:max-content;margin:4px 0 12px!important;}
 .app-client .guest-catalog-back {width:max-content;margin:4px 0 10px!important;}
+
+
+/* NEXO — boutons de retour unifiés (CLIENT, catalogue, compte et CV).
+   Les noms de classes sont explicitement couverts pour éviter les retours affichés en texte brut. */
+.app-client .nexo-back-button,
+.app-client .guest-catalog-back,
+.app-client .cv-guest-back,
+.app-client .cv-models-back,
+.app-client .cv-workspace-back,
+.app-client .cv-project-home,
+.app-client .login-screen > .back,
+.app-client .screen > .back,
+.app-client .client-order-detail-screen > .back,
+.app-client .client-account-detail-screen .back {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  min-height: 44px !important;
+  width: max-content !important;
+  max-width: 100% !important;
+  padding: 0 16px !important;
+  border: 1px solid #d7e5fa !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #ffffff 0%, #edf4ff 100%) !important;
+  color: #1558b8 !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  box-shadow: 0 4px 14px rgba(24, 83, 164, .12) !important;
+  cursor: pointer !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.app-client .nexo-back-button:active,
+.app-client .guest-catalog-back:active,
+.app-client .cv-guest-back:active,
+.app-client .cv-models-back:active,
+.app-client .cv-workspace-back:active,
+.app-client .cv-project-home:active,
+.app-client .login-screen > .back:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 7px rgba(24, 83, 164, .14) !important;
+}
+.app-client .login-screen > .back {
+  align-self: flex-start !important;
+  margin: 0 0 6px !important;
+}
+.app-client .cv-guest-back,
+.app-client .cv-models-back,
+.app-client .cv-workspace-back,
+.app-client .cv-project-home {
+  margin: 8px 12px !important;
+}
