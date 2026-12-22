@@ -8,7 +8,7 @@ const LazyPersonalLibrary = lazy(() => import("./PersonalLibrary"));
 import "./styles.css";
 import FreemiumPlans from "./FreemiumPlans";
 import { DocumentToolShortcutIcon } from "./DocumentTools";
-import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
+import { sb, signIn, signUp, me as loadMe, savePushToken, registerNativePush, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type Service, type AssistantMessage, type SupportMessage, type DeliveryMethod } from "./store";
 
 /* ============================================================================
@@ -412,29 +412,10 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
           setPushStatus("unsupported");
           throw new Error("Les notifications de l’APK Android attendent encore la configuration Firebase sécurisée. Les notifications PWA peuvent être activées sur un navigateur compatible.");
         }
-        const { PushNotifications } = await import("@capacitor/push-notifications");
-        const permission = await PushNotifications.requestPermissions();
-        if (permission.receive !== "granted") {
-          setPushStatus("denied");
-          return;
-        }
-        await PushNotifications.addListener("registration", async (token) => {
-          try {
-            await savePushToken(token.value, user.id);
-            localStorage.setItem("cyber_push_token_" + user.id, token.value);
-            setPushEnabled(true);
-            setPushStatus("registered");
-            toast("Notifications Android activées.");
-          } catch {
-            setPushStatus("error");
-            toast("Impossible d’enregistrer cet appareil auprès du service de notifications.");
-          }
-        });
-        await PushNotifications.addListener("registrationError", () => {
-          setPushStatus("error");
-          toast("L’enregistrement des notifications Android a échoué.");
-        });
-        await PushNotifications.register();
+        await registerNativePush(user.id);
+        setPushEnabled(true);
+        setPushStatus("registered");
+        toast("Notifications Android activées.");
         return;
       }
       await registerWebPush(user.id, "client");
@@ -1486,18 +1467,9 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     try {
       if (Capacitor.isNativePlatform()) {
         if (import.meta.env.VITE_FCM_ENABLED !== "true") throw new Error("Les notifications Android ne sont pas encore configurées.");
-        const { PushNotifications } = await import("@capacitor/push-notifications");
-        const permission = await PushNotifications.requestPermissions();
-        if (permission.receive !== "granted") throw new Error("Autorisation des notifications refusée.");
-        await PushNotifications.addListener("registration", async (token) => {
-          try {
-            await savePushToken(token.value, user.id);
-            localStorage.setItem("cyber_push_token_" + user.id, token.value);
-            setHomePushEnabled(true);
-            toast("Notifications NEXO activées.");
-          } catch { toast("Impossible d’enregistrer cet appareil."); }
-        });
-        await PushNotifications.register();
+        await registerNativePush(user.id);
+        setHomePushEnabled(true);
+        toast("Notifications NEXO activées.");
         return;
       }
       await registerWebPush(user.id, "client");
