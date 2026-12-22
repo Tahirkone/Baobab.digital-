@@ -630,7 +630,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
         <div className="row between"><span>Dernière version publiée</span><b>{latestVersion}</b></div>
       </div>
       <button className="btn" disabled={updateStatus === "checking"} onClick={() => void checkForUpdate()}>{updateStatus === "checking" ? "Vérification…" : updateAvailable ? "Vérifier à nouveau" : "Vérifier les mises à jour"}</button>
-      {updateStatus === "available" && <div className="notice">Une nouvelle version ({latestVersion}) est disponible. Le téléphone va actualiser NEXO dès que les nouveaux fichiers seront prêts. Si l'application ne s'actualise pas, fermez-la puis rouvrez-la.</div>}
+      {updateStatus === "available" && <div className="notice">Une nouvelle version ({latestVersion}) est disponible. Sur la version web installée (PWA), NEXO applique les fichiers mis à jour après actualisation. Sur Android (APK), cette alerte signale la nouvelle version : son installation nécessite le téléchargement puis la validation de l'installation Android.</div>}
       {updateStatus === "current" && <div className="uptodate">Votre application est à jour.</div>}
       {updateStatus === "error" && <div className="notice">Vérification impossible. Vérifiez votre connexion puis réessayez.</div>}
     </>;
