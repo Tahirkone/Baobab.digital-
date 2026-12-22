@@ -39,7 +39,7 @@ const SERVICE_CATEGORIES = [
   { value: "materiel_informatique", label: "Matériels informatiques" },
 ] as const;
 const serviceCategoryLabel = (value?: string) => SERVICE_CATEGORIES.find((item) => item.value === value)?.label || "Autres services";
-const cleanNexoPublicText = (value: string) => value.replace(/\\bCYBER\\b/gi, "NEXO");
+const cleanNexoPublicText = (value: string) => value.replace(/\bCYBER\b/gi, "NEXO");
 const normalizeSearchText = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const androidApkUrl = (import.meta.env.VITE_ANDROID_APK_URL as string | undefined) || "";
 
