@@ -64,15 +64,20 @@ jobs:
           fi
       - name: Prepare official NEXO logo for web and Android
         working-directory: ${{ matrix.app }}
-        env:
-          
         run: |
           python3 -m pip install --quiet pillow cairosvg
-          
           mkdir -p assets public
           python3 - <<'PY'
           from PIL import Image
-          import cairosvg\ncairosvg.svg2png(url="public/nexo-icon.svg", write_to="/tmp/nexo-icon.png", output_width=1024, output_height=1024)\nsource = Image.open("/tmp/nexo-icon.png").convert("RGBA")
+          import cairosvg
+
+          cairosvg.svg2png(
+              url="public/nexo-icon.svg",
+              write_to="/tmp/nexo-icon.png",
+              output_width=1024,
+              output_height=1024,
+          )
+          source = Image.open("/tmp/nexo-icon.png").convert("RGBA")
           canvas = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
           source.thumbnail((920, 920), Image.Resampling.LANCZOS)
           x = (1024 - source.width) // 2
