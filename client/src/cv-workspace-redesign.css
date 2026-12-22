@@ -716,3 +716,38 @@
 .cv-model-gallery-page .cv-reference-template-card .cv-reference-paper .cv-reference-main{
   height:100%!important;min-height:0!important;overflow:hidden!important;
 }
+
+
+/* Navigation retour NEXO — écrans modèles et éditeur CV */
+.cv-builder-back-button {
+  position: sticky;
+  top: max(8px, env(safe-area-inset-top));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  margin: 8px 0 12px 4px;
+  padding: 0 17px 0 13px;
+  border: 1px solid rgba(36, 87, 167, .18);
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(135deg, #2874d0 0%, #1554a5 100%);
+  box-shadow: 0 5px 14px rgba(21, 84, 165, .22), inset 0 1px 0 rgba(255,255,255,.22);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cv-builder-back-button svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cv-builder-back-button:active { transform: translateY(1px) scale(.98); }
