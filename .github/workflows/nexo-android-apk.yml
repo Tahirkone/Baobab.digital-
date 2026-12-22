@@ -167,7 +167,7 @@ jobs:
           source = path.read_text()
           if "defaultConfig {" not in source:
               raise SystemExit("Bloc defaultConfig Android introuvable.")
-          source, code_count = re.subn(r"(?m)^(\s*versionCode\s*(?:=)?\s*)[^\n]+", r"\g<1>5", source, count=1)
+          source, code_count = re.subn(r"(?m)^(\s*versionCode\s*(?:=)?\s*)[^\n]+", r"\g<1>6", source, count=1)
           if code_count == 0:
               source = source.replace("defaultConfig {", "defaultConfig {\n        versionCode 6", 1)
           source, name_count = re.subn(r"(?m)^(\s*versionName\s*(?:=)?\s*)[^\n]+", lambda m: m.group(1) + chr(34) + version + chr(34), source, count=1)
