@@ -18,7 +18,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys
-      .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+      .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE && key !== IMAGE_CACHE)
       .map((key) => caches.delete(key)));
     await self.clients.claim();
   })());
