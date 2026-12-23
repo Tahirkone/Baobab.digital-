@@ -2682,22 +2682,28 @@ export default function App() {
     let active = true;
     let timeoutId: number | undefined;
 
-    // Ne pas se fier uniquement à navigator.onLine : Android WebView peut
-    // signaler "hors ligne" alors que le téléphone accède bien à Internet.
-    // On vérifie directement la disponibilité de l'API Supabase.
     const checkDataService = async () => {
       try {
-        // Passer par le client Supabase (et son transport Capacitor natif)
-        // plutôt que fetch direct, qui peut échouer dans certaines WebView Android.
-        const { error } = await sb.from("services").select("id").limit(1);
+        // Teste la vraie API utilisée par l'application, pas seulement l'état Wi-Fi/4G d'Android.
+        const request = sb.from("services").select("id").limit(1);
+        const timeout = new Promise<never>((_, reject) => {
+          timeoutId = window.setTimeout(() => reject(new Error("NEXO_DATA_CHECK_TIMEOUT")), 12000);
+        });
+        const { error } = await Promise.race([request, timeout]);
+        if (!active) return;
         const message = String(error?.message || "");
         const transportFailure = /failed to fetch|network request failed|load failed|networkerror|timeout|connection refused|name not resolved/i.test(message);
-        if (active) setOffline(transportFailure);
+        // Une erreur SQL/RLS signifie que le serveur répond : ce n'est pas une panne réseau.
+        setOffline(transportFailure);
       } catch (error) {
         console.warn("NEXO data service check:", error);
         if (active) setOffline(true);
+      } finally {
+        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+        timeoutId = undefined;
       }
     };
+
     const check = () => { void checkDataService(); };
     window.addEventListener("offline", check);
     window.addEventListener("online", check);
