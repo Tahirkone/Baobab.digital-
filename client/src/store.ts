@@ -19,7 +19,7 @@ export type Order = {
   pay: Pay; payId?: string; hasDeliverable: boolean; total: number; priceFinalized: boolean; date: string; iso: string; item: string;
   desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; deliveryMethod: DeliveryMethod; deliveryStatus: string; deliveryCity: string | null; deliveryAddress: string | null; deliveryInstructions: string | null; deliveryFee: number; pickupPointId: string | null; products: { id: number; name: string; path: string }[];
 };
-export type Service = { id: number; name: string; desc: string; price: number; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit" | "materiel"; filePath?: string | null; stockQuantity?: number | null; condition?: "neuf" | "occasion" | null };
+export type Service = { id: number; name: string; desc: string; price: number; pricingType?: "fixed" | "from" | "admin"; startingPrice?: number | null; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit" | "materiel"; filePath?: string | null; stockQuantity?: number | null; condition?: "neuf" | "occasion" | null };
 export type Store = {
   services: Service[]; popularServices: { serviceId: number; orderCount: number; quantity: number }[]; showPopularServices: boolean; popularServicesMode: "automatic" | "manual"; popularServiceIds: number[]; showHardwareSection: boolean; orders: Order[]; clients: { id: string; name: string; phone: string }[];
   promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
@@ -87,7 +87,7 @@ const upload = async (source: File, folder: string, bucket = "order-files") => {
 async function loadStore(role: string, userId: string, quick = false, guest = false): Promise<Store> {
   const admin = role === "admin";
   const [sv, popular, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints] = await Promise.all([
-    (admin ? sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,category,kind,file_path,stock_quantity,condition,sort_order") : sb.from("services").select("id,name,short_description,indicative_price_fcfa,icon,active,category,kind,file_path,stock_quantity,condition,sort_order").eq("active", true)).order("sort_order").limit(100),
+    (admin ? sb.from("services").select("id,name,short_description,indicative_price_fcfa,pricing_type,starting_price_fcfa,icon,active,category,kind,file_path,stock_quantity,condition,sort_order") : sb.from("services").select("id,name,short_description,indicative_price_fcfa,pricing_type,starting_price_fcfa,icon,active,category,kind,file_path,stock_quantity,condition,sort_order").eq("active", true)).order("sort_order").limit(100),
     sb.from("client_popular_services").select("service_id,order_count,quantity").order("order_count", { ascending: false }).order("quantity", { ascending: false }).limit(4),
     (quick || guest) ? Promise.resolve({ data: [], error: null }) : admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").eq("client_id", userId).is("client_hidden_at", null).order("created_at", { ascending: false }),
     admin ? sb.from("profiles").select("id,first_name,last_name,phone").eq("role", "client").limit(300) : Promise.resolve({ data: [], error: null }),
@@ -157,7 +157,7 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
   const ns = (news.data ?? []).map((n: any) => ({ id: n.id, t: n.title, b: n.body ?? "", img: resolveSupabaseUrl(n.image_url), cat: n.category, status: n.status, iso: n.published_at, likes: Number(n.likes_count ?? 0), liked: liked.has(n.id) }));
   return {
     ...defaults,
-    services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), icon: resolveSupabaseUrl(x.icon) ?? "📄", active: x.active !== false, category: x.category ?? "secretariat_documents", kind: x.kind ?? "prestation", filePath: x.file_path ?? null, stockQuantity: x.stock_quantity ?? null, condition: x.condition ?? null })),
+    services: (sv.data ?? []).map((x: any) => ({ id: x.id, name: x.name, desc: x.short_description ?? "", price: Number(x.indicative_price_fcfa ?? 0), pricingType: x.pricing_type === "from" || x.pricing_type === "admin" ? x.pricing_type : "fixed", startingPrice: x.starting_price_fcfa == null ? null : Number(x.starting_price_fcfa), icon: resolveSupabaseUrl(x.icon) ?? "📄", active: x.active !== false, category: x.category ?? "secretariat_documents", kind: x.kind ?? "prestation", filePath: x.file_path ?? null, stockQuantity: x.stock_quantity ?? null, condition: x.condition ?? null })),
     popularServices: (popular.data ?? []).map((x: any) => ({ serviceId: Number(x.service_id), orderCount: Number(x.order_count), quantity: Number(x.quantity) })),
      showPopularServices: st.show_popular_services !== false, popularServicesMode: st.popular_services_mode === "manual" ? "manual" : "automatic", popularServiceIds: Array.isArray(st.popular_service_ids) ? st.popular_service_ids.map(Number).filter(Number.isFinite) : [], showHardwareSection: st.show_hardware_section !== false,
     promotions: (promotions.data ?? []).map((p: any) => ({ id: p.id, label: p.label, percent: Number(p.percent), active: p.active !== false, starts_at: p.starts_at ?? null, ends_at: p.ends_at ?? null })),
@@ -385,7 +385,7 @@ export const act = {
   },
   changePassword: async (password: string) => { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; },
   saveService: async (x: Service | Omit<Service, "id">) => {
-    const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, icon: x.icon, active: x.active, kind: x.kind ?? "prestation", file_path: x.filePath ?? null };
+    const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, pricing_type: x.pricingType ?? "fixed", starting_price_fcfa: x.pricingType === "from" ? (x.startingPrice ?? x.price) : null, icon: x.icon, active: x.active, kind: x.kind ?? "prestation", file_path: x.filePath ?? null };
     const q = ("id" in x && x.id) ? sb.from("services").update(row).eq("id", x.id) : sb.from("services").insert(row);
     const { error } = await q; if (error) throw error;
   },
