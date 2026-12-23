@@ -144,53 +144,24 @@ jobs:
           print("Firebase Cloud Messaging configuré pour bf.nexo.client.")
           PY
 
-      - name: Generate the exact NEXO launcher icon for Android
+      - name: Generate the same approved NEXO launcher icon as GESTION
         working-directory: client
         run: |
-          python3 -m pip install --quiet pillow cairosvg
-          mkdir -p assets
+          python3 -m pip install --quiet pillow
+          mkdir -p assets public
+          base64 --decode ../assets/nexo-icon-original-256.png.b64 > /tmp/nexo-icon-original.png
           python3 - <<'PY'
-          import cairosvg
-          cairosvg.svg2png(url="public/nexo-icon.svg", write_to="assets/icon-only.png", output_width=1024, output_height=1024)
+          from PIL import Image
+          source = Image.open("/tmp/nexo-icon-original.png").convert("RGBA")
+          if source.size != (256, 256):
+              raise SystemExit(f"Logo NEXO inattendu : {source.size}")
+          source.save("assets/icon.png", optimize=True)
+          source.save("assets/icon-only.png", optimize=True)
+          source.save("public/nexo-logo.png", optimize=True)
+          print("Source d'icône strictement identique à NEXO GESTION.")
           PY
           npx --yes @capacitor/assets@4.0.0 generate --android
           npx cap sync android
-
-      - name: Force the approved NEXO logo into every Android launcher icon
-        working-directory: client
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          from PIL import Image
-          import io
-          source = Image.open("assets/icon-only.png").convert("RGBA")
-          res = Path("android/app/src/main/res")
-          folders = sorted(p for p in res.glob("mipmap-*") if p.is_dir() and p.name != "mipmap-anydpi-v26")
-          if not folders:
-              raise SystemExit("Aucun dossier mipmap Android trouvé.")
-          adaptive = res / "mipmap-anydpi-v26"
-          if adaptive.exists():
-              for filename in ("ic_launcher.xml", "ic_launcher_round.xml"):
-                  (adaptive / filename).unlink(missing_ok=True)
-          for folder in folders:
-              for filename in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
-                  target = folder / filename
-                  if not target.exists() and filename == "ic_launcher_foreground.png":
-                      continue
-                  size = 432 if "xxxhdpi" in folder.name else 324 if "xxhdpi" in folder.name else 216 if "xhdpi" in folder.name else 162 if "hdpi" in folder.name else 108
-                  icon = source.resize((size, size), Image.Resampling.LANCZOS)
-                  if filename == "ic_launcher_foreground.png":
-                      canvas = Image.new("RGBA", (size, size), (0,0,0,0))
-                      icon.thumbnail((int(size*.72), int(size*.72)), Image.Resampling.LANCZOS)
-                      canvas.alpha_composite(icon, ((size-icon.width)//2, (size-icon.height)//2))
-                      icon = canvas
-                  elif filename.endswith(".png"):
-                      bg = Image.new("RGBA", (size,size), "white")
-                      bg.alpha_composite(icon)
-                      icon = bg
-                  icon.save(target, format="PNG")
-          print("Icônes launcher Android remplacées par le logo NEXO approuvé dans", len(folders), "dossiers mipmap.")
-          PY
 
       - name: Increment Android release version for in-place update
         working-directory: client/android
