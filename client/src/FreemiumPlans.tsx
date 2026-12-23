@@ -52,13 +52,20 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
     if (subscription?.status === "active") { setNotice("Un abonnement est déjà actif sur votre compte."); return; }
     setRequesting(true); setNotice("");
     try {
-      const { data, error } = await sb.rpc("request_cyber_subscription", { p_plan_id: plan.id });
+      const { data, error } = await sb.functions.invoke("create-sebpay-subscription-checkout", {
+        body: { plan_id: plan.id }
+      });
       if (error) throw error;
-      if (!data) throw new Error("La demande n’a pas pu être enregistrée.");
-      setSubscription({ id: data, plan_id: plan.id, status: "pending", price_paid_fcfa: 0, starts_at: null, ends_at: null });
-      setNotice("Demande enregistrée. Suivez les instructions de paiement communiquées par NEXO.");
+      if (data?.already_active || data?.already_paid) {
+        setNotice("Votre paiement est déjà enregistré. Actualisez votre compte dans un instant.");
+        return;
+      }
+      if (typeof data?.checkout_url !== "string" || !data.checkout_url.startsWith("https://")) {
+        throw new Error(data?.error || "Impossible d’ouvrir le paiement SebPay. Réessayez.");
+      }
+      window.location.assign(data.checkout_url);
     } catch (e: any) {
-      setNotice(e?.message || "Impossible d’enregistrer la demande.");
+      setNotice(e?.message || "Impossible de préparer le paiement SebPay.");
     } finally { setRequesting(false); }
   };
 
@@ -111,7 +118,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
         <span className="cp-state-icon">{subscription.status === "pending" ? "…" : "✓"}</span>
         <div>
           <strong>{subscription.status === "pending" ? "Demande en attente" : planName(subscription.plan_id)}</strong>
-          <small>{subscription.status === "pending" ? "En attente de paiement et d’activation" : "Actif · " + money(subscription.price_paid_fcfa)}</small>
+          <small>{subscription.status === "pending" ? "Finalisez le paiement SebPay pour activer votre formule automatiquement" : "Actif · " + money(subscription.price_paid_fcfa)}</small>
           {subscription.ends_at && <small>Renouvellement à effectuer avant le {dateLabel(subscription.ends_at)}</small>}
         </div>
       </div>}
@@ -136,8 +143,8 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
             const quota = ent.quota === null ? "Illimité" : ent.quota + " " + service.unit_label + (ent.quota > 1 ? "s" : "");
             return <li key={ent.service_id}><span className="cp-tick">✓</span><span><strong>{service.name}</strong><br/><span className="cp-muted">{quota}</span></span></li>;
           })}</ul> : <p className="cp-muted">Avantages en cours de configuration.</p>}
-          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "pending" || subscription?.status === "active"} onClick={() => void choosePlan(plan)}>
-            {requesting && selectedPlan === plan.id ? "Traitement…" : subscription?.status === "pending" ? "Demande envoyée" : subscription?.status === "active" ? "Abonnement actif" : configured ? "Choisir cette formule" : "Indisponible"}
+          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "active"} onClick={() => void choosePlan(plan)}>
+            {requesting && selectedPlan === plan.id ? "Préparation du paiement…" : subscription?.status === "active" ? "Abonnement actif" : subscription?.status === "pending" ? "Reprendre le paiement" : configured ? "S’abonner et payer" : "Indisponible"}
           </button>
         </section>;
       })}
