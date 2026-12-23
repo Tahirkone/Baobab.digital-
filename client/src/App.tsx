@@ -2679,9 +2679,45 @@ export default function App() {
     return () => { active = false; window.clearTimeout(restoreWatchdog); data.subscription.unsubscribe(); };
   }, []);
   useEffect(() => {
-    const off = () => setOffline(true), on = () => setOffline(false);
-    window.addEventListener("offline", off); window.addEventListener("online", on);
-    return () => { window.removeEventListener("offline", off); window.removeEventListener("online", on); };
+    let active = true;
+    let timeoutId: number | undefined;
+
+    // Ne pas se fier uniquement à navigator.onLine : Android WebView peut
+    // signaler "hors ligne" alors que le téléphone accède bien à Internet.
+    // On vérifie directement la disponibilité de l'API Supabase.
+    const checkDataService = async () => {
+      const controller = new AbortController();
+      timeoutId = window.setTimeout(() => controller.abort(), 10000);
+      try {
+        const response = await fetch(SUPABASE_URL + "/rest/v1/", {
+          method: "GET",
+          headers: { apikey: SUPABASE_ANON_KEY, Accept: "application/openapi+json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Le service de données ne répond pas correctement.");
+        if (active) setOffline(false);
+      } catch (error) {
+        console.warn("NEXO data service check:", error);
+        if (active) setOffline(true);
+      } finally {
+        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      }
+    };
+
+    const check = () => { void checkDataService(); };
+    window.addEventListener("offline", check);
+    window.addEventListener("online", check);
+    window.addEventListener("nexo-check-service", check);
+    check();
+
+    return () => {
+      active = false;
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      window.removeEventListener("offline", check);
+      window.removeEventListener("online", check);
+      window.removeEventListener("nexo-check-service", check);
+    };
   }, []);
 
   const denied = user && mode === "gestion" && user.role !== "admin";
@@ -2705,7 +2741,7 @@ export default function App() {
         : (!unlocked && !["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Nexo" : "Nexo Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
-      {offline && <Offline retry={() => setOffline(!navigator.onLine)} />}
+      {offline && <Offline retry={() => window.dispatchEvent(new Event("nexo-check-service"))} />}
     </div>
   );
 }
