@@ -2031,7 +2031,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         <section className="client-tools-shortcuts" aria-label="Outils gratuits pour les documents">
           <div className="client-tools-shortcuts-heading"><div><small>ACCÈS DIRECT</small><h2>Outils gratuits</h2><p>Choisissez un outil en touchant son icône.</p></div><button type="button" onClick={() => setTab(5)}>Tout voir <span>›</span></button></div>
           <div className="client-tools-shortcuts-grid">
-            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-pdf"><DocumentToolShortcutIcon id="pdf-word" /></span><b>PDF</b><small>Modifier</small></button>
+            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-pdf"><DocumentToolShortcutIcon id="merge" /></span><b>Fusionner</b><small>PDF</small></button>
             <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-merge"><DocumentToolShortcutIcon id="merge" /></span><b>Fusionner</b><small>PDF</small></button>
             <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-split"><DocumentToolShortcutIcon id="split" /></span><b>Découper</b><small>PDF</small></button>
             <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-convert"><DocumentToolShortcutIcon id="word-pdf" /></span><b>Convertir</b><small>Fichiers</small></button>
@@ -2487,6 +2487,21 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
   </div>;
 }
 
+function SubscriptionPaymentReturn() {
+  const returnToApp = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("subscription_payment");
+    url.searchParams.delete("subscription_id");
+    window.location.replace(url.pathname + url.search + url.hash);
+  };
+  return <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 14, padding: 24, textAlign: "center" }}>
+    <Logo url={brand.logo} />
+    <h1>Retour de paiement SebPay</h1>
+    <p>Vous êtes revenu chez NEXO. La confirmation du paiement est vérifiée automatiquement par notre serveur. Si vous avez annulé le paiement, aucune formule ne sera activée.</p>
+    <button className="btn" style={{ width: "100%", maxWidth: 360 }} onClick={returnToApp}>Retourner à NEXO</button>
+  </div>;
+}
+
 function Main({ mode, user, toast, openClient, guest = false, onAuth }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void; guest?: boolean; onAuth?: (signup?: boolean) => void }) {
   const { s, reload, err } = useCyber(user.role, user.id, guest);
   useEffect(() => {
@@ -2632,13 +2647,15 @@ export default function App() {
   const paymentParams = new URLSearchParams(window.location.search);
   const paymentValue = paymentParams.get("payment") || "";
   const paymentReturnToken = paymentParams.get("return_token") || "";
+  const subscriptionPaymentReturn = paymentParams.get("subscription_payment") === "return";
   const isPaymentReturn = ["return", "cancel", "cancelled", "success", "failed"].includes(paymentValue)
     || !!paymentReturnToken;
   const paymentResult = /cancel/i.test(paymentValue) ? "cancel" : "return";
   return (
     <div className={`app ${mode === "client" ? "app-client" : "app-gestion"}`}>
 
-      {isPaymentReturn ? <GuestPaymentReturn token={paymentReturnToken} paymentResult={paymentResult} />
+      {subscriptionPaymentReturn ? <SubscriptionPaymentReturn />
+        : isPaymentReturn ? <GuestPaymentReturn token={paymentReturnToken} paymentResult={paymentResult} />
         : user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de NEXO…</b><span className="muted small">Restauration de votre session</span></div>
         : user === null ? (mode === "client" && !authOpen ? <Main mode="client" user={{ id: "public-home", role: "client", phone: null, first_name: null, last_name: null } as Profile} toast={toast} openClient={() => undefined} guest onAuth={(signup) => { setAuthSignup(!!signup); setAuthOpen(true); }} /> : <Login toast={toast} allowSignup={mode === "client"} initialSignup={authSignup} onBack={mode === "client" ? () => setAuthOpen(false) : undefined} />)
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
