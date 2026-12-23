@@ -151,9 +151,9 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
       setDraftId(null);
       setSaveState("idle");
       await reload();
-      setNotice(order.price_finalized && Number(order.total_fcfa) === 0
+      setNotice(Number(order.total_fcfa) === 0
         ? "Votre forfait couvre cette création de CV : aucun paiement n’est nécessaire."
-        : "Votre CV est enregistré. CYBER doit confirmer le tarif avant le paiement.");
+        : "Votre CV est enregistré au tarif fixe de " + money(Number(order.total_fcfa)) + ". Vous pouvez maintenant régler votre commande.");
       onOpenOrder(order.number);
     } catch (e: any) { setNotice(e?.message || "Impossible d'enregistrer votre CV."); }
     finally { setBusy(false); }

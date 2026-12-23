@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - cyber-adaptation
+      - nexo-subscriptions-redesign
     paths:
       - "client/**"
       - ".github/workflows/nexo-android-apk.yml"
@@ -151,7 +152,7 @@ jobs:
           mkdir -p assets
           python3 - <<'PY'
           import cairosvg
-          cairosvg.svg2png(url="public/nexo-icon.svg", write_to="assets/icon-only.png", output_width=1024, output_height=1024)
+          cairosvg.svg2png(url="public/app-icon.svg", write_to="assets/icon-only.png", output_width=1024, output_height=1024)
           PY
           npx --yes @capacitor/assets@4.0.0 generate --android
           npx cap sync android
@@ -203,7 +204,7 @@ jobs:
           import os
           run_number = int(os.environ["GITHUB_RUN_NUMBER"])
           run_attempt = int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
-          next_code = run_number * 100 + run_attempt
+          next_code = 1000000 + run_number * 100 + run_attempt
           source, count = re.subn(r"(versionCode\s+)\d+", lambda m: m.group(1) + str(next_code), source, count=1)
           if count != 1:
               raise SystemExit("Impossible de régler versionCode pour la mise à jour NEXO.")
@@ -296,9 +297,9 @@ jobs:
           }
           GRADLE
 
-      - name: Build signed production APK
+      - name: Build signed production APK and Play Store bundle
         working-directory: client/android
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
 
       - name: Verify signed APK and create checksum
         working-directory: client/android
@@ -308,6 +309,10 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^package: name='bf.nexo.client'"
           sha256sum "$APK" > "$APK.sha256"
+          AAB="app/build/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+          jarsigner -verify -verbose -certs "$AAB" >/dev/null
+          sha256sum "$AAB" > "$AAB.sha256"
           rm -f nexo-release.jks
 
       - name: Publish signed NEXO release APK
@@ -317,5 +322,7 @@ jobs:
           path: |
             client/android/app/build/outputs/apk/release/app-release.apk
             client/android/app/build/outputs/apk/release/app-release.apk.sha256
+            client/android/app/build/outputs/bundle/release/app-release.aab
+            client/android/app/build/outputs/bundle/release/app-release.aab.sha256
           if-no-files-found: error
           retention-days: 90

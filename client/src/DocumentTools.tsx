@@ -20,7 +20,7 @@ declare global {
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
-type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "pdf-word" | "word-pdf" | "excel-pdf" | "number" | "ocr";
+type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "word-pdf" | "excel-pdf" | "number" | "ocr";
 const toolIconPaths: Record<Tool, string> = {
   merge: "M8 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M16 4h3a2 2 0 0 1 2 2v5M8 12h8m-3-3 3 3-3 3M12 16v4",
   split: "M12 3v18M5 7h5l2 5 2-5h5M5 17h5l2-5 2 5h5",
@@ -29,14 +29,13 @@ const toolIconPaths: Record<Tool, string> = {
   compress: "M12 3v12m-5-5 5 5 5-5M4 20h16",
   image: "M4 4h16v16H4zM4 15l5-5 4 4 3-3 4 4M9 8h.01",
   sign: "M4 20h4l11-11a2.1 2.1 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4",
-  "pdf-word": "M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5",
   "word-pdf": "M6 3h8l5 5v5M14 3v5h5M6 14v7h13v-7M10 17l2 2 4-4",
   "excel-pdf": "M4 4h16v16H4zM4 10h16M10 4v16M15 14l3 3m0-3-3 3",
   number: "M4 6h3M5.5 4v4M4 13h3l-3 4h3M11 6h9M11 12h9M11 18h9",
   ocr: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 9h10M7 12h10M7 15h7"
 };
 const ToolIcon = ({ id }: { id: Tool }) => <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={toolIconPaths[id]}/></svg>;
-export const DocumentToolShortcutIcon = ({ id }: { id: "pdf-word" | "merge" | "split" | "word-pdf" }) => <ToolIcon id={id}/>;
+export const DocumentToolShortcutIcon = ({ id }: { id: "merge" | "split" | "word-pdf" }) => <ToolIcon id={id}/>;
 const styles: Record<string, React.CSSProperties> = {
   wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "var(--text, #17243a)" },
   hero: { borderRadius: 0, padding: "8px 4px 18px", background: "transparent", color: "#34343d", marginBottom: 8 },
@@ -183,58 +182,6 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     return () => URL.revokeObjectURL(url);
   }, [wordOutput]);
 
-  useEffect(() => {
-    if (tool !== "pdf-word") {
-      setTurnstileToken("");
-      setTurnstileError("");
-      setTurnstileReady(false);
-      return;
-    }
-    if (!turnstileSiteKey) {
-      setTurnstileError("La protection de sécurité n'est pas encore configurée. Réessayez plus tard.");
-      return;
-    }
-    let cancelled = false;
-    const mountWidget = async () => {
-      try {
-        if (!window.turnstile) {
-          await new Promise<void>((resolve, reject) => {
-            let script = document.querySelector<HTMLScriptElement>('script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]');
-            if (!script) {
-              script = document.createElement("script");
-              script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-              script.async = true;
-              script.defer = true;
-              document.head.appendChild(script);
-            }
-            script.addEventListener("load", () => resolve(), { once: true });
-            script.addEventListener("error", () => reject(new Error("Impossible de charger la vérification de sécurité.")), { once: true });
-            if (window.turnstile) resolve();
-          });
-        }
-        if (cancelled || !turnstileContainerRef.current || !window.turnstile) return;
-        turnstileWidgetId.current = window.turnstile.render(turnstileContainerRef.current, {
-          sitekey: turnstileSiteKey,
-          action: "pdf_to_word",
-          callback: (token: string) => { setTurnstileToken(token); setTurnstileError(""); },
-          "expired-callback": () => { setTurnstileToken(""); setTurnstileError("La vérification a expiré. Validez à nouveau."); },
-          "error-callback": () => { setTurnstileToken(""); setTurnstileError("La vérification de sécurité a échoué. Rechargez le contrôle."); },
-        });
-        setTurnstileReady(true);
-      } catch (error) {
-        if (!cancelled) setTurnstileError(error instanceof Error ? error.message : "Vérification indisponible.");
-      }
-    };
-    void mountWidget();
-    return () => {
-      cancelled = true;
-      if (turnstileWidgetId.current && window.turnstile) {
-        window.turnstile.remove(turnstileWidgetId.current);
-        turnstileWidgetId.current = null;
-      }
-    };
-  }, [tool, turnstileSiteKey]);
-
   const choose = (accept: string, multiple = false, capture = false) => (
     <input style={styles.input} type="file" accept={accept} multiple={multiple}
       {...(capture ? { capture: "environment" as const } : {})}
@@ -244,7 +191,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     if (busy) return;
     setBusy(true);
     try { await operation(); toast("Traitement terminé. Votre fichier est prêt."); }
-    catch (error: any) { if (tool === "pdf-word") { setTurnstileToken(""); if (turnstileWidgetId.current && window.turnstile) window.turnstile.reset(turnstileWidgetId.current); } toast(error?.message || "Le traitement a échoué. Vérifiez le fichier."); }
+    catch (error: any) { toast(error?.message || "Le traitement a échoué. Vérifiez le fichier."); }
     finally { setBusy(false); }
   };
   const pdf = async (file: File) => {
@@ -521,69 +468,6 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     saveBlob(wordOutput, wordOutput.name);
   };
 
-  const pdfToWord = () => run(async () => {
-    setWordOutput(null);
-    if (!conversionFile) throw new Error("Choisissez un PDF.");
-    if (conversionFile.size > 12 * 1024 * 1024) throw new Error("Maximum 12 Mo.");
-    if (conversionFile.type !== "application/pdf" && !conversionFile.name.toLowerCase().endsWith(".pdf")) throw new Error("Sélectionnez un PDF.");
-    if (!turnstileToken) throw new Error("Validez d'abord la vérification de sécurité.");
-
-    setOcrStatus("Analyse du PDF…");
-    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await conversionFile.arrayBuffer()) }).promise;
-    let pagesWithoutText = 0;
-    try {
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
-        const textLength = content.items.reduce((total: number, item: any) => total + String(item.str || "").trim().length, 0);
-        if (textLength < 12) pagesWithoutText++;
-        page.cleanup();
-      }
-    } finally {
-      await pdf.destroy();
-    }
-
-    const scanned = pagesWithoutText > 0;
-    setOcrStatus(scanned ? "PDF scanné détecté : reconnaissance française en préparation…" : "PDF avec texte détecté : conversion Word…");
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    const accessToken = sessionData.session?.access_token;
-    if (sessionError || !accessToken) {
-      onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour utiliser la conversion PDF vers Word.");
-    }
-
-    const form = new FormData();
-    form.set("file", conversionFile, conversionFile.name);
-    form.set("scanned", String(scanned));
-    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-to-word`, {
-      method: "POST",
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${accessToken}`,
-        "x-turnstile-token": turnstileToken,
-      },
-      body: form,
-    });
-    if (!response.ok) {
-      const problem = await response.json().catch(() => ({}));
-      if (response.status === 429) {
-        const retryAfter = Number(response.headers.get("Retry-After") || 0);
-        const waitMinutes = retryAfter > 0 ? Math.max(1, Math.ceil(retryAfter / 60)) : null;
-        throw new Error(waitMinutes
-          ? `Limite de sécurité atteinte : maximum 5 tentatives par heure depuis cette connexion. Réessayez dans environ ${waitMinutes} min.`
-          : (typeof problem.error === "string" ? problem.error : "Limite de sécurité atteinte. Réessayez plus tard."));
-      }
-      throw new Error(typeof problem.error === "string" ? problem.error : "La conversion a échoué. Réessayez.");
-    }
-    const output = await response.blob();
-    if (output.size < 100 || output.type.includes("application/json")) throw new Error("Le service n'a pas fourni un fichier Word valide.");
-    const baseName = conversionFile.name.replace(/\.pdf$/i, "") || "document";
-    const wordBlob = new Blob([output], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-    setWordOutput(new File([wordBlob], baseName + "-modifiable.docx", { type: wordBlob.type }));
-    setOcrStatus("Conversion terminée. Touchez le bouton ci-dessous pour enregistrer ou partager le document Word.");
-    setTurnstileToken("");
-    if (turnstileWidgetId.current && window.turnstile) window.turnstile.reset(turnstileWidgetId.current);
-  });
   const wordToPdf = () => run(async () => {
     if (!conversionFile) throw new Error("Choisissez un fichier Word DOCX.");
     if (conversionFile.size > 15 * 1024 * 1024) throw new Error("Maximum 15 Mo.");
@@ -640,7 +524,6 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     { id: "compress", icon: "↓", title: "Optimiser PDF", detail: "Réenregistrer votre document avec une structure optimisée.", category: "Optimiser le PDF", tone: "#5ca66b", free: true },
     { id: "image", icon: "↘", title: "Photo vers PDF", detail: "Scanner un document avec votre appareil photo ou choisir une image.", category: "Convertir PDF", tone: "#5ca66b", free: true },
     { id: "sign", icon: "✎", title: "Signer PDF", detail: "Ajouter votre signature sur la première page du document.", category: "Modifier PDF", tone: "#a65b91", free: true },
-    { id: "pdf-word", icon: "W", title: "PDF en Word", detail: "Convertir le PDF en un seul document Word avec texte modifiable et OCR français si nécessaire.", category: "Convertir PDF", tone: "#5b83c9", free: true },
     { id: "word-pdf", icon: "↘", title: "Word en PDF", detail: "Convertir un document Word DOCX en fichier PDF.", category: "Convertir PDF", tone: "#5b83c9", free: true },
     { id: "excel-pdf", icon: "↘", title: "Excel en PDF", detail: "Convertir la première feuille Excel ou CSV en PDF.", category: "Convertir PDF", tone: "#5ca66b", free: true },
     { id: "number", icon: "1", title: "Numéroter les pages", detail: "Ajouter un numéro en bas de chaque page PDF.", category: "Modifier PDF", tone: "#a65b91", free: true },
@@ -674,7 +557,6 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
         {tool === "compress" ? <><p className="muted">Réduit le poids du PDF en optimisant les images et les ressources intégrées. Le texte et la structure du document sont conservés autant que possible ; le gain dépend du fichier d’origine.</p>{choose("application/pdf,.pdf")}<label style={{ display: "block", marginTop: 10 }}>Qualité du résultat</label><select style={styles.input} value={compressionQuality} onChange={(e) => setCompressionQuality(e.target.value)}><option value="0.45">Petite taille — qualité réduite</option><option value="0.65">Équilibrée — recommandée</option><option value="0.82">Meilleure qualité — fichier plus lourd</option></select><small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>Limite : 25 Mo et 50 pages. Traitement sécurisé côté serveur. Connexion requise.</small><button style={styles.button} disabled={busy} onClick={optimize}>{busy ? "Compression…" : "Compresser le PDF"}</button></> : null}
         {tool === "image" ? <><p className="muted">Photographiez chaque page ou choisissez des images dans votre galerie. Vous pourrez vérifier l’ordre et retirer une photo avant de créer un seul PDF. Maximum 30 photos, 15 Mo par photo et 60 Mo au total.</p><label style={{ display: "block", fontWeight: 700, marginTop: 12 }}>Prendre une photo</label><input style={styles.input} type="file" accept="image/jpeg,image/png" capture="environment" onChange={(e) => { addScanImages(Array.from(e.target.files || [])); e.currentTarget.value = ""; }} /><label style={{ display: "block", fontWeight: 700, marginTop: 14 }}>Ajouter depuis la galerie</label><input style={styles.input} type="file" accept="image/jpeg,image/png" multiple onChange={(e) => { addScanImages(Array.from(e.target.files || [])); e.currentTarget.value = ""; }} /><small style={{ display: "block", marginTop: 10, color: "var(--muted,#64748b)" }}>{images.length} / 30 page(s) sélectionnée(s)</small>{images.map((file, index) => <div key={file.name + file.lastModified + index} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 0", borderBottom: "1px solid var(--line,#e2e8f0)" }}><ScanThumbnail file={file} /><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{index + 1}. {file.name}</span><button type="button" aria-label="Monter la page" disabled={index === 0} onClick={() => moveScanImage(index, -1)} style={{ padding: 8 }}>↑</button><button type="button" aria-label="Descendre la page" disabled={index === images.length - 1} onClick={() => moveScanImage(index, 1)} style={{ padding: 8 }}>↓</button><button type="button" aria-label="Retirer la photo" onClick={() => setImages(current => current.filter((_, i) => i !== index))} style={{ padding: 8, color: "#b42318" }}>Retirer</button></div>)}<button style={styles.button} disabled={busy || !images.length} onClick={imageToPdf}>Créer le PDF de {images.length} page(s)</button><small style={{ display: "block", marginTop: 10, color: "var(--muted,#64748b)" }}>Les photos restent sur votre appareil. Le scanner ne redresse pas automatiquement les bords du papier.</small></> : null}
         {tool === "ocr" ? <><p className="muted">Reconnaît le texte français d’une photo ou d’un PDF scanné. Le fichier est envoyé temporairement au service OCR sécurisé pour traitement, puis le texte reconnu est préparé en fichiers Word et TXT.</p><input style={styles.input} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png" onChange={e => { setOcrFile(e.target.files?.[0] || null); setOcrProgress(0); setOcrStatus(""); }} /><small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>Limite : 15 Mo et 10 pages PDF.</small>{busy && <div style={{ marginTop: 12 }}><div style={{ height: 8, background: "#e5e7eb", borderRadius: 8, overflow: "hidden" }}><div style={{ height: "100%", width: ocrProgress + "%", background: "#1769e8", transition: "width .2s" }} /></div><small style={{ display: "block", marginTop: 6 }}>{ocrStatus} {ocrProgress > 0 ? ocrProgress + "%" : ""}</small></div>}<button style={styles.button} disabled={busy || !ocrFile} onClick={recognizeText}>{busy ? "Reconnaissance en cours…" : "Extraire le texte"}</button></> : null}
-        {tool === "pdf-word" ? <><p className="muted">Convertit votre PDF en document Word réellement modifiable. Les pages scannées sont détectées et passent par une reconnaissance OCR française. Le document est envoyé temporairement au service de conversion pour être traité ; évitez les fichiers contenant des informations très sensibles. Maximum 12 Mo.</p><input style={styles.input} type="file" accept=".pdf,application/pdf" onChange={e => { setConversionFile(e.target.files?.[0] || null); setWordOutput(null); setOcrStatus(""); }} /><div ref={turnstileContainerRef} style={{ marginTop: 12, minHeight: 66 }} />{turnstileError ? <small role="alert" style={{ display: "block", color: "#b42318", marginTop: 8 }}>{turnstileError}</small> : null}{ocrStatus ? <small style={{ display: "block", marginTop: 8, color: "var(--muted,#64748b)" }}>{ocrStatus}</small> : null}{wordOutput && wordOutputUrl ? <><a href={wordOutputUrl} download={wordOutput.name} style={{ display: "block", textAlign: "center", marginTop: 12, padding: 14, borderRadius: 12, background: "#e8f1ff", color: "#1456b8", fontWeight: 700, textDecoration: "none" }}>Ouvrir / télécharger le fichier Word</a><button type="button" style={styles.button} onClick={saveWordOutput}>Enregistrer ou partager sur iPhone</button></> : null}<button style={styles.button} disabled={busy || !conversionFile || !turnstileToken || !turnstileReady} onClick={pdfToWord}>{busy ? "Conversion en cours…" : "Convertir en Word"}</button></> : null}
         {tool === "word-pdf" ? <><p className="muted">Convertit le texte d’un document DOCX. Les images et la mise en page avancée ne sont pas conservées.</p><input style={styles.input} type="file" accept=".docx" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={wordToPdf}>Convertir en PDF</button></> : null}
         {tool === "excel-pdf" ? <><p className="muted">Convertit la première feuille Excel ou CSV en PDF paysage. Maximum 8 colonnes exportées.</p><input style={styles.input} type="file" accept=".xlsx,.xls,.csv" onChange={e => setConversionFile(e.target.files?.[0] || null)} /><button style={styles.button} disabled={busy} onClick={excelToPdf}>Convertir en PDF</button></> : null}
         {tool === "sign" ? <><p className="muted">La signature sera placée en bas de la première page. Signez uniquement un document que vous êtes autorisé à signer.</p>{choose("application/pdf,.pdf")}<canvas ref={canvasRef} width={640} height={220} style={{ width: "100%", height: 130, touchAction: "none", border: "1px dashed #94a3b8", borderRadius: 10, background: "#fff", marginTop: 10 }}

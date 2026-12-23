@@ -2,6 +2,13 @@ name: Build CYBER CLIENT signed release APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - nexo-subscriptions-redesign
+    paths:
+      - "client/src/App.tsx"
+      - "client/public/app-icon.svg"
+      - ".github/workflows/client-release.yml"
 
 permissions:
   contents: read
@@ -84,6 +91,45 @@ jobs:
               raise SystemExit("Impossible de régler versionCode/versionName dans app/build.gradle")
           path.write_text(source)
           print(f"Android versionCode={os.environ['VERSION_CODE']} versionName={os.environ['VERSION_NAME']}")
+          PY
+
+      - name: Set Android minimum SDK
+        working-directory: client/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          candidates = [Path("variables.gradle"), Path("app/variables.gradle"), Path("app/build.gradle")]
+          changed = []
+          for path in candidates:
+              if not path.exists():
+                  continue
+              source = path.read_text()
+              updated, count = re.subn(
+                  r"(?m)^(\s*minSdkVersion\s*(?:=\s*)?)\d+",
+                  lambda match: match.group(1) + "26",
+                  source,
+              )
+              if count:
+                  path.write_text(updated)
+                  changed.append(str(path))
+          if not changed:
+              for path in Path(".").rglob("*.gradle"):
+                  if "build" in path.parts or ".gradle" in path.parts:
+                      continue
+                  source = path.read_text()
+                  updated, count = re.subn(
+                      r"(?m)^(\s*minSdkVersion\s*(?:=\s*)?)\d+",
+                      lambda match: match.group(1) + "26",
+                      source,
+                  )
+                  if count:
+                      path.write_text(updated)
+                      changed.append(str(path))
+          if not changed:
+              raise SystemExit("minSdkVersion introuvable dans les fichiers Gradle Android")
+          print("minSdkVersion réglé à 26 dans : " + ", ".join(changed))
           PY
 
       - name: Set Android app label

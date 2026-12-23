@@ -25,7 +25,6 @@ const PAYLABEL: Record<Pay, string> = {
   aucun: "Aucun paiement", non_confirme: "En attente", confirme: "Paiement confirmé", refuse: "Paiement refusé",
 };
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
-const servicePriceLabel = (service: Service) => service.pricingType === "admin" ? "Prix à confirmer" : service.pricingType === "from" ? "À partir de " + fcfa(service.startingPrice ?? service.price) : fcfa(discountedPrice(service.price));
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
 const whatsappHref = (phone: string, message: string) => {
@@ -229,10 +228,11 @@ const Sheet = ({ title, close, children }: { title: string; close: () => void; c
     </div>
   </div>
 );
-const Offline = ({ retry }: { retry: () => void }) => (
+const Offline = ({ retry, reason }: { retry: () => void; reason?: string }) => (
   <div className="offline">
     <div className="circle">📡</div><h1>Impossible de charger les données</h1>
     <p>NEXO n'arrive pas à joindre son service de données. Cela ne signifie pas forcément que votre téléphone est hors ligne.</p>
+    {reason && <p className="muted small" style={{ overflowWrap: "anywhere" }}>Diagnostic : {reason}</p>}
     <button className="btn" onClick={retry}>Réessayer</button>
   </div>
 );
@@ -1760,6 +1760,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     if (!s.pickupPoints.some(point => point.id === pickupPointId)) setPickupPointId(s.pickupPoints[0]?.id ?? "");
   }, [s.deliveryDigitalEnabled, s.deliveryHomeEnabled, s.deliveryPickupEnabled, s.deliveryHomeCities, s.pickupPoints]);
   const discountedPrice = (price: number) => Math.floor(price * (100 - s.discountPercent) / 100);
+  const servicePriceLabel = (service: Service) => service.pricingType === "admin" ? "Prix à confirmer" : service.pricingType === "from" ? "À partir de " + fcfa(service.startingPrice ?? service.price) : fcfa(discountedPrice(service.price));
   const toggleCart = (id: number) => {
     const alreadySelected = cart.includes(id);
     if (alreadySelected) {
@@ -1920,7 +1921,21 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                     const { InAppBrowser } = await import("@capacitor/inappbrowser");
                     // Garder l'application native ouverte derrière le paiement. À la fermeture
                     // du navigateur SebPay, vérifier le statut et rouvrir directement Commandes.
+                    let returnedFromSebPay = false;
+                    const paymentNavigation = await InAppBrowser.addListener("browserPageNavigationCompleted", (event) => {
+                      try {
+                        const returnUrl = new URL(event.url || "");
+                        const result = returnUrl.searchParams.get("payment") || "";
+                        if (["return", "cancel", "cancelled", "success", "failed"].includes(result) &&
+                            returnUrl.searchParams.has("return_token")) {
+                          returnedFromSebPay = true;
+                          // Ne pas laisser la page web de retour remplacer NEXO dans le navigateur intégré.
+                          void InAppBrowser.close();
+                        }
+                      } catch { /* navigation intermédiaire SebPay */ }
+                    });
                     const browserClosed = await InAppBrowser.addListener("browserClosed", () => {
+                      void paymentNavigation.remove();
                       setPayingOrderId(null);
                       setTab(1);
                       setOpen(detail.id);
@@ -1932,7 +1947,9 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                           setOpen(detail.id);
                           toast(paymentStatus.paid
                             ? "Paiement confirmé. Votre commande est ouverte dans NEXO."
-                            : "Retour du paiement reçu. Votre commande a été actualisée.");
+                            : returnedFromSebPay
+                              ? "Retour SebPay reçu. Votre commande a été actualisée dans NEXO."
+                              : "Navigateur fermé. Votre commande a été actualisée.");
                         } catch (verifyError: any) {
                           await reload();
                           setTab(1);
@@ -1970,6 +1987,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                       });
                     } catch (browserError) {
                       await browserClosed.remove();
+                      await paymentNavigation.remove();
                       throw browserError;
                     }
                     return;
@@ -2031,7 +2049,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         <section className="client-tools-shortcuts" aria-label="Outils gratuits pour les documents">
           <div className="client-tools-shortcuts-heading"><div><small>ACCÈS DIRECT</small><h2>Outils gratuits</h2><p>Choisissez un outil en touchant son icône.</p></div><button type="button" onClick={() => setTab(5)}>Tout voir <span>›</span></button></div>
           <div className="client-tools-shortcuts-grid">
-            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-pdf"><DocumentToolShortcutIcon id="pdf-word" /></span><b>PDF</b><small>Modifier</small></button>
+            <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-pdf"><DocumentToolShortcutIcon id="merge" /></span><b>Fusionner</b><small>PDF</small></button>
             <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-merge"><DocumentToolShortcutIcon id="merge" /></span><b>Fusionner</b><small>PDF</small></button>
             <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-split"><DocumentToolShortcutIcon id="split" /></span><b>Découper</b><small>PDF</small></button>
             <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-convert"><DocumentToolShortcutIcon id="word-pdf" /></span><b>Convertir</b><small>Fichiers</small></button>
@@ -2487,6 +2505,21 @@ function GuestPaymentReturn({ token, paymentResult }: { token: string; paymentRe
   </div>;
 }
 
+function SubscriptionPaymentReturn() {
+  const returnToApp = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("subscription_payment");
+    url.searchParams.delete("subscription_id");
+    window.location.replace(url.pathname + url.search + url.hash);
+  };
+  return <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 14, padding: 24, textAlign: "center" }}>
+    <Logo url={brand.logo} />
+    <h1>Retour de paiement SebPay</h1>
+    <p>Vous êtes revenu chez NEXO. La confirmation du paiement est vérifiée automatiquement par notre serveur. Si vous avez annulé le paiement, aucune formule ne sera activée.</p>
+    <button className="btn" style={{ width: "100%", maxWidth: 360 }} onClick={returnToApp}>Retourner à NEXO</button>
+  </div>;
+}
+
 function Main({ mode, user, toast, openClient, guest = false, onAuth }: { mode: "client" | "gestion"; user: Profile; toast: (t: string) => void; openClient: () => void; guest?: boolean; onAuth?: (signup?: boolean) => void }) {
   const { s, reload, err } = useCyber(user.role, user.id, guest);
   useEffect(() => {
@@ -2535,6 +2568,32 @@ function Main({ mode, user, toast, openClient, guest = false, onAuth }: { mode: 
 export default function App() {
   // Garder la hauteur initiale de l'application : le clavier doit se superposer,
   // pas réduire la coque et faire remonter la barre des onglets.
+  // Intercepter le bouton Retour Android au niveau natif : ne jamais laisser
+  // la WebView quitter NEXO pour revenir à la page du site dans le navigateur.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let handle: { remove: () => Promise<void> } | null = null;
+    let active = true;
+    void import("@capacitor/app").then(({ App: NativeApp }) =>
+      NativeApp.addListener("backButton", ({ canGoBack }) => {
+        // Ne naviguer en arrière que sur une entrée explicitement créée par NEXO.
+        if (window.history.state?.nexoInternal === true && canGoBack) {
+          window.history.back();
+          return;
+        }
+        // Les écrans/feuilles qui écoutent Escape peuvent se fermer proprement.
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      })
+    ).then((listener) => {
+      if (active) handle = listener;
+      else void listener.remove();
+    }).catch((error) => console.warn("NEXO Android back handler:", error));
+    return () => {
+      active = false;
+      if (handle) void handle.remove();
+    };
+  }, []);
+
   useEffect(() => {
     const setStableHeight = () => document.documentElement.style.setProperty("--cyber-stable-height", window.innerHeight + "px");
     setStableHeight();
@@ -2550,6 +2609,7 @@ export default function App() {
   const [authSignup, setAuthSignup] = useState(false);
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
+  const [offlineReason, setOfflineReason] = useState("");
   const [, setTick] = useState(0);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
 
@@ -2621,9 +2681,45 @@ export default function App() {
     return () => { active = false; window.clearTimeout(restoreWatchdog); data.subscription.unsubscribe(); };
   }, []);
   useEffect(() => {
-    const off = () => setOffline(true), on = () => setOffline(false);
-    window.addEventListener("offline", off); window.addEventListener("online", on);
-    return () => { window.removeEventListener("offline", off); window.removeEventListener("online", on); };
+    let active = true;
+    let timeoutId: number | undefined;
+
+    const checkDataService = async () => {
+      try {
+        // Teste la vraie API utilisée par l'application, pas seulement l'état Wi-Fi/4G d'Android.
+        const request = sb.from("services").select("id").limit(1);
+        const timeout = new Promise<never>((_, reject) => {
+          timeoutId = window.setTimeout(() => reject(new Error("NEXO_DATA_CHECK_TIMEOUT")), 12000);
+        });
+        const { error } = await Promise.race([request, timeout]);
+        if (!active) return;
+        const message = String(error?.message || "");
+        const transportFailure = /failed to fetch|network request failed|load failed|networkerror|timeout|connection refused|name not resolved/i.test(message);
+        // Une erreur SQL/RLS signifie que le serveur répond : ce n'est pas une panne réseau.
+        setOffline(transportFailure);
+        setOfflineReason(transportFailure ? (message || "Échec de connexion réseau") : "");
+      } catch (error) {
+        console.warn("NEXO data service check:", error);
+        if (active) { setOffline(true); setOfflineReason(error instanceof Error ? error.message : String(error)); }
+      } finally {
+        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+        timeoutId = undefined;
+      }
+    };
+
+    const check = () => { void checkDataService(); };
+    window.addEventListener("offline", check);
+    window.addEventListener("online", check);
+    window.addEventListener("nexo-check-service", check);
+    check();
+
+    return () => {
+      active = false;
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      window.removeEventListener("offline", check);
+      window.removeEventListener("online", check);
+      window.removeEventListener("nexo-check-service", check);
+    };
   }, []);
 
   const denied = user && mode === "gestion" && user.role !== "admin";
@@ -2632,20 +2728,22 @@ export default function App() {
   const paymentParams = new URLSearchParams(window.location.search);
   const paymentValue = paymentParams.get("payment") || "";
   const paymentReturnToken = paymentParams.get("return_token") || "";
+  const subscriptionPaymentReturn = paymentParams.get("subscription_payment") === "return";
   const isPaymentReturn = ["return", "cancel", "cancelled", "success", "failed"].includes(paymentValue)
     || !!paymentReturnToken;
   const paymentResult = /cancel/i.test(paymentValue) ? "cancel" : "return";
   return (
     <div className={`app ${mode === "client" ? "app-client" : "app-gestion"}`}>
 
-      {isPaymentReturn ? <GuestPaymentReturn token={paymentReturnToken} paymentResult={paymentResult} />
+      {subscriptionPaymentReturn ? <SubscriptionPaymentReturn />
+        : isPaymentReturn ? <GuestPaymentReturn token={paymentReturnToken} paymentResult={paymentResult} />
         : user === undefined ? <div className="pin" role="status" aria-live="polite" style={{ minHeight: "100dvh", display: "grid", alignContent: "center", justifyItems: "center", gap: 12 }}><Logo url={brand.logo} /><b>Ouverture de NEXO…</b><span className="muted small">Restauration de votre session</span></div>
         : user === null ? (mode === "client" && !authOpen ? <Main mode="client" user={{ id: "public-home", role: "client", phone: null, first_name: null, last_name: null } as Profile} toast={toast} openClient={() => undefined} guest onAuth={(signup) => { setAuthSignup(!!signup); setAuthOpen(true); }} /> : <Login toast={toast} allowSignup={mode === "client"} initialSignup={authSignup} onBack={mode === "client" ? () => setAuthOpen(false) : undefined} />)
         : denied ? <div className="pin"><Logo url={brand.logo} /><h1>Accès réservé</h1><p className="muted">Ce compte n'est pas administrateur.</p><button className="btn" onClick={() => sb.auth.signOut()}>Se déconnecter</button></div>
         : (!unlocked && !["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Nexo" : "Nexo Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
-      {offline && <Offline retry={() => setOffline(!navigator.onLine)} />}
+      {offline && <Offline reason={offlineReason} retry={() => window.dispatchEvent(new Event("nexo-check-service"))} />}
     </div>
   );
 }

@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { sb } from "./supabase";
 
 type Plan = { id: string; code: string; name: string; description: string | null; price_fcfa: number | null; duration_days: number | null; active: boolean; published: boolean; sort_order: number };
 type Service = { id: string; name: string; unit_label: string };
 type Entitlement = { plan_id: string; service_id: string; quota: number | null; max_units_per_action: number | null; enabled: boolean };
 type Subscription = { id?: string; plan_id: string; status: string; price_paid_fcfa: number; starts_at: string | null; ends_at: string | null };
+type QuotaStatus = { plan_code: string; service_name: string; used_units: number; quota: number | null; remaining_units: number; unlimited: boolean; period_end: string | null };
 
 const money = (value: number | null) => value === null ? "—" : value.toLocaleString("fr-FR") + " FCFA";
 const dateLabel = (value: string) => new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -14,6 +16,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
   const [services, setServices] = useState<Service[]>([]);
   const [entitlements, setEntitlements] = useState<Entitlement[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [cvQuota, setCvQuota] = useState<QuotaStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedPlan, setSelectedPlan] = useState("");
@@ -38,27 +41,118 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       if (!guest && userId) {
         const sub = await sb.from("cyber_subscriptions").select("plan_id,status,price_paid_fcfa,starts_at,ends_at").eq("client_id", userId).in("status", ["active", "suspended", "pending"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
         if (!live) return;
-        if (!sub.error) setSubscription(sub.data as Subscription | null);
+        if (!sub.error) {
+          setSubscription(sub.data as Subscription | null);
+          if (sub.data?.status === "active") {
+            const quota = await sb.rpc("get_cyber_service_quota_status", { p_service_code: "nexo_catalog_5" });
+            if (live && !quota.error && Array.isArray(quota.data) && quota.data[0]) setCvQuota(quota.data[0] as QuotaStatus);
+          }
+        }
       }
       setLoading(false);
     })().catch(() => { if (live) { setError("Impossible de charger les formules."); setLoading(false); } });
     return () => { live = false; };
   }, [userId, guest]);
 
-  const planName = (id: string) => plans.find(p => p.id === id)?.name || "Formule CYBER";
+  const planName = (id: string) => plans.find(p => p.id === id)?.name || "Formule NEXO";
   const choosePlan = async (plan: Plan) => {
     setSelectedPlan(plan.id);
     if (guest) { setNotice("Connectez-vous pour continuer."); onAuth?.(); return; }
     if (subscription?.status === "active") { setNotice("Un abonnement est déjà actif sur votre compte."); return; }
     setRequesting(true); setNotice("");
     try {
-      const { data, error } = await sb.rpc("request_cyber_subscription", { p_plan_id: plan.id });
+      const { data, error } = await sb.functions.invoke("create-sebpay-subscription-checkout", {
+        body: { plan_id: plan.id }
+      });
       if (error) throw error;
-      if (!data) throw new Error("La demande n’a pas pu être enregistrée.");
-      setSubscription({ id: data, plan_id: plan.id, status: "pending", price_paid_fcfa: 0, starts_at: null, ends_at: null });
-      setNotice("Demande enregistrée. Suivez les instructions de paiement communiquées par CYBER.");
+      if (data?.already_active || data?.already_paid) {
+        setNotice("Votre paiement est déjà enregistré. Actualisez votre compte dans un instant.");
+        return;
+      }
+      if (typeof data?.checkout_url !== "string" || !data.checkout_url.startsWith("https://")) {
+        throw new Error(data?.error || "Impossible d’ouvrir le paiement SebPay. Réessayez.");
+      }
+      if (Capacitor.isNativePlatform()) {
+        const { InAppBrowser, DefaultWebViewOptions } = await import("@capacitor/inappbrowser");
+        let returnedToMerchant = false;
+        let cancelledPayment = false;
+        let closed = false;
+        const refreshAfterReturn = async () => {
+          // Le webhook SebPay peut arriver quelques secondes après la redirection.
+          for (let attempt = 0; attempt < 4; attempt += 1) {
+            const sub = await sb.from("cyber_subscriptions")
+              .select("plan_id,status,price_paid_fcfa,starts_at,ends_at")
+              .eq("client_id", userId)
+              .in("status", ["active", "suspended", "pending"])
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (!sub.error && sub.data) {
+              setSubscription(sub.data as Subscription);
+              if (sub.data.status === "active") {
+                setNotice("Paiement confirmé. Votre formule est maintenant active dans NEXO.");
+                return;
+              }
+            }
+            if (attempt < 3) await new Promise(resolve => window.setTimeout(resolve, 2000));
+          }
+          setNotice("Retour dans NEXO effectué. La confirmation SebPay peut prendre quelques instants ; actualisez les formules dans un moment.");
+        };
+        let pageListener: { remove: () => Promise<void> } | null = null;
+        let closeListener: { remove: () => Promise<void> } | null = null;
+        const cleanup = () => {
+          if (closed) return;
+          closed = true;
+          void pageListener?.remove();
+          void closeListener?.remove();
+          if (returnedToMerchant && cancelledPayment) {
+            setNotice("Paiement annulé. Aucune formule n’a été activée. Vous pouvez reprendre le paiement depuis NEXO.");
+          } else if (returnedToMerchant) {
+            setNotice("Retour dans NEXO… vérification du paiement.");
+            void refreshAfterReturn();
+          }
+        };
+        pageListener = await InAppBrowser.addListener("browserPageNavigationCompleted", (event) => {
+          try {
+            const returnUrl = new URL(event.url || "");
+            const result = returnUrl.searchParams.get("subscription_payment") || "";
+            if (result === "return" || result === "cancel") {
+              returnedToMerchant = true;
+              cancelledPayment = result === "cancel";
+              // Ferme la page web de retour SebPay : l'utilisateur retrouve NEXO,
+              // sans rester sur le site marchand dans le navigateur intégré.
+              void InAppBrowser.close();
+            }
+          } catch { /* navigation intermédiaire SebPay */ }
+        });
+        closeListener = await InAppBrowser.addListener("browserClosed", cleanup);
+        try {
+          await InAppBrowser.openInWebView({
+            url: data.checkout_url,
+            options: {
+              ...DefaultWebViewOptions,
+              showURL: true,
+              showToolbar: true,
+              clearCache: false,
+              clearSessionCache: false,
+              mediaPlaybackRequiresUserAction: true,
+              closeButtonText: "Fermer",
+              showNavigationButtons: false,
+              leftToRight: true,
+              customWebViewUserAgent: null,
+              toolbarPosition: "TOP" as any,
+              android: { hardwareBack: true, allowZoom: false, pauseMedia: false },
+            },
+          });
+        } catch (browserError) {
+          cleanup();
+          throw browserError;
+        }
+      } else {
+        window.location.assign(data.checkout_url);
+      }
     } catch (e: any) {
-      setNotice(e?.message || "Impossible d’enregistrer la demande.");
+      setNotice(e?.message || "Impossible de préparer le paiement SebPay.");
     } finally { setRequesting(false); }
   };
 
@@ -103,7 +197,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
     <div className="cyber-plans">
       <button className="cp-back" onClick={onBack}>‹ Retour</button>
       <header className="cp-hero">
-        <div className="cp-eyebrow">CYBER · ABONNEMENTS</div>
+        <div className="cp-eyebrow">NEXO · ABONNEMENTS</div>
         <h1>Choisissez votre<br/>formule.</h1>
       </header>
 
@@ -111,8 +205,11 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
         <span className="cp-state-icon">{subscription.status === "pending" ? "…" : "✓"}</span>
         <div>
           <strong>{subscription.status === "pending" ? "Demande en attente" : planName(subscription.plan_id)}</strong>
-          <small>{subscription.status === "pending" ? "En attente de paiement et d’activation" : "Actif · " + money(subscription.price_paid_fcfa)}</small>
+          <small>{subscription.status === "pending" ? "Finalisez le paiement SebPay pour activer votre formule automatiquement" : "Actif · " + money(subscription.price_paid_fcfa)}</small>
           {subscription.ends_at && <small>Renouvellement à effectuer avant le {dateLabel(subscription.ends_at)}</small>}
+          {cvQuota && <small style={{display:"block",marginTop:8,padding:"8px 10px",borderRadius:9,background:"#e7f6ed",color:"#176b43",fontWeight:800}}>
+            CV utilisés : {cvQuota.used_units}{cvQuota.unlimited ? " · Illimité" : " / " + cvQuota.quota + " · Restants : " + cvQuota.remaining_units}
+          </small>}
         </div>
       </div>}
 
@@ -136,8 +233,8 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
             const quota = ent.quota === null ? "Illimité" : ent.quota + " " + service.unit_label + (ent.quota > 1 ? "s" : "");
             return <li key={ent.service_id}><span className="cp-tick">✓</span><span><strong>{service.name}</strong><br/><span className="cp-muted">{quota}</span></span></li>;
           })}</ul> : <p className="cp-muted">Avantages en cours de configuration.</p>}
-          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "pending" || subscription?.status === "active"} onClick={() => void choosePlan(plan)}>
-            {requesting && selectedPlan === plan.id ? "Traitement…" : subscription?.status === "pending" ? "Demande envoyée" : subscription?.status === "active" ? "Abonnement actif" : configured ? "Choisir cette formule" : "Indisponible"}
+          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "active"} onClick={() => void choosePlan(plan)}>
+            {requesting && selectedPlan === plan.id ? "Préparation du paiement…" : subscription?.status === "active" ? "Abonnement actif" : subscription?.status === "pending" ? "Reprendre le paiement" : configured ? "S’abonner et payer" : "Indisponible"}
           </button>
         </section>;
       })}
