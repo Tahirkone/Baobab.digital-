@@ -75,6 +75,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       if (Capacitor.isNativePlatform()) {
         const { InAppBrowser, DefaultWebViewOptions } = await import("@capacitor/inappbrowser");
         let returnedToMerchant = false;
+        let cancelledPayment = false;
         let closed = false;
         const refreshAfterReturn = async () => {
           // Le webhook SebPay peut arriver quelques secondes après la redirection.
@@ -104,7 +105,9 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
           closed = true;
           void pageListener?.remove();
           void closeListener?.remove();
-          if (returnedToMerchant) {
+          if (returnedToMerchant && cancelledPayment) {
+            setNotice("Paiement annulé. Aucune formule n’a été activée. Vous pouvez reprendre le paiement depuis NEXO.");
+          } else if (returnedToMerchant) {
             setNotice("Retour dans NEXO… vérification du paiement.");
             void refreshAfterReturn();
           }
@@ -115,6 +118,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
             const result = returnUrl.searchParams.get("subscription_payment") || "";
             if (result === "return" || result === "cancel") {
               returnedToMerchant = true;
+              cancelledPayment = result === "cancel";
               // Ferme la page web de retour SebPay : l'utilisateur retrouve NEXO,
               // sans rester sur le site marchand dans le navigateur intégré.
               void InAppBrowser.close();
