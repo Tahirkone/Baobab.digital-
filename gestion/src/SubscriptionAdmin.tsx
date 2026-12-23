@@ -140,7 +140,8 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
   };
 
   const savePlanServices = async (plan:Plan) => {
-    const payload = services.map(service => {
+    let payload: {plan_id:string;service_id:string;quota:number|null;max_units_per_action:number|null;enabled:boolean}[];
+    try { payload = services.map(service => {
       const key=entitlementKey(plan.id,service.id);
       const value=entitlementForms[key] || {quota:"",max:"",enabled:false};
       const quota=value.quota.trim()===""?null:Number(value.quota);
@@ -148,7 +149,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
       if(quota!==null && (!Number.isInteger(quota)||quota<0)) throw new Error("Le quota doit être un entier positif ou vide pour illimité.");
       if(max!==null && (!Number.isInteger(max)||max<1)) throw new Error("La limite par action doit être un entier supérieur à zéro ou vide.");
       return {plan_id:plan.id,service_id:service.id,quota,max_units_per_action:max,enabled:value.enabled};
-    });
+    }); } catch(e:any) { toast(e?.message || "Vérifiez les quantités saisies."); return; }
     setBusy("services:"+plan.id);
     try {
       if(payload.length){
@@ -185,7 +186,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
     if(!window.confirm("Refuser cette demande d’abonnement ?")) return;
     setBusy(request.id);
     try {
-      const {error} = await sb.from("cyber_subscriptions").update({status:"cancelled",admin_note:"Demande refusée par CYBER",updated_at:new Date().toISOString()}).eq("id",request.id).eq("status","pending");
+      const {error} = await sb.from("cyber_subscriptions").update({status:"cancelled",admin_note:"Demande refusée par NEXO",updated_at:new Date().toISOString()}).eq("id",request.id).eq("status","pending");
       if(error) throw error;
       toast("Demande refusée.");
       await refresh();
