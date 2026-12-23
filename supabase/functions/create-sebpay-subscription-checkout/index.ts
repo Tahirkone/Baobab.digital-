@@ -50,9 +50,9 @@ Deno.serve(async (req) => {
 
   let externalReference = "";
   let {data:payment,error:paymentError} = await admin.from("cyber_subscription_payments")
-    .select("id,provider_ref,external_reference,amount_fcfa,status").eq("subscription_id",subscription.id).eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
+    .select("id,provider_ref,external_reference,amount_fcfa,duration_days,status").eq("subscription_id",subscription.id).eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
   if (paymentError) return json({error:"Impossible de vérifier le paiement existant."},500,headers);
-  if (payment && (Number(payment.amount_fcfa)!==amount || payment.external_reference!==externalReference))
+  if (payment && (Number(payment.amount_fcfa)!==amount || Number(payment.duration_days)!==Number(plan.duration_days) || payment.external_reference!==externalReference))
     return json({error:"Le prix de la formule a changé. Contactez NEXO avant de continuer."},409,headers);
   if (payment?.status === "confirmed") return json({already_paid:true},200,headers);
   if (payment?.provider_ref) {
@@ -81,10 +81,10 @@ Deno.serve(async (req) => {
     const paymentId = crypto.randomUUID();
     externalReference = "NEXO-SUB-" + subscription.id + "-" + paymentId;
     const {data:created,error:createError} = await admin.from("cyber_subscription_payments").insert({
-      id:paymentId,subscription_id:subscription.id,external_reference:externalReference,amount_fcfa:amount,status:"pending"
+      id:paymentId,subscription_id:subscription.id,external_reference:externalReference,amount_fcfa:amount,duration_days:plan.duration_days,status:"pending"
     }).select("id").single();
     if (createError || !created) return json({error:"Impossible de préparer le paiement. Réessayez."},409,headers);
-    payment = {id:created.id,provider_ref:null,external_reference:externalReference,amount_fcfa:amount,status:"pending"};
+    payment = {id:created.id,provider_ref:null,external_reference:externalReference,amount_fcfa:amount,duration_days:plan.duration_days,status:"pending"};
   } else { externalReference = payment.external_reference; }
 
   const callback = url.replace(/\/$/,"")+"/functions/v1/sebpay-subscription-webhook";
