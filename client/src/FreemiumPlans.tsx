@@ -200,6 +200,9 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
           <strong>{subscription.status === "pending" ? "Demande en attente" : planName(subscription.plan_id)}</strong>
           <small>{subscription.status === "pending" ? "Finalisez le paiement SebPay pour activer votre formule automatiquement" : "Actif · " + money(subscription.price_paid_fcfa)}</small>
           {subscription.ends_at && <small>Renouvellement à effectuer avant le {dateLabel(subscription.ends_at)}</small>}
+          {cvQuota && <small style={{display:"block",marginTop:8,padding:"8px 10px",borderRadius:9,background:"#e7f6ed",color:"#176b43",fontWeight:800}}>
+            CV utilisés : {cvQuota.used_units}{cvQuota.unlimited ? " · Illimité" : " / " + cvQuota.quota + " · Restants : " + cvQuota.remaining_units}
+          </small>}
         </div>
       </div>}
 
