@@ -108,7 +108,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
   const addService = async () => {
     const name = newService.name.trim();
     if (name.length < 2 || name.length > 70) { toast("Saisissez un nom de service (2 à 70 caractères)."); return; }
-    const base = name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,32);
+    const base = name.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,32);
     setBusy("add-service");
     try { const { error } = await sb.from("cyber_subscription_services").insert({ code:(base||"service")+"_"+Date.now().toString(36), name, unit_label:newService.unit.trim()||"unités", active:true }); if(error) throw error; setNewService({name:"",unit:"unités"}); toast("Service ajouté."); await refresh(); }
     catch(e:any) { toast(e?.message || "Impossible d’ajouter ce service."); } finally { setBusy(""); }
