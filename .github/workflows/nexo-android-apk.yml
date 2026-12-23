@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - cyber-adaptation
+      - nexo-subscriptions-redesign
     paths:
       - "client/**"
       - ".github/workflows/nexo-android-apk.yml"
