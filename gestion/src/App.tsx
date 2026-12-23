@@ -1206,7 +1206,30 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               toast(error?.message || "Impossible de préparer les formules CV.");
             }
           }}>Préparer les deux formules CV</button>
-          <p className="small muted">Après préparation, modifiez chaque prix dans la liste des prestations. Activez ensuite « CV autonome » et « CV réalisé par l’administration ».</p>
+          <p className="small muted">Après préparation, vous pouvez saisir ici les deux tarifs séparément. Enregistrez chaque prix : l'activation reste indépendante dans la liste des prestations.</p>
+          {[
+            { key: "autonome", label: "CV autonome", match: (name: string) => /^cv\\s*(autonome|en ligne|créé par le client)$/i.test(name.trim()) },
+            { key: "admin", label: "CV réalisé par l’administration", match: (name: string) => /cv.*administration|administration.*cv/i.test(name) },
+          ].map((formula) => {
+            const service = s.services.find((x) => x.kind === "prestation" && formula.match(x.name));
+            return <form key={formula.key} className="card" style={{marginTop:12}} onSubmit={async (event) => {
+              event.preventDefault();
+              if (!service) { toast("Préparez d'abord les deux formules CV."); return; }
+              const form = event.currentTarget;
+              const price = Math.max(0, Number(new FormData(form).get("cv_price")) || 0);
+              try {
+                await act.saveService({ ...service, price, pricingType: "fixed" });
+                toast("Prix de " + formula.label + " enregistré : " + price.toLocaleString("fr-FR") + " FCFA");
+                await reload();
+              } catch (error: any) { toast(error?.message || "Impossible d'enregistrer ce prix."); }
+            }}>
+              <b>{formula.label}</b>
+              {service ? <>
+                <Field label="Prix (FCFA)"><input name="cv_price" type="number" min="0" step="1" required defaultValue={service.price} /></Field>
+                <button className="btn" type="submit">Enregistrer ce prix</button>
+              </> : <p className="small muted">Formule non préparée. Appuyez d'abord sur « Préparer les deux formules CV ».</p>}
+            </form>;
+          })}
         </section>
         {SERVICE_CATEGORIES.map((category) => {
           const categoryServices = s.services.filter((x) => (x.category || "secretariat_documents") === category.value);
