@@ -17,7 +17,7 @@ Deno.serve(async(req)=>{
   const expected=hex(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(timestamp+"."+raw))).toLowerCase();
   if(!signatures.some(x=>safeEqual(expected,x.toLowerCase())))return json({error:"Signature invalide."},401);
   let event:any;try{event=JSON.parse(raw);}catch{return json({error:"JSON invalide."},400);}
-  if(typeof event.event_id!=="string"||typeof event.external_reference!=="string"||!Number.isSafeInteger(Number(event.amount))||
+  if(typeof event.event_id!=="string"||typeof event.event!=="string"||typeof event.external_reference!=="string"||!Number.isSafeInteger(Number(event.amount))||
     Number(event.amount)<=0||event.currency!=="XOF"||!["approved","rejected"].includes(event.status))return json({error:"Notification incomplète."},400);
   if(event.status!=="approved")return json({received:true,pending:true});
   const sessionId=typeof event.checkout_session_id==="string"?event.checkout_session_id:"";
