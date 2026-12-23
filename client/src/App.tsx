@@ -477,7 +477,11 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const checkForUpdate = async () => {
     setUpdateStatus("checking");
     try {
-      const response = await fetch("/version.json?check=" + Date.now(), { cache: "no-store" });
+      // Une APK Capacitor utilise capacitor://localhost : elle doit vérifier la version publiée sur le site CLIENT, pas son fichier local embarqué.
+      const versionUrl = Capacitor.isNativePlatform()
+        ? "https://cyber-client-live.konetahir10.workers.dev/version.json"
+        : "/version.json";
+      const response = await fetch(versionUrl + "?check=" + Date.now(), { cache: "no-store" });
       if (!response.ok) throw new Error("Impossible de vérifier la version.");
       const info = await response.json() as { version?: string };
       if (!info.version) throw new Error("Version distante invalide.");
