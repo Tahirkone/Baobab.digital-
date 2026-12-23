@@ -1189,7 +1189,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <p className="small muted">Préparez les deux prestations séparées. Les nouveaux tarifs sont créés désactivés pour éviter toute commande gratuite avant votre réglage.</p>
           <button className="btn" onClick={async () => {
             try {
-              const autonomous = s.services.find((x) => x.kind === "prestation" && /^cv\\s*(autonome|en ligne|créé par le client)$/i.test(x.name.trim()));
+              const autonomous = s.services.find((x) => x.kind === "prestation" && /^cv\s*(autonome|en ligne|créé par le client)$/i.test(x.name.trim()));
               const legacy = s.services.find((x) => x.kind === "prestation" && /^(cv professionnel|création de cv|cv)$/i.test(x.name.trim()));
               if (!autonomous && legacy) {
                 await act.saveService({ ...legacy, name: "CV autonome", desc: "Le client crée et personnalise lui-même son CV dans NEXO." });
