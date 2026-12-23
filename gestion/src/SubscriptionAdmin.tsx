@@ -154,7 +154,18 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
         const {error}=await sb.from("cyber_plan_entitlements").upsert(payload,{onConflict:"plan_id,service_id"});
         if(error) throw error;
       }
-      toast("Les services de la formule ont été enregistrés.");
+      const selectedCount=payload.filter(item=>item.enabled).length;
+      const value=editing[plan.id];
+      const price=Number(value?.price);
+      const days=Number(value?.days);
+      const ready=selectedCount>0 && value?.active && Number.isInteger(price) && price>0 && Number.isInteger(days) && days>0;
+      if(ready){
+        const {error}=await sb.from("cyber_subscription_plans").update({active:true,published:true,price_fcfa:price,duration_days:days,updated_at:new Date().toISOString()}).eq("id",plan.id);
+        if(error) throw error;
+        toast("Formule publiée : elle est maintenant visible chez les clients.");
+      } else {
+        toast("Services enregistrés. Pour afficher la formule aux clients, activez-la et vérifiez son prix et sa durée.");
+      }
       await refresh();
     } catch(e:any) { toast(e?.message || "Impossible d’enregistrer les services."); }
     finally { setBusy(""); }
@@ -192,7 +203,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
     <div className="sub-hero">
       <div style={{fontSize:10,fontWeight:900,letterSpacing:1.4,color:"#d4e6ff"}}>ESPACE ADMINISTRATEUR · NEXO</div>
       <h1>Abonnements</h1>
-      <p>Créez vos formules et choisissez simplement les services et les quantités incluses.</p>
+      <p>Toutes les prestations du catalogue NEXO sont disponibles ici. Cochez celles à inclure et indiquez les quotas.</p>
     </div>
 
     {loading ? <p className="sub-muted">Chargement des abonnements…</p> : <>
@@ -210,7 +221,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
       </details>
 
       <details className="sub-card">
-        <summary className="sub-summary"><div><h2>＋ Ajouter un service</h2><div className="sub-muted">Ex. CV, lettre de motivation, exposé, conversation…</div></div><span className="sub-pill">{services.length} services</span></summary>
+        <summary className="sub-summary"><div><h2>＋ Ajouter un service</h2><div className="sub-muted">Ajoutez aussi des services personnalisés qui ne figurent pas au catalogue.</div></div><span className="sub-pill">{services.length} services</span></summary>
         <div style={{marginTop:12}}>
           <label className="sub-field"><span>Nom du service</span><input value={newService.name} onChange={e=>setNewService(v=>({...v,name:e.target.value}))} placeholder="Ex. Exposé"/></label>
           <div className="sub-grid">
