@@ -25,7 +25,7 @@ const PAYLABEL: Record<Pay, string> = {
   aucun: "Aucun paiement", non_confirme: "En attente", confirme: "Paiement confirmé", refuse: "Paiement refusé",
 };
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
-const servicePriceLabel = (service: Service) => service.pricingType === "admin" ? "Prix à confirmer" : service.pricingType === "from" ? "À partir de " + fcfa(service.startingPrice ?? service.price) : fcfa(discountedPrice(service.price));
+const servicePriceLabel = (service: Service) => service.pricingType === "admin" ? "Prix à confirmer" : service.pricingType === "from" ? "À partir de " + fcfa(service.startingPrice ?? service.price) : fcfa(service.price);
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
 const whatsappHref = (phone: string, message: string) => {
