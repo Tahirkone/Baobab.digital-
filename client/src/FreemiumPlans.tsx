@@ -6,6 +6,7 @@ type Plan = { id: string; code: string; name: string; description: string | null
 type Service = { id: string; name: string; unit_label: string };
 type Entitlement = { plan_id: string; service_id: string; quota: number | null; max_units_per_action: number | null; enabled: boolean };
 type Subscription = { id?: string; plan_id: string; status: string; price_paid_fcfa: number; starts_at: string | null; ends_at: string | null };
+type QuotaStatus = { plan_code: string; service_name: string; used_units: number; quota: number | null; remaining_units: number; unlimited: boolean; period_end: string | null };
 
 const money = (value: number | null) => value === null ? "—" : value.toLocaleString("fr-FR") + " FCFA";
 const dateLabel = (value: string) => new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -15,6 +16,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
   const [services, setServices] = useState<Service[]>([]);
   const [entitlements, setEntitlements] = useState<Entitlement[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [cvQuota, setCvQuota] = useState<QuotaStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedPlan, setSelectedPlan] = useState("");
@@ -39,7 +41,13 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       if (!guest && userId) {
         const sub = await sb.from("cyber_subscriptions").select("plan_id,status,price_paid_fcfa,starts_at,ends_at").eq("client_id", userId).in("status", ["active", "suspended", "pending"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
         if (!live) return;
-        if (!sub.error) setSubscription(sub.data as Subscription | null);
+        if (!sub.error) {
+          setSubscription(sub.data as Subscription | null);
+          if (sub.data?.status === "active") {
+            const quota = await sb.rpc("get_cyber_service_quota_status", { p_service_code: "nexo_catalog_5" });
+            if (live && !quota.error && Array.isArray(quota.data) && quota.data[0]) setCvQuota(quota.data[0] as QuotaStatus);
+          }
+        }
       }
       setLoading(false);
     })().catch(() => { if (live) { setError("Impossible de charger les formules."); setLoading(false); } });
