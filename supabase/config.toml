@@ -27,3 +27,9 @@ verify_jwt = false
 
 [functions.cyber-ocr]
 verify_jwt = false
+
+[functions.create-sebpay-subscription-checkout]
+verify_jwt = true
+
+[functions.sebpay-subscription-webhook]
+verify_jwt = false
