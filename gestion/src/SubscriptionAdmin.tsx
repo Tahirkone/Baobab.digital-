@@ -18,6 +18,7 @@ type PlanEdit = { name: string; description: string; price: string; days: string
 const entitlementKey = (planId: string, serviceId: string) => planId + ":" + serviceId;
 
 const money = (value: number) => value.toLocaleString("fr-FR") + " FCFA";
+const methodLabel: Record<string,string> = { orange_money: "Orange Money", moov_money: "Moov Money", cash: "Espèces", sebpay: "SebPay" };
 
 export default function SubscriptionAdmin({ clients, toast, back }: {
   clients: Client[]; toast: (message: string) => void; back: () => void;
