@@ -1184,6 +1184,30 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div className="row between"><b>Afficher « Matériels informatiques »</b><Switch on={s.showHardwareSection} set={(v) => void updateHomeSections({ show_hardware_section: v })} /></div>
           <p className="small muted">Les matériels affichés sont ceux que vous ajoutez dans cette page avec le type « Matériel informatique à vendre » et qui sont actifs. Les modifications du stock, du prix et de la disponibilité sont reprises automatiquement.</p>
         </section>
+        <section className="card" style={{border:"1px solid var(--line, #dbe4f0)"}}>
+          <h2>Formules de création de CV</h2>
+          <p className="small muted">Préparez les deux prestations séparées. Les nouveaux tarifs sont créés désactivés pour éviter toute commande gratuite avant votre réglage.</p>
+          <button className="btn" onClick={async () => {
+            try {
+              const autonomous = s.services.find((x) => x.kind === "prestation" && /^cv\\s*(autonome|en ligne|créé par le client)$/i.test(x.name.trim()));
+              const legacy = s.services.find((x) => x.kind === "prestation" && /^(cv professionnel|création de cv|cv)$/i.test(x.name.trim()));
+              if (!autonomous && legacy) {
+                await act.saveService({ ...legacy, name: "CV autonome", desc: "Le client crée et personnalise lui-même son CV dans NEXO." });
+              } else if (!autonomous) {
+                await act.saveService({ name: "CV autonome", desc: "Le client crée et personnalise lui-même son CV dans NEXO.", price: 0, pricingType: "fixed", active: false, kind: "prestation", category: "secretariat_documents" });
+              }
+              const adminCv = s.services.find((x) => x.kind === "prestation" && /cv.*administration|administration.*cv/i.test(x.name));
+              if (!adminCv) {
+                await act.saveService({ name: "CV réalisé par l’administration", desc: "Réalisation du CV par l'équipe NEXO à partir des informations du client.", price: 0, pricingType: "fixed", active: false, kind: "prestation", category: "secretariat_documents" });
+              }
+              toast("Les deux formules CV sont préparées. Définissez leurs prix puis activez-les.");
+              await reload();
+            } catch (error: any) {
+              toast(error?.message || "Impossible de préparer les formules CV.");
+            }
+          }}>Préparer les deux formules CV</button>
+          <p className="small muted">Après préparation, modifiez chaque prix dans la liste des prestations. Activez ensuite « CV autonome » et « CV réalisé par l’administration ».</p>
+        </section>
         {SERVICE_CATEGORIES.map((category) => {
           const categoryServices = s.services.filter((x) => (x.category || "secretariat_documents") === category.value);
           return <section className="card" key={category.value}>
