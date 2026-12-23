@@ -97,17 +97,39 @@ jobs:
         working-directory: client/android
         run: |
           python3 - <<'PY'
-          import re
           from pathlib import Path
-          path = Path("app/build.gradle")
-          source = path.read_text()
-          source, count = re.subn(r"(?m)^(\\s*minSdkVersion\\s+)\\d+", r"\\g<1>26", source, count=1)
-          if count == 0:
-              source, count = re.subn(r"(?m)^(\\s*minSdk\\s*=\\s*)\\d+", r"\\g<1>26", source, count=1)
-          if count != 1:
-              raise SystemExit("Impossible de régler minSdk à 26 dans app/build.gradle")
-          path.write_text(source)
-          print("Android minSdk réglé à 26 (Android 8.0+)")
+          import re
+
+          candidates = [Path("variables.gradle"), Path("app/variables.gradle"), Path("app/build.gradle")]
+          changed = []
+          for path in candidates:
+              if not path.exists():
+                  continue
+              source = path.read_text()
+              updated, count = re.subn(
+                  r"(?m)^(\s*minSdkVersion\s*(?:=\s*)?)\d+",
+                  lambda match: match.group(1) + "26",
+                  source,
+              )
+              if count:
+                  path.write_text(updated)
+                  changed.append(str(path))
+          if not changed:
+              for path in Path(".").rglob("*.gradle"):
+                  if "build" in path.parts or ".gradle" in path.parts:
+                      continue
+                  source = path.read_text()
+                  updated, count = re.subn(
+                      r"(?m)^(\s*minSdkVersion\s*(?:=\s*)?)\d+",
+                      lambda match: match.group(1) + "26",
+                      source,
+                  )
+                  if count:
+                      path.write_text(updated)
+                      changed.append(str(path))
+          if not changed:
+              raise SystemExit("minSdkVersion introuvable dans les fichiers Gradle Android")
+          print("minSdkVersion réglé à 26 dans : " + ", ".join(changed))
           PY
 
       - name: Set Android app label
