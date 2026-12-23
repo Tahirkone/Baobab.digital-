@@ -33,6 +33,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
   const [services,setServices] = useState<Service[]>([]);
   const [entitlementForms,setEntitlementForms] = useState<Record<string,EntitlementForm>>({});
   const [newPlan,setNewPlan] = useState({name:"",description:"",price:"",days:""});
+  const [newService,setNewService] = useState({name:"",unit:"unités"});
 
   const refresh = async () => {
     setLoading(true);
@@ -102,6 +103,21 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
       await refresh();
     } catch(e:any) { toast(e?.message || "Impossible d’enregistrer la formule."); }
     finally { setBusy(""); }
+  };
+
+  const addService = async () => {
+    const name = newService.name.trim();
+    if (name.length < 2 || name.length > 70) { toast("Saisissez un nom de service (2 à 70 caractères)."); return; }
+    const base = name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,32);
+    setBusy("add-service");
+    try { const { error } = await sb.from("cyber_subscription_services").insert({ code:(base||"service")+"_"+Date.now().toString(36), name, unit_label:newService.unit.trim()||"unités", active:true }); if(error) throw error; setNewService({name:"",unit:"unités"}); toast("Service ajouté."); await refresh(); }
+    catch(e:any) { toast(e?.message || "Impossible d’ajouter ce service."); } finally { setBusy(""); }
+  };
+  const removeService = async (service:Service) => {
+    if (!window.confirm("Retirer « "+service.name+" » de la liste ? Les anciens historiques seront conservés.")) return;
+    setBusy("remove-service:"+service.id);
+    try { const {error}=await sb.from("cyber_subscription_services").update({active:false}).eq("id",service.id); if(error) throw error; toast("Service retiré."); await refresh(); }
+    catch(e:any) { toast(e?.message || "Impossible de retirer ce service."); } finally { setBusy(""); }
   };
 
   const saveEntitlement = async (plan:Plan, service:Service) => {
@@ -192,24 +208,24 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
           </article>;
         })}
       </section>
-      <section className="card">
-        <h2>Services inclus et quotas</h2>
-        <p className="small muted">Configurez ce que chaque formule autorise. Un quota vide signifie illimité ; désactivez un service pour ne pas l’inclure. Les quotas sont calculés par période d’abonnement (ou par mois pour l’accès gratuit).</p>
-        {plans.map(plan=><article key={plan.id} className="card" style={{margin:"12px 0",padding:14}}>
-          <b>{plan.name}</b>
-          {services.filter(service=>service.active).map(service=>{
-            const key=entitlementKey(plan.id,service.id);
-            const value=entitlementForms[key] || {quota:"",max:"",enabled:false};
-            return <div key={key} style={{borderTop:"1px solid var(--border, #ddd)",paddingTop:10,marginTop:10}}>
-              <label className="list-row"><input type="checkbox" checked={value.enabled} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...value,enabled:e.target.checked}}))}/><b>{service.name}</b><span className="small muted">({service.unit_label})</span></label>
-              <div className="grid-two">
-                <label className="field"><span>Quota par période</span><input inputMode="numeric" value={value.quota} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...value,quota:e.target.value}}))} placeholder="Vide = illimité"/></label>
-                <label className="field"><span>Maximum par action</span><input inputMode="numeric" value={value.max} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...value,max:e.target.value}}))} placeholder="Vide = sans limite"/></label>
-              </div>
-              <button className="btn small" disabled={busy==="ent:"+key} onClick={()=>void saveEntitlement(plan,service)}>{busy==="ent:"+key?"Enregistrement…":"Enregistrer ce service"}</button>
-            </div>;
-          })}
+      <section className="card" style={{borderRadius:20}}>
+        <h2>Services des formules</h2>
+        <p className="small muted">Ajoutez les services une seule fois, puis choisissez ce qui est inclus dans chaque formule et la quantité offerte.</p>
+        <div style={{padding:14,borderRadius:16,background:"#f4f7fc",border:"1px solid #e2eaf5"}}>
+          <b>Ajouter un service</b>
+          <label className="field"><span>Nom du service</span><input value={newService.name} onChange={e=>setNewService(v=>({...v,name:e.target.value}))} placeholder="Ex. CV professionnel"/></label>
+          <div className="grid-two"><label className="field"><span>Unité</span><input value={newService.unit} onChange={e=>setNewService(v=>({...v,unit:e.target.value}))} placeholder="CV, lettres, exposés…"/></label><div style={{display:"flex",alignItems:"end"}}><button className="btn small" style={{width:"100%"}} disabled={busy==="add-service"} onClick={()=>void addService()}>{busy==="add-service"?"Ajout…":"＋ Ajouter"}</button></div></div>
+        </div>
+        {plans.filter(plan=>plan.code!=="gratuit").map(plan=><article key={plan.id} style={{border:"1px solid #e2eaf5",borderRadius:17,padding:14,marginTop:14,background:"#fff"}}>
+          <div className="row between" style={{alignItems:"center",marginBottom:10}}><div><b style={{fontSize:17}}>{plan.name}</b><div className="small muted">{money(plan.price_fcfa||0)} · {plan.duration_days||"—"} jours</div></div><span className="badge">{services.filter(service=>entitlementForms[entitlementKey(plan.id,service.id)]?.enabled).length} inclus</span></div>
+          {services.length===0 ? <p className="small muted">Ajoutez d’abord un service ci-dessus.</p> : services.map(service=>{const key=entitlementKey(plan.id,service.id);const value=entitlementForms[key]||{quota:"",max:"",enabled:false};return <div key={key} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 104px auto",gap:8,alignItems:"center",padding:"10px 0",borderTop:"1px solid #edf1f6"}}>
+            <label style={{display:"flex",alignItems:"center",gap:8,minWidth:0,fontWeight:700,fontSize:13}}><input type="checkbox" checked={value.enabled} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...value,enabled:e.target.checked}}))}/><span>{service.name}<small style={{display:"block",fontWeight:400,color:"#718096"}}>{service.unit_label}</small></span></label>
+            <input aria-label={"Quantité de "+service.name} inputMode="numeric" disabled={!value.enabled} value={value.quota} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...value,quota:e.target.value}}))} placeholder="Illimité" style={{width:"100%",minWidth:0,padding:"10px 8px",border:"1px solid #dce5f0",borderRadius:10,opacity:value.enabled?1:.5}}/>
+            <button className="btn small" disabled={busy==="ent:"+key} onClick={()=>void saveEntitlement(plan,service)}>{busy==="ent:"+key?"…":"OK"}</button>
+          </div>;})}
         </article>)}
+        <div style={{marginTop:14,padding:12,borderRadius:12,background:"#f5f8fc",color:"#64748b",fontSize:12}}>Cochez un service, saisissez 100 pour 100 CV, ou laissez la quantité vide pour « Illimité », puis touchez OK.</div>
+        <div style={{marginTop:12}}><b>Services disponibles</b>{services.map(service=><div className="list-row" key={service.id}><div className="grow"><b>{service.name}</b><div className="small muted">{service.unit_label}</div></div><button className="btn small second" disabled={busy==="remove-service:"+service.id} onClick={()=>void removeService(service)}>Retirer</button></div>)}</div>
       </section>
       <section className="card">
         <h2>Demandes en attente ({pending.length})</h2>
