@@ -45,7 +45,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
     return () => { live = false; };
   }, [userId, guest]);
 
-  const planName = (id: string) => plans.find(p => p.id === id)?.name || "Formule CYBER";
+  const planName = (id: string) => plans.find(p => p.id === id)?.name || "Formule NEXO";
   const choosePlan = async (plan: Plan) => {
     setSelectedPlan(plan.id);
     if (guest) { setNotice("Connectez-vous pour continuer."); onAuth?.(); return; }
@@ -56,7 +56,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       if (error) throw error;
       if (!data) throw new Error("La demande n’a pas pu être enregistrée.");
       setSubscription({ id: data, plan_id: plan.id, status: "pending", price_paid_fcfa: 0, starts_at: null, ends_at: null });
-      setNotice("Demande enregistrée. Suivez les instructions de paiement communiquées par CYBER.");
+      setNotice("Demande enregistrée. Suivez les instructions de paiement communiquées par NEXO.");
     } catch (e: any) {
       setNotice(e?.message || "Impossible d’enregistrer la demande.");
     } finally { setRequesting(false); }
@@ -103,7 +103,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
     <div className="cyber-plans">
       <button className="cp-back" onClick={onBack}>‹ Retour</button>
       <header className="cp-hero">
-        <div className="cp-eyebrow">CYBER · ABONNEMENTS</div>
+        <div className="cp-eyebrow">NEXO · ABONNEMENTS</div>
         <h1>Choisissez votre<br/>formule.</h1>
       </header>
 
