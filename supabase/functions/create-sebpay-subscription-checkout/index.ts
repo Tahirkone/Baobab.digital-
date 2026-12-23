@@ -48,9 +48,9 @@ Deno.serve(async (req) => {
   if (planError || !plan || !plan.active || !plan.published || !Number.isSafeInteger(amount) || amount < 1 || !Number.isInteger(plan.duration_days) || plan.duration_days < 1)
     return json({error:"Le prix ou la durée de cette formule n’est pas correctement configuré."},409,headers);
 
-  const externalReference = "NEXO-SUB-" + subscription.id;
+  let externalReference = "";
   let {data:payment,error:paymentError} = await admin.from("cyber_subscription_payments")
-    .select("id,provider_ref,external_reference,amount_fcfa,status").eq("subscription_id",subscription.id).maybeSingle();
+    .select("id,provider_ref,external_reference,amount_fcfa,status").eq("subscription_id",subscription.id).eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
   if (paymentError) return json({error:"Impossible de vérifier le paiement existant."},500,headers);
   if (payment && (Number(payment.amount_fcfa)!==amount || payment.external_reference!==externalReference))
     return json({error:"Le prix de la formule a changé. Contactez NEXO avant de continuer."},409,headers);
@@ -72,12 +72,14 @@ Deno.serve(async (req) => {
   }
 
   if (!payment) {
+    const paymentId = crypto.randomUUID();
+    externalReference = "NEXO-SUB-" + subscription.id + "-" + paymentId;
     const {data:created,error:createError} = await admin.from("cyber_subscription_payments").insert({
-      subscription_id:subscription.id,external_reference:externalReference,amount_fcfa:amount,status:"pending"
+      id:paymentId,subscription_id:subscription.id,external_reference:externalReference,amount_fcfa:amount,status:"pending"
     }).select("id").single();
     if (createError || !created) return json({error:"Impossible de préparer le paiement. Réessayez."},409,headers);
     payment = {id:created.id,provider_ref:null,external_reference:externalReference,amount_fcfa:amount,status:"pending"};
-  }
+  } else { externalReference = payment.external_reference; }
 
   const callback = url.replace(/\/$/,"")+"/functions/v1/sebpay-subscription-webhook";
   const redirect = new URL("/?subscription_payment=return",clientUrl).toString();
