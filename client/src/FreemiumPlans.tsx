@@ -65,7 +65,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
         throw new Error(data?.error || "Impossible d’ouvrir le paiement SebPay. Réessayez.");
       }
       if (Capacitor.isNativePlatform()) {
-        const { InAppBrowser } = await import("@capacitor/inappbrowser");
+        const { InAppBrowser, DefaultWebViewOptions } = await import("@capacitor/inappbrowser");
         let returnedToMerchant = false;
         let closed = false;
         const refreshAfterReturn = async () => {
@@ -101,8 +101,8 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
             void refreshAfterReturn();
           }
         };
-        pageListener = await InAppBrowser.addListener("browserPageLoaded", (event: { url?: string }) => {
-          const loadedUrl = event?.url || "";
+        pageListener = await InAppBrowser.addListener("browserPageNavigationCompleted", (event) => {
+          const loadedUrl = event.url || "";
           if (loadedUrl.includes("subscription_payment=return")) {
             returnedToMerchant = true;
             // Ferme immédiatement la page de retour SebPay dans le navigateur intégré :
@@ -115,6 +115,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
           await InAppBrowser.openInWebView({
             url: data.checkout_url,
             options: {
+              ...DefaultWebViewOptions,
               showURL: true,
               showToolbar: true,
               clearCache: false,
