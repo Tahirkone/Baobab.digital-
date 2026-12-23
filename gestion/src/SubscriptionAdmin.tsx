@@ -160,18 +160,6 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
     finally { setBusy(""); }
   };
 
-  const cancel = async (request:Subscription) => {
-    if(!window.confirm("Refuser cette demande d’abonnement ?")) return;
-    setBusy(request.id);
-    try {
-      const {error} = await sb.from("cyber_subscriptions").update({status:"cancelled",admin_note:"Demande refusée par NEXO",updated_at:new Date().toISOString()}).eq("id",request.id).eq("status","pending");
-      if(error) throw error;
-      toast("Demande refusée.");
-      await refresh();
-    } catch(e:any) { toast(e?.message || "Impossible de refuser la demande."); }
-    finally { setBusy(""); }
-  };
-
   const clientLabel=(id:string)=>clients.find(c=>c.id===id)?.name || "Client";
   const pending=requests.filter(x=>x.status==="pending");
   return <div className="screen subscription-admin">
@@ -285,7 +273,6 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
             <div className="sub-muted" style={{margin:"4px 0 8px"}}>{money(plan?.price_fcfa||0)} · {plan?.duration_days||"—"} jours · {new Date(request.created_at).toLocaleDateString("fr-FR")}</div>
             <div className="sub-muted">Téléphone : {clients.find(c=>c.id===request.client_id)?.phone||"Non renseigné"}</div>
             <div className="sub-pill" style={{display:"inline-block",marginTop:8}}>En attente du paiement SebPay</div>
-            <div style={{marginTop:10}}><button className="sub-secondary" disabled={busy===request.id} onClick={()=>void cancel(request)}>Annuler la demande</button></div>
           </article>;
         })}
       </section>
