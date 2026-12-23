@@ -49,7 +49,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
       const serviceRows = (sv.data || []) as Service[];
       const entitlementRows = (ent.data || []) as Entitlement[];
       setPlans(planRows);
-      setServices(serviceRows);
+      setServices(serviceRows.filter(x => x.active));
       setRequests((s.data || []) as Subscription[]);
       setEditing(Object.fromEntries(planRows.map(x=>[x.id,{name:x.name,description:x.description || "",price:x.price_fcfa===null?"":String(x.price_fcfa),days:x.duration_days===null?"":String(x.duration_days),active:x.active,published:x.published}])));
       const byKey: Record<string,EntitlementForm> = {};
