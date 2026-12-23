@@ -64,7 +64,13 @@ Deno.serve(async (req) => {
           Number(session.amount)===amount && session.currency==="XOF" && session.transaction_status!=="approved" &&
           session.status!=="expired" && typeof session.checkout_url==="string" && session.checkout_url.startsWith("https://"))
         return json({checkout_url:session.checkout_url,subscription_id:subscription.id,resumed:true},200,headers);
-      if (session.transaction_status==="approved") return json({error:"Paiement reçu. L’activation automatique est en cours, actualisez dans un instant."},409,headers);
+      if (session.transaction_status==="approved") {
+        const {error:activationError} = await admin.rpc("confirm_cyber_subscription_payment",{
+          p_payment_id:payment.id,p_provider_ref:payment.provider_ref,p_event_id:"sebpay-session-"+payment.provider_ref
+        });
+        if (activationError) return json({error:"SebPay confirme le paiement, mais l’activation est en cours de traitement. Actualisez dans un instant."},409,headers);
+        return json({already_paid:true},200,headers);
+      }
       if (session.status!=="expired") return json({error:"La session de paiement existe déjà mais ne peut pas être reprise."},409,headers);
       await admin.from("cyber_subscription_payments").update({status:"failed"}).eq("id",payment.id).eq("status","pending");
       payment = null;
