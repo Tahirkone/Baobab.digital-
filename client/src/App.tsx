@@ -2686,25 +2686,18 @@ export default function App() {
     // signaler "hors ligne" alors que le téléphone accède bien à Internet.
     // On vérifie directement la disponibilité de l'API Supabase.
     const checkDataService = async () => {
-      const controller = new AbortController();
-      timeoutId = window.setTimeout(() => controller.abort(), 10000);
       try {
-        const response = await fetch(SUPABASE_URL + "/rest/v1/", {
-          method: "GET",
-          headers: { apikey: SUPABASE_ANON_KEY, Accept: "application/openapi+json" },
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error("Le service de données ne répond pas correctement.");
-        if (active) setOffline(false);
+        // Passer par le client Supabase (et son transport Capacitor natif)
+        // plutôt que fetch direct, qui peut échouer dans certaines WebView Android.
+        const { error } = await sb.from("services").select("id").limit(1);
+        const message = String(error?.message || "");
+        const transportFailure = /failed to fetch|network request failed|load failed|networkerror|timeout|connection refused|name not resolved/i.test(message);
+        if (active) setOffline(transportFailure);
       } catch (error) {
         console.warn("NEXO data service check:", error);
         if (active) setOffline(true);
-      } finally {
-        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       }
     };
-
     const check = () => { void checkDataService(); };
     window.addEventListener("offline", check);
     window.addEventListener("online", check);
