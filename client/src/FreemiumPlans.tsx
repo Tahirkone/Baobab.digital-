@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { sb } from "./supabase";
 
 type Plan = { id: string; code: string; name: string; description: string | null; price_fcfa: number | null; duration_days: number | null; active: boolean; published: boolean; sort_order: number };
@@ -63,7 +64,77 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       if (typeof data?.checkout_url !== "string" || !data.checkout_url.startsWith("https://")) {
         throw new Error(data?.error || "Impossible d’ouvrir le paiement SebPay. Réessayez.");
       }
-      window.location.assign(data.checkout_url);
+      if (Capacitor.isNativePlatform()) {
+        const { InAppBrowser } = await import("@capacitor/inappbrowser");
+        let returnedToMerchant = false;
+        let closed = false;
+        const refreshAfterReturn = async () => {
+          // Le webhook SebPay peut arriver quelques secondes après la redirection.
+          for (let attempt = 0; attempt < 4; attempt += 1) {
+            const sub = await sb.from("cyber_subscriptions")
+              .select("plan_id,status,price_paid_fcfa,starts_at,ends_at")
+              .eq("client_id", userId)
+              .in("status", ["active", "suspended", "pending"])
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (!sub.error && sub.data) {
+              setSubscription(sub.data as Subscription);
+              if (sub.data.status === "active") {
+                setNotice("Paiement confirmé. Votre formule est maintenant active dans NEXO.");
+                return;
+              }
+            }
+            if (attempt < 3) await new Promise(resolve => window.setTimeout(resolve, 2000));
+          }
+          setNotice("Retour dans NEXO effectué. La confirmation SebPay peut prendre quelques instants ; actualisez les formules dans un moment.");
+        };
+        let pageListener: { remove: () => Promise<void> } | null = null;
+        let closeListener: { remove: () => Promise<void> } | null = null;
+        const cleanup = () => {
+          if (closed) return;
+          closed = true;
+          void pageListener?.remove();
+          void closeListener?.remove();
+          if (returnedToMerchant) {
+            setNotice("Retour dans NEXO… vérification du paiement.");
+            void refreshAfterReturn();
+          }
+        };
+        pageListener = await InAppBrowser.addListener("browserPageLoaded", (event: { url?: string }) => {
+          const loadedUrl = event?.url || "";
+          if (loadedUrl.includes("subscription_payment=return")) {
+            returnedToMerchant = true;
+            // Ferme immédiatement la page de retour SebPay dans le navigateur intégré :
+            // l'utilisateur retrouve l'écran NEXO natif au lieu de la page web d'erreur.
+            void InAppBrowser.close();
+          }
+        });
+        closeListener = await InAppBrowser.addListener("browserClosed", cleanup);
+        try {
+          await InAppBrowser.openInWebView({
+            url: data.checkout_url,
+            options: {
+              showURL: true,
+              showToolbar: true,
+              clearCache: false,
+              clearSessionCache: false,
+              mediaPlaybackRequiresUserAction: true,
+              closeButtonText: "Fermer",
+              showNavigationButtons: false,
+              leftToRight: true,
+              customWebViewUserAgent: null,
+              toolbarPosition: "TOP" as any,
+              android: { hardwareBack: true, allowZoom: false, pauseMedia: false },
+            },
+          });
+        } catch (browserError) {
+          cleanup();
+          throw browserError;
+        }
+      } else {
+        window.location.assign(data.checkout_url);
+      }
     } catch (e: any) {
       setNotice(e?.message || "Impossible de préparer le paiement SebPay.");
     } finally { setRequesting(false); }
