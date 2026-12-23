@@ -110,13 +110,16 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
           }
         };
         pageListener = await InAppBrowser.addListener("browserPageNavigationCompleted", (event) => {
-          const loadedUrl = event.url || "";
-          if (loadedUrl.includes("subscription_payment=return")) {
-            returnedToMerchant = true;
-            // Ferme immédiatement la page de retour SebPay dans le navigateur intégré :
-            // l'utilisateur retrouve l'écran NEXO natif au lieu de la page web d'erreur.
-            void InAppBrowser.close();
-          }
+          try {
+            const returnUrl = new URL(event.url || "");
+            const result = returnUrl.searchParams.get("subscription_payment") || "";
+            if (result === "return" || result === "cancel") {
+              returnedToMerchant = true;
+              // Ferme la page web de retour SebPay : l'utilisateur retrouve NEXO,
+              // sans rester sur le site marchand dans le navigateur intégré.
+              void InAppBrowser.close();
+            }
+          } catch { /* navigation intermédiaire SebPay */ }
         });
         closeListener = await InAppBrowser.addListener("browserClosed", cleanup);
         try {
