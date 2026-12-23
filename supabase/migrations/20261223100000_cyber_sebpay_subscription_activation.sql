@@ -6,6 +6,7 @@ create table if not exists public.cyber_subscription_payments (
   provider_ref text unique,
   external_reference text not null unique,
   amount_fcfa bigint not null check (amount_fcfa > 0),
+  duration_days integer not null check (duration_days > 0),
   currency text not null default 'XOF' check (currency = 'XOF'),
   status text not null default 'pending' check (status in ('pending','confirmed','failed')),
   event_id text unique,
@@ -32,7 +33,6 @@ as $$
 declare
   v_payment public.cyber_subscription_payments%rowtype;
   v_subscription public.cyber_subscriptions%rowtype;
-  v_plan public.cyber_subscription_plans%rowtype;
 begin
   if current_setting('request.jwt.claim.role', true) <> 'service_role' then
     raise exception 'Accès réservé au serveur.';
@@ -55,16 +55,6 @@ begin
   for update;
   if not found then raise exception 'Abonnement introuvable.'; end if;
 
-  select * into v_plan
-  from public.cyber_subscription_plans
-  where id = v_subscription.plan_id
-  for share;
-  if not found or v_plan.active is not true or v_plan.published is not true
-     or v_plan.price_fcfa is distinct from v_payment.amount_fcfa
-     or coalesce(v_plan.duration_days, 0) < 1 then
-    raise exception 'La formule a changé ou n’est plus disponible. Paiement à examiner.';
-  end if;
-
   if exists (
     select 1 from public.cyber_subscriptions s
     where s.client_id = v_subscription.client_id
@@ -79,7 +69,7 @@ begin
   set status = 'active',
       price_paid_fcfa = v_payment.amount_fcfa,
       starts_at = now(),
-      ends_at = now() + make_interval(days => v_plan.duration_days),
+      ends_at = now() + make_interval(days => v_payment.duration_days),
       payment_method = 'sebpay',
       payment_reference = v_payment.external_reference,
       updated_at = now()
