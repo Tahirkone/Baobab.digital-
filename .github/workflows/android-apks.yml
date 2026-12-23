@@ -1,5 +1,6 @@
 name: Build CYBER Android APKs
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "client/**"
