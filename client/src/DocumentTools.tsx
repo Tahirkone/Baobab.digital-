@@ -182,58 +182,6 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     return () => URL.revokeObjectURL(url);
   }, [wordOutput]);
 
-  useEffect(() => {
-    {
-      setTurnstileToken("");
-      setTurnstileError("");
-      setTurnstileReady(false);
-      return;
-    }
-    if (!turnstileSiteKey) {
-      setTurnstileError("La protection de sécurité n'est pas encore configurée. Réessayez plus tard.");
-      return;
-    }
-    let cancelled = false;
-    const mountWidget = async () => {
-      try {
-        if (!window.turnstile) {
-          await new Promise<void>((resolve, reject) => {
-            let script = document.querySelector<HTMLScriptElement>('script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]');
-            if (!script) {
-              script = document.createElement("script");
-              script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-              script.async = true;
-              script.defer = true;
-              document.head.appendChild(script);
-            }
-            script.addEventListener("load", () => resolve(), { once: true });
-            script.addEventListener("error", () => reject(new Error("Impossible de charger la vérification de sécurité.")), { once: true });
-            if (window.turnstile) resolve();
-          });
-        }
-        if (cancelled || !turnstileContainerRef.current || !window.turnstile) return;
-        turnstileWidgetId.current = window.turnstile.render(turnstileContainerRef.current, {
-          sitekey: turnstileSiteKey,
-          action: "pdf_to_word",
-          callback: (token: string) => { setTurnstileToken(token); setTurnstileError(""); },
-          "expired-callback": () => { setTurnstileToken(""); setTurnstileError("La vérification a expiré. Validez à nouveau."); },
-          "error-callback": () => { setTurnstileToken(""); setTurnstileError("La vérification de sécurité a échoué. Rechargez le contrôle."); },
-        });
-        setTurnstileReady(true);
-      } catch (error) {
-        if (!cancelled) setTurnstileError(error instanceof Error ? error.message : "Vérification indisponible.");
-      }
-    };
-    void mountWidget();
-    return () => {
-      cancelled = true;
-      if (turnstileWidgetId.current && window.turnstile) {
-        window.turnstile.remove(turnstileWidgetId.current);
-        turnstileWidgetId.current = null;
-      }
-    };
-  }, [tool, turnstileSiteKey]);
-
   const choose = (accept: string, multiple = false, capture = false) => (
     <input style={styles.input} type="file" accept={accept} multiple={multiple}
       {...(capture ? { capture: "environment" as const } : {})}
