@@ -158,13 +158,13 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
       const value=editing[plan.id];
       const price=Number(value?.price);
       const days=Number(value?.days);
-      const ready=selectedCount>0 && value?.active && Number.isInteger(price) && price>0 && Number.isInteger(days) && days>0;
+      const ready=selectedCount>0 && value?.active && value?.published && Number.isInteger(price) && price>0 && Number.isInteger(days) && days>0;
       if(ready){
         const {error}=await sb.from("cyber_subscription_plans").update({active:true,published:true,price_fcfa:price,duration_days:days,updated_at:new Date().toISOString()}).eq("id",plan.id);
         if(error) throw error;
         toast("Formule publiée : elle est maintenant visible chez les clients.");
       } else {
-        toast("Services enregistrés. Pour afficher la formule aux clients, activez-la et vérifiez son prix et sa durée.");
+        toast("Services enregistrés. Pour afficher la formule aux clients, activez « Formule active » et « Visible aux clients », puis vérifiez son prix et sa durée.");
       }
       await refresh();
     } catch(e:any) { toast(e?.message || "Impossible d’enregistrer les services."); }
