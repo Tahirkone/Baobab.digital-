@@ -90,11 +90,12 @@ Deno.serve(async (req) => {
 
   const callback = url.replace(/\/$/,"")+"/functions/v1/sebpay-subscription-webhook";
   const redirect = new URL("/?subscription_payment=return",clientUrl).toString();
+  const cancelRedirect = new URL("/?subscription_payment=cancel",clientUrl).toString();
   let response: Response;
   try {
     response = await fetch("https://newapi.sebpay.bj/api/v1/checkout/sessions",{
       method:"POST",headers:{"X-Public-Key":publicKey,"X-Secret-Key":secretKey,"Content-Type":"application/json","Accept":"application/json"},
-      body:JSON.stringify({amount,currency:"XOF",redirect_url:redirect,cancel_url:redirect,callback_url:callback,
+      body:JSON.stringify({amount,currency:"XOF",redirect_url:redirect,cancel_url:cancelRedirect,
         external_reference:externalReference,description:"Abonnement NEXO - "+plan.name,
         metadata:{subscription_id:subscription.id,payment_id:payment.id,client_id:auth.user.id}})
     });
