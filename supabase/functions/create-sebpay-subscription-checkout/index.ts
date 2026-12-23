@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   let {data:payment,error:paymentError} = await admin.from("cyber_subscription_payments")
     .select("id,provider_ref,external_reference,amount_fcfa,duration_days,status").eq("subscription_id",subscription.id).eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
   if (paymentError) return json({error:"Impossible de vérifier le paiement existant."},500,headers);
-  if (payment && (Number(payment.amount_fcfa)!==amount || Number(payment.duration_days)!==Number(plan.duration_days) || payment.external_reference!==externalReference))
+  if (payment && (Number(payment.amount_fcfa)!==amount || Number(payment.duration_days)!==Number(plan.duration_days)))
     return json({error:"Le prix de la formule a changé. Contactez NEXO avant de continuer."},409,headers);
   if (payment?.status === "confirmed") return json({already_paid:true},200,headers);
   if (payment?.provider_ref) {
