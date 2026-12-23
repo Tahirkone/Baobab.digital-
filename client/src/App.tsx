@@ -1671,7 +1671,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       // Sur une session encore active, il ouvre aussi la commande directement dans NEXO.
       void (async () => {
         try {
-          const result = await act.verifySebpayPayment(orderId, sessionId || undefined, returnToken || undefined);
+          const result = await act.verifySebpayPayment(orderId, sessionId || undefined, returnToken || undefined, paymentResult);
           await reload();
           toast(result.paid
             ? "Paiement confirmé. Votre commande est ouverte."
