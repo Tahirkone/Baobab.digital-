@@ -2567,6 +2567,32 @@ function Main({ mode, user, toast, openClient, guest = false, onAuth }: { mode: 
 export default function App() {
   // Garder la hauteur initiale de l'application : le clavier doit se superposer,
   // pas réduire la coque et faire remonter la barre des onglets.
+  // Intercepter le bouton Retour Android au niveau natif : ne jamais laisser
+  // la WebView quitter NEXO pour revenir à la page du site dans le navigateur.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let handle: { remove: () => Promise<void> } | null = null;
+    let active = true;
+    void import("@capacitor/app").then(({ App: NativeApp }) =>
+      NativeApp.addListener("backButton", ({ canGoBack }) => {
+        // Ne naviguer en arrière que sur une entrée explicitement créée par NEXO.
+        if (window.history.state?.nexoInternal === true && canGoBack) {
+          window.history.back();
+          return;
+        }
+        // Les écrans/feuilles qui écoutent Escape peuvent se fermer proprement.
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      })
+    ).then((listener) => {
+      if (active) handle = listener;
+      else void listener.remove();
+    }).catch((error) => console.warn("NEXO Android back handler:", error));
+    return () => {
+      active = false;
+      if (handle) void handle.remove();
+    };
+  }, []);
+
   useEffect(() => {
     const setStableHeight = () => document.documentElement.style.setProperty("--cyber-stable-height", window.innerHeight + "px");
     setStableHeight();
