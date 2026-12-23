@@ -151,7 +151,7 @@ jobs:
           mkdir -p assets
           python3 - <<'PY'
           import cairosvg
-          cairosvg.svg2png(url="public/nexo-icon.svg", write_to="assets/icon-only.png", output_width=1024, output_height=1024)
+          cairosvg.svg2png(url="public/app-icon.svg", write_to="assets/icon-only.png", output_width=1024, output_height=1024)
           PY
           npx --yes @capacitor/assets@4.0.0 generate --android
           npx cap sync android
