@@ -25,7 +25,6 @@ const PAYLABEL: Record<Pay, string> = {
   aucun: "Aucun paiement", non_confirme: "En attente", confirme: "Paiement confirmé", refuse: "Paiement refusé",
 };
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
-const servicePriceLabel = (service: Service) => service.pricingType === "admin" ? "Prix à confirmer" : service.pricingType === "from" ? "À partir de " + fcfa(service.startingPrice ?? service.price) : fcfa(discountedPrice(service.price));
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
 const whatsappHref = (phone: string, message: string) => {
@@ -1760,6 +1759,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     if (!s.pickupPoints.some(point => point.id === pickupPointId)) setPickupPointId(s.pickupPoints[0]?.id ?? "");
   }, [s.deliveryDigitalEnabled, s.deliveryHomeEnabled, s.deliveryPickupEnabled, s.deliveryHomeCities, s.pickupPoints]);
   const discountedPrice = (price: number) => Math.floor(price * (100 - s.discountPercent) / 100);
+  const servicePriceLabel = (service: Service) => service.pricingType === "admin" ? "Prix à confirmer" : service.pricingType === "from" ? "À partir de " + fcfa(service.startingPrice ?? service.price) : fcfa(discountedPrice(service.price));
   const toggleCart = (id: number) => {
     const alreadySelected = cart.includes(id);
     if (alreadySelected) {
