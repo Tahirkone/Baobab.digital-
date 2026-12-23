@@ -2023,6 +2023,11 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             <span className="client-cv-create-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
           </button>
         </div>
+        <button type="button" onClick={() => setTab(6)} aria-label="Découvrir les abonnements NEXO" style={{width:"100%",display:"flex",alignItems:"center",gap:12,padding:"13px 15px",margin:"-4px 0 2px",border:"1px solid #d9e6f8",borderRadius:16,background:"linear-gradient(110deg,#eef5ff,#ffffff)",textAlign:"left",boxShadow:"0 5px 15px rgba(25,75,145,.06)"}}>
+          <span style={{width:40,height:40,flex:"0 0 40px",display:"grid",placeItems:"center",borderRadius:13,background:"#1764c0",color:"#fff",fontSize:20}}>✦</span>
+          <span style={{flex:1,minWidth:0}}><strong style={{display:"block",color:"#173b66",fontSize:14}}>Découvrir les abonnements</strong><small style={{display:"block",marginTop:3,color:"#64748b",fontSize:11}}>Des formules avec des services inclus pour vous</small></span>
+          <span aria-hidden="true" style={{fontSize:23,color:"#1764c0"}}>›</span>
+        </button>
         <section className="client-tools-shortcuts" aria-label="Outils gratuits pour les documents">
           <div className="client-tools-shortcuts-heading"><div><small>ACCÈS DIRECT</small><h2>Outils gratuits</h2><p>Choisissez un outil en touchant son icône.</p></div><button type="button" onClick={() => setTab(5)}>Tout voir <span>›</span></button></div>
           <div className="client-tools-shortcuts-grid">
