@@ -125,14 +125,14 @@ jobs:
           gradle = Path("app/build.gradle")
           source = gradle.read_text()
           code = 2000000 + int(os.environ["GITHUB_RUN_NUMBER"]) * 100 + int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
-          source, count = re.subn(r"(versionCode\\s+)\\d+", lambda m: m.group(1) + str(code), source, count=1)
-          source, names = re.subn(r'(versionName\\s+)"[^"]+"', lambda m: m.group(1) + '"1.0.' + str(os.environ["GITHUB_RUN_NUMBER"]) + '"', source, count=1)
+          source, count = re.subn(r"(versionCode\s+)\d+", lambda m: m.group(1) + str(code), source, count=1)
+          source, names = re.subn(r'(versionName\s+)"[^"]+"', lambda m: m.group(1) + '"1.0.' + str(os.environ["GITHUB_RUN_NUMBER"]) + '"', source, count=1)
           if count != 1 or names != 1:
               raise SystemExit("Impossible de régler versionCode/versionName de NEXO GESTION.")
           gradle.write_text(source)
           variables = Path("variables.gradle")
           value = variables.read_text()
-          value, sdk_count = re.subn(r"(?m)^(\\s*minSdkVersion\\s*=\\s*)\\d+", r"\\g<1>26", value, count=1)
+          value, sdk_count = re.subn(r"(?m)^(\s*minSdkVersion\s*=\s*)\d+", r"\g<1>26", value, count=1)
           if sdk_count != 1:
               raise SystemExit("Impossible de régler minSdkVersion à 26.")
           variables.write_text(value)
