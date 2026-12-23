@@ -7,6 +7,7 @@ on:
       - nexo-subscriptions-redesign
     paths:
       - "client/src/App.tsx"
+      - "client/public/app-icon.svg"
       - ".github/workflows/client-release.yml"
 
 permissions:
@@ -90,6 +91,23 @@ jobs:
               raise SystemExit("Impossible de régler versionCode/versionName dans app/build.gradle")
           path.write_text(source)
           print(f"Android versionCode={os.environ['VERSION_CODE']} versionName={os.environ['VERSION_NAME']}")
+          PY
+
+      - name: Set Android minimum SDK
+        working-directory: client/android
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          path = Path("app/build.gradle")
+          source = path.read_text()
+          source, count = re.subn(r"(?m)^(\\s*minSdkVersion\\s+)\\d+", r"\\g<1>26", source, count=1)
+          if count == 0:
+              source, count = re.subn(r"(?m)^(\\s*minSdk\\s*=\\s*)\\d+", r"\\g<1>26", source, count=1)
+          if count != 1:
+              raise SystemExit("Impossible de régler minSdk à 26 dans app/build.gradle")
+          path.write_text(source)
+          print("Android minSdk réglé à 26 (Android 8.0+)")
           PY
 
       - name: Set Android app label
