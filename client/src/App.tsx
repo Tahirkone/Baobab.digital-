@@ -25,6 +25,7 @@ const PAYLABEL: Record<Pay, string> = {
   aucun: "Aucun paiement", non_confirme: "En attente", confirme: "Paiement confirmé", refuse: "Paiement refusé",
 };
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
+const servicePriceLabel = (service: Service) => service.pricingType === "admin" ? "Prix à confirmer" : service.pricingType === "from" ? "À partir de " + fcfa(service.startingPrice ?? service.price) : fcfa(discountedPrice(service.price));
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
 const whatsappHref = (phone: string, message: string) => {
@@ -2057,7 +2058,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           {hardware.length ? hardware.map((item) => <article className="tech-product" key={item.id}>
             <div className="tech-product-image"><ServiceIcon value={item.icon}/></div>
             <b>{item.name}</b><p>{item.condition === "occasion" ? "Occasion" : item.condition === "neuf" ? "Neuf" : "Matériel informatique"}{item.stockQuantity != null ? " · Stock : " + item.stockQuantity : ""}</p>
-            <div className="tech-product-bottom"><strong>{fcfa(discountedPrice(item.price))}</strong><button aria-label={"Ajouter " + item.name + " au panier"} onClick={() => { if (!cart.includes(item.id)) { setCart((items) => [...items, item.id]); setCartQty((current) => ({...current,[item.id]:1})); toast("Ajouté au panier"); } else setSheet("panier"); }}>🛒</button></div>
+            <div className="tech-product-bottom"><strong>{servicePriceLabel(item)}</strong><button aria-label={"Ajouter " + item.name + " au panier"} onClick={() => { if (!cart.includes(item.id)) { setCart((items) => [...items, item.id]); setCartQty((current) => ({...current,[item.id]:1})); toast("Ajouté au panier"); } else setSheet("panier"); }}>🛒</button></div>
           </article>) : <div className="tech-empty-hardware">Les matériels disponibles apparaîtront ici.</div>}
         </div>
         </>}
@@ -2201,7 +2202,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             <div key={x.id} className="list-row service-select-row" role="button" tabIndex={0} aria-pressed={cart.includes(x.id)} onClick={() => toggleCart(x.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleCart(x.id); } }}>
               <ServiceIcon value={x.icon} />
               <div className="grow"><div className="bold">{x.name}</div><div className="muted small">{x.desc}</div><div className="small muted">{serviceCategoryLabel(x.category)} · {x.kind === "produit" ? "Produit numérique" : x.kind === "materiel" ? "Matériel informatique" : "Prestation"}{x.kind === "materiel" && x.condition ? " · " + (x.condition === "neuf" ? "Neuf" : "Occasion") : ""}{x.kind === "materiel" && x.stockQuantity != null ? " · Stock : " + x.stockQuantity : ""}</div></div>
-              <span className="price">{fcfa(discountedPrice(x.price))}</span>
+              <span className="price">{servicePriceLabel(x)}</span>
               <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={(event) => { event.stopPropagation(); toggleCart(x.id); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
             {catalogServices.length === 0 && <div className="catalog-empty"><span>📭</span><b>Aucun service ou article ici</b><small>Essayez une autre catégorie ou une recherche différente.</small></div>}</div>
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => discountedPrice(c.price) * (cartQty[c.id] ?? 1))))}</span></div>
@@ -2359,7 +2360,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>}
         {sheet === "prest" && <><div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" /></div>
           {s.services.filter((x) => x.active && normalizeSearchText(x.name).includes(normalizeSearchText(q))).map((x) => <button key={x.id} className="list-row service-row" onClick={() => { setCart((c) => c.includes(x.id) ? c : [...c, x.id]); setCartQty((q) => ({ ...q, [x.id]: q[x.id] ?? 1 })); setSheet(false); toast("Ajouté au panier"); }}>
-            <ServiceIcon value={x.icon} /><div className="grow"><div className="bold service-name">{x.name}</div></div><span className="service-price">{fcfa(discountedPrice(x.price))}　›</span></button>)}</>}
+            <ServiceIcon value={x.icon} /><div className="grow"><div className="bold service-name">{x.name}</div></div><span className="service-price">{servicePriceLabel(x)}　›</span></button>)}</>}
         {sheet === "panier" && (cartItems.length === 0 ? <Empty text="Votre panier est vide" /> : <>{cartItems.map((c) => <div key={c.id} className="list-row"><span className="grow bold">{c.name}<div className="row" style={{alignItems:"center",gap:8,marginTop:5}}><button className="btn small second" aria-label={"Diminuer "+c.name} onClick={() => setCartQty((q) => ({...q,[c.id]:Math.max(1,(q[c.id]??1)-1)}))}>−</button><b>{cartQty[c.id] ?? 1}</b><button className="btn small second" aria-label={"Augmenter "+c.name} onClick={() => setCartQty((q) => ({...q,[c.id]:Math.min(99,(q[c.id]??1)+1)}))}>＋</button></div></span><span className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</span><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); }}>Retirer</button></div>)}
           <div className="row between"><b>Total</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
           <button className="btn" onClick={startCheckout}>{guest ? "Se connecter pour finaliser" : "Continuer"}</button></>)}
