@@ -203,7 +203,7 @@ jobs:
           import os
           run_number = int(os.environ["GITHUB_RUN_NUMBER"])
           run_attempt = int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
-          next_code = run_number * 100 + run_attempt
+          next_code = 1000000 + run_number * 100 + run_attempt
           source, count = re.subn(r"(versionCode\s+)\d+", lambda m: m.group(1) + str(next_code), source, count=1)
           if count != 1:
               raise SystemExit("Impossible de régler versionCode pour la mise à jour NEXO.")
