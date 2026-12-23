@@ -1208,7 +1208,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           }}>Préparer les deux formules CV</button>
           <p className="small muted">Après préparation, vous pouvez saisir ici les deux tarifs séparément. Enregistrez chaque prix : l'activation reste indépendante dans la liste des prestations.</p>
           {[
-            { key: "autonome", label: "CV autonome", match: (name: string) => /^cv\\s*(autonome|en ligne|créé par le client)$/i.test(name.trim()) },
+            { key: "autonome", label: "CV autonome", match: (name: string) => /^cv\s*(autonome|en ligne|créé par le client)$/i.test(name.trim()) },
             { key: "admin", label: "CV réalisé par l’administration", match: (name: string) => /cv.*administration|administration.*cv/i.test(name) },
           ].map((formula) => {
             const service = s.services.find((x) => x.kind === "prestation" && formula.match(x.name));
