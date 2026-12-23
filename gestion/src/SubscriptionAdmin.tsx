@@ -139,6 +139,28 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
     finally { setBusy(""); }
   };
 
+  const savePlanServices = async (plan:Plan) => {
+    const payload = services.map(service => {
+      const key=entitlementKey(plan.id,service.id);
+      const value=entitlementForms[key] || {quota:"",max:"",enabled:false};
+      const quota=value.quota.trim()===""?null:Number(value.quota);
+      const max=value.max.trim()===""?null:Number(value.max);
+      if(quota!==null && (!Number.isInteger(quota)||quota<0)) throw new Error("Le quota doit être un entier positif ou vide pour illimité.");
+      if(max!==null && (!Number.isInteger(max)||max<1)) throw new Error("La limite par action doit être un entier supérieur à zéro ou vide.");
+      return {plan_id:plan.id,service_id:service.id,quota,max_units_per_action:max,enabled:value.enabled};
+    });
+    setBusy("services:"+plan.id);
+    try {
+      if(payload.length){
+        const {error}=await sb.from("cyber_plan_entitlements").upsert(payload,{onConflict:"plan_id,service_id"});
+        if(error) throw error;
+      }
+      toast("Les services de la formule ont été enregistrés.");
+      await refresh();
+    } catch(e:any) { toast(e?.message || "Impossible d’enregistrer les services."); }
+    finally { setBusy(""); }
+  };
+
   const activate = async (request:Subscription) => {
     const form = forms[request.id] || {method:"orange_money",reference:""};
     const plan = plans.find(p=>p.id===request.plan_id);
@@ -173,82 +195,129 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
 
   const clientLabel=(id:string)=>clients.find(c=>c.id===id)?.name || "Client";
   const pending=requests.filter(x=>x.status==="pending");
-  return <div className="screen">
+  return <div className="screen subscription-admin">
+    <style>{`
+      .subscription-admin{--sub-ink:#172b4d;--sub-muted:#718096;--sub-line:#e4ebf4;color:var(--sub-ink)}
+      .subscription-admin .sub-hero{padding:18px;border-radius:20px;background:linear-gradient(120deg,#102b55,#1764c0);color:#fff;margin:10px 0 16px}
+      .subscription-admin .sub-hero h1{margin:7px 0 4px;color:#fff;font-size:24px}
+      .subscription-admin .sub-hero p{margin:0;color:#dceaff;font-size:12px;line-height:1.5}
+      .subscription-admin .sub-card{border:1px solid var(--sub-line);border-radius:17px;background:#fff;padding:15px;margin:12px 0;box-shadow:0 5px 18px rgba(28,54,91,.045)}
+      .subscription-admin .sub-card h2{font-size:16px;margin:0 0 6px}
+      .subscription-admin .sub-muted{font-size:12px;color:var(--sub-muted);line-height:1.45}
+      .subscription-admin .sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+      .subscription-admin .sub-field{display:grid;gap:5px;margin:10px 0}
+      .subscription-admin .sub-field span{font-size:12px;font-weight:750;color:#465873}
+      .subscription-admin .sub-field input,.subscription-admin .sub-field select{width:100%;min-width:0;padding:11px 12px;border:1px solid #dce5f0;border-radius:11px;background:#fff;color:#172b4d;font:inherit;font-size:14px}
+      .subscription-admin .sub-primary{border:0;border-radius:11px;padding:11px 15px;background:#1764c0;color:#fff;font-weight:800}
+      .subscription-admin .sub-secondary{border:1px solid #dce5f0;border-radius:10px;padding:8px 11px;background:#f7f9fc;color:#34506f;font-weight:750}
+      .subscription-admin .sub-service-row{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:9px;align-items:center;padding:10px 0;border-top:1px solid #edf1f6}
+      .subscription-admin .sub-service-name{display:flex;align-items:center;gap:9px;min-width:0;font-size:13px;font-weight:750}
+      .subscription-admin .sub-service-name input{width:18px;height:18px;accent-color:#1764c0;flex:0 0 auto}
+      .subscription-admin .sub-quota{width:100%;min-width:0;padding:10px;border:1px solid #dce5f0;border-radius:10px;font-size:13px}
+      .subscription-admin details>summary{cursor:pointer;list-style:none}
+      .subscription-admin details>summary::-webkit-details-marker{display:none}
+      .subscription-admin .sub-summary{display:flex;align-items:center;justify-content:space-between;gap:10px}
+      .subscription-admin .sub-pill{font-size:10px;font-weight:850;padding:5px 8px;border-radius:99px;background:#edf4ff;color:#2459a6}
+      .subscription-admin .sub-notice{margin:10px 0;padding:10px 12px;border-radius:11px;background:#f1f6ff;color:#46617f;font-size:11px;line-height:1.5}
+      @media(max-width:420px){.subscription-admin .sub-grid{grid-template-columns:1fr 1fr}.subscription-admin .sub-service-row{grid-template-columns:minmax(0,1fr) 96px}}
+    `}</style>
     <button className="back" onClick={back}>‹ Retour</button>
-    <h1>Abonnements CYBER</h1>
-    <p className="muted">Configurez les formules et traitez les demandes. Activez un abonnement uniquement après avoir vérifié le paiement reçu.</p>
-    {loading ? <p>Chargement…</p> : <>
-      <section className="card">
-        <h2>Créer une nouvelle formule</h2>
-        <p className="small muted">Créez une offre personnalisée. Elle restera invisible aux clients jusqu’à sa publication.</p>
-        <label className="field"><span>Nom de la formule</span><input value={newPlan.name} maxLength={60} onChange={e=>setNewPlan(v=>({...v,name:e.target.value}))} placeholder="Ex. Étudiant Plus"/></label>
-        <label className="field"><span>Description courte</span><input value={newPlan.description} maxLength={180} onChange={e=>setNewPlan(v=>({...v,description:e.target.value}))} placeholder="Ex. Pour les étudiants et leurs documents"/></label>
-        <div className="grid-two">
-          <label className="field"><span>Prix (FCFA)</span><input inputMode="numeric" value={newPlan.price} onChange={e=>setNewPlan(v=>({...v,price:e.target.value}))} placeholder="Ex. 2500"/></label>
-          <label className="field"><span>Durée (jours)</span><input inputMode="numeric" value={newPlan.days} onChange={e=>setNewPlan(v=>({...v,days:e.target.value}))} placeholder="Ex. 30"/></label>
+    <div className="sub-hero">
+      <div style={{fontSize:10,fontWeight:900,letterSpacing:1.4,color:"#d4e6ff"}}>ESPACE ADMINISTRATEUR · NEXO</div>
+      <h1>Abonnements</h1>
+      <p>Créez vos formules et choisissez simplement les services et les quantités incluses.</p>
+    </div>
+
+    {loading ? <p className="sub-muted">Chargement des abonnements…</p> : <>
+      <details className="sub-card">
+        <summary className="sub-summary"><div><h2>＋ Créer une formule</h2><div className="sub-muted">Nom, prix et durée de l’offre.</div></div><span className="sub-pill">NOUVEAU</span></summary>
+        <div style={{marginTop:12}}>
+          <label className="sub-field"><span>Nom de la formule</span><input value={newPlan.name} maxLength={60} onChange={e=>setNewPlan(v=>({...v,name:e.target.value}))} placeholder="Ex. Étudiant Plus"/></label>
+          <label className="sub-field"><span>Description (facultatif)</span><input value={newPlan.description} maxLength={180} onChange={e=>setNewPlan(v=>({...v,description:e.target.value}))} placeholder="Les avantages de cette formule"/></label>
+          <div className="sub-grid">
+            <label className="sub-field"><span>Prix en FCFA</span><input inputMode="numeric" value={newPlan.price} onChange={e=>setNewPlan(v=>({...v,price:e.target.value}))} placeholder="Ex. 2 500"/></label>
+            <label className="sub-field"><span>Durée en jours</span><input inputMode="numeric" value={newPlan.days} onChange={e=>setNewPlan(v=>({...v,days:e.target.value}))} placeholder="Ex. 30"/></label>
+          </div>
+          <button className="sub-primary" disabled={busy==="create-plan"} onClick={()=>void createPlan()}>{busy==="create-plan"?"Création…":"Créer la formule"}</button>
         </div>
-        <button className="btn" disabled={busy==="create-plan"} onClick={()=>void createPlan()}>{busy==="create-plan"?"Création…":"Créer la formule"}</button>
-      </section>
-      <section className="card">
-        <h2>Formules disponibles</h2>
+      </details>
+
+      <details className="sub-card">
+        <summary className="sub-summary"><div><h2>＋ Ajouter un service</h2><div className="sub-muted">Ex. CV, lettre de motivation, exposé, conversation…</div></div><span className="sub-pill">{services.length} services</span></summary>
+        <div style={{marginTop:12}}>
+          <label className="sub-field"><span>Nom du service</span><input value={newService.name} onChange={e=>setNewService(v=>({...v,name:e.target.value}))} placeholder="Ex. Exposé"/></label>
+          <div className="sub-grid">
+            <label className="sub-field"><span>Unité</span><input value={newService.unit} onChange={e=>setNewService(v=>({...v,unit:e.target.value}))} placeholder="CV, lettre, exposé…"/></label>
+            <div style={{display:"flex",alignItems:"end",paddingBottom:10}}><button className="sub-primary" style={{width:"100%"}} disabled={busy==="add-service"} onClick={()=>void addService()}>{busy==="add-service"?"Ajout…":"Ajouter"}</button></div>
+          </div>
+          <div className="sub-notice">Un service retiré est simplement désactivé : l’historique des anciens abonnements reste conservé.</div>
+          {services.map(service=><div className="sub-service-row" key={service.id}><div><b style={{fontSize:13}}>{service.name}</b><div className="sub-muted">{service.unit_label}</div></div><button className="sub-secondary" disabled={busy==="remove-service:"+service.id} onClick={()=>void removeService(service)}>Retirer</button></div>)}
+        </div>
+      </details>
+
+      <section style={{marginTop:18}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}><h2 style={{margin:0,fontSize:18}}>Mes formules</h2><span className="sub-muted">{plans.filter(p=>p.code!=="gratuit").length} formule(s)</span></div>
         {plans.filter(p=>p.code!=="gratuit").map(plan=>{
           const value=editing[plan.id];
           if(!value)return null;
-          return <article key={plan.id} className="card" style={{margin:"12px 0",padding:14}}>
-            <div className="row between"><b>{plan.name}</b><span className="small muted">{plan.code.toUpperCase()}</span></div>
-            <label className="field"><span>Nom de la formule</span><input value={value.name} maxLength={60} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],name:e.target.value}}))}/></label>
-            <label className="field"><span>Description</span><input value={value.description} maxLength={180} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],description:e.target.value}}))}/></label>
-            <div className="grid-two">
-              <label className="field"><span>Prix (FCFA)</span><input inputMode="numeric" value={value.price} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],price:e.target.value}}))} placeholder="Ex. 500"/></label>
-              <label className="field"><span>Durée (jours)</span><input inputMode="numeric" value={value.days} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],days:e.target.value}}))} placeholder="Ex. 30"/></label>
+          const enabledCount=services.filter(service=>entitlementForms[entitlementKey(plan.id,service.id)]?.enabled).length;
+          return <details className="sub-card" key={plan.id}>
+            <summary className="sub-summary">
+              <div style={{minWidth:0}}><b style={{display:"block",fontSize:15}}>{plan.name}</b><span className="sub-muted">{money(plan.price_fcfa||0)} · {plan.duration_days||"Durée non définie"} jours</span></div>
+              <span className="sub-pill">{enabledCount} service(s)</span>
+            </summary>
+            <div style={{marginTop:14}}>
+              <label className="sub-field"><span>Nom de la formule</span><input value={value.name} maxLength={60} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],name:e.target.value}}))}/></label>
+              <label className="sub-field"><span>Description</span><input value={value.description} maxLength={180} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],description:e.target.value}}))}/></label>
+              <div className="sub-grid">
+                <label className="sub-field"><span>Prix (FCFA)</span><input inputMode="numeric" value={value.price} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],price:e.target.value}}))}/></label>
+                <label className="sub-field"><span>Durée (jours)</span><input inputMode="numeric" value={value.days} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],days:e.target.value}}))}/></label>
+              </div>
+              <div style={{display:"flex",gap:14,flexWrap:"wrap",fontSize:12,margin:"8px 0 14px"}}>
+                <label style={{display:"flex",alignItems:"center",gap:7}}><input type="checkbox" checked={value.active} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],active:e.target.checked}}))}/> Formule active</label>
+                <label style={{display:"flex",alignItems:"center",gap:7}}><input type="checkbox" checked={value.published} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],published:e.target.checked}}))}/> Visible aux clients</label>
+              </div>
+              <button className="sub-secondary" style={{width:"100%",marginBottom:15}} disabled={busy==="plan:"+plan.id} onClick={()=>void savePlan(plan)}>{busy==="plan:"+plan.id?"Enregistrement…":"Enregistrer les informations"}</button>
+
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:8}}><b style={{fontSize:14}}>Services inclus</b><span className="sub-muted">Cochez pour ajouter</span></div>
+              {services.length===0 ? <p className="sub-muted">Ajoutez d’abord vos services dans « Ajouter un service ».</p> : services.map(service=>{
+                const key=entitlementKey(plan.id,service.id);
+                const item=entitlementForms[key]||{quota:"",max:"",enabled:false};
+                return <div className="sub-service-row" key={key}>
+                  <label className="sub-service-name"><input type="checkbox" checked={item.enabled} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...item,enabled:e.target.checked}}))}/><span>{service.name}<small style={{display:"block",fontWeight:400,color:"#718096",marginTop:2}}>{service.unit_label}</small></span></label>
+                  <input className="sub-quota" aria-label={"Quantité de "+service.name} inputMode="numeric" disabled={!item.enabled} value={item.quota} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...item,quota:e.target.value}}))} placeholder="Illimité"/>
+                </div>;
+              })}
+              <div className="sub-notice">Exemples : 100 CV, 130 lettres, 40 exposés. Laissez la quantité vide pour afficher « Illimité ».</div>
+              <button className="sub-primary" style={{width:"100%"}} disabled={busy==="services:"+plan.id} onClick={()=>void savePlanServices(plan)}>{busy==="services:"+plan.id?"Enregistrement…":"Enregistrer les services de cette formule"}</button>
             </div>
-            <label className="list-row"><input type="checkbox" checked={value.active} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],active:e.target.checked}}))}/> Formule active</label>
-            <label className="list-row"><input type="checkbox" checked={value.published} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],published:e.target.checked}}))}/> Visible dans CYBER CLIENT</label>
-            <button className="btn small" disabled={busy==="plan:"+plan.id} onClick={()=>void savePlan(plan)}>{busy==="plan:"+plan.id?"Enregistrement…":"Enregistrer la formule"}</button>
-          </article>;
+          </details>;
         })}
       </section>
-      <section className="card" style={{borderRadius:20}}>
-        <h2>Services des formules</h2>
-        <p className="small muted">Ajoutez les services une seule fois, puis choisissez ce qui est inclus dans chaque formule et la quantité offerte.</p>
-        <div style={{padding:14,borderRadius:16,background:"#f4f7fc",border:"1px solid #e2eaf5"}}>
-          <b>Ajouter un service</b>
-          <label className="field"><span>Nom du service</span><input value={newService.name} onChange={e=>setNewService(v=>({...v,name:e.target.value}))} placeholder="Ex. CV professionnel"/></label>
-          <div className="grid-two"><label className="field"><span>Unité</span><input value={newService.unit} onChange={e=>setNewService(v=>({...v,unit:e.target.value}))} placeholder="CV, lettres, exposés…"/></label><div style={{display:"flex",alignItems:"end"}}><button className="btn small" style={{width:"100%"}} disabled={busy==="add-service"} onClick={()=>void addService()}>{busy==="add-service"?"Ajout…":"＋ Ajouter"}</button></div></div>
-        </div>
-        {plans.filter(plan=>plan.code!=="gratuit").map(plan=><article key={plan.id} style={{border:"1px solid #e2eaf5",borderRadius:17,padding:14,marginTop:14,background:"#fff"}}>
-          <div className="row between" style={{alignItems:"center",marginBottom:10}}><div><b style={{fontSize:17}}>{plan.name}</b><div className="small muted">{money(plan.price_fcfa||0)} · {plan.duration_days||"—"} jours</div></div><span className="badge">{services.filter(service=>entitlementForms[entitlementKey(plan.id,service.id)]?.enabled).length} inclus</span></div>
-          {services.length===0 ? <p className="small muted">Ajoutez d’abord un service ci-dessus.</p> : services.map(service=>{const key=entitlementKey(plan.id,service.id);const value=entitlementForms[key]||{quota:"",max:"",enabled:false};return <div key={key} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 104px auto",gap:8,alignItems:"center",padding:"10px 0",borderTop:"1px solid #edf1f6"}}>
-            <label style={{display:"flex",alignItems:"center",gap:8,minWidth:0,fontWeight:700,fontSize:13}}><input type="checkbox" checked={value.enabled} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...value,enabled:e.target.checked}}))}/><span>{service.name}<small style={{display:"block",fontWeight:400,color:"#718096"}}>{service.unit_label}</small></span></label>
-            <input aria-label={"Quantité de "+service.name} inputMode="numeric" disabled={!value.enabled} value={value.quota} onChange={e=>setEntitlementForms(v=>({...v,[key]:{...value,quota:e.target.value}}))} placeholder="Illimité" style={{width:"100%",minWidth:0,padding:"10px 8px",border:"1px solid #dce5f0",borderRadius:10,opacity:value.enabled?1:.5}}/>
-            <button className="btn small" disabled={busy==="ent:"+key} onClick={()=>void saveEntitlement(plan,service)}>{busy==="ent:"+key?"…":"OK"}</button>
-          </div>;})}
-        </article>)}
-        <div style={{marginTop:14,padding:12,borderRadius:12,background:"#f5f8fc",color:"#64748b",fontSize:12}}>Cochez un service, saisissez 100 pour 100 CV, ou laissez la quantité vide pour « Illimité », puis touchez OK.</div>
-        <div style={{marginTop:12}}><b>Services disponibles</b>{services.map(service=><div className="list-row" key={service.id}><div className="grow"><b>{service.name}</b><div className="small muted">{service.unit_label}</div></div><button className="btn small second" disabled={busy==="remove-service:"+service.id} onClick={()=>void removeService(service)}>Retirer</button></div>)}</div>
-      </section>
-      <section className="card">
-        <h2>Demandes en attente ({pending.length})</h2>
-        {pending.length===0 ? <p className="muted">Aucune demande en attente.</p> : pending.map(request=>{
-          const form=forms[request.id] || {method:"orange_money",reference:""};
+
+      <section className="sub-card">
+        <h2>Demandes à traiter <span className="sub-pill">{pending.length}</span></h2>
+        <p className="sub-muted">Vérifiez le paiement avant d’activer un abonnement.</p>
+        {pending.length===0 ? <p className="sub-muted">Aucune demande en attente.</p> : pending.map(request=>{
+          const form=forms[request.id]||{method:"orange_money",reference:""};
           const plan=plans.find(p=>p.id===request.plan_id);
-          return <article key={request.id} className="card" style={{margin:"12px 0",padding:14}}>
-            <b>{clientLabel(request.client_id)} · {plan?.name || "Formule"}</b>
-            <p className="small muted">{money(plan?.price_fcfa || 0)} · {plan?.duration_days || "—"} jours · {new Date(request.created_at).toLocaleString("fr-FR")}</p>
-            <div className="small muted">Téléphone : {clients.find(c=>c.id===request.client_id)?.phone || "Non renseigné"}</div>
-            <label className="field"><span>Moyen de paiement vérifié</span><select value={form.method} onChange={e=>setForms(v=>({...v,[request.id]:{...form,method:e.target.value}}))}><option value="orange_money">Orange Money</option><option value="moov_money">Moov Money</option><option value="cash">Espèces</option></select></label>
-            <label className="field"><span>Référence / preuve vérifiée</span><input value={form.reference} onChange={e=>setForms(v=>({...v,[request.id]:{...form,reference:e.target.value}}))} placeholder="Référence de transaction" maxLength={120}/></label>
-            <div className="row" style={{gap:8,flexWrap:"wrap"}}>
-              <button className="btn small" disabled={busy===request.id} onClick={()=>void activate(request)}>{busy===request.id?"Traitement…":"Confirmer le paiement et activer"}</button>
-              <button className="btn small second" disabled={busy===request.id} onClick={()=>void cancel(request)}>Refuser</button>
-            </div>
+          return <article key={request.id} style={{padding:"12px 0",borderTop:"1px solid #edf1f6"}}>
+            <b style={{fontSize:13}}>{clientLabel(request.client_id)} · {plan?.name||"Formule"}</b>
+            <div className="sub-muted" style={{margin:"4px 0 8px"}}>{money(plan?.price_fcfa||0)} · {plan?.duration_days||"—"} jours · {new Date(request.created_at).toLocaleDateString("fr-FR")}</div>
+            <div className="sub-muted">Téléphone : {clients.find(c=>c.id===request.client_id)?.phone||"Non renseigné"}</div>
+            <label className="sub-field"><span>Moyen de paiement vérifié</span><select value={form.method} onChange={e=>setForms(v=>({...v,[request.id]:{...form,method:e.target.value}}))}><option value="orange_money">Orange Money</option><option value="moov_money">Moov Money</option><option value="cash">Espèces</option></select></label>
+            <label className="sub-field"><span>Référence de paiement vérifiée</span><input value={form.reference} onChange={e=>setForms(v=>({...v,[request.id]:{...form,reference:e.target.value}}))} placeholder="Référence de transaction" maxLength={120}/></label>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="sub-primary" disabled={busy===request.id} onClick={()=>void activate(request)}>{busy===request.id?"Traitement…":"Confirmer et activer"}</button><button className="sub-secondary" disabled={busy===request.id} onClick={()=>void cancel(request)}>Refuser</button></div>
           </article>;
         })}
       </section>
-      <section className="card">
-        <h2>Historique des abonnements</h2>
-        {requests.filter(x=>x.status!=="pending").length===0 ? <p className="muted">Aucun abonnement traité.</p> : requests.filter(x=>x.status!=="pending").map(item=><div className="list-row" key={item.id}><div className="grow"><b>{clientLabel(item.client_id)} · {plans.find(p=>p.id===item.plan_id)?.name || "Formule"}</b><div className="small muted">{item.status==="active"?"Actif":item.status==="cancelled"?"Refusé":item.status} · {item.payment_method?methodLabel[item.payment_method] || item.payment_method:"Paiement non renseigné"} {item.payment_reference?"· "+item.payment_reference:""}</div></div><b className="small">{money(item.price_paid_fcfa)}</b></div>)}
-      </section>
+
+      <details className="sub-card">
+        <summary className="sub-summary"><div><h2>Historique des abonnements</h2><div className="sub-muted">Demandes déjà traitées.</div></div><span className="sub-pill">{requests.filter(x=>x.status!=="pending").length}</span></summary>
+        <div style={{marginTop:10}}>
+          {requests.filter(x=>x.status!=="pending").length===0 ? <p className="sub-muted">Aucun abonnement traité.</p> : requests.filter(x=>x.status!=="pending").map(item=><div className="sub-service-row" key={item.id}><div><b style={{fontSize:13}}>{clientLabel(item.client_id)} · {plans.find(p=>p.id===item.plan_id)?.name||"Formule"}</b><div className="sub-muted">{item.status==="active"?"Actif":item.status==="cancelled"?"Refusé":item.status} · {item.payment_method?methodLabel[item.payment_method]||item.payment_method:"Paiement non renseigné"}</div></div><b style={{fontSize:12,whiteSpace:"nowrap"}}>{money(item.price_paid_fcfa)}</b></div>)}
+        </div>
+      </details>
     </>}
   </div>;
 }
