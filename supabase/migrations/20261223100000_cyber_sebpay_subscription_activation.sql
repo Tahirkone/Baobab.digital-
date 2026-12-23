@@ -1,7 +1,7 @@
 -- SebPay checkout and automatic activation for NEXO subscriptions.
 create table if not exists public.cyber_subscription_payments (
   id uuid primary key default gen_random_uuid(),
-  subscription_id uuid not null unique references public.cyber_subscriptions(id) on delete restrict,
+  subscription_id uuid not null references public.cyber_subscriptions(id) on delete restrict,
   provider text not null default 'sebpay' check (provider = 'sebpay'),
   provider_ref text unique,
   external_reference text not null unique,
@@ -12,6 +12,9 @@ create table if not exists public.cyber_subscription_payments (
   created_at timestamptz not null default now(),
   confirmed_at timestamptz
 );
+
+create index if not exists cyber_subscription_payments_subscription_created_idx
+  on public.cyber_subscription_payments(subscription_id, created_at desc);
 
 alter table public.cyber_subscription_payments enable row level security;
 revoke all on public.cyber_subscription_payments from anon, authenticated;
