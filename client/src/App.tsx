@@ -1920,7 +1920,21 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                     const { InAppBrowser } = await import("@capacitor/inappbrowser");
                     // Garder l'application native ouverte derrière le paiement. À la fermeture
                     // du navigateur SebPay, vérifier le statut et rouvrir directement Commandes.
+                    let returnedFromSebPay = false;
+                    const paymentNavigation = await InAppBrowser.addListener("browserPageNavigationCompleted", (event) => {
+                      try {
+                        const returnUrl = new URL(event.url || "");
+                        const result = returnUrl.searchParams.get("payment") || "";
+                        if (["return", "cancel", "cancelled", "success", "failed"].includes(result) &&
+                            returnUrl.searchParams.has("return_token")) {
+                          returnedFromSebPay = true;
+                          // Ne pas laisser la page web de retour remplacer NEXO dans le navigateur intégré.
+                          void InAppBrowser.close();
+                        }
+                      } catch { /* navigation intermédiaire SebPay */ }
+                    });
                     const browserClosed = await InAppBrowser.addListener("browserClosed", () => {
+                      void paymentNavigation.remove();
                       setPayingOrderId(null);
                       setTab(1);
                       setOpen(detail.id);
@@ -1932,7 +1946,9 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                           setOpen(detail.id);
                           toast(paymentStatus.paid
                             ? "Paiement confirmé. Votre commande est ouverte dans NEXO."
-                            : "Retour du paiement reçu. Votre commande a été actualisée.");
+                            : returnedFromSebPay
+                              ? "Retour SebPay reçu. Votre commande a été actualisée dans NEXO."
+                              : "Navigateur fermé. Votre commande a été actualisée.");
                         } catch (verifyError: any) {
                           await reload();
                           setTab(1);
@@ -1970,6 +1986,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                       });
                     } catch (browserError) {
                       await browserClosed.remove();
+                      await paymentNavigation.remove();
                       throw browserError;
                     }
                     return;
