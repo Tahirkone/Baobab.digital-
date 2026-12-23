@@ -1,0 +1,186 @@
+name: Build NEXO GESTION signed Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - nexo-subscriptions-redesign
+    paths:
+      - "gestion/**"
+      - ".github/workflows/nexo-gestion-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-nexo-gestion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9' }}
+      VITE_APP: gestion
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Verify permanent Android signing secrets
+        shell: bash
+        run: |
+          missing=()
+          [[ -n "$ANDROID_KEYSTORE_BASE64" ]] || missing+=("ANDROID_KEYSTORE_BASE64")
+          [[ -n "$ANDROID_KEY_ALIAS" ]] || missing+=("ANDROID_KEY_ALIAS")
+          [[ -n "$ANDROID_KEYSTORE_PASSWORD" ]] || missing+=("ANDROID_KEYSTORE_PASSWORD")
+          [[ -n "$ANDROID_KEY_PASSWORD" ]] || missing+=("ANDROID_KEY_PASSWORD")
+          if (( ${#missing[@]} )); then
+            printf '::error::Secrets de signature absents : %s\n' "${missing[*]}"
+            exit 1
+          fi
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install NEXO GESTION dependencies
+        working-directory: gestion
+        run: npm install --no-audit --no-fund
+
+      - name: Build NEXO GESTION web app
+        working-directory: gestion
+        env:
+          VITE_FCM_ENABLED: ${{ secrets.GOOGLE_SERVICES_GESTION_JSON != '' }}
+        run: npm run build
+
+      - name: Generate and sync native Android project
+        working-directory: gestion
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure optional Firebase notifications
+        working-directory: gestion
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_GESTION_JSON }}
+        run: |
+          if [[ -z "$GOOGLE_SERVICES_JSON" ]]; then
+            echo "::warning::Firebase non configuré pour bf.nexo.gestion : les notifications push Android resteront désactivées."
+            exit 0
+          fi
+          mkdir -p android/app
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("android/app/google-services.json").read_text())
+          packages = [x.get("client_info", {}).get("android_client_info", {}).get("package_name") for x in config.get("client", [])]
+          if "bf.nexo.gestion" not in packages:
+              raise SystemExit("Le fichier Firebase doit contenir l'application Android bf.nexo.gestion.")
+          root = Path("android/build.gradle")
+          source = root.read_text()
+          if "com.google.gms:google-services" not in source:
+              marker = "dependencies {"
+              if marker not in source:
+                  raise SystemExit("Bloc dependencies introuvable dans android/build.gradle.")
+              root.write_text(source.replace(marker, marker + "\n        classpath 'com.google.gms:google-services:4.4.2'", 1))
+          app = Path("android/app/build.gradle")
+          source = app.read_text()
+          plugin = "apply plugin: 'com.google.gms.google-services'"
+          if plugin not in source:
+              app.write_text(source.rstrip() + "\n\n" + plugin + "\n")
+          print("Firebase configuré pour bf.nexo.gestion.")
+          PY
+
+      - name: Generate NEXO launcher assets
+        working-directory: gestion
+        run: |
+          python3 -m pip install --quiet pillow cairosvg
+          mkdir -p assets
+          python3 - <<'PY'
+          import cairosvg
+          cairosvg.svg2png(url="public/nexo-icon.svg", write_to="assets/icon-only.png", output_width=1024, output_height=1024)
+          PY
+          npx --yes @capacitor/assets@4.0.0 generate --android
+          npx cap sync android
+
+      - name: Set Android release version and compatible minimum SDK
+        working-directory: gestion/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          gradle = Path("app/build.gradle")
+          source = gradle.read_text()
+          code = 2000000 + int(os.environ["GITHUB_RUN_NUMBER"]) * 100 + int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
+          source, count = re.subn(r"(versionCode\\s+)\\d+", lambda m: m.group(1) + str(code), source, count=1)
+          source, names = re.subn(r'(versionName\\s+)"[^"]+"', lambda m: m.group(1) + '"1.0.' + str(os.environ["GITHUB_RUN_NUMBER"]) + '"', source, count=1)
+          if count != 1 or names != 1:
+              raise SystemExit("Impossible de régler versionCode/versionName de NEXO GESTION.")
+          gradle.write_text(source)
+          variables = Path("variables.gradle")
+          value = variables.read_text()
+          value, sdk_count = re.subn(r"(?m)^(\\s*minSdkVersion\\s*=\\s*)\\d+", r"\\g<1>26", value, count=1)
+          if sdk_count != 1:
+              raise SystemExit("Impossible de régler minSdkVersion à 26.")
+          variables.write_text(value)
+          print(f"Version Android GESTION : {code}; minSdkVersion=26")
+          PY
+
+      - name: Configure permanent release signing
+        working-directory: gestion/android
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > nexo-release.jks
+          cat >> app/build.gradle <<'GRADLE'
+
+          android {
+            signingConfigs {
+              release {
+                storeFile file("../nexo-release.jks")
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+            }
+            buildTypes {
+              release {
+                signingConfig signingConfigs.release
+              }
+            }
+          }
+          GRADLE
+
+      - name: Build signed NEXO GESTION APK
+        working-directory: gestion/android
+        run: ./gradlew assembleRelease
+
+      - name: Verify APK signature and checksum
+        working-directory: gestion/android
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          rm -f nexo-release.jks
+
+      - name: Upload NEXO GESTION release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXO-GESTION-Android-Release-SIGNED
+          path: |
+            gestion/android/app/build/outputs/apk/release/app-release.apk
+            gestion/android/app/build/outputs/apk/release/app-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 90
