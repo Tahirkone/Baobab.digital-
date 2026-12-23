@@ -32,8 +32,8 @@ const plainText = (value: string) => value
 const lines = (value: string) => plainText(value).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const formatBirthDate = (value: string) => value ? new Date(value + "T00:00:00").toLocaleDateString("fr-FR") : "";
 
-export default function CVBuilder({ userId, guest, services, onAuth, onBack, onOpenOrder }: {
-  userId: string; guest: boolean; services: Service[]; onAuth: () => void; onBack: () => void; onOpenOrder: (number: string) => void;
+export default function CVBuilder({ userId, guest, services, onAuth, onBack, onAdminRequest, onOpenOrder }: {
+  userId: string; guest: boolean; services: Service[]; onAuth: () => void; onBack: () => void; onAdminRequest?: () => void; onOpenOrder: (number: string) => void;
 }) {
   const [form,setForm] = useState<CVData>(emptyCV);
   const [template,setTemplate] = useState<Draft["template"]>("classic");
@@ -55,7 +55,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   const [versions,setVersions] = useState<Record<string,CVVersion[]>>({});
   const saveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestSave = React.useRef(0);
-  const cvService = useMemo(() => services.find(s => s.active && s.kind === "prestation" && /cv/i.test(s.name)),[services]);
+  const cvService = useMemo(() => services.find(s => s.active && s.kind === "prestation" && /^cv\s*(autonome|en ligne|créé par le client)$/i.test(s.name.trim())),[services]);
 
   const reload = useCallback(async () => {
     if (guest || !userId) { setDrafts([]); return; }
@@ -131,7 +131,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
   };
   const create = async () => {
     if (guest) { onAuth(); return; }
-    if (!cvService) { setNotice("La prestation « CV professionnel » doit être activée dans CYBER GESTION."); return; }
+    if (!cvService) { setNotice("La prestation « CV autonome » doit être créée et tarifée dans NEXO GESTION."); return; }
     if (!form.firstName.trim() || !form.lastName.trim() || form.jobTitle.trim().length < 2) {
       setNotice("Renseignez votre prénom, votre nom et le poste recherché."); return;
     }
@@ -361,6 +361,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onO
         <div><small>NEXO · CRÉATION</small><strong>Choisissez votre modèle</strong></div>
       </header>
       <section className="cv-models-page">
+      <div className="card cv-choice-card" style={{marginBottom:16,padding:16,borderRadius:16}}><h2 style={{marginTop:0}}>Comment souhaitez-vous obtenir votre CV ?</h2><p className="muted">Choisissez entre la création autonome et la réalisation par notre administration. Les tarifs sont indépendants.</p><div style={{display:"grid",gap:10}}><div><b>Créer mon CV moi-même</b><p className="small muted">Choisissez un modèle, remplissez vos informations et personnalisez votre document. Le tarif autonome est appliqué.</p>{!cvService && <p className="small" role="alert">Cette formule sera disponible dès que NEXO GESTION aura configuré le service « CV autonome ».</p>}</div><div><b>Faire réaliser mon CV par l’administration</b><p className="small muted">Transmettez votre demande à l’équipe NEXO. Le tarif de cette prestation est séparé.</p><button type="button" className="btn second" style={{width:"100%"}} onClick={()=>onAdminRequest?.()}>Confier mon CV à l’administration</button></div></div></div>
       <CVVisualEditor screen="gallery" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} />
       </section>
     </>}
