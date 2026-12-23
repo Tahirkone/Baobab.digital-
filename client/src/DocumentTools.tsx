@@ -20,7 +20,7 @@ declare global {
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
-type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "pdf-word" | "word-pdf" | "excel-pdf" | "number" | "ocr";
+type Tool = "merge" | "split" | "rotate" | "delete" | "compress" | "image" | "sign" | "word-pdf" | "excel-pdf" | "number" | "ocr";
 const toolIconPaths: Record<Tool, string> = {
   merge: "M8 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M16 4h3a2 2 0 0 1 2 2v5M8 12h8m-3-3 3 3-3 3M12 16v4",
   split: "M12 3v18M5 7h5l2 5 2-5h5M5 17h5l2-5 2 5h5",
@@ -29,14 +29,13 @@ const toolIconPaths: Record<Tool, string> = {
   compress: "M12 3v12m-5-5 5 5 5-5M4 20h16",
   image: "M4 4h16v16H4zM4 15l5-5 4 4 3-3 4 4M9 8h.01",
   sign: "M4 20h4l11-11a2.1 2.1 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4",
-  "pdf-word": "M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5",
   "word-pdf": "M6 3h8l5 5v5M14 3v5h5M6 14v7h13v-7M10 17l2 2 4-4",
   "excel-pdf": "M4 4h16v16H4zM4 10h16M10 4v16M15 14l3 3m0-3-3 3",
   number: "M4 6h3M5.5 4v4M4 13h3l-3 4h3M11 6h9M11 12h9M11 18h9",
   ocr: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 9h10M7 12h10M7 15h7"
 };
 const ToolIcon = ({ id }: { id: Tool }) => <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={toolIconPaths[id]}/></svg>;
-export const DocumentToolShortcutIcon = ({ id }: { id: "pdf-word" | "merge" | "split" | "word-pdf" }) => <ToolIcon id={id}/>;
+export const DocumentToolShortcutIcon = ({ id }: { id: "merge" | "split" | "word-pdf" }) => <ToolIcon id={id}/>;
 const styles: Record<string, React.CSSProperties> = {
   wrap: { maxWidth: 760, margin: "0 auto", padding: "16px 14px 110px", color: "var(--text, #17243a)" },
   hero: { borderRadius: 0, padding: "8px 4px 18px", background: "transparent", color: "#34343d", marginBottom: 8 },
@@ -184,7 +183,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
   }, [wordOutput]);
 
   useEffect(() => {
-    if (tool !== "pdf-word") {
+    {
       setTurnstileToken("");
       setTurnstileError("");
       setTurnstileReady(false);
@@ -244,7 +243,7 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     if (busy) return;
     setBusy(true);
     try { await operation(); toast("Traitement terminé. Votre fichier est prêt."); }
-    catch (error: any) { if (tool === "pdf-word") { setTurnstileToken(""); if (turnstileWidgetId.current && window.turnstile) window.turnstile.reset(turnstileWidgetId.current); } toast(error?.message || "Le traitement a échoué. Vérifiez le fichier."); }
+    catch (error: any) { toast(error?.message || "Le traitement a échoué. Vérifiez le fichier."); }
     finally { setBusy(false); }
   };
   const pdf = async (file: File) => {
@@ -521,69 +520,6 @@ export default function DocumentTools({ toast, onAuth }: { onBack: () => void; t
     saveBlob(wordOutput, wordOutput.name);
   };
 
-  const pdfToWord = () => run(async () => {
-    setWordOutput(null);
-    if (!conversionFile) throw new Error("Choisissez un PDF.");
-    if (conversionFile.size > 12 * 1024 * 1024) throw new Error("Maximum 12 Mo.");
-    if (conversionFile.type !== "application/pdf" && !conversionFile.name.toLowerCase().endsWith(".pdf")) throw new Error("Sélectionnez un PDF.");
-    if (!turnstileToken) throw new Error("Validez d'abord la vérification de sécurité.");
-
-    setOcrStatus("Analyse du PDF…");
-    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await conversionFile.arrayBuffer()) }).promise;
-    let pagesWithoutText = 0;
-    try {
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
-        const textLength = content.items.reduce((total: number, item: any) => total + String(item.str || "").trim().length, 0);
-        if (textLength < 12) pagesWithoutText++;
-        page.cleanup();
-      }
-    } finally {
-      await pdf.destroy();
-    }
-
-    const scanned = pagesWithoutText > 0;
-    setOcrStatus(scanned ? "PDF scanné détecté : reconnaissance française en préparation…" : "PDF avec texte détecté : conversion Word…");
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    const accessToken = sessionData.session?.access_token;
-    if (sessionError || !accessToken) {
-      onAuth?.();
-      throw new Error("Connectez-vous à votre compte CYBER pour utiliser la conversion PDF vers Word.");
-    }
-
-    const form = new FormData();
-    form.set("file", conversionFile, conversionFile.name);
-    form.set("scanned", String(scanned));
-    const response = await fetch(`${SUPABASE_URL}/functions/v1/cyber-pdf-to-word`, {
-      method: "POST",
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${accessToken}`,
-        "x-turnstile-token": turnstileToken,
-      },
-      body: form,
-    });
-    if (!response.ok) {
-      const problem = await response.json().catch(() => ({}));
-      if (response.status === 429) {
-        const retryAfter = Number(response.headers.get("Retry-After") || 0);
-        const waitMinutes = retryAfter > 0 ? Math.max(1, Math.ceil(retryAfter / 60)) : null;
-        throw new Error(waitMinutes
-          ? `Limite de sécurité atteinte : maximum 5 tentatives par heure depuis cette connexion. Réessayez dans environ ${waitMinutes} min.`
-          : (typeof problem.error === "string" ? problem.error : "Limite de sécurité atteinte. Réessayez plus tard."));
-      }
-      throw new Error(typeof problem.error === "string" ? problem.error : "La conversion a échoué. Réessayez.");
-    }
-    const output = await response.blob();
-    if (output.size < 100 || output.type.includes("application/json")) throw new Error("Le service n'a pas fourni un fichier Word valide.");
-    const baseName = conversionFile.name.replace(/\.pdf$/i, "") || "document";
-    const wordBlob = new Blob([output], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-    setWordOutput(new File([wordBlob], baseName + "-modifiable.docx", { type: wordBlob.type }));
-    setOcrStatus("Conversion terminée. Touchez le bouton ci-dessous pour enregistrer ou partager le document Word.");
-    setTurnstileToken("");
-    if (turnstileWidgetId.current && window.turnstile) window.turnstile.reset(turnstileWidgetId.current);
-  });
   const wordToPdf = () => run(async () => {
     if (!conversionFile) throw new Error("Choisissez un fichier Word DOCX.");
     if (conversionFile.size > 15 * 1024 * 1024) throw new Error("Maximum 15 Mo.");
