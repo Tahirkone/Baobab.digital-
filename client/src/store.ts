@@ -522,10 +522,10 @@ export const act = {
     if (checkout.protocol !== "https:") throw new Error("Le lien de paiement sécurisé n'est pas valide.");
     return { checkout_url: checkout.toString(), payment_id: data.payment_id, paid: false };
   },
-  verifySebpayPayment: async (orderId: string, checkoutSessionId?: string, returnToken?: string): Promise<{ paid: boolean; status?: string }> => {
+  verifySebpayPayment: async (orderId: string, checkoutSessionId?: string, returnToken?: string, paymentResult?: "return" | "cancel"): Promise<{ paid: boolean; status?: string; checkout_url?: string }> => {
     const { data, error } = await sb.functions.invoke("verify-sebpay-payment", {
       body: returnToken
-        ? { return_token: returnToken, ...(checkoutSessionId ? { checkout_session_id: checkoutSessionId } : {}) }
+        ? { return_token: returnToken, ...(checkoutSessionId ? { checkout_session_id: checkoutSessionId } : {}), ...(paymentResult ? { payment_result: paymentResult } : {}) }
         : checkoutSessionId
           ? { order_id: orderId, checkout_session_id: checkoutSessionId }
           : { order_id: orderId },
@@ -542,7 +542,7 @@ export const act = {
       throw new Error(message || "Impossible de vérifier le paiement auprès de SebPay.");
     }
     if (data?.error) throw new Error(data.error);
-    return { paid: data?.paid === true, status: data?.status };
+    return { paid: data?.paid === true, status: data?.status, checkout_url: typeof data?.checkout_url === "string" ? data.checkout_url : undefined };
   },
   placeOrder: async (services: Service[], description: string, userId: string, quantities: Record<number, number> = {}, delivery: { method: DeliveryMethod; city?: string; address?: string; instructions?: string; pickupPointId?: string } = { method: "digital" }) => {
     if (!services.length) throw new Error("Choisissez au moins une prestation.");
