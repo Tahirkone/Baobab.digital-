@@ -1748,13 +1748,15 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
   const cartItems = s.services.filter((x) => cart.includes(x.id));
   // La recherche Catégories reprend exactement la logique de l'accueil : correspondance partielle dans nom + description.
+  // Le CV autonome se crée dans l'outil dédié et ne doit jamais apparaître comme prestation du catalogue.
+  const isAutonomousCvService = (item: Service) => /^(cv autonome|cv en ligne|cv créé par le client)$/.test(normalizeSearchText(item.name).trim());
   const catalogSearchResults = q.trim()
-    ? s.services.filter((item) => item.active && normalizeSearchText(`${item.name} ${item.desc}`).includes(normalizeSearchText(q))).slice(0, 8)
+    ? s.services.filter((item) => item.active && !isAutonomousCvService(item) && normalizeSearchText(`${item.name} ${item.desc}`).includes(normalizeSearchText(q))).slice(0, 8)
     : [];
   const catalogServices = s.services.filter((item) => {
     const categoryMatch = catalogCategory === "tout" || item.category === catalogCategory || (catalogCategory === "materiel_informatique" && item.kind === "materiel");
     const searchMatch = !q.trim() || normalizeSearchText(`${item.name} ${item.desc}`).includes(normalizeSearchText(q));
-    return item.active && (q.trim() ? searchMatch : categoryMatch);
+    return item.active && !isAutonomousCvService(item) && (q.trim() ? searchMatch : categoryMatch);
   });
   const deliveryFeeEstimate = deliveryMethod === "home" ? s.deliveryHomeFee : 0;
   useEffect(() => {
