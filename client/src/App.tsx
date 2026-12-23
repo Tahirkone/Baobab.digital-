@@ -228,10 +228,11 @@ const Sheet = ({ title, close, children }: { title: string; close: () => void; c
     </div>
   </div>
 );
-const Offline = ({ retry }: { retry: () => void }) => (
+const Offline = ({ retry, reason }: { retry: () => void; reason?: string }) => (
   <div className="offline">
     <div className="circle">📡</div><h1>Impossible de charger les données</h1>
     <p>NEXO n'arrive pas à joindre son service de données. Cela ne signifie pas forcément que votre téléphone est hors ligne.</p>
+    {reason && <p className="muted small" style={{ overflowWrap: "anywhere" }}>Diagnostic : {reason}</p>}
     <button className="btn" onClick={retry}>Réessayer</button>
   </div>
 );
@@ -2608,6 +2609,7 @@ export default function App() {
   const [authSignup, setAuthSignup] = useState(false);
   const [msg, setMsg] = useState("");
   const [offline, setOffline] = useState(false);
+  const [offlineReason, setOfflineReason] = useState("");
   const [, setTick] = useState(0);
   const toast = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2600); };
 
@@ -2695,9 +2697,10 @@ export default function App() {
         const transportFailure = /failed to fetch|network request failed|load failed|networkerror|timeout|connection refused|name not resolved/i.test(message);
         // Une erreur SQL/RLS signifie que le serveur répond : ce n'est pas une panne réseau.
         setOffline(transportFailure);
+        setOfflineReason(transportFailure ? (message || "Échec de connexion réseau") : "");
       } catch (error) {
         console.warn("NEXO data service check:", error);
-        if (active) setOffline(true);
+        if (active) { setOffline(true); setOfflineReason(error instanceof Error ? error.message : String(error)); }
       } finally {
         if (timeoutId !== undefined) window.clearTimeout(timeoutId);
         timeoutId = undefined;
@@ -2740,7 +2743,7 @@ export default function App() {
         : (!unlocked && !["return", "cancel"].includes(new URLSearchParams(window.location.search).get("payment") || "") && (mode === "gestion" || !!localStorage.getItem("cyber_pin_" + user.id))) ? <PinGate user={user} title={mode === "client" ? "Nexo" : "Nexo Gestion"} ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
       {msg && <div className="toast">{msg}</div>}
-      {offline && <Offline retry={() => window.dispatchEvent(new Event("nexo-check-service"))} />}
+      {offline && <Offline reason={offlineReason} retry={() => window.dispatchEvent(new Event("nexo-check-service"))} />}
     </div>
   );
 }
