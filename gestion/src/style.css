@@ -2204,3 +2204,24 @@ body { overflow: hidden; }
 /* Identité visuelle NEXO : bleu du logo, sans effet sur les autres couleurs de l’interface. */
 .brand { background: linear-gradient(115deg, #0758F5 0%, #0926B8 58%, #061A83 100%); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
 .login-heading .brand, .header .brand { color: transparent !important; }
+
+
+/* NEXO: taille stable du pictogramme de marque, sans débordement */
+.nexo-logo-mark {
+  box-sizing: border-box !important;
+  display: block !important;
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  max-width: 44px !important;
+  max-height: 44px !important;
+  border-radius: 11px !important;
+  background-color: transparent !important;
+  background-size: contain !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  overflow: hidden !important;
+}
+.header .nexo-logo-mark { width: 44px !important; height: 44px !important; flex-basis: 44px !important; }
