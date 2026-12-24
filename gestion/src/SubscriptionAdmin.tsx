@@ -17,6 +17,8 @@ type Entitlement = { id: string; plan_id: string; service_id: string; quota: num
 type EntitlementForm = { quota: string; max: string; enabled: boolean };
 type PlanEdit = { name: string; description: string; price: string; days: string; active: boolean; published: boolean };
 const entitlementKey = (planId: string, serviceId: string) => planId + ":" + serviceId;
+const isUnlimitedQuota = (value: string) => ["illimite","illimité","infinite","∞"].includes(value.trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,""));
+const quotaToDatabase = (value: string): number | null => value.trim()==="" || isUnlimitedQuota(value) ? null : Number(value);
 
 const money = (value: number) => value.toLocaleString("fr-FR") + " FCFA";
 const methodLabel: Record<string,string> = { orange_money: "Orange Money", moov_money: "Moov Money", cash: "Espèces" };
@@ -86,13 +88,13 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
     if(!Number.isInteger(price)||price<=0){toast("Indiquez un prix supérieur à zéro.");return;}
     if(!Number.isInteger(days)||days<1||days>3660){toast("Indiquez une durée valide en jours.");return;}
     if(!selected.length){toast("Cochez au moins un service.");return;}
-    for(const service of selected){const q=draftBenefits[service.id]?.quota.trim()||"";if(q!==""&&(!Number.isInteger(Number(q))||Number(q)<0)){toast("Vérifiez les quantités.");return;}}
+    for(const service of selected){const q=draftBenefits[service.id]?.quota.trim()||"";if(q!==""&&!isUnlimitedQuota(q)&&(!Number.isInteger(Number(q))||Number(q)<0)){toast("Saisissez un nombre ou « Illimité ».");return;}}
     const base=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,30);
     setBusy("create-plan");
     try{
       const {data,error}=await sb.from("cyber_subscription_plans").insert({code:(base||"formule")+"_"+Date.now().toString(36),name,description:newPlan.description.trim()||null,price_fcfa:price,duration_days:days,active:true,published:false,sort_order:Math.max(0,...plans.map(p=>p.sort_order||0))+1}).select("id").single();
       if(error)throw error;
-      const rows=selected.map(service=>({plan_id:data.id,service_id:service.id,quota:draftBenefits[service.id]?.quota.trim()===""?null:Number(draftBenefits[service.id]?.quota),max_units_per_action:null,enabled:true}));
+      const rows=selected.map(service=>({plan_id:data.id,service_id:service.id,quota:quotaToDatabase(draftBenefits[service.id]?.quota||""),max_units_per_action:null,enabled:true}));
       const {error:entError}=await sb.from("cyber_plan_entitlements").upsert(rows,{onConflict:"plan_id,service_id"});
       if(entError)throw entError;
       const {error:publishError}=await sb.from("cyber_subscription_plans").update({published:true,active:true,updated_at:new Date().toISOString()}).eq("id",data.id);
@@ -118,7 +120,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
       const rows=services.map(service=>{
         const v=entitlementForms[entitlementKey(plan.id,service.id)]||{quota:"",max:"",enabled:false};
         const q=v.quota.trim();
-        return {plan_id:plan.id,service_id:service.id,quota:q===""?null:Number(q),max_units_per_action:null,enabled:v.enabled};
+        return {plan_id:plan.id,service_id:service.id,quota:quotaToDatabase(q),max_units_per_action:null,enabled:v.enabled};
       });
       const invalid=rows.some(row=>row.enabled&&row.quota!==null&&(!Number.isInteger(row.quota)||row.quota<0));
       if(invalid){toast("Vérifiez les quantités des services sélectionnés.");return;}
@@ -267,7 +269,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
             {services.map(service=>{const key=entitlementKey(plan.id,service.id);const v=entitlementForms[key]||{quota:"",max:"",enabled:false};return <div key={service.id} style={{display:"flex",alignItems:"center",gap:8,padding:9,border:"1px solid "+(v.enabled?"#91b8ef":"#e6ebf2"),borderRadius:11,background:v.enabled?"#f1f6ff":"#fff"}}>
               <input type="checkbox" checked={v.enabled} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,enabled:e.target.checked}}))}/>
               <span style={{flex:1,fontSize:13,fontWeight:650}}>{service.name}</span>
-              <input type="number" min="0" inputMode="numeric" value={v.quota} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,quota:e.target.value}}))} placeholder="Quantité (∞)" aria-label={"Quantité "+service.name} style={{width:112,minWidth:90,padding:"10px 8px",border:"1px solid #b8cbe2",borderRadius:9,textAlign:"center",background:"#fff",color:"#18324f"}}/>
+              <input type="text" inputMode="text" value={v.quota} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,quota:e.target.value}}))} placeholder="Nombre ou Illimité" aria-label={"Quantité "+service.name} style={{width:112,minWidth:90,padding:"10px 8px",border:"1px solid #b8cbe2",borderRadius:9,textAlign:"center",background:"#fff",color:"#18324f"}}/>
             </div>;})}
           </div>
           <button className="btn" style={{width:"100%",marginTop:14}} disabled={busy==="publish:"+plan.id} onClick={()=>void saveAndPublishExistingPlan(plan)}>{busy==="publish:"+plan.id?"Enregistrement…":"Enregistrer et afficher chez les clients"}</button>
