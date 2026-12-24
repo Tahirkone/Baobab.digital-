@@ -7814,22 +7814,31 @@ body { overflow: hidden; }
 }
 
 
-/* NEXO: taille stable du pictogramme de marque, sans débordement */
+/* NEXO: pictogramme compact et proportionné dans toute l'application */
 .nexo-logo-mark {
   box-sizing: border-box !important;
   display: block !important;
-  flex: 0 0 44px !important;
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
-  max-width: 44px !important;
-  max-height: 44px !important;
-  border-radius: 11px !important;
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  max-width: 34px !important;
+  max-height: 34px !important;
+  border-radius: 9px !important;
   background-color: transparent !important;
   background-size: contain !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
   overflow: hidden !important;
 }
-.header .nexo-logo-mark { width: 44px !important; height: 44px !important; flex-basis: 44px !important; }
+.header .nexo-logo-mark,
+.login-heading .nexo-logo-mark,
+.tech-brand .nexo-logo-mark,
+.gestion-sidebar-brand .nexo-logo-mark {
+  flex-basis: 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+}
