@@ -266,7 +266,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
             {services.map(service=>{const key=entitlementKey(plan.id,service.id);const v=entitlementForms[key]||{quota:"",max:"",enabled:false};return <div key={service.id} style={{display:"flex",alignItems:"center",gap:8,padding:9,border:"1px solid "+(v.enabled?"#91b8ef":"#e6ebf2"),borderRadius:11,background:v.enabled?"#f1f6ff":"#fff"}}>
               <input type="checkbox" checked={v.enabled} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,enabled:e.target.checked}}))}/>
               <span style={{flex:1,fontSize:13,fontWeight:650}}>{service.name}</span>
-              <input type="number" min="0" inputMode="numeric" disabled={!v.enabled} value={v.quota} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,quota:e.target.value}}))} placeholder="∞" aria-label={"Quantité "+service.name} style={{width:70,padding:8,border:"1px solid #d8e2ef",borderRadius:8,textAlign:"center",opacity:v.enabled?1:.4}}/>
+              <input type="number" min="0" inputMode="numeric" value={v.quota} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,quota:e.target.value}}))} placeholder="Quantité (∞)" aria-label={"Quantité "+service.name} style={{width:112,minWidth:90,padding:"10px 8px",border:"1px solid #b8cbe2",borderRadius:9,textAlign:"center",background:"#fff",color:"#18324f"}}/>
             </div>;})}
           </div>
           <button className="btn" style={{width:"100%",marginTop:14}} disabled={busy==="publish:"+plan.id} onClick={()=>void saveAndPublishExistingPlan(plan)}>{busy==="publish:"+plan.id?"Enregistrement…":"Enregistrer et afficher chez les clients"}</button>
