@@ -266,10 +266,12 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
           </div>
           <b>Services inclus ({chosen})</b>
           <div style={{display:"grid",gap:7,marginTop:8}}>
-            {services.map(service=>{const key=entitlementKey(plan.id,service.id);const v=entitlementForms[key]||{quota:"",max:"",enabled:false};return <div key={service.id} style={{display:"flex",alignItems:"center",gap:8,padding:9,border:"1px solid "+(v.enabled?"#91b8ef":"#e6ebf2"),borderRadius:11,background:v.enabled?"#f1f6ff":"#fff"}}>
-              <input type="checkbox" checked={v.enabled} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,enabled:e.target.checked}}))}/>
-              <span style={{flex:1,fontSize:13,fontWeight:650}}>{service.name}</span>
-              <input type="text" inputMode="text" value={v.quota} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,quota:e.target.value}}))} placeholder="Nombre ou Illimité" aria-label={"Quantité "+service.name} style={{width:112,minWidth:90,padding:"10px 8px",border:"1px solid #b8cbe2",borderRadius:9,textAlign:"center",background:"#fff",color:"#18324f"}}/>
+            {services.map(service=>{const key=entitlementKey(plan.id,service.id);const v=entitlementForms[key]||{quota:"",max:"",enabled:false};return <div key={service.id} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 112px",alignItems:"center",gap:9,padding:10,border:"1px solid "+(v.enabled?"#79a9e8":"#e1e7ef"),borderRadius:12,background:v.enabled?"#eef5ff":"#fff"}}>
+              <label style={{display:"flex",alignItems:"center",gap:10,minWidth:0,cursor:"pointer"}}>
+                <input type="checkbox" checked={v.enabled} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,enabled:e.target.checked}}))} style={{width:22,height:22,flexShrink:0,accentColor:"#1764d2"}}/>
+                <span style={{fontSize:13,fontWeight:700,lineHeight:1.3}}>{service.name}<small style={{display:"block",marginTop:4,fontSize:11,fontWeight:700,color:v.enabled?"#1764b5":"#778397"}}>{v.enabled?"INCLUS DANS LA FORMULE":"NON INCLUS"}</small></span>
+              </label>
+              <input type="text" inputMode="text" value={v.quota} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,quota:e.target.value}}))} placeholder="Nombre ou Illimité" aria-label={"Quantité "+service.name} style={{width:"100%",minWidth:0,padding:"10px 6px",border:"1px solid #b8cbe2",borderRadius:9,textAlign:"center",background:"#fff",color:"#18324f",fontSize:13}}/>
             </div>;})}
           </div>
           <button className="btn" style={{width:"100%",marginTop:14}} disabled={busy==="publish:"+plan.id} onClick={()=>void saveAndPublishExistingPlan(plan)}>{busy==="publish:"+plan.id?"Enregistrement…":"Enregistrer et afficher chez les clients"}</button>
