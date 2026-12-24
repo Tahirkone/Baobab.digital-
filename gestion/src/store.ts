@@ -47,7 +47,7 @@ export function applyBrand(row: any) {
   if (!row) return;
   brand.name = "NEXO";
   brand.slogan = row.slogan ?? "";
-  brand.logo = "/nexo-icon.svg";
+  brand.logo = row.logo_url || "/nexo-icon.svg";
   document.documentElement.style.setProperty("--primary", row.color_primary ?? "#1E5FE6");
   document.documentElement.style.setProperty("--primary-dark", row.color_dark ?? "#0B2A6F");
   document.documentElement.style.setProperty("--accent", row.color_accent ?? "#F5A623");
