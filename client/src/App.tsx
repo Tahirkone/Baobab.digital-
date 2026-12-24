@@ -170,7 +170,7 @@ const Photo = ({ url, h }: { url: string | null; h?: number }) => (
 
 /* ================= Composants communs (style.css) ================= */
 const Logo = ({ url, size = 52 }: { url?: string | null; size?: number }) => (
-  <div className="logo" role="img" aria-label="Logo officiel NEXO" style={{ width: size, height: size, backgroundImage: `url("${url || "/nexo-icon.svg"}")`, backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundColor: "transparent", color: "transparent" }} />
+  <div className="nexo-logo-mark" role="img" aria-label="Logo officiel NEXO" style={{ width: size, height: size, backgroundImage: `url("${url || "/nexo-icon.svg"}")` }} />
 );
 const Header = ({ sub, right, centered = false }: { sub: string; right?: ReactNode; centered?: boolean }) => (
   <div className={`header ${centered ? "header-centered" : ""}`}>
