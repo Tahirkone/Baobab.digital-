@@ -124,7 +124,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
       if(invalid){toast("Vérifiez les quantités des services sélectionnés.");return;}
       const {error:entError}=await sb.from("cyber_plan_entitlements").upsert(rows,{onConflict:"plan_id,service_id"});
       if(entError)throw entError;
-      const {error}=await sb.from("cyber_subscription_plans").update({name:value.name.trim(),price_fcfa:price,duration_days:days,active:true,published:true,updated_at:new Date().toISOString()}).eq("id",plan.id);
+      const {error}=await sb.from("cyber_subscription_plans").update({name:value.name.trim(),description:value.description.trim()||null,price_fcfa:price,duration_days:days,active:true,published:true,updated_at:new Date().toISOString()}).eq("id",plan.id);
       if(error)throw error;
       toast("Formule publiée. Elle est maintenant visible dans NEXO CLIENT.");
       await refresh();
@@ -257,6 +257,7 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
           <div className="row between"><b style={{fontSize:17}}>{plan.name}</b><span className="badge">{plan.active&&plan.published?"Visible chez les clients":"Pas encore visible"}</span></div>
           <p className="small muted" style={{marginTop:5}}>Choisis les prestations comprises dans cette formule.</p>
           <label className="field"><span>Nom de la formule</span><input value={value.name} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],name:e.target.value}}))}/></label>
+          <label className="field"><span>Description de la formule</span><textarea rows={3} maxLength={180} value={value.description} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],description:e.target.value}}))} placeholder="Explique brièvement ce que le client obtient avec cet abonnement."/></label>
           <div className="grid-two">
             <label className="field"><span>Prix (FCFA)</span><input type="number" inputMode="numeric" value={value.price} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],price:e.target.value}}))}/></label>
             <label className="field"><span>Durée (jours)</span><input type="number" inputMode="numeric" value={value.days} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],days:e.target.value}}))}/></label>
