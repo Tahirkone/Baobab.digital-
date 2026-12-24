@@ -2206,20 +2206,20 @@ body { overflow: hidden; }
 .login-heading .brand, .header .brand { color: transparent !important; }
 
 
-/* NEXO: pictogramme compact et proportionné dans toute l'application */
+/* NEXO: symbole discret, moins massif et bien centré */
 .nexo-logo-mark {
   box-sizing: border-box !important;
   display: block !important;
-  flex: 0 0 34px !important;
-  width: 34px !important;
-  height: 34px !important;
-  min-width: 34px !important;
-  min-height: 34px !important;
-  max-width: 34px !important;
-  max-height: 34px !important;
-  border-radius: 9px !important;
+  flex: 0 0 28px !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  max-width: 28px !important;
+  max-height: 28px !important;
+  border-radius: 7px !important;
   background-color: transparent !important;
-  background-size: contain !important;
+  background-size: 78% 78% !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
   overflow: hidden !important;
@@ -2228,9 +2228,11 @@ body { overflow: hidden; }
 .login-heading .nexo-logo-mark,
 .tech-brand .nexo-logo-mark,
 .gestion-sidebar-brand .nexo-logo-mark {
-  flex-basis: 34px !important;
-  width: 34px !important;
-  height: 34px !important;
-  min-width: 34px !important;
-  min-height: 34px !important;
+  flex-basis: 28px !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  max-width: 28px !important;
+  max-height: 28px !important;
 }
