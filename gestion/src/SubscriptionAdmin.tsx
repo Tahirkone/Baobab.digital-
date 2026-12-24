@@ -104,6 +104,34 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
     finally{setBusy("");}
   };
 
+  const saveAndPublishExistingPlan = async (plan:Plan) => {
+    const value=editing[plan.id];
+    if(!value)return;
+    const price=Number(value.price),days=Number(value.days);
+    if(value.name.trim().length<2){toast("Donnez un nom à la formule.");return;}
+    if(!Number.isInteger(price)||price<=0){toast("Indiquez un prix supérieur à zéro.");return;}
+    if(!Number.isInteger(days)||days<1){toast("Indiquez une durée valide.");return;}
+    const selected=services.filter(service=>(entitlementForms[entitlementKey(plan.id,service.id)]||{enabled:false}).enabled);
+    if(!selected.length){toast("Cochez au moins un service à inclure.");return;}
+    setBusy("publish:"+plan.id);
+    try{
+      const rows=services.map(service=>{
+        const v=entitlementForms[entitlementKey(plan.id,service.id)]||{quota:"",max:"",enabled:false};
+        const q=v.quota.trim();
+        return {plan_id:plan.id,service_id:service.id,quota:q===""?null:Number(q),max_units_per_action:null,enabled:v.enabled};
+      });
+      const invalid=rows.some(row=>row.enabled&&row.quota!==null&&(!Number.isInteger(row.quota)||row.quota<0));
+      if(invalid){toast("Vérifiez les quantités des services sélectionnés.");return;}
+      const {error:entError}=await sb.from("cyber_plan_entitlements").upsert(rows,{onConflict:"plan_id,service_id"});
+      if(entError)throw entError;
+      const {error}=await sb.from("cyber_subscription_plans").update({name:value.name.trim(),price_fcfa:price,duration_days:days,active:true,published:true,updated_at:new Date().toISOString()}).eq("id",plan.id);
+      if(error)throw error;
+      toast("Formule publiée. Elle est maintenant visible dans NEXO CLIENT.");
+      await refresh();
+    }catch(e:any){toast(e?.message||"Impossible de publier cette formule.");}
+    finally{setBusy("");}
+  };
+
   const savePlan = async (plan:Plan) => {
     const value = editing[plan.id];
     if (!value) return;
@@ -223,24 +251,28 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
         <p className="small muted">La formule est publiée automatiquement après l'enregistrement des services. Tu n'as plus besoin de chercher un bouton « Publier » séparé.</p>
       </section>
       <section className="card">
-        <h2>Mes formules</h2>
-        {plans.filter(p=>p.code!=="gratuit").map(plan=>{const value=editing[plan.id];if(!value)return null;return <article key={plan.id} className="card" style={{margin:"12px 0",padding:14}}>
-          <div className="row between"><b>{plan.name}</b><span className="badge">{plan.active&&plan.published?"Visible":"Masquée"}</span></div>
-          <div className="small muted">{money(plan.price_fcfa||0)} · {plan.duration_days||"—"} jours</div>
-          <label className="field"><span>Nom</span><input value={value.name} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],name:e.target.value}}))}/></label>
-          <div className="grid-two"><label className="field"><span>Prix (FCFA)</span><input type="number" value={value.price} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],price:e.target.value}}))}/></label><label className="field"><span>Durée (jours)</span><input type="number" value={value.days} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],days:e.target.value}}))}/></label></div>
-          <label className="list-row"><input type="checkbox" checked={value.active} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],active:e.target.checked}}))}/> Active</label>
-          <label className="list-row"><input type="checkbox" checked={value.published} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],published:e.target.checked}}))}/> Visible chez les clients</label>
-          <button className="btn small" disabled={busy==="plan:"+plan.id} onClick={()=>void savePlan(plan)}>Enregistrer</button>
+        <h2>Formules enregistrées</h2>
+        <p className="small muted">Pour afficher une formule chez les clients, choisis ses services puis appuie sur le bouton bleu. Pas besoin de gérer deux interrupteurs.</p>
+        {plans.filter(p=>p.code!=="gratuit").map(plan=>{const value=editing[plan.id];if(!value)return null;const chosen=services.filter(service=>(entitlementForms[entitlementKey(plan.id,service.id)]||{enabled:false}).enabled).length;return <article key={plan.id} className="card" style={{margin:"12px 0",padding:14,border:"1px solid #dce7f5",borderRadius:17}}>
+          <div className="row between"><b style={{fontSize:17}}>{plan.name}</b><span className="badge">{plan.active&&plan.published?"Visible chez les clients":"Pas encore visible"}</span></div>
+          <p className="small muted" style={{marginTop:5}}>Choisis les prestations comprises dans cette formule.</p>
+          <label className="field"><span>Nom de la formule</span><input value={value.name} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],name:e.target.value}}))}/></label>
+          <div className="grid-two">
+            <label className="field"><span>Prix (FCFA)</span><input type="number" inputMode="numeric" value={value.price} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],price:e.target.value}}))}/></label>
+            <label className="field"><span>Durée (jours)</span><input type="number" inputMode="numeric" value={value.days} onChange={e=>setEditing(v=>({...v,[plan.id]:{...v[plan.id],days:e.target.value}}))}/></label>
+          </div>
+          <b>Services inclus ({chosen})</b>
+          <div style={{display:"grid",gap:7,marginTop:8}}>
+            {services.map(service=>{const key=entitlementKey(plan.id,service.id);const v=entitlementForms[key]||{quota:"",max:"",enabled:false};return <div key={service.id} style={{display:"flex",alignItems:"center",gap:8,padding:9,border:"1px solid "+(v.enabled?"#91b8ef":"#e6ebf2"),borderRadius:11,background:v.enabled?"#f1f6ff":"#fff"}}>
+              <input type="checkbox" checked={v.enabled} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,enabled:e.target.checked}}))}/>
+              <span style={{flex:1,fontSize:13,fontWeight:650}}>{service.name}</span>
+              <input type="number" min="0" inputMode="numeric" disabled={!v.enabled} value={v.quota} onChange={e=>setEntitlementForms(old=>({...old,[key]:{...v,quota:e.target.value}}))} placeholder="∞" aria-label={"Quantité "+service.name} style={{width:70,padding:8,border:"1px solid #d8e2ef",borderRadius:8,textAlign:"center",opacity:v.enabled?1:.4}}/>
+            </div>;})}
+          </div>
+          <button className="btn" style={{width:"100%",marginTop:14}} disabled={busy==="publish:"+plan.id} onClick={()=>void saveAndPublishExistingPlan(plan)}>{busy==="publish:"+plan.id?"Enregistrement…":"Enregistrer et afficher chez les clients"}</button>
+          <p className="small muted" style={{marginBottom:0}}>La formule devient visible dès que l'enregistrement réussit.</p>
         </article>;})}
       </section>
-      <details className="card">
-        <summary style={{fontWeight:800,cursor:"pointer"}}>Gérer les services (ajouter ou retirer)</summary>
-        <p className="small muted">Ajoute ici les services qui peuvent être inclus dans les formules.</p>
-        <label className="field"><span>Nom du service</span><input value={newService.name} onChange={e=>setNewService(v=>({...v,name:e.target.value}))} placeholder="Ex. CV professionnel"/></label>
-        <div className="grid-two"><label className="field"><span>Unité</span><input value={newService.unit} onChange={e=>setNewService(v=>({...v,unit:e.target.value}))}/></label><button className="btn small" disabled={busy==="add-service"} onClick={()=>void addService()}>＋ Ajouter</button></div>
-        {services.map(service=><div className="list-row" key={service.id}><div className="grow"><b>{service.name}</b><div className="small muted">{service.unit_label}</div></div><button className="btn small second" onClick={()=>void removeService(service)}>Retirer</button></div>)}
-      </details>
       <section className="card">
         <h2>Demandes en attente ({pending.length})</h2>
         {pending.length===0 ? <p className="muted">Aucune demande en attente.</p> : pending.map(request=>{
