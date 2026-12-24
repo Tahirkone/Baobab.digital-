@@ -17,7 +17,7 @@ type Entitlement = { id: string; plan_id: string; service_id: string; quota: num
 type EntitlementForm = { quota: string; max: string; enabled: boolean };
 type PlanEdit = { name: string; description: string; price: string; days: string; active: boolean; published: boolean };
 const entitlementKey = (planId: string, serviceId: string) => planId + ":" + serviceId;
-const isUnlimitedQuota = (value: string) => ["illimite","illimité","infinite","∞"].includes(value.trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,""));
+const isUnlimitedQuota = (value: string) => ["illimite","illimité","infinite","∞"].includes(value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
 const quotaToDatabase = (value: string): number | null => value.trim()==="" || isUnlimitedQuota(value) ? null : Number(value);
 
 const money = (value: number) => value.toLocaleString("fr-FR") + " FCFA";
