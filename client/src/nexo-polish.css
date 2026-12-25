@@ -93,7 +93,7 @@ body { background:var(--bg); color:var(--text); letter-spacing:-.01em; }
 .order-card,.order-row,.order-item { border:1px solid var(--border); border-radius:14px; background:#fff; box-shadow:none; }
 .notifications-list .list-row { border-radius:14px; }
 .toast { max-width:calc(100vw - 32px); white-space:normal; text-align:center; border-radius:12px; }
-.home-adbar,.home-promo,.promotions-banner,.adstrip,.home-news-carousel,
+.home-adbar,.home-promo,.promotions-banner,.adstrip,
 .home-how-it-works,.home-howto,.referral-entry,.rewards-entry,.wallpaper-entry { display:none!important; }
 .account-page-heading { margin:8px 2px 14px; }
 .account-page-heading span { color:#155bd7; font-size:10px; font-weight:800; letter-spacing:1.2px; }
@@ -112,3 +112,8 @@ body { background:var(--bg); color:var(--text); letter-spacing:-.01em; }
   html { scroll-behavior:auto; }
   *,*::before,*::after { transition:none!important; animation:none!important; }
 }
+
+/* Les formules utilisent la même identité bleue NEXO, sans accent violet. */
+.cyber-plans .cp-card-premium { border-color:#a9c5f0!important; background:linear-gradient(150deg,#fff 0%,#f7faff 100%)!important; box-shadow:0 8px 22px rgba(21,91,215,.08)!important; }
+.cyber-plans .cp-card-premium .cp-tag { background:#eaf1fc!important; color:#174b9a!important; }
+.cyber-plans .cp-card-premium .cp-action { background:#155bd7!important; box-shadow:none!important; }
