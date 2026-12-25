@@ -19,6 +19,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
   const [selectedPlan, setSelectedPlan] = useState("");
   const [requesting, setRequesting] = useState(false);
   const [notice, setNotice] = useState("");
+  const [checkingPayment, setCheckingPayment] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -52,14 +53,14 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
     if (subscription?.status === "active") { setNotice("Un abonnement est déjà actif sur votre compte."); return; }
     setRequesting(true); setNotice("");
     try {
-      const { data, error } = await sb.rpc("request_cyber_subscription", { p_plan_id: plan.id });
+      const { data, error } = await sb.functions.invoke("create-sebpay-subscription-checkout", { body: { plan_id: plan.id } });
       if (error) throw error;
-      if (!data) throw new Error("La demande n’a pas pu être enregistrée.");
-      setSubscription({ id: data, plan_id: plan.id, status: "pending", price_paid_fcfa: 0, starts_at: null, ends_at: null });
-      setNotice("Demande enregistrée. Le paiement et l’activation de cette formule restent à confirmer par l’administration.");
+      if (!data?.checkout_url || typeof data.checkout_url !== "string" || !data.checkout_url.startsWith("https://")) throw new Error(data?.error || "Lien de paiement SEBPAY invalide.");
+      window.location.assign(data.checkout_url);
     } catch (e: any) {
-      setNotice(e?.message || "Impossible d’enregistrer la demande.");
-    } finally { setRequesting(false); }
+      setNotice(e?.message || "Impossible de lancer le paiement SEBPAY.");
+      setRequesting(false);
+    }
   };
 
   return <div className="screen">
@@ -136,8 +137,8 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
             const quota = ent.quota === null ? "Illimité" : ent.quota + " " + service.unit_label + (ent.quota > 1 ? "s" : "");
             return <li key={ent.service_id}><span className="cp-tick">✓</span><span><strong>{service.name}</strong><br/><span className="cp-muted">{quota}</span></span></li>;
           })}</ul> : <p className="cp-muted">Avantages en cours de configuration.</p>}
-          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "pending" || subscription?.status === "active"} onClick={() => void choosePlan(plan)}>
-            {requesting && selectedPlan === plan.id ? "Traitement…" : subscription?.status === "pending" ? "Demande envoyée" : subscription?.status === "active" ? "Abonnement actif" : configured ? "Choisir cette formule" : "Indisponible"}
+          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "pending" || subscription?.status === "active" || checkingPayment} onClick={() => void choosePlan(plan)}>
+            {requesting && selectedPlan === plan.id ? "Traitement…" : checkingPayment ? "Vérification…" : subscription?.status === "pending" ? "Paiement en attente" : subscription?.status === "active" ? "Abonnement actif" : configured ? "Payer avec SEBPAY" : "Indisponible"}
           </button>
         </section>;
       })}
