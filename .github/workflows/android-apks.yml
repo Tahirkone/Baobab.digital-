@@ -70,6 +70,12 @@ jobs:
       - name: Sync Capacitor
         working-directory: ${{ matrix.app }}
         run: npx cap sync android
+      - name: Set Android minimum SDK for in-app browser plugin
+        working-directory: ${{ matrix.app }}/android
+        run: |
+          if grep -q 'minSdkVersion = 23' variables.gradle; then
+            sed -i 's/minSdkVersion = 23/minSdkVersion = 26/' variables.gradle
+          fi
       - name: Render CYBER launcher icon
         working-directory: ${{ matrix.app }}
         run: |
