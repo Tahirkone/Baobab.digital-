@@ -19,7 +19,7 @@ Deno.serve(async(req)=>{
   if(profile?.role!=="client") return json({error:"Ce compte ne peut pas souscrire à une formule client."},403);
   const {data:plan,error:planError}=await admin.from("cyber_subscription_plans").select("id,name,price_fcfa,duration_days").eq("id",input.plan_id).eq("active",true).eq("published",true).maybeSingle();
   if(planError||!plan||!Number.isSafeInteger(Number(plan.price_fcfa))||Number(plan.price_fcfa)<200||!Number.isSafeInteger(Number(plan.duration_days))||Number(plan.duration_days)<=0) return json({error:"Cette formule n'est pas disponible ou son tarif est incorrect."},409);
-  const {data:active}=await admin.from("cyber_subscriptions").select("id").eq("client_id",user.id).eq("status","active").gt("ends_at",new Date().toISOString()).limit(1).maybeSingle();
+  const {data:active}=await admin.from("cyber_subscriptions").select("id").eq("client_id",user.id).eq("status","active").or("ends_at.is.null,ends_at.gt."+new Date().toISOString()).limit(1).maybeSingle();
   if(active) return json({error:"Vous avez déjà un abonnement actif."},409);
   const {data:sub,error:subError}=await admin.from("cyber_subscriptions").insert({client_id:user.id,plan_id:plan.id,status:"pending",price_paid_fcfa:0}).select("id").single();
   if(subError||!sub) return json({error:"Impossible de préparer l'abonnement."},500);
