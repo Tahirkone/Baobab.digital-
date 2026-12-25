@@ -6,6 +6,7 @@ const LazyDocumentTools = lazy(() => import("./DocumentTools"));
 const LazyCVBuilder = lazy(() => import("./CVBuilder"));
 const LazyPersonalLibrary = lazy(() => import("./PersonalLibrary"));
 import "./styles.css";
+import "./nexo-polish.css";
 import FreemiumPlans from "./FreemiumPlans";
 import { DocumentToolShortcutIcon } from "./DocumentTools";
 import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
