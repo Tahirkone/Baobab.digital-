@@ -35,13 +35,13 @@ export type Store = {
 };
 const defaults: Store = {
   services: [], popularServices: [], showPopularServices: true, popularServicesMode: "automatic", popularServiceIds: [], showHardwareSection: true, orders: [], clients: [], promotions: [], wallet: [], discountPercent: 0, pays: [], exps: [], expenses: [], news: [], ads: [],
-  brand: "Cyber", slogan: "Vos documents, notre expertise digitale.",
-  catalogEyebrow: "L’ESPACE CYBER", catalogTitle: "Services & produits",
+  brand: "NEXO", slogan: "Vos documents, notre expertise digitale.",
+  catalogEyebrow: "L’ESPACE NEXO", catalogTitle: "Services & produits",
   catalogDescription: "Tout ce qu’il vous faut, au même endroit. Choisissez vos articles ou prestations : notre équipe vous accompagne à chaque étape.",
   catalogTrustText: "Montant définitif confirmé avant paiement", clientIconConfig: {},
   colors: { primary: "#1E5FE6", dark: "#0B2A6F", accent: "#F5A623" },
-  logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez Cyber",
-  welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations", payPhone: "", payInstructions: "Composez le code Orange Money, saisissez le montant et confirmez dans votre application opérateur.", appDownloadUrl: "", whatsappPhone: "", whatsappBusinessName: "CYBER", whatsappGreeting: "Bonjour, bienvenue chez CYBER. Comment pouvons-nous vous aider ?", whatsappHours: "", whatsappAbsenceMessage: "", deliveryDigitalEnabled: true, deliveryHomeEnabled: false, deliveryHomeCities: [], deliveryHomeFee: 0, deliveryPickupEnabled: false, pickupPoints: [],
+  logoUrl: null, homePhoto: null, welcomeTitle: "Bienvenue chez NEXO",
+  welcomeText: "Vos CV, lettres et documents, avec soin.", welcomeButton: "Découvrir nos prestations", payPhone: "", payInstructions: "Composez le code Orange Money, saisissez le montant et confirmez dans votre application opérateur.", appDownloadUrl: "", whatsappPhone: "", whatsappBusinessName: "NEXO", whatsappGreeting: "Bonjour, bienvenue chez NEXO. Comment pouvons-nous vous aider ?", whatsappHours: "", whatsappAbsenceMessage: "", deliveryDigitalEnabled: true, deliveryHomeEnabled: false, deliveryHomeCities: [], deliveryHomeFee: 0, deliveryPickupEnabled: false, pickupPoints: [],
   autoplay: true, interval: 4, showServices: true, showHow: true, showContact: true,
   cardShape: "arrondie", unread: 0, notifications: [], recettes: 0, depenses: 0, months: [],
 };
