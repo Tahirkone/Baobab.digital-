@@ -1,0 +1,44 @@
+/* NEXO — interface client plus sobre et lisible */
+:root {
+  --nexo-blue:#1764c0;
+  --nexo-ink:#173b66;
+}
+/* Supprimer les blocs promotionnels et les explications trop longues de l'accueil. */
+.home-adbar,
+.home-promo,
+.promotions-banner,
+.steps,
+.how-it-works,
+.home-how-it-works { display:none !important; }
+/* Les cartes de prestations restent compactes et le catalogue respire. */
+.service-row { min-height:76px; gap:12px; }
+.service-row .service-name { line-height:1.25; }
+.service-row .service-price { white-space:nowrap; font-weight:750; }
+.service-search { position:sticky; top:0; z-index:3; background:#f4f7fb; }
+/* Navigation retour utilisable au doigt sur téléphone. */
+.back,
+.order-detail-back,
+.sub-head .back,
+button.back {
+  min-height:48px !important;
+  min-width:48px;
+  padding:10px 16px !important;
+  border-radius:14px;
+  font-size:15px;
+  font-weight:700;
+}
+/* Pages et panneaux plus sobres : moins d'ombres et de décorations. */
+.card,
+.account-group,
+.order-detail-heading,
+.order-detail-card,
+.list-row {
+  box-shadow:0 2px 8px rgba(25,65,115,.045);
+}
+.notifications-list .list-row { min-height:76px; gap:12px; }
+.notifications-list .ico { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border-radius:12px; background:#edf4fc; color:#1764c0; font-size:19px; }
+.client-account-detail-screen { gap:14px; }
+.client-account-detail-screen .sub-head { min-height:56px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
