@@ -117,3 +117,7 @@ body { background:var(--bg); color:var(--text); letter-spacing:-.01em; }
 .cyber-plans .cp-card-premium { border-color:#a9c5f0!important; background:linear-gradient(150deg,#fff 0%,#f7faff 100%)!important; box-shadow:0 8px 22px rgba(21,91,215,.08)!important; }
 .cyber-plans .cp-card-premium .cp-tag { background:#eaf1fc!important; color:#174b9a!important; }
 .cyber-plans .cp-card-premium .cp-action { background:#155bd7!important; box-shadow:none!important; }
+
+/* Logo officiel NEXO dans l'en-tête client : ratio horizontal, sans déformation. */
+.cy-header .nexo-header-logo{display:block;width:112px;height:38px;object-fit:contain;flex:0 0 auto;}
+@media(max-width:380px){.cy-header .nexo-header-logo{width:92px;height:32px;}}
