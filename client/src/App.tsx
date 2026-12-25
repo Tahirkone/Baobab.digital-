@@ -7,8 +7,8 @@ import { supabase } from "./lib/supabase";
 type Service={id:string;name:string;description:string|null;indicative_price:number;icon_url:string|null};
 type Brand={nom_marque:string;slogan:string|null;chemin_logo:string|null};
 type Appearance={hero_title:string;hero_highlight:string;hero_description:string;hero_image_url:string|null;hero_image_alt:string;cta_label:string;primary_color:string;accent_color:string;page_background:string;card_style:"rounded"|"soft"|"square";layout_variant:"split"|"centered"|"minimal";show_hero:boolean;show_services:boolean;show_process:boolean;show_contact:boolean;show_search:boolean};
-const defaultAppearance:Appearance={hero_title:"Vos démarches,",hero_highlight:"plus simples.",hero_description:"Commande tes documents et prestations en quelques étapes, directement depuis ton téléphone.",hero_image_url:null,hero_image_alt:"Présentation des services CYBER",cta_label:"Découvrir nos services",primary_color:"#000000",accent_color:"#777777",page_background:"#FFFFFF",card_style:"rounded",layout_variant:"split",show_hero:true,show_services:true,show_process:true,show_contact:true,show_search:true};
-const defaultHeroImage="https://greentickfoodsandfarms.com/assets/amara-CEzczK0S.png";
+const defaultAppearance:Appearance={hero_title:"Vos démarches,",hero_highlight:"plus simples.",hero_description:"Commande tes documents et prestations en quelques étapes, directement depuis ton téléphone.",hero_image_url:null,hero_image_alt:"Présentation des services NEXO",cta_label:"Découvrir nos services",primary_color:"#000000",accent_color:"#777777",page_background:"#FFFFFF",card_style:"rounded",layout_variant:"split",show_hero:true,show_services:true,show_process:true,show_contact:true,show_search:true};
+const defaultHeroImage="";
 type Order={id:string;reference:string;nom_client:string;telephone_client:string;montant_final:number|null;statut:string;statut_paiement:string;message_client:string|null;created_at:string;option_paiement_espece:string|null};
 type Detail={id:string;nom_service:string;prix_indicatif:number;quantite:number};
 type Message={id:string;expediteur:string;contenu:string|null;chemin_audio:string|null;created_at:string};
@@ -24,7 +24,7 @@ function browserNotify(title:string,body:string){if(typeof window==="undefined"|
 export default function App(){
  const [session,setSession]=useState<Session|null>(null);
  const [services,setServices]=useState<Service[]>([]);
- const [brand,setBrand]=useState<Brand>({nom_marque:"CYBER",slogan:"Vos documents, notre expertise digitale.",chemin_logo:null});
+ const [brand,setBrand]=useState<Brand>({nom_marque:"NEXO",slogan:"Vos documents, notre expertise digitale.",chemin_logo:null});
  const [appearance,setAppearance]=useState<Appearance>(defaultAppearance);
  const [loading,setLoading]=useState(true);
  const [authOpen,setAuthOpen]=useState(false);
@@ -88,13 +88,13 @@ export default function App(){
   appleIcon.href=iconUrl;
   if(!appleIcon.parentNode)document.head.appendChild(appleIcon);
   const manifest={
-   name:brand.nom_marque||"CYBER CLIENT",
-   short_name:"CYBER CLIENT",
+   name:"NEXO",
+   short_name:"NEXO",
    start_url:"/",
    scope:"/",
    display:"standalone",
    background_color:"#ffffff",
-   theme_color:"#0F3D2E",
+   theme_color:"#0758F5",
    icons:[{src:iconUrl,sizes:"512x512",type:"image/png",purpose:"any maskable"}]
   };
   const blobUrl=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"}));
@@ -199,7 +199,7 @@ function clientPhoneEmailCandidates(value:string){const digits=value.replace(/\D
   setSelected(null);setPage(tab);
  }
  return <div className="cy-app">
-<header className="cy-header"><button className="cy-brand" onClick={()=>navigateClient("home")}>{brand.chemin_logo?<img src={brand.chemin_logo} alt=""/>:<span className="cy-logo"><TreeDeciduous/></span>}<span><b>{brand.nom_marque}</b><small>{brand.slogan||"Vos documents, notre expertise digitale."}</small></span></button><nav><button onClick={()=>navigateClient("home")}>Accueil</button><button onClick={()=>navigateClient("services")}>Services</button>{session&&<><button onClick={()=>navigateClient("orders")}>Commandes</button><button onClick={()=>navigateClient("messages")}>Messages</button></>}</nav><div className="cy-actions"><button className="cy-icon" onClick={enableNotifications} aria-label="Notifications"><Bell/>{notificationPermission==="granted"&&<i/>}</button><button className="cy-cart" onClick={()=>{navigateClient("services");window.setTimeout(()=>document.getElementById("cy-cart-panel")?.scrollIntoView({behavior:"smooth",block:"center"}),120)}} aria-label={"Ouvrir le panier, "+count+" article(s)"}><ShoppingBag/> {count}</button>{session?<button className="cy-account" onClick={()=>navigateClient("profile")}><CircleUserRound/> Mon espace</button>:<button className="cy-account" onClick={()=>{setAuthMode("login");setAuthOpen(true)}}><CircleUserRound/> Connexion</button>}</div></header>
+<header className="cy-header"><button className="cy-brand" onClick={()=>navigateClient("home")}><img className="nexo-header-logo" src={brand.chemin_logo||"/nexo-logo.svg"} alt="NEXO"/><span><b>{brand.nom_marque}</b><small>{brand.slogan||"Vos documents, notre expertise digitale."}</small></span></button><nav><button onClick={()=>navigateClient("home")}>Accueil</button><button onClick={()=>navigateClient("services")}>Services</button>{session&&<><button onClick={()=>navigateClient("orders")}>Commandes</button><button onClick={()=>navigateClient("messages")}>Messages</button></>}</nav><div className="cy-actions"><button className="cy-icon" onClick={enableNotifications} aria-label="Notifications"><Bell/>{notificationPermission==="granted"&&<i/>}</button><button className="cy-cart" onClick={()=>{navigateClient("services");window.setTimeout(()=>document.getElementById("cy-cart-panel")?.scrollIntoView({behavior:"smooth",block:"center"}),120)}} aria-label={"Ouvrir le panier, "+count+" article(s)"}><ShoppingBag/> {count}</button>{session?<button className="cy-account" onClick={()=>navigateClient("profile")}><CircleUserRound/> Mon espace</button>:<button className="cy-account" onClick={()=>{setAuthMode("login");setAuthOpen(true)}}><CircleUserRound/> Connexion</button>}</div></header>
 {notice&&<div className="cy-notice" role="status">{notice}<button onClick={()=>setNotice("")}><X/></button></div>}
 <main className="cy-main">
 {page==="home"&&!selected&&<><section className="cy-hero"><div><span className="cy-pill"><ShieldCheck size={15}/> SERVICES NUMÉRIQUES</span><h1>{appearance.hero_title} <em>{appearance.hero_highlight}</em></h1><p>{appearance.hero_description}</p><div className="cy-hero-actions"><button className="cy-primary" onClick={()=>navigateClient("services")}>{appearance.cta_label}<ArrowRight/></button>{session?<button className="cy-outline" onClick={()=>navigateClient("orders")}>Suivre mes commandes</button>:<button className="cy-outline" onClick={()=>{setAuthMode("signup");setAuthOpen(true)}}>Créer mon compte</button>}</div><small className="cy-trust"><ShieldCheck size={16}/> Vos commandes et documents restent privés</small></div><div className="cy-hero-art" role="img" aria-label={appearance.hero_image_alt||"Une conseillère souriante vous accueille dans un bureau"} style={{backgroundImage:'linear-gradient(90deg,rgba(15,61,46,.05),rgba(15,61,46,.08)),url("'+(appearance.hero_image_url||defaultHeroImage)+'")'}}><div className="cy-welcome-note"><span><MessageCircle/></span><div><b>Nous sommes à votre écoute</b><small>Un accompagnement simple et chaleureux</small></div></div></div></section>
