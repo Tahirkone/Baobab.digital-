@@ -7844,3 +7844,10 @@ body { overflow: hidden; }
   max-width: 28px !important;
   max-height: 28px !important;
 }
+
+/* NEXO — interface simple et accessible */
+.steps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.steps .step { min-height:0; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); font-size:13px; line-height:1.35; }
+.steps .step b { display:block; margin-bottom:3px; font-size:13px; }
+.back,.order-detail-back,.sub-head .back { min-width:48px; min-height:48px; padding:10px 14px; border-radius:12px; font-size:16px; }
+button:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
