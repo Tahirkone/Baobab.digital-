@@ -2236,3 +2236,33 @@ body { overflow: hidden; }
   max-width: 28px !important;
   max-height: 28px !important;
 }
+
+
+/* NEXO GESTION — identité visuelle unifiée et interface d'administration sobre */
+:root {
+  --primary:#155bd7; --dark:#102b55; --bg:#f5f7fb; --surface:#fff;
+  --soft:#eaf1fc; --text:#142033; --muted:#65738a; --border:#e5eaf1;
+  --radius:16px; --shadow:0 2px 10px rgba(17,42,78,.045);
+}
+body { background:#f5f7fb; color:#142033; letter-spacing:-.01em; }
+.app { background:#f5f7fb; }
+.screen { padding:8px 16px max(24px,env(safe-area-inset-bottom)); overscroll-behavior:contain; }
+.card,.list-row,.dashboard-panel,.dashboard-kpi,.account-group {
+  border:1px solid #e5eaf1; border-radius:16px; box-shadow:0 2px 10px rgba(17,42,78,.045);
+}
+.card { padding:15px; }
+.btn { min-height:46px; border-radius:12px; background:#155bd7; box-shadow:none; font-size:14px; font-weight:750; }
+.btn.second { background:#fff; color:#174b9a; border:1px solid #cbd8eb; }
+.field input,.field select,.field textarea { border-radius:11px; border-color:#dce4ef; background:#fff; min-height:44px; }
+.list-row { min-height:56px; padding:12px 14px; }
+.icon-btn { border:1px solid #e5eaf1; box-shadow:none; }
+.back,.sub-head .back,button.back { min-width:48px; min-height:48px; display:inline-grid; place-items:center; padding:8px 14px!important; border-radius:12px; background:#eaf1fc; color:#174b9a; font-size:23px!important; }
+.tabbar { border-top:1px solid #e5eaf1; box-shadow:0 -4px 16px rgba(20,40,70,.035); }
+.tab.on { color:#155bd7; }
+.badge { border-radius:8px; }
+.toast { max-width:calc(100vw - 32px); white-space:normal; text-align:center; border-radius:12px; }
+@media(max-width:700px) {
+  .screen { padding-left:12px; padding-right:12px; }
+  .card { padding:13px; }
+}
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; animation:none!important; } }
