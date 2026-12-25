@@ -1,19 +1,19 @@
 {
-  "name": "CYBER",
-  "short_name": "CYBER",
-  "description": "Vos documents, notre expertise digitale.",
+  "name": "NEXO",
+  "short_name": "NEXO",
+  "description": "Vos documents, simplement.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#000000",
+  "background_color": "#F3F7FF",
+  "theme_color": "#F3F7FF",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "/nexo-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }

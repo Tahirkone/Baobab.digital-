@@ -1,0 +1,87 @@
+name: CYBER migration integration tests
+
+on:
+  push:
+    branches:
+      - cyber-staging
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/cyber-migration-tests.yml"
+  pull_request:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/cyber-migration-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-migration-smoke:
+    name: Apply CYBER migrations and test security rules
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: cyber_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cyber_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/cyber_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Create disposable baseline schema
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_migration_fixture.sql
+      - name: Apply new migrations in timestamp order
+        run: |
+          for migration in \
+            supabase/migrations/20261211193000_cyber_finalize_order_pricing.sql \
+            supabase/migrations/20261211194500_cyber_enforce_paid_deliverable_storage.sql \
+            supabase/migrations/20261211200000_cyber_two_person_wallet_withdrawals.sql \
+            supabase/migrations/20261211203000_cyber_two_person_large_expenses.sql \
+            supabase/migrations/20261212201215_cyber_client_complaints_intake.sql \
+            supabase/migrations/20261212210000_cyber_client_complaint_resolution_visibility.sql \
+            supabase/migrations/20261214195200_cyber_pdf_conversion_rate_limit.sql \
+            supabase/migrations/20261214220000_cyber_freemium_subscriptions.sql \
+            supabase/migrations/20261214221000_cyber_quota_reservations.sql \
+            supabase/migrations/20261218100000_cyber_cv_autosave.sql \
+            supabase/migrations/20261218120000_cyber_cv_version_history.sql \
+            supabase/migrations/20261218140000_cyber_personal_document_library.sql \
+            supabase/migrations/20261218160000_cyber_document_revision_requests.sql \
+            supabase/migrations/20261221130000_cyber_auto_save_paid_deliverables.sql
+          do
+            echo "Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Test CV autosave ownership and order attachment
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_cv_autosave_smoke.sql
+      - name: Test CV version history ownership and restore
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_cv_version_history_smoke.sql
+      - name: Test private personal document library policies
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_personal_document_library_smoke.sql
+      - name: Test document revision request ownership and lifecycle
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_document_revision_requests_smoke.sql
+      - name: Test price, payment, Storage and two-PDG controls
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_migration_smoke.sql
+      - name: Test client complaint ownership and admin isolation
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_client_complaints_smoke.sql
+      - name: Test PDF conversion quota and role isolation
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_pdf_conversion_rate_limit_smoke.sql
+      - name: Test CYBER service quota reservation lifecycle
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_quota_reservations_smoke.sql

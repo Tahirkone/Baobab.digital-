@@ -1,0 +1,1125 @@
+.cv-simple-editor{width:100%;max-width:980px;margin:0 auto;padding:14px 14px 34px;color:#172033;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.cv-simple-heading{display:flex;align-items:center;gap:13px;margin:0 0 16px}
+.cv-simple-heading>button{flex:0 0 auto;border:0;border-radius:13px;background:#f0eaff;color:#6336bd;padding:12px 14px;font-weight:750}
+.cv-simple-heading h2{font-size:21px;line-height:1.2;margin:0 0 4px}
+.cv-simple-heading p{margin:0;color:#697386;font-size:13px;line-height:1.45}
+.cv-simple-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;background:#edf1f7;border-radius:14px;margin-bottom:14px}
+.cv-simple-tabs button{min-height:42px;border-radius:11px;color:#5e6878;font-weight:700}
+.cv-simple-tabs button.active{background:#fff;color:#2457a7;box-shadow:0 1px 5px rgba(15,35,65,.1)}
+.cv-simple-card{background:#fff;border:1px solid #e3e8f0;border-radius:16px;padding:16px;margin:0 0 12px;box-shadow:0 3px 12px rgba(20,35,60,.04)}
+.cv-simple-card h3{margin:0 0 6px;font-size:16px;color:#1e3558}
+.cv-simple-card>p{margin:0 0 13px;color:#758196;font-size:12px;line-height:1.5}
+.cv-simple-photo{display:flex;align-items:center;gap:13px;margin:12px 0}
+.cv-simple-photo>img,.cv-simple-photo>span{width:76px;height:88px;border-radius:12px;object-fit:cover;background:#edf2f8;display:grid;place-items:center;color:#8290a4;font-size:12px}
+.cv-simple-photo>div{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.cv-simple-photo button,.cv-simple-add-image{background:#2457a7;color:#fff;border:0;border-radius:11px;padding:11px 13px;font-size:13px;font-weight:700}
+.cv-simple-photo button.light{background:#f1f4f8;color:#536176}
+.cv-simple-add-image{width:100%;background:#f0eaff;color:#6037b8;margin-top:4px}
+.cv-simple-extra{display:flex;align-items:center;gap:12px;border-top:1px solid #edf0f5;padding-top:10px;margin-top:10px}
+.cv-simple-extra img{width:66px;height:52px;object-fit:contain;background:#f6f8fb;border-radius:8px}
+.cv-simple-extra button{margin-left:auto;border:0;background:#fff0f0;color:#b42318;border-radius:9px;padding:8px 10px;font-size:12px}
+.cv-simple-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cv-simple-fields label,.cv-simple-field{display:flex;flex-direction:column;gap:7px;color:#34445b;font-size:13px;font-weight:700}
+.cv-simple-fields input,.cv-simple-field textarea{width:100%;min-width:0;box-sizing:border-box;border:1px solid #dce3ed;border-radius:11px;background:#fbfcfe;padding:12px;color:#172033;font:inherit;font-size:14px;font-weight:400;line-height:1.45;outline:none}
+.cv-simple-field textarea{resize:vertical;min-height:84px}
+.cv-simple-fields input:focus,.cv-simple-field textarea:focus{border-color:#4d7fca;box-shadow:0 0 0 3px rgba(36,87,167,.1);background:#fff}
+.cv-simple-colors{display:flex;gap:12px;flex-wrap:wrap;margin-top:13px}
+.cv-simple-colors button{width:34px;height:34px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #d5dce7}
+.cv-simple-colors button.active{box-shadow:0 0 0 2px #6336bd}
+.cv-simple-preview-button{display:block;width:100%;min-height:49px;border:0;border-radius:13px;background:#2457a7;color:#fff;font-weight:750;font-size:15px;margin:14px 0 0;padding:13px}
+.cv-simple-paper{width:100%;max-width:720px;margin:0 auto;background:#fff;border:1px solid #e1e6ef;border-top:9px solid #2457a7;box-shadow:0 5px 22px rgba(20,35,60,.09);padding:clamp(18px,4vw,38px);overflow-wrap:anywhere}
+.cv-simple-paper-head{display:flex;align-items:center;gap:18px;padding-bottom:22px;border-bottom:1px solid #e8edf4}
+.cv-simple-paper-head>img{width:88px;height:100px;object-fit:cover;border-radius:10px;flex:0 0 auto}
+.cv-simple-paper-head h1{font-size:clamp(22px,4vw,32px);line-height:1.15;color:#18365e;margin:0 0 7px;overflow-wrap:anywhere}
+.cv-simple-paper-head h2{font-size:15px;font-weight:600;color:#426a9e;margin:0 0 8px}
+.cv-simple-paper-head p{font-size:11px;color:#64748b;line-height:1.5;overflow-wrap:anywhere}
+.cv-simple-paper section{margin-top:22px;break-inside:avoid}
+.cv-simple-paper section h3{font-size:14px;color:#2457a7;border-bottom:1px solid #b8c8df;padding-bottom:6px;margin:0 0 9px;text-transform:uppercase}
+.cv-simple-paper section p{font-size:12px;line-height:1.65;color:#34445b;white-space:pre-wrap;overflow-wrap:anywhere}
+.cv-simple-paper-image{display:block;max-width:100%;max-height:220px;object-fit:contain;margin:16px auto}
+@media(max-width:520px){.cv-simple-editor{padding:12px 10px 28px}.cv-simple-heading{align-items:flex-start}.cv-simple-heading>button{padding:10px;font-size:12px}.cv-simple-heading h2{font-size:19px}.cv-simple-fields{grid-template-columns:1fr}.cv-simple-card{padding:14px}.cv-simple-paper{padding:18px 15px}.cv-simple-paper-head{gap:12px}.cv-simple-paper-head>img{width:70px;height:82px}.cv-simple-paper section{margin-top:18px}}
+
+.cv-rich-toolbar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px;margin:0 auto 10px;max-width:720px;background:#fff;border:1px solid #e1e6ef;border-radius:14px;box-shadow:0 3px 12px rgba(20,35,60,.08)}
+.cv-rich-toolbar span{flex:1 0 100%;font-size:11px;color:#64748b;font-weight:700}
+.cv-rich-toolbar button{min-width:40px;min-height:38px;padding:6px 10px;border:1px solid #dce3ed;border-radius:9px;background:#f8fafc;color:#1d3557;font-weight:750}
+.cv-rich-toolbar button:active{background:#eaf1ff}
+.cv-simple-paper section h3{color:var(--cv-accent,#2457a7)}
+.cv-rich-content{min-height:34px;padding:4px 0;color:#34445b;font-size:12px;line-height:1.65;overflow-wrap:anywhere;outline:none;white-space:normal}
+.cv-rich-content:focus{border-radius:6px;box-shadow:0 0 0 2px color-mix(in srgb,var(--cv-accent,#2457a7) 18%,transparent)}
+.cv-rich-content ul,.cv-rich-content ol{padding-left:22px;margin:6px 0}
+.cv-rich-content p{margin:0 0 5px}
+.cv-simple-paper-head h1{color:var(--cv-accent,#18365e)}
+
+/* Mobile editor and project cards: compact Canva-like document preview */
+.cv-simple-back-icon{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;background:#eef3fb!important;color:#2457a7!important;font-size:13px!important}
+.cv-rich-toolbar button{min-width:42px;min-height:42px;border-radius:11px;background:#f7f9fc;color:#1d3557;font-size:14px;box-shadow:0 1px 2px rgba(20,35,60,.05)}
+.cv-rich-toolbar button b{font-size:17px}.cv-rich-toolbar button i{font-size:17px}.cv-rich-toolbar button u{font-size:17px}
+.cv-simple-paper.cv-page-classic{border-top:0;border-left:7px solid #233041}
+.cv-simple-paper.cv-page-classic .cv-simple-paper-head{background:#233041;color:#fff;margin:-18px -15px 18px;padding:24px 18px}
+.cv-simple-paper.cv-page-classic .cv-simple-paper-head h1,.cv-simple-paper.cv-page-classic .cv-simple-paper-head h2,.cv-simple-paper.cv-page-classic .cv-simple-paper-head p{color:#fff}
+.cv-simple-paper.cv-page-student .cv-simple-paper-head{border-bottom:3px solid #167653}
+.cv-simple-paper.cv-page-minimal{border-top:0;box-shadow:none}
+.cv-simple-paper.cv-page-minimal .cv-simple-paper-head{border-bottom:1px solid #e5e7eb}
+.cv-simple-paper.cv-page-elegant .cv-simple-paper-head{border-bottom:3px double #b8a78e}
+.cv-simple-paper.cv-page-creative .cv-simple-paper-head{border-left:7px solid var(--cv-accent);padding-left:14px}
+.cv-simple-paper.cv-page-executive .cv-simple-paper-head{background:#27364b;margin:-18px -15px 18px;padding:24px 18px}
+.cv-simple-paper.cv-page-executive .cv-simple-paper-head h1,.cv-simple-paper.cv-page-executive .cv-simple-paper-head h2,.cv-simple-paper.cv-page-executive .cv-simple-paper-head p{color:#fff}
+.cv-simple-paper.cv-page-sidebar{border-left:22px solid #143d5c}
+.cv-simple-paper.cv-page-sidebar .cv-simple-paper-head{padding-left:8px}
+.cv-simple-paper.cv-page-academic .cv-simple-paper-head{border-bottom:2px solid #294c79}
+.cv-project-document{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:5px!important;width:112px!important;height:158px!important;min-width:112px!important;padding:12px 9px!important;overflow:hidden!important;background:#fff!important;border:1px solid #dce3ed!important;border-radius:5px!important;box-shadow:0 3px 10px rgba(20,35,60,.12)!important;text-align:left!important;color:#25344b!important}
+.cv-project-doc-name{font-size:9px!important;font-weight:800!important;line-height:1.2!important;max-height:22px!important;overflow:hidden!important}
+.cv-project-doc-role{font-size:6px!important;color:#64748b!important}
+.cv-project-doc-rule{height:3px!important;background:var(--cv-accent,#2457a7)!important;margin:3px 0!important}
+.cv-project-doc-section{font-size:6px!important;font-weight:800!important;color:var(--cv-accent,#2457a7)!important;margin-top:3px!important}
+.cv-project-doc-lines{height:25px!important;background:repeating-linear-gradient(to bottom,#dfe4eb 0 1px,transparent 1px 5px)!important}
+.cv-project-document.cv-page-classic,.cv-project-document.cv-page-executive{border-top:0!important}
+.cv-project-document.cv-page-classic .cv-project-doc-name,.cv-project-document.cv-page-executive .cv-project-doc-name{color:#fff!important;background:#263342!important;margin:-12px -9px 2px!important;padding:12px 9px 7px!important}
+.cv-project-document.cv-page-sidebar{border-left:9px solid #143d5c!important}
+
+.cv-simple-signature{display:block;width:100%;height:120px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px;background:#fff;touch-action:none}
+.cv-simple-clear-signature{border:1px solid #dce3ed;border-radius:9px;background:#f8fafc;color:#475569;padding:9px 12px;font-weight:650}
+.cv-simple-paper-footer{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-top:26px;padding-top:12px;color:#34445b;font-size:11px;text-align:right}
+.cv-simple-paper-footer img{width:110px;height:48px;object-fit:contain}
+.cv-rich-toolbar button{flex:0 0 auto}
+.cv-rich-toolbar button[aria-label^="Liste"]{min-width:34px;padding-inline:9px}
+.cv-project-document.cv-page-student{border-top:4px solid #167653!important}
+.cv-project-document.cv-page-elegant{border-top:4px double #b8a78e!important}
+.cv-project-document.cv-page-creative{border-left:7px solid var(--cv-accent,#2457a7)!important}
+.cv-editor-back-icon{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;font-size:12px!important;background:#edf3fc!important;color:#2457a7!important}
+.cv-single-save-continue{width:100%;min-height:54px;margin-top:14px;border-radius:14px!important;font-weight:750!important}
+
+/* Compact primary action sized to the mobile content width */
+.cv-single-save-continue{display:block;width:min(100%,420px)!important;min-height:44px!important;margin:12px auto 0!important;padding:10px 16px!important;border-radius:11px!important;font-size:14px!important;line-height:1.25!important;font-weight:700!important;white-space:normal!important}
+@media(max-width:520px){.cv-single-save-continue{width:100%!important;min-height:42px!important;padding:9px 12px!important;font-size:13px!important;border-radius:10px!important}}
+
+/* Cleaner text tools and a more polished date/signature panel */
+.cv-rich-toolbar{justify-content:flex-start;gap:10px;padding:10px 12px}
+.cv-rich-toolbar span{flex:1 0 100%;margin-bottom:2px}
+.cv-rich-toolbar button{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;font-size:18px}
+.cv-date-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 18px}
+.cv-signature-heading{display:flex;flex-direction:column;gap:3px;margin:8px 0;color:#25364d}
+.cv-signature-heading small{font-size:12px;color:#748196;font-weight:400}
+.cv-simple-signature{height:116px;border:1px dashed #aebbd0;border-radius:12px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#dbe6f4,#b7c9e3) border-box;box-shadow:inset 0 1px 5px rgba(25,45,75,.04)}
+.cv-signature-actions{display:flex;gap:9px;flex-wrap:wrap}
+.cv-signature-actions button{border:0;border-radius:10px;background:#2457a7;color:white;padding:10px 13px;font-size:13px;font-weight:700}
+.cv-signature-actions button.light{background:#eef2f7;color:#45546a}
+.cv-simple-paper-footer{align-items:flex-end;gap:5px;margin-top:28px;padding-top:12px;border-top:1px solid #e5eaf1}
+.cv-date-signature-line{font-size:11px;font-weight:500;color:#34445b}
+.cv-simple-paper-footer img{width:118px;height:48px;object-fit:contain}
+@media(max-width:520px){.cv-date-row{grid-template-columns:1fr 1fr;gap:8px}.cv-date-row input{padding:10px 8px;font-size:12px}}
+
+/* Final compact save action and remove excess vertical spacing */
+.cv-single-save-continue{width:min(72%,300px)!important;min-height:38px!important;margin:10px auto 0!important;padding:8px 12px!important;border-radius:9px!important;font-size:12px!important;line-height:1.2!important}
+@media(max-width:520px){.cv-single-save-continue{width:min(78%,280px)!important;min-height:36px!important;padding:7px 10px!important;font-size:11px!important}}
+.cv-editor-page-heading{display:none!important}
+
+
+/* The Modern gallery model uses a real left sidebar in the editable document. */
+.cv-simple-paper.cv-page-modern{
+  display:grid;
+  grid-template-columns:minmax(92px,27%) minmax(0,1fr);
+  column-gap:16px;
+  align-items:start;
+  border-top:0;
+  padding:18px;
+}
+.cv-page-modern .cv-modern-sidebar{
+  grid-column:1;
+  grid-row:1 / span 12;
+  align-self:stretch;
+  min-height:680px;
+  margin:-18px 0 -18px -18px;
+  padding:24px 10px;
+  background:#223f63;
+  color:#fff;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:18px;
+}
+.cv-page-modern .cv-modern-sidebar>img{
+  width:54px;height:54px;border-radius:50%;object-fit:cover;
+  border:3px solid #fff;background:#dbe4ef;
+}
+.cv-page-modern .cv-modern-sidebar-contact{width:100%;margin-top:6px}
+.cv-page-modern .cv-modern-sidebar-contact p{
+  color:#fff;font-size:9px;line-height:1.45;overflow-wrap:anywhere;
+  border-bottom:1px solid rgba(255,255,255,.65);padding:0 0 8px;margin:0 0 8px;
+}
+.cv-page-modern .cv-modern-sidebar-line{
+  display:block;width:82%;height:4px;border-radius:5px;background:rgba(255,255,255,.88);
+}
+.cv-page-modern .cv-simple-paper-head,
+.cv-page-modern>section,
+.cv-page-modern>.cv-simple-paper-image,
+.cv-page-modern>.cv-simple-paper-footer{grid-column:2;min-width:0}
+.cv-page-modern .cv-simple-paper-head{padding:0 0 14px;border-bottom:1px solid #dce4ef;gap:0}
+.cv-page-modern .cv-simple-paper-head h1{font-size:clamp(19px,3.5vw,28px);color:#223f63}
+.cv-page-modern .cv-simple-paper-head h2{color:#496b91}
+.cv-page-modern>section{margin-top:18px}
+.cv-page-modern>section h3{font-size:13px;color:#223f63;border-bottom:1px solid #9fb2c9}
+.cv-page-modern .cv-rich-content{font-size:11px}
+@media(max-width:520px){
+  .cv-simple-paper.cv-page-modern{grid-template-columns:27% minmax(0,1fr);column-gap:12px;padding:14px 12px}
+  .cv-page-modern .cv-modern-sidebar{margin:-14px 0 -14px -12px;min-height:620px;padding:20px 7px}
+  .cv-page-modern .cv-modern-sidebar>img{width:44px;height:44px}
+  .cv-page-modern .cv-simple-paper-head h1{font-size:19px}
+  .cv-page-modern .cv-simple-paper-head h2{font-size:12px}
+  .cv-page-modern .cv-simple-paper-head p{font-size:9px}
+  .cv-page-modern>section{margin-top:14px}
+  .cv-page-modern>section h3{font-size:11px}
+}
+
+
+/* Template-specific mobile CV layouts: the editor mirrors each gallery model. */
+.cv-simple-paper.cv-page-modern,
+.cv-simple-paper.cv-page-student,
+.cv-simple-paper.cv-page-elegant,
+.cv-simple-paper.cv-page-creative,
+.cv-simple-paper.cv-page-executive,
+.cv-simple-paper.cv-page-sidebar{
+  display:grid;grid-template-columns:minmax(88px,28%) minmax(0,1fr);
+  column-gap:14px;align-items:start;overflow:hidden;
+}
+.cv-template-sidebar{
+  grid-column:1;grid-row:1 / span 14;align-self:stretch;
+  min-height:680px;margin:-18px 0 -18px -18px;padding:22px 9px;
+  display:flex;flex-direction:column;align-items:center;gap:15px;
+  background:#223f63;color:#fff;
+}
+.cv-template-sidebar>img{
+  width:54px;height:54px;object-fit:cover;border-radius:50%;
+  border:3px solid rgba(255,255,255,.95);background:#e7edf5;
+}
+.cv-template-sidebar-contact{width:100%;margin-top:5px}
+.cv-template-sidebar-contact p{
+  color:inherit;font-size:9px;line-height:1.45;overflow-wrap:anywhere;
+  padding:0 0 7px;margin:0 0 7px;border-bottom:1px solid currentColor;
+  opacity:.92;
+}
+.cv-template-sidebar>span{display:block;width:82%;height:4px;border-radius:5px;background:currentColor;opacity:.8}
+.cv-page-modern .cv-template-sidebar{background:#223f63;color:#fff}
+.cv-page-student .cv-template-sidebar{background:#d9c4b3;color:#fff}
+.cv-page-elegant .cv-template-sidebar{background:#d8c2ae;color:#fff}
+.cv-page-creative .cv-template-sidebar{background:#273e78;color:#fff}
+.cv-page-executive .cv-template-sidebar{background:#27364b;color:#fff}
+.cv-page-sidebar .cv-template-sidebar{background:#143d5c;color:#fff}
+.cv-page-modern .cv-simple-paper-head,
+.cv-page-student .cv-simple-paper-head,
+.cv-page-elegant .cv-simple-paper-head,
+.cv-page-creative .cv-simple-paper-head,
+.cv-page-executive .cv-simple-paper-head,
+.cv-page-sidebar .cv-simple-paper-head,
+.cv-page-modern>section,.cv-page-student>section,.cv-page-elegant>section,
+.cv-page-creative>section,.cv-page-executive>section,.cv-page-sidebar>section,
+.cv-page-modern>.cv-simple-paper-image,.cv-page-student>.cv-simple-paper-image,
+.cv-page-elegant>.cv-simple-paper-image,.cv-page-creative>.cv-simple-paper-image,
+.cv-page-executive>.cv-simple-paper-image,.cv-page-sidebar>.cv-simple-paper-image,
+.cv-page-modern>.cv-simple-paper-footer,.cv-page-student>.cv-simple-paper-footer,
+.cv-page-elegant>.cv-simple-paper-footer,.cv-page-creative>.cv-simple-paper-footer,
+.cv-page-executive>.cv-simple-paper-footer,.cv-page-sidebar>.cv-simple-paper-footer{
+  grid-column:2;min-width:0;
+}
+.cv-page-modern .cv-simple-paper-head,
+.cv-page-student .cv-simple-paper-head,
+.cv-page-elegant .cv-simple-paper-head,
+.cv-page-creative .cv-simple-paper-head,
+.cv-page-executive .cv-simple-paper-head,
+.cv-page-sidebar .cv-simple-paper-head{
+  display:block;padding:4px 0 15px;border-bottom:1px solid #dce4ef;
+}
+.cv-page-modern .cv-simple-paper-head h1{color:#223f63!important;font-size:clamp(18px,3.5vw,27px)}
+.cv-page-modern .cv-simple-paper-head h2{color:#496b91!important}
+.cv-page-modern>section h3{color:#223f63;border-color:#9fb2c9}
+.cv-page-student{border-top:5px solid #167653}
+.cv-page-student .cv-simple-paper-head h1,.cv-page-student>section h3{color:#167653!important}
+.cv-page-student>section h3{border-color:#167653}
+.cv-page-elegant{border-top:5px double #b8a78e}
+.cv-page-elegant .cv-simple-paper-head h1,.cv-page-elegant .cv-simple-paper-head h2,
+.cv-page-elegant>section h3{font-family:Georgia,serif!important;color:#806d55!important}
+.cv-page-elegant>section h3{border-bottom:3px double #b8a78e}
+.cv-page-creative{border-top:0}
+.cv-page-creative .cv-simple-paper-head{background:#fbf7f2;padding:13px 10px;border-left:7px solid #c66a22}
+.cv-page-creative .cv-simple-paper-head h1,.cv-page-creative>section h3{color:#a9531c!important}
+.cv-page-creative>section h3{border:0;border-left:4px solid #c66a22;padding-left:8px}
+.cv-page-executive{border-top:0}
+.cv-page-executive .cv-simple-paper-head{background:#27364b;padding:15px 10px}
+.cv-page-executive .cv-simple-paper-head h1,.cv-page-executive .cv-simple-paper-head h2{color:#fff!important}
+.cv-page-executive>section h3{color:#27364b;border-color:#27364b;font-weight:800}
+.cv-page-sidebar{border-top:0}
+.cv-page-sidebar .cv-simple-paper-head h1,.cv-page-sidebar>section h3{color:#143d5c!important}
+.cv-page-sidebar>section h3{border-color:#143d5c}
+.cv-simple-paper.cv-page-classic{border-top:0;border-left:7px solid #233041}
+.cv-page-classic .cv-simple-paper-head{background:#233041;color:#fff;margin:-18px -15px 18px;padding:24px 18px}
+.cv-page-classic .cv-simple-paper-head h1,.cv-page-classic .cv-simple-paper-head h2,.cv-page-classic .cv-simple-paper-head p{color:#fff!important}
+.cv-page-classic>section h3{color:#233041;border-color:#233041}
+.cv-simple-paper.cv-page-minimal{border:0;box-shadow:none}
+.cv-page-minimal .cv-simple-paper-head{border-bottom:1px solid #e5e7eb}
+.cv-page-minimal .cv-simple-paper-head h1{font-weight:500;letter-spacing:.02em}
+.cv-page-minimal>section h3{font-weight:600;letter-spacing:.08em;border-bottom:1px solid #e5e7eb}
+.cv-simple-paper.cv-page-compact{padding:14px;border-top:4px solid #2457a7}
+.cv-page-compact .cv-simple-paper-head{gap:10px;padding-bottom:12px}
+.cv-page-compact .cv-simple-paper-head>img{width:62px;height:70px}
+.cv-page-compact .cv-simple-paper-head h1{font-size:20px}
+.cv-page-compact .cv-simple-paper-head h2{font-size:12px}
+.cv-page-compact>section{margin-top:12px}
+.cv-page-compact>section h3{font-size:11px;padding-bottom:3px;margin-bottom:5px}
+.cv-page-compact .cv-rich-content{font-size:10px;line-height:1.4}
+.cv-simple-paper.cv-page-academic{border-top:4px solid #294c79}
+.cv-page-academic .cv-simple-paper-head{border-bottom:3px double #294c79;padding-bottom:18px}
+.cv-page-academic .cv-simple-paper-head h1,.cv-page-academic .cv-simple-paper-head h2{font-family:Georgia,serif!important;color:#294c79!important}
+.cv-page-academic>section h3{font-family:Georgia,serif;color:#294c79;border-bottom:2px solid #294c79}
+@media(max-width:520px){
+ .cv-simple-paper.cv-page-modern,.cv-simple-paper.cv-page-student,.cv-simple-paper.cv-page-elegant,
+ .cv-simple-paper.cv-page-creative,.cv-simple-paper.cv-page-executive,.cv-simple-paper.cv-page-sidebar{
+  grid-template-columns:27% minmax(0,1fr);column-gap:10px;padding:14px 12px;
+ }
+ .cv-template-sidebar{margin:-14px 0 -14px -12px;min-height:620px;padding:18px 6px;gap:12px}
+ .cv-template-sidebar>img{width:42px;height:42px}
+ .cv-template-sidebar-contact p{font-size:8px;overflow-wrap:anywhere}
+ .cv-page-modern .cv-simple-paper-head h1,.cv-page-student .cv-simple-paper-head h1,
+ .cv-page-elegant .cv-simple-paper-head h1,.cv-page-creative .cv-simple-paper-head h1,
+ .cv-page-executive .cv-simple-paper-head h1,.cv-page-sidebar .cv-simple-paper-head h1{font-size:18px}
+ .cv-page-modern>section,.cv-page-student>section,.cv-page-elegant>section,
+ .cv-page-creative>section,.cv-page-executive>section,.cv-page-sidebar>section{margin-top:14px}
+}
+
+
+/* Photo size control on mobile */
+.cv-photo-scale-label{display:block;margin-top:10px;font-size:12px;font-weight:600;color:#344054}
+.cv-photo-scale{display:block;width:100%;max-width:260px;margin:8px 0 12px;accent-color:#2457a7;touch-action:pan-y}
+.cv-simple-photo>img{object-fit:contain;max-width:100%;height:auto;transform-origin:center}
+.cv-simple-paper-head>img,.cv-template-sidebar>img{object-fit:cover;max-width:100%;height:auto;transform-origin:center}
+
+
+/* Direct manipulation of the CV profile photo */
+.cv-photo-direct{position:relative;display:inline-flex;align-items:center;justify-content:center;touch-action:none;vertical-align:middle;max-width:100%}
+.cv-photo-direct>img{display:block;max-width:100%;height:auto;object-fit:cover;transform-origin:center;touch-action:none;user-select:none;-webkit-user-drag:none;cursor:move}
+.cv-photo-handle{position:absolute!important;width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;padding:0!important;border:2px solid #fff!important;border-radius:50%!important;background:#2457a7!important;box-shadow:0 0 0 1px #2457a7;z-index:5;touch-action:none}
+.cv-photo-handle.nw{top:-6px;left:-6px}.cv-photo-handle.ne{top:-6px;right:-6px}.cv-photo-handle.sw{bottom:-6px;left:-6px}.cv-photo-handle.se{bottom:-6px;right:-6px}
+.cv-photo-scale-label{display:block;margin-top:8px;color:#475467;font-size:12px;line-height:1.45}
+
+
+.cv-repeatable-group{display:flex;flex-direction:column;gap:14px}
+.cv-repeatable-heading,.cv-repeatable-entry-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cv-repeatable-heading h3{margin:0}
+.cv-repeatable-heading>button{border:0;border-radius:10px;padding:10px 14px;background:#eaf2ff;color:#1856a5;font-weight:750}
+.cv-repeatable-entry{display:grid;gap:10px;padding:14px;border:1px solid #dce5ef;border-radius:14px;background:#fbfdff}
+.cv-repeatable-entry-top{padding-bottom:8px;border-bottom:1px solid #e5ebf2;color:#263c5c}
+.cv-repeatable-entry-top button{border:0;background:transparent;color:#b42318;font-weight:650}
+.cv-repeatable-entry label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#42536b}
+.cv-repeatable-entry input,.cv-repeatable-entry textarea{width:100%;box-sizing:border-box;border:1px solid #d5deea;border-radius:9px;padding:11px 12px;font:inherit;color:#182b45;background:white}
+.cv-repeatable-entry textarea{resize:vertical;min-height:76px}
+
+
+/* CYBER reference-matched CV workspace */
+.cv-reference-toolbar{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0 auto 16px;padding:5px;background:rgba(255,255,255,.96);border:1px solid #dce5f2;border-radius:16px;box-shadow:0 7px 22px rgba(24,55,94,.12);backdrop-filter:blur(12px)}
+.cv-reference-toolbar button{min-width:0;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-right:1px solid #e5ebf4;background:transparent;color:#52647d;font-size:12px;font-weight:750}
+.cv-reference-toolbar button:last-child{border-right:0}
+.cv-reference-toolbar button span{font-size:23px;line-height:1;color:#31577f}
+.cv-reference-toolbar button.active{margin:0 3px;border:0;border-radius:12px;background:#0860dc;color:white;box-shadow:0 5px 13px rgba(0,85,210,.22)}
+.cv-reference-toolbar button.active span{color:white}
+.cv-reference-paper{display:grid!important;grid-template-columns:minmax(155px,34%) minmax(0,66%);gap:0!important;width:100%;max-width:900px;min-height:1120px;margin:0 auto 18px!important;padding:0!important;overflow:hidden;border:1px solid #d7e1ed!important;border-top:0!important;border-radius:0!important;background:#fff;box-shadow:0 12px 30px rgba(22,52,91,.16)!important;color:#1e2b3d}
+.cv-reference-sidebar{grid-column:1;grid-row:1 / -1;align-self:stretch;height:100%;background:#0d315c;color:#fff;padding:25px 17px 22px;min-width:0}
+.cv-reference-sidebar>.cv-photo-direct{width:100px;height:112px;margin:0 auto 23px;border:4px solid #fff;border-radius:50%;overflow:hidden;background:#eaf1fa}
+.cv-reference-sidebar>.cv-photo-direct img{width:100%;height:100%;object-fit:cover}
+.cv-reference-side-section{margin:0 0 17px!important;padding:0!important;break-inside:avoid}
+.cv-reference-side-section h3,.cv-reference-main-section h3{display:flex;align-items:center;gap:8px;margin:0 0 8px!important;padding:0 0 6px!important;font-size:13px!important;line-height:1.2;font-weight:850;letter-spacing:.2px;text-transform:uppercase;border-bottom:1px solid currentColor!important}
+.cv-reference-side-section h3{color:#fff!important}
+.cv-reference-side-section h3 span,.cv-reference-main-section h3 span{display:inline-grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:50%;background:#1686e8;color:white;font-size:14px}
+.cv-reference-side-section .cv-rich-content{min-height:0;color:#f3f7fc!important;font-size:11px!important;line-height:1.45!important;white-space:pre-wrap}
+.cv-reference-main{grid-column:2;grid-row:1;min-width:0;padding:30px 25px 24px}
+.cv-reference-head{padding:0 0 14px;margin:0 0 17px;border-bottom:2px solid #d5e6f7}
+.cv-reference-name{font-size:clamp(23px,3vw,34px);font-weight:900;line-height:1.04;letter-spacing:-.7px;color:#122e50;overflow-wrap:anywhere}
+.cv-reference-name::first-line{color:#122e50}
+.cv-reference-role{display:inline-block;margin:8px 0 11px;padding:5px 9px;border-radius:8px;background:#e8f2ff;color:#214c7c;font-size:12px;font-weight:700;line-height:1.35}
+.cv-reference-main .cv-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding:8px 0 0}
+.cv-reference-main .cv-contact-item{display:flex;align-items:center;gap:6px;min-width:0;color:#23364d;font-size:10px;line-height:1.25}
+.cv-reference-main .cv-contact-item span{min-width:0;overflow-wrap:anywhere;word-break:normal}
+.cv-reference-main .cv-contact-icon{width:15px;height:15px;flex:0 0 15px;color:#1766bd}
+.cv-reference-main-section{margin:0 0 16px!important;break-inside:avoid!important;page-break-inside:avoid!important}
+.cv-reference-main-section h3{background:#e3efff;color:#183c69!important;border:0!important;border-radius:7px;padding:6px 9px!important;font-size:13px!important}
+.cv-reference-main-section .cv-rich-content{min-height:0;padding:0 5px;color:#202b39!important;font-size:11.5px!important;line-height:1.42!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.cv-reference-main-section .cv-rich-content p{margin:0 0 4px}
+.cv-reference-main-section .cv-rich-content ul,.cv-reference-side-section .cv-rich-content ul{padding-left:17px;margin:4px 0}
+.cv-reference-paper .cv-simple-paper-footer{grid-column:2;grid-row:2;margin:0 25px 22px;padding:0 0 10px;text-align:right}
+.cv-reference-paper .cv-date-signature-line{font-size:11px;font-style:italic;color:#1c2736}
+.cv-reference-paper .cv-simple-paper-footer img{display:block;width:115px;height:45px;object-fit:contain;margin:5px 0 0 auto}
+.cv-reference-paper .cv-simple-paper-image{grid-column:2;max-width:90%}
+@media(max-width:600px){
+ .cv-simple-editor{padding:8px 7px 24px}
+ .cv-reference-toolbar{margin-bottom:10px;border-radius:13px}
+ .cv-reference-toolbar button{min-height:61px;font-size:10px;gap:4px}
+ .cv-reference-toolbar button span{font-size:20px}
+ .cv-reference-paper{grid-template-columns:32% 68%;min-height:0}
+ .cv-reference-sidebar{padding:15px 8px 14px}
+ .cv-reference-sidebar>.cv-photo-direct{width:70px;height:78px;margin-bottom:14px}
+ .cv-reference-side-section{margin-bottom:12px!important}
+ .cv-reference-side-section h3,.cv-reference-main-section h3{font-size:9px!important;gap:4px;padding-bottom:4px!important}
+ .cv-reference-side-section h3 span,.cv-reference-main-section h3 span{width:19px;height:19px;flex-basis:19px;font-size:11px}
+ .cv-reference-side-section .cv-rich-content{font-size:8px!important;line-height:1.35!important}
+ .cv-reference-main{padding:17px 10px 14px}
+ .cv-reference-name{font-size:21px;letter-spacing:-.35px}
+ .cv-reference-role{font-size:8px;margin:6px 0 8px;padding:4px 6px}
+ .cv-reference-main .cv-contact-grid{gap:6px 5px;padding-top:5px}
+ .cv-reference-main .cv-contact-item{font-size:7.5px;gap:3px;line-height:1.2}
+ .cv-reference-main .cv-contact-icon{width:11px;height:11px;flex-basis:11px}
+ .cv-reference-main-section{margin-bottom:11px!important}
+ .cv-reference-main-section h3{font-size:9px!important;padding:5px 6px!important}
+ .cv-reference-main-section .cv-rich-content{font-size:8px!important;line-height:1.35!important;padding:0 3px}
+ .cv-reference-paper .cv-simple-paper-footer{margin:0 10px 12px}
+ .cv-reference-paper .cv-date-signature-line{font-size:8px}
+ .cv-reference-paper .cv-simple-paper-footer img{width:75px;height:30px}
+}
+@media print{
+ .cv-reference-paper{box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
+ .cv-reference-sidebar,.cv-reference-main{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+
+.cv-simple-editor>.cv-simple-heading{display:none}
+.cv-simple-editor{max-width:1120px;background:#f4f8fd}
+.cv-simple-editor:has(.cv-reference-paper){padding-top:8px}
+.cv-reference-paper .cv-reference-sidebar .cv-photo-direct{touch-action:pan-y}
+
+/* Final polish: restrained icons, clean preview state and readable contact rows */
+.cv-reference-toolbar button svg{width:22px;height:22px;display:block;color:currentColor}
+.cv-reference-toolbar button{font-size:12px;letter-spacing:.1px}
+.cv-reference-toolbar button.active{background:#1558b8}
+.cv-reference-toolbar button:not(.active):hover{background:#f3f7fc}
+.cv-rich-toolbar-hidden{display:none!important}
+.cv-reference-side-section h3 span,.cv-reference-main-section h3 span{display:inline-flex;align-items:center;justify-content:center}
+.cv-reference-side-section h3 span svg,.cv-reference-main-section h3 span svg{width:15px;height:15px;display:block}
+.cv-reference-empty{width:100%;max-width:900px;min-height:360px;margin:0 auto 18px;padding:40px 24px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#fff;border:1px solid #dce5ef;border-radius:16px;box-shadow:0 10px 28px rgba(22,52,91,.08);color:#26364a}
+.cv-reference-empty-icon{width:54px;height:54px;border-radius:15px;background:#edf4ff;color:#2457a7;display:grid;place-items:center;margin-bottom:15px}
+.cv-reference-empty-icon svg{width:26px;height:26px}
+.cv-reference-empty h3{margin:0 0 8px;font-size:19px;font-weight:800}
+.cv-reference-empty p{max-width:440px;margin:0;color:#65758a;font-size:14px;line-height:1.6}
+.cv-reference-main .cv-contact-grid{grid-template-columns:minmax(0,1fr);gap:7px}
+.cv-reference-main .cv-contact-item{white-space:normal;overflow-wrap:break-word;word-break:normal}
+.cv-reference-main .cv-contact-item span{overflow-wrap:break-word;word-break:normal}
+@media(max-width:600px){
+ .cv-reference-toolbar button svg{width:20px;height:20px}
+ .cv-reference-empty{min-height:300px;padding:28px 18px}
+ .cv-reference-empty h3{font-size:17px}
+ .cv-reference-empty p{font-size:13px}
+ .cv-reference-main .cv-contact-grid{grid-template-columns:minmax(0,1fr);gap:6px}
+ .cv-reference-main .cv-contact-item{font-size:8px}
+}
+
+/* Intelligent A4 composition: fit the page to the content instead of forcing empty height */
+.cv-reference-paper{
+  min-height:0!important;
+  height:auto!important;
+  aspect-ratio:210 / 297;
+  align-content:start;
+  grid-template-rows:min-content auto;
+}
+.cv-reference-sidebar,.cv-reference-main{min-height:0}
+.cv-reference-sidebar{align-self:stretch}
+.cv-reference-main{align-self:stretch}
+.cv-reference-main-section{break-inside:avoid;page-break-inside:avoid}
+.cv-reference-main-section .cv-rich-content,.cv-reference-side-section .cv-rich-content{
+  overflow-wrap:break-word;
+  word-break:normal;
+  hyphens:auto;
+}
+.cv-reference-main-section .cv-rich-content{font-size:clamp(11px,1.65vw,13px)!important;line-height:1.48!important}
+.cv-reference-side-section .cv-rich-content{font-size:clamp(10px,1.45vw,12px)!important;line-height:1.48!important}
+.cv-reference-main-section h3{font-size:clamp(11px,1.8vw,14px)!important}
+.cv-reference-side-section h3{font-size:clamp(10px,1.5vw,12px)!important}
+.cv-reference-main .cv-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.cv-reference-main .cv-contact-item span{overflow-wrap:anywhere;word-break:normal;hyphens:none}
+.cv-reference-main .cv-contact-item{min-width:0}
+.cv-reference-main .cv-contact-icon{flex:0 0 15px}
+.cv-reference-paper .cv-simple-paper-footer{align-self:end}
+@media(max-width:600px){
+ .cv-reference-paper{aspect-ratio:210 / 297;min-height:0!important}
+ .cv-reference-main{padding:18px 12px 15px}
+ .cv-reference-main-section .cv-rich-content{font-size:9px!important;line-height:1.45!important}
+ .cv-reference-side-section .cv-rich-content{font-size:8.5px!important;line-height:1.4!important}
+ .cv-reference-main-section h3{font-size:9px!important}
+ .cv-reference-side-section h3{font-size:8.5px!important}
+ .cv-reference-main .cv-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 7px}
+ .cv-reference-main .cv-contact-item{font-size:8px;line-height:1.25}
+ .cv-reference-main .cv-contact-icon{width:12px;height:12px;flex-basis:12px}
+}
+.cv-simple-preview-button{display:none!important}
+
+/* A compact, secondary-sized order action: never stretch across the whole screen. */
+.cv-create-form.cv-editor-page > button.cv-single-save-continue{
+  display:block!important;
+  width:fit-content!important;
+  min-width:190px!important;
+  max-width:250px!important;
+  min-height:42px!important;
+  height:auto!important;
+  margin:12px auto 18px!important;
+  padding:10px 22px!important;
+  border-radius:10px!important;
+  font-size:14px!important;
+  font-weight:700!important;
+  line-height:1.25!important;
+  box-shadow:0 3px 10px rgba(28,75,142,.12)!important;
+}
+.cv-create-form.cv-editor-page > button.cv-single-save-continue:disabled{
+  opacity:.72;
+}
+.cv-create-form.cv-editor-page .cv-save-status[role="alert"]{
+  position:relative!important;
+  display:block!important;
+  width:calc(100% - 24px)!important;
+  max-width:760px!important;
+  box-sizing:border-box!important;
+  margin:12px auto!important;
+  padding:10px 13px!important;
+  border:1px solid #f0c7c7!important;
+  border-radius:10px!important;
+  background:#fff7f7!important;
+  color:#9b3030!important;
+  font-size:13px!important;
+  line-height:1.45!important;
+  overflow-wrap:anywhere!important;
+}
+@media(max-width:520px){
+ .cv-create-form.cv-editor-page > button.cv-single-save-continue{
+   min-width:170px!important;
+   max-width:220px!important;
+   min-height:38px!important;
+   margin:10px auto 14px!important;
+   padding:9px 17px!important;
+   font-size:13px!important;
+ }
+}
+
+
+/* CV page layout: never clip content when a candidate has a long profile or experience. */
+.cv-simple-editor{container-type:inline-size}
+.cv-reference-paper{
+  aspect-ratio:auto!important;
+  height:auto!important;
+  min-height:141.4cqw!important;
+  grid-template-rows:auto auto!important;
+  align-items:stretch!important;
+  overflow:visible!important;
+}
+.cv-reference-sidebar,.cv-reference-main{min-height:0;height:auto;align-self:stretch}
+.cv-reference-sidebar{padding-bottom:24px}
+.cv-reference-main{padding-bottom:24px}
+.cv-reference-side-section,.cv-reference-main-section{break-inside:avoid;page-break-inside:avoid}
+.cv-reference-side-section .cv-rich-content ul,
+.cv-reference-main-section .cv-rich-content ul{
+  display:block;
+  list-style:disc outside;
+  padding:0 0 0 16px!important;
+  margin:5px 0 8px!important;
+}
+.cv-reference-side-section .cv-rich-content li,
+.cv-reference-main-section .cv-rich-content li{
+  display:list-item;
+  padding-left:2px;
+  margin:0 0 4px;
+  line-height:1.42;
+}
+.cv-reference-side-section .cv-rich-content p,
+.cv-reference-main-section .cv-rich-content p{
+  margin:0 0 7px;
+  text-indent:8px;
+}
+.cv-reference-main-section .cv-rich-content{overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+.cv-reference-side-section .cv-rich-content{overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+.cv-reference-paper .cv-reference-name,.cv-reference-paper .cv-reference-role{overflow-wrap:anywhere;word-break:normal}
+.cv-reference-main .cv-contact-item span{overflow-wrap:anywhere;word-break:normal}
+.cv-reference-paper.cv-density-compact .cv-reference-sidebar{padding:16px 10px 18px}
+.cv-reference-paper.cv-density-compact .cv-reference-main{padding:19px 14px 18px}
+.cv-reference-paper.cv-density-compact .cv-reference-side-section{margin-bottom:10px!important}
+.cv-reference-paper.cv-density-compact .cv-reference-main-section{margin-bottom:10px!important}
+.cv-reference-paper.cv-density-compact .cv-reference-side-section .cv-rich-content{font-size:8px!important;line-height:1.32!important}
+.cv-reference-paper.cv-density-compact .cv-reference-main-section .cv-rich-content{font-size:9px!important;line-height:1.34!important}
+.cv-reference-paper.cv-density-compact .cv-reference-side-section h3,
+.cv-reference-paper.cv-density-compact .cv-reference-main-section h3{font-size:9px!important;margin-bottom:5px!important}
+.cv-reference-paper.cv-density-compact .cv-reference-main .cv-contact-grid{gap:5px 7px}
+.cv-reference-paper.cv-density-compact .cv-reference-main .cv-contact-item{font-size:7.5px}
+.cv-reference-paper.cv-density-roomy .cv-reference-side-section .cv-rich-content{font-size:10px!important;line-height:1.5!important}
+.cv-reference-paper.cv-density-roomy .cv-reference-main-section .cv-rich-content{font-size:11px!important;line-height:1.55!important}
+.cv-create-form.cv-editor-page > button.cv-single-save-continue{
+  min-width:145px!important;max-width:185px!important;min-height:34px!important;
+  margin:9px auto 12px!important;padding:7px 14px!important;
+  border-radius:8px!important;font-size:12px!important;line-height:1.2!important;
+}
+@media(max-width:600px){
+ .cv-reference-paper{min-height:141.4cqw!important;grid-template-columns:minmax(0,32%) minmax(0,68%)!important}
+ .cv-reference-sidebar{padding:13px 7px 15px}
+ .cv-reference-main{padding:15px 9px 14px}
+ .cv-reference-side-section .cv-rich-content ul,.cv-reference-main-section .cv-rich-content ul{padding-left:13px!important;margin:4px 0 6px!important}
+ .cv-reference-side-section .cv-rich-content li,.cv-reference-main-section .cv-rich-content li{margin-bottom:3px}
+ .cv-create-form.cv-editor-page > button.cv-single-save-continue{min-width:135px!important;max-width:170px!important;min-height:32px!important;font-size:11px!important}
+}
+@media print{
+ .cv-reference-paper{min-height:0!important;aspect-ratio:auto!important;overflow:visible!important}
+}
+
+
+/* Distinct, production CV page compositions for all ten built-in models. */
+.cv-reference-paper.cv-page-modern{grid-template-columns:34% 66%;--cv-accent:#1768b5}
+.cv-reference-paper.cv-page-modern .cv-reference-sidebar{background:linear-gradient(165deg,#0879c9 0%,#12345d 72%)}
+.cv-reference-paper.cv-page-classic{grid-template-columns:29% 71%;--cv-accent:#173b63}
+.cv-reference-paper.cv-page-classic .cv-reference-sidebar{background:#173b63}
+.cv-reference-paper.cv-page-classic .cv-reference-head{border-bottom:3px double #173b63;padding-bottom:18px}
+.cv-reference-paper.cv-page-classic .cv-reference-main-section h3{background:transparent;border-bottom:2px solid #173b63!important;border-radius:0;padding:0 0 7px!important;color:#173b63!important}
+.cv-reference-paper.cv-page-student{grid-template-columns:31% 69%;--cv-accent:#25805a}
+.cv-reference-paper.cv-page-student .cv-reference-sidebar{background:#eaf4ed;color:#244a37}
+.cv-reference-paper.cv-page-student .cv-reference-side-section h3{color:#176044!important}
+.cv-reference-paper.cv-page-student .cv-reference-side-section .cv-rich-content{color:#294c3b!important}
+.cv-reference-paper.cv-page-student .cv-reference-side-section h3 span{background:#25805a}
+.cv-reference-paper.cv-page-student .cv-reference-main-section h3{background:#e5f2e9;color:#1c6847!important;border-radius:5px}
+.cv-reference-paper.cv-page-student .cv-reference-main-section h3 span{background:#25805a}
+.cv-reference-paper.cv-page-minimal{grid-template-columns:25% 75%;--cv-accent:#475569;box-shadow:none!important;border-top:5px solid #475569!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-sidebar{background:#f1f3f6;color:#334155;padding:24px 13px}
+.cv-reference-paper.cv-page-minimal .cv-reference-side-section h3{color:#334155!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-side-section .cv-rich-content{color:#475569!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-side-section h3 span,.cv-reference-paper.cv-page-minimal .cv-reference-main-section h3 span{background:#64748b}
+.cv-reference-paper.cv-page-minimal .cv-reference-main-section h3{background:transparent;border-bottom:1px solid #cbd5e1!important;border-radius:0;color:#334155!important}
+.cv-reference-paper.cv-page-elegant{grid-template-columns:30% 70%;--cv-accent:#9a7956;border:3px double #bca98f!important}
+.cv-reference-paper.cv-page-elegant .cv-reference-sidebar{background:#e8ddcf;color:#604d39}
+.cv-reference-paper.cv-page-elegant .cv-reference-side-section h3{color:#70573d!important;font-family:Georgia,serif}
+.cv-reference-paper.cv-page-elegant .cv-reference-side-section .cv-rich-content{color:#604d39!important}
+.cv-reference-paper.cv-page-elegant .cv-reference-side-section h3 span,.cv-reference-paper.cv-page-elegant .cv-reference-main-section h3 span{background:#9a7956}
+.cv-reference-paper.cv-page-elegant .cv-reference-name,.cv-reference-paper.cv-page-elegant .cv-reference-main-section h3{font-family:Georgia,serif;color:#73583d!important}
+.cv-reference-paper.cv-page-elegant .cv-reference-main-section h3{background:#f4eee7;border:1px solid #dfcfbb!important}
+.cv-reference-paper.cv-page-creative{grid-template-columns:33% 67%;--cv-accent:#8a3c82;border-left:8px solid #8a3c82!important}
+.cv-reference-paper.cv-page-creative .cv-reference-sidebar{background:linear-gradient(180deg,#39265f,#7b3c80);padding-top:35px}
+.cv-reference-paper.cv-page-creative .cv-reference-main-section h3{background:#f3e8f3;color:#74356e!important;border-radius:14px}
+.cv-reference-paper.cv-page-creative .cv-reference-main-section h3 span{background:#8a3c82}
+.cv-reference-paper.cv-page-executive{grid-template-columns:28% 72%;--cv-accent:#25364d}
+.cv-reference-paper.cv-page-executive .cv-reference-sidebar{background:#25364d}
+.cv-reference-paper.cv-page-executive .cv-reference-head{background:#25364d;margin:-30px -25px 18px;padding:30px 25px 18px;color:#fff}
+.cv-reference-paper.cv-page-executive .cv-reference-name,.cv-reference-paper.cv-page-executive .cv-reference-role{color:#fff}
+.cv-reference-paper.cv-page-executive .cv-reference-role{background:#40546d}
+.cv-reference-paper.cv-page-executive .cv-contact-item{color:#fff}
+.cv-reference-paper.cv-page-executive .cv-contact-icon{color:#c9d8e8}
+.cv-reference-paper.cv-page-executive .cv-reference-main-section h3{background:#edf1f5;color:#25364d!important}
+.cv-reference-paper.cv-page-executive .cv-reference-main-section h3 span{background:#25364d}
+.cv-reference-paper.cv-page-compact{grid-template-columns:25% 75%;--cv-accent:#167b86;border-top:5px solid #167b86!important}
+.cv-reference-paper.cv-page-compact .cv-reference-sidebar{background:#12636c;padding:18px 11px}
+.cv-reference-paper.cv-page-compact .cv-reference-side-section{margin-bottom:11px!important}
+.cv-reference-paper.cv-page-compact .cv-reference-side-section h3{font-size:11px!important}
+.cv-reference-paper.cv-page-compact .cv-reference-side-section h3 span{background:#1595a1;width:21px;height:21px;flex-basis:21px}
+.cv-reference-paper.cv-page-compact .cv-reference-main{padding:22px 19px}
+.cv-reference-paper.cv-page-compact .cv-reference-main-section{margin-bottom:11px!important}
+.cv-reference-paper.cv-page-compact .cv-reference-main-section h3{font-size:12px!important;padding:5px 8px!important;background:#e5f3f4;color:#12636c!important}
+.cv-reference-paper.cv-page-compact .cv-reference-main-section h3 span{background:#167b86;width:21px;height:21px;flex-basis:21px}
+.cv-reference-paper.cv-page-sidebar{grid-template-columns:32% 68%;--cv-accent:#1d4773;border-left:13px solid #1d4773!important}
+.cv-reference-paper.cv-page-sidebar .cv-reference-sidebar{background:#edf2f8;color:#23415f;border-right:1px solid #d7e1ed}
+.cv-reference-paper.cv-page-sidebar .cv-reference-side-section h3{color:#23415f!important}
+.cv-reference-paper.cv-page-sidebar .cv-reference-side-section .cv-rich-content{color:#334e68!important}
+.cv-reference-paper.cv-page-sidebar .cv-reference-side-section h3 span{background:#1d4773}
+.cv-reference-paper.cv-page-sidebar .cv-reference-main-section h3{background:#e9eff7;color:#1d4773!important;border-left:4px solid #1d4773}
+.cv-reference-paper.cv-page-academic{grid-template-columns:30% 70%;--cv-accent:#344f7a;border-top:4px double #344f7a!important}
+.cv-reference-paper.cv-page-academic .cv-reference-sidebar{background:#e8edf5;color:#2e4565}
+.cv-reference-paper.cv-page-academic .cv-reference-side-section h3{color:#344f7a!important;font-family:Georgia,serif}
+.cv-reference-paper.cv-page-academic .cv-reference-side-section .cv-rich-content{color:#354b68!important}
+.cv-reference-paper.cv-page-academic .cv-reference-side-section h3 span,.cv-reference-paper.cv-page-academic .cv-reference-main-section h3 span{background:#344f7a}
+.cv-reference-paper.cv-page-academic .cv-reference-name,.cv-reference-paper.cv-page-academic .cv-reference-main-section h3{font-family:Georgia,serif;color:#344f7a!important}
+.cv-reference-paper.cv-page-academic .cv-reference-main-section h3{background:#edf1f7;border-bottom:1px solid #b9c7d9!important;border-radius:0}
+@media(max-width:700px){
+  .cv-reference-paper.cv-page-modern,.cv-reference-paper.cv-page-classic,.cv-reference-paper.cv-page-student,.cv-reference-paper.cv-page-minimal,.cv-reference-paper.cv-page-elegant,.cv-reference-paper.cv-page-creative,.cv-reference-paper.cv-page-executive,.cv-reference-paper.cv-page-compact,.cv-reference-paper.cv-page-sidebar,.cv-reference-paper.cv-page-academic{grid-template-columns:30% 70%}
+}
+
+/* CV TEMPLATE FIX — each selected model changes the actual document structure. */
+.cv-reference-paper.cv-page-classic,
+.cv-reference-paper.cv-page-minimal,
+.cv-reference-paper.cv-page-academic{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+}
+.cv-reference-paper.cv-page-classic>.cv-reference-sidebar,
+.cv-reference-paper.cv-page-minimal>.cv-reference-sidebar,
+.cv-reference-paper.cv-page-academic>.cv-reference-sidebar{display:none!important}
+.cv-reference-paper.cv-page-classic>.cv-reference-main,
+.cv-reference-paper.cv-page-minimal>.cv-reference-main,
+.cv-reference-paper.cv-page-academic>.cv-reference-main{grid-column:1/-1!important;width:100%!important}
+.cv-reference-paper.cv-page-classic .cv-reference-head{text-align:center!important;border-bottom:3px double var(--cv-accent)!important;padding:18px 10px 16px!important}
+.cv-reference-paper.cv-page-classic .cv-contact-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.cv-reference-paper.cv-page-classic .cv-reference-main-section h3{background:transparent!important;border-bottom:2px solid var(--cv-accent)!important;border-radius:0!important;padding:0 0 6px!important}
+.cv-reference-paper.cv-page-minimal{border:0!important;border-top:7px solid var(--cv-accent)!important;box-shadow:none!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-head{padding:20px 8px 16px!important;border-bottom:1px solid #dce2e9!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-name{font-weight:500!important;letter-spacing:1.2px!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-main-section h3{background:transparent!important;border:0!important;border-left:3px solid var(--cv-accent)!important;border-radius:0!important;padding:3px 0 3px 9px!important}
+.cv-reference-paper.cv-page-academic{border-top:5px double var(--cv-accent)!important}
+.cv-reference-paper.cv-page-academic .cv-reference-head{text-align:left!important;padding:20px 12px 14px!important;border-bottom:1px solid #b9c7d9!important}
+.cv-reference-paper.cv-page-academic .cv-reference-name{font-family:Georgia,serif!important;font-size:clamp(22px,4vw,30px)!important}
+.cv-reference-paper.cv-page-academic .cv-reference-main-section{border-left:2px solid #cbd5e1!important;padding-left:12px!important;margin-left:4px!important}
+.cv-reference-paper.cv-page-academic .cv-reference-main-section h3{background:transparent!important;border:0!important;border-bottom:1px solid #b9c7d9!important;border-radius:0!important}
+.cv-reference-paper.cv-page-modern{grid-template-columns:34% 66%!important}
+.cv-reference-paper.cv-page-modern .cv-reference-sidebar{background:linear-gradient(160deg,#0879c9,#12345d)!important}
+.cv-reference-paper.cv-page-student{grid-template-columns:29% 71%!important}
+.cv-reference-paper.cv-page-student .cv-reference-sidebar{background:#eaf4ed!important;border-right:3px solid #25805a!important}
+.cv-reference-paper.cv-page-student .cv-reference-main-section h3{background:#e5f2e9!important;border-left:4px solid #25805a!important}
+.cv-reference-paper.cv-page-elegant{grid-template-columns:28% 72%!important;border:3px double #bca98f!important}
+.cv-reference-paper.cv-page-elegant .cv-reference-sidebar{background:#e8ddcf!important}
+.cv-reference-paper.cv-page-elegant .cv-reference-main{font-family:Georgia,serif!important}
+.cv-reference-paper.cv-page-creative{grid-template-columns:32% 68%!important;border-left:9px solid #8a3c82!important}
+.cv-reference-paper.cv-page-creative .cv-reference-sidebar{background:linear-gradient(180deg,#39265f,#7b3c80)!important}
+.cv-reference-paper.cv-page-creative .cv-reference-main-section h3{border-radius:12px!important;background:#f3e8f3!important}
+.cv-reference-paper.cv-page-executive{grid-template-columns:25% 75%!important}
+.cv-reference-paper.cv-page-executive .cv-reference-head{background:#25364d!important;color:#fff!important;margin:-20px -14px 16px!important;padding:22px 14px!important}
+.cv-reference-paper.cv-page-executive .cv-reference-name,.cv-reference-paper.cv-page-executive .cv-reference-role,.cv-reference-paper.cv-page-executive .cv-contact-item{color:#fff!important}
+.cv-reference-paper.cv-page-compact{grid-template-columns:23% 77%!important}
+.cv-reference-paper.cv-page-compact .cv-reference-sidebar{background:#12636c!important}
+.cv-reference-paper.cv-page-compact .cv-reference-main-section{margin-bottom:8px!important}
+.cv-reference-paper.cv-page-compact .cv-reference-main-section h3{background:#e5f3f4!important}
+.cv-reference-paper.cv-page-sidebar{grid-template-columns:36% 64%!important;border-left:12px solid #1d4773!important}
+.cv-reference-paper.cv-page-sidebar .cv-reference-sidebar{background:#edf2f8!important;border-right:1px solid #cbd8e6!important}
+@media(max-width:700px){
+ .cv-reference-paper.cv-page-modern,.cv-reference-paper.cv-page-student,.cv-reference-paper.cv-page-elegant,.cv-reference-paper.cv-page-creative,.cv-reference-paper.cv-page-executive,.cv-reference-paper.cv-page-compact,.cv-reference-paper.cv-page-sidebar{grid-template-columns:30% 70%!important}
+ .cv-reference-paper.cv-page-classic>.cv-reference-sidebar,.cv-reference-paper.cv-page-minimal>.cv-reference-sidebar,.cv-reference-paper.cv-page-academic>.cv-reference-sidebar{display:none!important}
+ .cv-reference-paper.cv-page-classic .cv-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
+/* Compact gallery thumbnails: preserve A4 impression without tall blank paper cards. */
+.cv-model-gallery-page .cv-reference-template-card .cv-reference-paper{
+  height:clamp(245px,82vw,330px)!important;
+  min-height:0!important;
+  max-height:330px!important;
+  aspect-ratio:auto!important;
+  overflow:hidden!important;
+  align-self:start!important;
+}
+.cv-model-gallery-page .cv-reference-template-card .cv-reference-paper .cv-reference-sidebar,
+.cv-model-gallery-page .cv-reference-template-card .cv-reference-paper .cv-reference-main{
+  min-height:0!important;height:100%!important;overflow:hidden!important;
+}
+
+
+/* CV preview: prevent cut headings and use the printable page height properly. */
+.cv-reference-paper{
+  grid-template-columns:minmax(0,34%) minmax(0,66%)!important;
+  grid-template-rows:minmax(min-content,1fr) auto!important;
+  min-height:1120px!important;
+  height:auto!important;
+  overflow:visible!important;
+  align-items:stretch!important;
+}
+.cv-reference-sidebar{
+  grid-row:1 / -1!important;
+  min-width:0!important;
+  height:100%!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:space-evenly!important;
+  gap:clamp(12px,2vh,24px)!important;
+  padding:28px 15px 30px!important;
+  overflow:visible!important;
+}
+.cv-reference-side-section{
+  width:100%!important;
+  min-width:0!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+  overflow:visible!important;
+}
+.cv-reference-side-section h3{
+  display:flex!important;
+  align-items:center!important;
+  gap:6px!important;
+  min-width:0!important;
+  font-size:clamp(9px,1.05vw,12px)!important;
+  line-height:1.25!important;
+  letter-spacing:0!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  hyphens:none!important;
+  white-space:normal!important;
+}
+.cv-reference-side-section h3 span{
+  flex:0 0 22px!important;
+  width:22px!important;height:22px!important;
+}
+.cv-reference-side-section .cv-rich-content{
+  min-width:0!important;
+  overflow:visible!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  hyphens:auto!important;
+  white-space:normal!important;
+  line-height:1.5!important;
+}
+.cv-reference-main{
+  grid-row:1!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:100%!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:space-evenly!important;
+  gap:clamp(14px,2.2vh,28px)!important;
+  padding:34px 25px 28px!important;
+  overflow:visible!important;
+}
+.cv-reference-head{
+  flex:0 0 auto!important;
+  min-width:0!important;
+  margin:0!important;
+  padding-bottom:18px!important;
+}
+.cv-reference-name{
+  max-width:100%!important;
+  font-size:clamp(22px,3vw,34px)!important;
+  line-height:1.14!important;
+  overflow-wrap:break-word!important;
+  word-break:normal!important;
+  hyphens:auto!important;
+}
+.cv-reference-role{
+  max-width:100%!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.4!important;
+}
+.cv-reference-main .cv-contact-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  min-width:0!important;
+}
+.cv-reference-main .cv-contact-item,
+.cv-reference-main .cv-contact-item span{
+  min-width:0!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  hyphens:auto!important;
+}
+.cv-reference-main-section{
+  min-width:0!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+  overflow:visible!important;
+}
+.cv-reference-main-section h3{
+  min-width:0!important;
+  line-height:1.3!important;
+  overflow-wrap:break-word!important;
+  word-break:normal!important;
+}
+.cv-reference-main-section .cv-rich-content{
+  min-width:0!important;
+  overflow:visible!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  hyphens:auto!important;
+  line-height:1.55!important;
+}
+.cv-reference-main-section .cv-rich-content p{margin:0 0 8px!important}
+.cv-reference-main-section .cv-rich-content ul,
+.cv-reference-side-section .cv-rich-content ul{padding-left:18px!important;margin:6px 0 10px!important}
+.cv-reference-main-section .cv-rich-content li,
+.cv-reference-side-section .cv-rich-content li{
+  display:list-item!important;
+  margin:0 0 6px!important;
+  padding-left:2px!important;
+  line-height:1.5!important;
+  break-inside:avoid!important;
+}
+.cv-reference-paper .cv-simple-paper-footer{
+  grid-column:2!important;
+  grid-row:2!important;
+  align-self:end!important;
+  margin:0 25px 24px!important;
+  padding:18px 0 12px!important;
+  border-top:1px solid #dce3ec!important;
+}
+.cv-reference-paper .cv-simple-paper-image{max-width:90%;height:auto;object-fit:contain}
+@media(max-width:600px){
+  .cv-reference-paper{
+    grid-template-columns:minmax(0,32%) minmax(0,68%)!important;
+    min-height:max(960px,141.4cqw)!important;
+    height:auto!important;
+  }
+  .cv-reference-sidebar{
+    padding:20px 10px 24px!important;
+    gap:clamp(12px,2.2vh,22px)!important;
+  }
+  .cv-reference-side-section h3{
+    gap:5px!important;
+    font-size:clamp(8px,2.25vw,10px)!important;
+    line-height:1.25!important;
+    letter-spacing:0!important;
+  }
+  .cv-reference-side-section h3 span{
+    flex-basis:20px!important;width:20px!important;height:20px!important;
+  }
+  .cv-reference-side-section .cv-rich-content{
+    font-size:clamp(9px,2.55vw,11px)!important;
+    line-height:1.48!important;
+  }
+  .cv-reference-main{
+    padding:25px 14px 22px!important;
+    gap:clamp(13px,2vh,21px)!important;
+  }
+  .cv-reference-name{font-size:clamp(20px,5.4vw,28px)!important;line-height:1.16!important}
+  .cv-reference-role{font-size:clamp(10px,2.8vw,12px)!important}
+  .cv-reference-main .cv-contact-grid{gap:8px 7px!important}
+  .cv-reference-main .cv-contact-item{font-size:clamp(9px,2.35vw,10px)!important;line-height:1.35!important}
+  .cv-reference-main-section h3{font-size:clamp(10px,2.8vw,12px)!important}
+  .cv-reference-main-section h3 span{flex-basis:22px!important;width:22px!important;height:22px!important}
+  .cv-reference-main-section .cv-rich-content{font-size:clamp(10px,2.8vw,12px)!important;line-height:1.5!important}
+  .cv-reference-paper .cv-simple-paper-footer{margin:0 14px 18px!important}
+}
+@media print{
+  .cv-reference-paper{min-height:0!important;overflow:visible!important}
+  .cv-reference-main{height:auto!important;justify-content:flex-start!important}
+  .cv-reference-sidebar{height:auto!important}
+}
+
+
+/* Final page-width correction: no-sidebar CVs must use the full A4 width. */
+.cv-reference-paper.cv-page-classic,
+.cv-reference-paper.cv-page-minimal,
+.cv-reference-paper.cv-page-academic{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;
+  max-width:900px!important;
+}
+.cv-reference-paper.cv-page-classic>.cv-reference-main,
+.cv-reference-paper.cv-page-minimal>.cv-reference-main,
+.cv-reference-paper.cv-page-academic>.cv-reference-main{
+  display:flex!important;
+  grid-column:1!important;
+  grid-row:1!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  padding-left:clamp(24px,5.5%,52px)!important;
+  padding-right:clamp(24px,5.5%,52px)!important;
+}
+.cv-reference-paper.cv-page-classic .cv-reference-head,
+.cv-reference-paper.cv-page-minimal .cv-reference-head,
+.cv-reference-paper.cv-page-academic .cv-reference-head,
+.cv-reference-paper.cv-page-classic .cv-reference-main-section,
+.cv-reference-paper.cv-page-minimal .cv-reference-main-section,
+.cv-reference-paper.cv-page-academic .cv-reference-main-section,
+.cv-reference-paper.cv-page-classic .cv-contact-grid,
+.cv-reference-paper.cv-page-minimal .cv-contact-grid,
+.cv-reference-paper.cv-page-academic .cv-contact-grid{
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+.cv-reference-paper.cv-page-classic .cv-reference-main-section .cv-rich-content,
+.cv-reference-paper.cv-page-minimal .cv-reference-main-section .cv-rich-content,
+.cv-reference-paper.cv-page-academic .cv-reference-main-section .cv-rich-content{
+  width:100%!important;
+  max-width:none!important;
+}
+.cv-reference-paper.cv-page-classic .cv-reference-main,
+.cv-reference-paper.cv-page-minimal .cv-reference-main,
+.cv-reference-paper.cv-page-academic .cv-reference-main{
+  justify-content:space-between!important;
+  gap:clamp(18px,3vh,34px)!important;
+}
+.cv-reference-paper.cv-page-classic .cv-reference-main-section,
+.cv-reference-paper.cv-page-minimal .cv-reference-main-section,
+.cv-reference-paper.cv-page-academic .cv-reference-main-section{
+  flex:0 0 auto!important;
+}
+.cv-reference-paper.cv-page-classic .cv-contact-grid,
+.cv-reference-paper.cv-page-academic .cv-contact-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+}
+@media(max-width:700px){
+  .cv-reference-paper.cv-page-classic,
+  .cv-reference-paper.cv-page-minimal,
+  .cv-reference-paper.cv-page-academic{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  .cv-reference-paper.cv-page-classic>.cv-reference-main,
+  .cv-reference-paper.cv-page-minimal>.cv-reference-main,
+  .cv-reference-paper.cv-page-academic>.cv-reference-main{
+    grid-column:1!important;
+    width:100%!important;
+    padding-left:clamp(22px,5.5%,38px)!important;
+    padding-right:clamp(22px,5.5%,38px)!important;
+  }
+}
+
+
+/* CYBER CV — true single-column layouts for models without a left rail.
+   All content flows across the printable page width; no hidden 32% column remains. */
+.cv-reference-paper.cv-reference-paper .cv-reference-main-full{
+  grid-column:1/-1!important;
+  grid-row:1!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  min-height:0!important;
+  box-sizing:border-box!important;
+  padding:clamp(26px,5.5%,54px) clamp(24px,6.5%,64px) 34px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:clamp(18px,2.5vh,30px)!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-reference-head,
+.cv-reference-paper .cv-reference-main-full .cv-reference-main-section,
+.cv-reference-paper .cv-reference-main-full .cv-contact-grid{
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-reference-head{
+  flex:0 0 auto!important;
+  padding:0 0 18px!important;
+  margin:0!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-reference-name{
+  max-width:100%!important;
+  overflow-wrap:break-word!important;
+  word-break:normal!important;
+  line-height:1.16!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-reference-role{
+  display:inline-block;
+  max-width:100%!important;
+  margin-top:8px!important;
+  overflow-wrap:anywhere!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-contact-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px 18px!important;
+  margin-top:18px!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-contact-item{
+  min-width:0!important;
+  display:flex!important;
+  align-items:flex-start!important;
+  gap:8px!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.4!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-contact-item span{
+  min-width:0!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-reference-main-section{
+  flex:0 0 auto!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:visible!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-reference-main-section h3{
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  min-height:38px!important;
+  margin:0 0 10px!important;
+  padding:5px 0 8px!important;
+  border-bottom:1px solid var(--cv-accent,#2457a7)!important;
+  color:var(--cv-accent,#2457a7)!important;
+  background:transparent!important;
+  border-radius:0!important;
+  font-size:13px!important;
+  line-height:1.3!important;
+  letter-spacing:.035em!important;
+  overflow-wrap:break-word!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-reference-main-section h3 span{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 28px!important;
+  width:28px!important;height:28px!important;
+  border-radius:9px!important;
+  background:var(--cv-accent,#2457a7)!important;
+  color:#fff!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-reference-main-section h3 svg{
+  width:16px!important;height:16px!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-rich-content{
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  color:#344256!important;
+  font-size:clamp(11px,1.2vw,13px)!important;
+  line-height:1.65!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  white-space:normal!important;
+}
+.cv-reference-paper .cv-reference-main-full .cv-rich-content p{margin:0 0 7px!important}
+.cv-reference-paper .cv-reference-main-full .cv-rich-content ul,
+.cv-reference-paper .cv-reference-main-full .cv-rich-content ol{padding-left:20px!important;margin:5px 0 9px!important}
+.cv-reference-paper .cv-reference-main-full .cv-rich-content li{display:list-item!important;margin:0 0 5px!important;line-height:1.55!important;break-inside:avoid!important}
+.cv-reference-paper.cv-page-classic .cv-reference-main-full .cv-reference-head{text-align:center!important;border-bottom:3px double var(--cv-accent)!important}
+.cv-reference-paper.cv-page-classic .cv-reference-main-full .cv-reference-main-section h3{font-family:Arial,Helvetica,sans-serif!important;font-weight:800!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-main-full .cv-reference-head{border-bottom:1px solid #d9e0e8!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-main-full .cv-reference-name{font-weight:500!important;letter-spacing:.035em!important}
+.cv-reference-paper.cv-page-minimal .cv-reference-main-full .cv-reference-main-section h3{border-bottom:0!important;border-left:4px solid var(--cv-accent)!important;padding:4px 0 4px 11px!important}
+.cv-reference-paper.cv-page-academic .cv-reference-main-full .cv-reference-head{border-bottom:1px solid #c4cfdd!important}
+.cv-reference-paper.cv-page-academic .cv-reference-main-full .cv-reference-name,
+.cv-reference-paper.cv-page-academic .cv-reference-main-full .cv-reference-main-section h3{font-family:Georgia,serif!important}
+.cv-reference-paper.cv-page-academic .cv-reference-main-full .cv-reference-main-section{padding-left:13px!important;border-left:2px solid #cbd5e1!important}
+.cv-reference-paper .cv-simple-paper-footer{grid-column:1/-1!important;grid-row:2!important;width:auto!important;max-width:none!important;margin:0 clamp(24px,6.5%,64px) 26px!important}
+@media(max-width:700px){
+  .cv-reference-paper .cv-reference-main-full{padding:24px 22px 28px!important;gap:22px!important}
+  .cv-reference-paper .cv-reference-main-full .cv-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px 10px!important}
+  .cv-reference-paper .cv-reference-main-full .cv-reference-name{font-size:clamp(22px,6vw,30px)!important}
+  .cv-reference-paper .cv-reference-main-full .cv-reference-role{font-size:12px!important}
+  .cv-reference-paper .cv-reference-main-full .cv-rich-content{font-size:12px!important;line-height:1.58!important}
+  .cv-reference-paper .cv-simple-paper-footer{margin:0 22px 20px!important}
+}
+
+
+/* Formulaire CV : parcours guidé, textes d'aide lisibles et champs faciles à comprendre */
+.cv-simple-editor .cv-form-welcome{
+  display:flex;align-items:flex-start;gap:13px;margin:14px 14px 16px;padding:16px;
+  border:1px solid #d9e6f6;border-radius:16px;background:linear-gradient(135deg,#f1f6ff,#fff);
+}
+.cv-simple-editor .cv-form-welcome-icon{
+  display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;
+  background:#e2edfc;color:#2457a7;
+}
+.cv-simple-editor .cv-form-welcome-icon svg{width:22px;height:22px}
+.cv-simple-editor .cv-form-welcome h3{margin:0 0 5px;color:#1b3558;font-size:16px;line-height:1.3}
+.cv-simple-editor .cv-form-welcome p{margin:0;color:#607087;font-size:13px;line-height:1.55}
+.cv-simple-editor .cv-form-section-heading{
+  display:flex;align-items:flex-start;gap:12px;margin:22px 14px 10px;padding:0 2px;
+}
+.cv-simple-editor .cv-form-section-heading>span{
+  display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:11px;
+  background:#2457a7;color:#fff;font-size:13px;font-weight:800;
+}
+.cv-simple-editor .cv-form-section-heading h3{margin:0 0 4px;color:#1d3557;font-size:17px;line-height:1.3}
+.cv-simple-editor .cv-form-section-heading p{margin:0;color:#6b7789;font-size:12px;line-height:1.5}
+.cv-simple-editor .cv-form-field-label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cv-simple-editor .cv-form-field-label em{
+  flex:0 0 auto;padding:3px 7px;border-radius:20px;background:#f0f4f9;color:#68788e;
+  font-size:10px;font-style:normal;font-weight:700;
+}
+.cv-simple-editor .cv-form-field-help{
+  display:block;margin:5px 0 8px;color:#748196;font-size:12px;font-weight:400;line-height:1.5;
+}
+.cv-simple-editor .cv-simple-fields>label{gap:0}
+.cv-simple-editor .cv-simple-fields input,
+.cv-simple-editor .cv-simple-card textarea{font-size:15px;line-height:1.45}
+.cv-simple-editor .cv-repeatable-entry>label{display:block;margin-top:13px;color:#34445b;font-size:13px;font-weight:700;line-height:1.4}
+.cv-simple-editor .cv-repeatable-entry>label input,
+.cv-simple-editor .cv-repeatable-entry>label textarea{margin-top:6px}
+.cv-simple-editor .cv-repeatable-heading h3{font-size:16px}
+.cv-simple-editor .cv-date-signature-card>.cv-form-field-help{margin:7px 0 14px}
+@media(max-width:520px){
+  .cv-simple-editor .cv-form-welcome{margin:12px 12px 14px;padding:14px}
+  .cv-simple-editor .cv-form-welcome h3{font-size:15px}
+  .cv-simple-editor .cv-form-welcome p,.cv-simple-editor .cv-form-section-heading p{font-size:12px}
+  .cv-simple-editor .cv-form-section-heading{margin:20px 12px 9px}
+  .cv-simple-editor .cv-form-section-heading h3{font-size:16px}
+  .cv-simple-editor .cv-form-field-help{font-size:11px}
+}

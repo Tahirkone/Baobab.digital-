@@ -1,0 +1,29 @@
+[functions.cyber-pdf-to-word]
+verify_jwt = false
+
+[functions.cyber-pdf-merge]
+verify_jwt = false
+
+[functions.cyber-pdf-split]
+verify_jwt = false
+
+[functions.cyber-pdf-pages]
+verify_jwt = false
+
+[functions.cyber-pdf-sign]
+verify_jwt = false
+
+[functions.cyber-photos-to-pdf]
+verify_jwt = false
+
+[functions.cyber-word-to-pdf]
+verify_jwt = false
+
+[functions.cyber-excel-to-pdf]
+verify_jwt = false
+
+[functions.cyber-pdf-compress]
+verify_jwt = false
+
+[functions.cyber-ocr]
+verify_jwt = false

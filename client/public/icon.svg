@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#ffffff"/>
-<path d="M344 116c-38-31-88-43-139-31-85 20-139 99-119 184 17 73 81 119 157 119 46 0 88-17 120-49l-53-52c-18 19-41 29-67 29-43 0-77-25-87-66-11-46 18-91 64-102 29-7 57-1 80 17z" fill="#1557E8"/>
-<path d="M104 365c99-83 204-159 315-226-46 54-95 104-146 145 56-26 108-44 161-54-99 61-205 106-330 135z" fill="#1557E8"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512"><image href="cyber-logo.png" xlink:href="cyber-logo.png" width="512" height="512" preserveAspectRatio="xMidYMid meet"/></svg>

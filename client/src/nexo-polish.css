@@ -1,0 +1,119 @@
+/* NEXO — interface client plus sobre et lisible */
+:root {
+  --nexo-blue:#1764c0;
+  --nexo-ink:#173b66;
+}
+/* Supprimer les blocs promotionnels et les explications trop longues de l'accueil. */
+.home-adbar,
+.home-promo,
+.promotions-banner,
+.steps,
+.how-it-works,
+.home-how-it-works { display:none !important; }
+/* Les cartes de prestations restent compactes et le catalogue respire. */
+.service-row { min-height:76px; gap:12px; }
+.service-row .service-name { line-height:1.25; }
+.service-row .service-price { white-space:nowrap; font-weight:750; }
+.service-search { position:sticky; top:0; z-index:3; background:#f4f7fb; }
+/* Navigation retour utilisable au doigt sur téléphone. */
+.back,
+.order-detail-back,
+.sub-head .back,
+button.back {
+  min-height:48px !important;
+  min-width:48px;
+  padding:10px 16px !important;
+  border-radius:14px;
+  font-size:15px;
+  font-weight:700;
+}
+/* Pages et panneaux plus sobres : moins d'ombres et de décorations. */
+.card,
+.account-group,
+.order-detail-heading,
+.order-detail-card,
+.list-row {
+  box-shadow:0 2px 8px rgba(25,65,115,.045);
+}
+.notifications-list .list-row { min-height:76px; gap:12px; }
+.notifications-list .ico { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border-radius:12px; background:#edf4fc; color:#1764c0; font-size:19px; }
+.client-account-detail-screen { gap:14px; }
+.client-account-detail-screen .sub-head { min-height:56px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
+
+
+/* NEXO 2026 — refonte visuelle cohérente, légère et mobile-first */
+:root {
+  --primary:#155bd7;
+  --dark:#102b55;
+  --bg:#f5f7fb;
+  --surface:#fff;
+  --soft:#eaf1fc;
+  --text:#142033;
+  --muted:#65738a;
+  --border:#e5eaf1;
+  --radius:16px;
+  --shadow:0 2px 10px rgba(17,42,78,.045);
+}
+html { scroll-behavior:smooth; }
+body { background:var(--bg); color:var(--text); letter-spacing:-.01em; }
+.app { background:var(--bg); }
+.screen { padding:4px 16px max(24px,env(safe-area-inset-bottom)); overscroll-behavior:contain; }
+.screen > * + * { margin-top:14px; }
+.header { min-height:66px; padding:12px 16px; background:rgba(255,255,255,.96); border-bottom:1px solid var(--border); }
+.header .brand { font-size:20px; letter-spacing:-.6px; }
+.header .muted { font-size:11px; }
+.icon-btn { width:44px; height:44px; border:1px solid var(--border); background:#fff; box-shadow:none; }
+.tabbar { min-height:64px; border-top:1px solid var(--border); box-shadow:0 -4px 16px rgba(20,40,70,.035); }
+.tab { font-size:10px; font-weight:650; }
+.tab span:first-child { font-size:21px; }
+.tab.on { color:#155bd7; }
+.card,.account-group,.list-row,.order-detail-card,.order-detail-heading {
+  border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow);
+}
+.card { padding:15px; }
+.hero { border-radius:18px; box-shadow:none; background:#173d76; }
+.btn { min-height:48px; border-radius:13px; background:#155bd7; box-shadow:none; font-size:14px; font-weight:750; }
+.btn.second { border:1px solid #cbd8eb; color:#174b9a; background:#fff; }
+.field input,.field select,.field textarea { border-radius:12px; border-color:#dce4ef; background:#fff; min-height:46px; }
+.list-row { min-height:58px; padding:12px 14px; background:#fff; }
+.back,.sub-head .back,.order-detail-back,button.back {
+  display:inline-grid; place-items:center; min-width:48px; min-height:48px;
+  padding:8px 14px!important; border-radius:12px; background:#eaf1fc;
+  color:#174b9a; font-size:24px!important; font-weight:700;
+}
+.sub-head { min-height:58px; gap:10px; }
+.sub-head h2 { font-size:17px; }
+.badge { border-radius:8px; padding:5px 9px; font-size:11px; }
+.service-search { top:0; padding:8px 0; background:var(--bg); }
+.service-row { min-height:68px; border:1px solid var(--border); border-radius:14px; background:#fff; padding:10px 12px; }
+.service-row:active,.list-row:active,.tile:active { transform:scale(.99); }
+.order-card,.order-row,.order-item { border:1px solid var(--border); border-radius:14px; background:#fff; box-shadow:none; }
+.notifications-list .list-row { border-radius:14px; }
+.toast { max-width:calc(100vw - 32px); white-space:normal; text-align:center; border-radius:12px; }
+.home-adbar,.home-promo,.promotions-banner,.adstrip,
+.home-how-it-works,.home-howto,.referral-entry,.rewards-entry,.wallpaper-entry { display:none!important; }
+.account-page-heading { margin:8px 2px 14px; }
+.account-page-heading span { color:#155bd7; font-size:10px; font-weight:800; letter-spacing:1.2px; }
+.account-page-heading h1 { margin-top:5px; font-size:25px; letter-spacing:-.7px; }
+.account-page-heading p { margin-top:4px; color:var(--muted); font-size:13px; }
+.account-profile-card { padding:16px; }
+@media(min-width:700px) {
+  .app { max-width:560px; box-shadow:0 0 36px rgba(20,40,70,.07); }
+}
+@media(max-width:380px) {
+  .screen { padding-left:12px; padding-right:12px; }
+  .header { padding-left:12px; padding-right:12px; }
+  .tab { font-size:9px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  *,*::before,*::after { transition:none!important; animation:none!important; }
+}
+
+/* Les formules utilisent la même identité bleue NEXO, sans accent violet. */
+.cyber-plans .cp-card-premium { border-color:#a9c5f0!important; background:linear-gradient(150deg,#fff 0%,#f7faff 100%)!important; box-shadow:0 8px 22px rgba(21,91,215,.08)!important; }
+.cyber-plans .cp-card-premium .cp-tag { background:#eaf1fc!important; color:#174b9a!important; }
+.cyber-plans .cp-card-premium .cp-action { background:#155bd7!important; box-shadow:none!important; }

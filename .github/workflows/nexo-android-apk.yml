@@ -1,0 +1,292 @@
+name: Build NEXO signed Android APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - ".github/workflows/nexo-android-apk.yml"
+  push:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - ".github/workflows/nexo-android-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-nexo-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9' }}
+      VITE_APP: client
+      GOOGLE_SERVICES_CLIENT_JSON: ${{ secrets.GOOGLE_SERVICES_CLIENT_JSON }}
+
+    steps:
+      - name: Checkout NEXO source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Validate NEXO Firebase package configuration
+        id: firebase
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_CLIENT_JSON }}
+        run: |
+          if [[ -z "$GOOGLE_SERVICES_JSON" ]]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Firebase absent : l'APK sera compilée, mais les notifications Android resteront désactivées. Configurez GOOGLE_SERVICES_CLIENT_JSON."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > /tmp/nexo-google-services.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("/tmp/nexo-google-services.json").read_text())
+          packages = sorted({item.get("client_info", {}).get("android_client_info", {}).get("package_name", "") for item in config.get("client", [])})
+          if "bf.nexo.client" not in packages:
+              print("Firebase ne correspond pas au package NEXO bf.nexo.client.")
+              print("Packages trouvés dans le fichier :", ", ".join(packages) or "(aucun)")
+              with open(__import__("os").environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("enabled=false\n")
+          else:
+              with open(__import__("os").environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("enabled=true\n")
+              print("Firebase correspond au package NEXO bf.nexo.client.")
+          PY
+
+      - name: Verify existing permanent Android signing configuration
+        shell: bash
+        run: |
+          missing=()
+          [[ -n "$ANDROID_KEYSTORE_BASE64" ]] || missing+=("ANDROID_KEYSTORE_BASE64")
+          [[ -n "$ANDROID_KEY_ALIAS" ]] || missing+=("ANDROID_KEY_ALIAS")
+          [[ -n "$ANDROID_KEYSTORE_PASSWORD" ]] || missing+=("ANDROID_KEYSTORE_PASSWORD")
+          [[ -n "$ANDROID_KEY_PASSWORD" ]] || missing+=("ANDROID_KEY_PASSWORD")
+          if (( ${#missing[@]} )); then
+            printf '::error::Secrets de signature absents : %s\n' "${missing[*]}"
+            exit 1
+          fi
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install NEXO dependencies
+        working-directory: client
+        run: npm install --no-audit --no-fund
+
+      - name: Build NEXO web application
+        working-directory: client
+        env:
+          VITE_FCM_ENABLED: ${{ steps.firebase.outputs.enabled }}
+        run: npm run build
+
+      - name: Generate and synchronize native Android project
+        working-directory: client
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure Firebase Cloud Messaging for NEXO Android
+        if: steps.firebase.outputs.enabled == 'true'
+        working-directory: client
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_CLIENT_JSON }}
+        run: |
+          if [[ -z "$GOOGLE_SERVICES_JSON" ]]; then
+            echo "::warning::Notifications Android non activées : ajoutez le secret GitHub GOOGLE_SERVICES_CLIENT_JSON après avoir créé l'application Firebase bf.nexo.client."
+            exit 0
+          fi
+          mkdir -p android/app
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("android/app/google-services.json").read_text())
+          packages = [item.get("client_info", {}).get("android_client_info", {}).get("package_name") for item in config.get("client", [])]
+          if "bf.nexo.client" not in packages:
+              raise SystemExit("Le fichier Firebase doit contenir exactement l'application Android bf.nexo.client.")
+          root = Path("android/build.gradle")
+          source = root.read_text()
+          if "com.google.gms:google-services" not in source:
+              marker = "dependencies {"
+              if marker not in source:
+                  raise SystemExit("Bloc dependencies introuvable dans android/build.gradle.")
+              root.write_text(source.replace(marker, marker + "\n        classpath 'com.google.gms:google-services:4.4.2'", 1))
+          app = Path("android/app/build.gradle")
+          source = app.read_text()
+          plugin = "apply plugin: 'com.google.gms.google-services'"
+          if plugin not in source:
+              app.write_text(source.rstrip() + "\n\n" + plugin + "\n")
+          print("Firebase Cloud Messaging configuré pour bf.nexo.client.")
+          PY
+
+      - name: Generate the same approved NEXO launcher icon as GESTION
+        working-directory: client
+        run: |
+          python3 -m pip install --quiet pillow
+          mkdir -p assets public
+          base64 --decode ../assets/nexo-icon-original-256.png.b64 > /tmp/nexo-icon-original.png
+          python3 - <<'PY'
+          from PIL import Image
+          source = Image.open("/tmp/nexo-icon-original.png").convert("RGBA")
+          if source.size != (256, 256):
+              raise SystemExit(f"Logo NEXO inattendu : {source.size}")
+          source.save("assets/icon.png", optimize=True)
+          source.save("assets/icon-only.png", optimize=True)
+          source.save("public/nexo-logo.png", optimize=True)
+          print("Source d'icône strictement identique à NEXO GESTION.")
+          PY
+          npx --yes @capacitor/assets@4.0.0 generate --android
+          npx cap sync android
+
+      - name: Increment Android release version for in-place update
+        working-directory: client/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("app/build.gradle")
+          source = path.read_text()
+          import os
+          run_number = int(os.environ["GITHUB_RUN_NUMBER"])
+          run_attempt = int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
+          next_code = run_number * 100 + run_attempt
+          source, count = re.subn(r"(versionCode\s+)\d+", lambda m: m.group(1) + str(next_code), source, count=1)
+          if count != 1:
+              raise SystemExit("Impossible de régler versionCode pour la mise à jour NEXO.")
+          path.write_text(source)
+          print(f"versionCode Android réglé à {next_code}.")
+          PY
+
+      - name: Set compatible minimum Android version
+        working-directory: client/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("variables.gradle")
+          source = path.read_text()
+          updated, count = re.subn(r"(?m)^(\s*minSdkVersion\s*=\s*)\d+", r"\g<1>26", source, count=1)
+          if count != 1:
+              raise SystemExit("Impossible de régler minSdkVersion à 26.")
+          path.write_text(updated)
+          print("minSdkVersion réglé à 26 pour la compatibilité du navigateur de paiement.")
+          PY
+
+      - name: Remove the oversized Android startup logo
+        working-directory: client/android
+        run: |
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/nexo_splash_transparent.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="1dp"
+              android:height="1dp"
+              android:viewportWidth="1"
+              android:viewportHeight="1">
+              <path android:fillColor="#00FFFFFF" android:pathData="M0,0h1v1h-1z" />
+          </vector>
+          XML
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for path in Path("app/src/main/res/values").glob("*.xml"):
+              source = path.read_text()
+              if "AppTheme.NoActionBarLaunch" not in source:
+                  continue
+              source, count = re.subn(
+                  r'<item name="windowSplashScreenAnimatedIcon">.*?</item>',
+                  '<item name="windowSplashScreenAnimatedIcon">@drawable/nexo_splash_transparent</item>',
+                  source,
+                  flags=re.S,
+              )
+              if count == 0:
+                  source = source.replace(
+                      'parent="Theme.SplashScreen">',
+                      'parent="Theme.SplashScreen">\n        <item name="windowSplashScreenAnimatedIcon">@drawable/nexo_splash_transparent</item>',
+                      1,
+                  )
+              source = re.sub(
+                  r'<item name="windowSplashScreenBackground">.*?</item>',
+                  '<item name="windowSplashScreenBackground">#FFFFFFFF</item>',
+                  source,
+                  flags=re.S,
+              )
+              path.write_text(source)
+              print(f"Écran de démarrage NEXO simplifié : {path}")
+              break
+          else:
+              raise SystemExit("Thème de démarrage Android introuvable.")
+          PY
+
+      - name: Configure permanent release signing
+        working-directory: client/android
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > nexo-release.jks
+          test -s nexo-release.jks
+          cat >> app/build.gradle <<'GRADLE'
+
+          android {
+            signingConfigs {
+              release {
+                storeFile file("../nexo-release.jks")
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+            }
+            buildTypes {
+              release {
+                signingConfig signingConfigs.release
+                minifyEnabled false
+              }
+            }
+          }
+          GRADLE
+
+      - name: Build signed production APK
+        working-directory: client/android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Verify signed APK and create checksum
+        working-directory: client/android
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^package: name='bf.nexo.client'"
+          sha256sum "$APK" > "$APK.sha256"
+          rm -f nexo-release.jks
+
+      - name: Publish signed NEXO release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXO-Android-Release-SIGNED
+          path: |
+            client/android/app/build/outputs/apk/release/app-release.apk
+            client/android/app/build/outputs/apk/release/app-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 90

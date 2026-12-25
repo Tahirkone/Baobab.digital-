@@ -1,27 +1,118 @@
-name: Build BAOBAB DIGITAL GESTION
+name: Build and deploy CYBER GESTION to its dedicated Cloudflare Pages project
 
 on:
   push:
     branches:
-      - main
-      - feat/payment-security
-  pull_request:
-    branches:
-      - main
+      - cyber-adaptation
+    paths:
+      - "gestion/**"
+      - ".github/workflows/gestion-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cyber-gestion-pages
+  cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-deploy:
+    name: Build and deploy CYBER GESTION
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gestion
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+      VITE_APP: gestion
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - name: Récupérer le dépôt
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
       - name: Installer Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
+
       - name: Installer les dépendances
-        run: npm install
-        working-directory: gestion
-      - name: Vérifier TypeScript et construire l'application
+        run: npm install --no-audit --no-fund
+
+      - name: Vérifier TypeScript et construire CYBER GESTION
         run: npm run build
-        working-directory: gestion
+
+      - name: Vérifier les identifiants Cloudflare
+        run: |
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Configure CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN dans les secrets GitHub Actions."
+            exit 1
+          fi
+
+      - name: Créer le projet Cloudflare Pages dédié s'il n'existe pas
+        run: |
+          status=$(curl -sS -o /tmp/pages-project.json -w "%{http_code}" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/cyber-gestion")
+          if [ "$status" = "200" ]; then
+            echo "Le projet cyber-gestion existe déjà."
+          elif [ "$status" = "404" ]; then
+            curl -fsS -X POST \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data '{"name":"cyber-gestion","production_branch":"cyber-adaptation"}' \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
+              | jq -e '.success == true'
+          else
+            cat /tmp/pages-project.json
+            echo "::error::Impossible de vérifier le projet Cloudflare (HTTP $status)."
+            exit 1
+          fi
+
+      - name: Vérifier les fichiers PWA générés
+        run: |
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          test -s dist/icon.svg
+          python3 -c 'import json; from pathlib import Path; m=json.loads(Path("dist/manifest.webmanifest").read_text()); assert m.get("display") == "standalone" and m.get("start_url") == "/", "Manifeste GESTION invalide."'
+          echo "Build GESTION : manifeste, service worker et icône présents."
+
+      - name: Déployer CYBER GESTION sur son projet dédié
+        run: npx --yes wrangler@4 pages deploy dist --project-name cyber-gestion --branch cyber-adaptation
+
+      - name: Vérifier CYBER GESTION en ligne
+        run: |
+          set -euo pipefail
+          URL="https://cyber-gestion.pages.dev"
+          for attempt in $(seq 1 15); do
+            HTML_CODE=$(curl -L -sS -o /tmp/cyber-gestion.html -w "%{http_code}" --max-time 20 "$URL/?cyber-healthcheck=$GITHUB_SHA" || true)
+            echo "GESTION homepage HTTP: $HTML_CODE (attempt $attempt/15)"
+            if [ "$HTML_CODE" != "200" ] || ! grep -q 'id="root"' /tmp/cyber-gestion.html; then
+              sleep 8
+              continue
+            fi
+
+            MANIFEST_CODE=$(curl -L -sS -o /tmp/cyber-gestion-manifest.json -w "%{http_code}" --max-time 20 "$URL/manifest.webmanifest?cyber-healthcheck=$GITHUB_SHA" || true)
+            echo "GESTION manifest HTTP: $MANIFEST_CODE"
+            if [ "$MANIFEST_CODE" != "200" ] || ! python3 -c 'import json; from pathlib import Path; m=json.loads(Path("/tmp/cyber-gestion-manifest.json").read_text()); assert m.get("display") == "standalone" and m.get("start_url") == "/"' 2>/dev/null; then
+              echo "Manifeste GESTION pas encore prêt ou invalide."
+              sleep 8
+              continue
+            fi
+
+            SW_CODE=$(curl -L -sS -o /tmp/cyber-gestion-sw.js -w "%{http_code}" --max-time 20 "$URL/sw.js?cyber-healthcheck=$GITHUB_SHA" || true)
+            echo "GESTION service worker HTTP: $SW_CODE"
+            if [ "$SW_CODE" = "200" ] && [ -s /tmp/cyber-gestion-sw.js ] && grep -q 'addEventListener' /tmp/cyber-gestion-sw.js; then
+              ICON_CODE=$(curl -L -sS -o /dev/null -w "%{http_code}" --max-time 20 "$URL/icon.svg?cyber-healthcheck=$GITHUB_SHA" || true)
+              echo "GESTION icon HTTP: $ICON_CODE"
+              if [ "$ICON_CODE" = "200" ]; then
+                echo "CYBER GESTION live app, PWA manifest, service worker and icon are reachable."
+                exit 0
+              fi
+            fi
+            sleep 8
+          done
+          echo "::error::CYBER GESTION live deployment did not return the expected PWA assets."
+          exit 1
