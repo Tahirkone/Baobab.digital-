@@ -111,6 +111,4 @@ export function checkFile(file: File) {
   return true;
 }
 
-// Public Supabase browser configuration used by authenticated management edge-function calls.
-export const SUPABASE_URL = "https://viqburwdsjdatystlaxf.supabase.co";
-export const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdWIiLCJyZWYiOiJ2aXFidXJ3ZHNzamRhdHlzdGxheGYiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc5NTg2MzM1MywiZXhwIjoyMTExNDM5MzUzfQ.AplN0hgk0lqUL73HVhccB0kGBCSNZ2OwTn1RBlMCKps";
+export { supabaseUrl as SUPABASE_URL, supabaseAnonKey as SUPABASE_ANON_KEY } from "./lib/supabase";
