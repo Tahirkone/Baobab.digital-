@@ -62,7 +62,41 @@ Deno.serve(async (req) => {
     .select("id,order_id,amount_fcfa,status,reference,provider_ref")
     .eq("provider", "sebpay").eq("provider_ref", sessionId).maybeSingle();
   if (readError) return json({ error: "Lecture du paiement impossible." }, 500);
-  if (!payment) return json({ error: "Référence CYBER introuvable." }, 404);
+  if (!payment) {
+    const { data: subscriptionPayment, error: subscriptionReadError } = await admin
+      .from("cyber_subscription_payments")
+      .select("id,subscription_id,provider_ref,external_reference,amount_fcfa,status")
+      .eq("provider", "sebpay").eq("provider_ref", sessionId).maybeSingle();
+    if (subscriptionReadError) return json({ error: "Lecture du paiement d'abonnement impossible." }, 500);
+    if (!subscriptionPayment) return json({ error: "Référence NEXO introuvable." }, 404);
+    if (subscriptionPayment.external_reference !== event.external_reference ||
+        Number(subscriptionPayment.amount_fcfa) !== Number(event.amount)) {
+      return json({ error: "Le montant ou la référence ne correspond pas à l'abonnement." }, 422);
+    }
+    if (subscriptionPayment.status === "confirmed") return json({ received: true, already_processed: true });
+    if (subscriptionPayment.status !== "pending") return json({ received: true, ignored: true });
+    let subscriptionResponse: Response;
+    try {
+      subscriptionResponse = await fetch("https://newapi.sebpay.bj/api/v1/checkout/sessions/" + encodeURIComponent(sessionId), {
+        headers: { "X-Public-Key": publicKey, "X-Secret-Key": secretKey, "Accept": "application/json" },
+      });
+    } catch { return json({ error: "Vérification SebPay indisponible." }, 502); }
+    const subscriptionPayload = await subscriptionResponse.json().catch(() => ({}));
+    const verifiedSubscription = subscriptionPayload?.data?.session ?? subscriptionPayload?.data ?? subscriptionPayload?.session ?? subscriptionPayload;
+    if (!subscriptionResponse.ok || verifiedSubscription.id !== sessionId ||
+        verifiedSubscription.external_reference !== subscriptionPayment.external_reference ||
+        Number(verifiedSubscription.amount) !== Number(subscriptionPayment.amount_fcfa) ||
+        verifiedSubscription.currency !== "XOF" || verifiedSubscription.transaction_status !== "approved") {
+      return json({ error: "Le paiement de l'abonnement n'a pas pu être confirmé auprès de SebPay." }, 422);
+    }
+    const { error: activationError } = await admin.rpc("confirm_cyber_subscription_payment", {
+      p_payment_id: subscriptionPayment.id,
+      p_provider_ref: sessionId,
+      p_event_id: event.event_id,
+    });
+    if (activationError) return json({ error: "Paiement reçu, mais activation de l'abonnement impossible." }, 500);
+    return json({ received: true, subscription_activated: true });
+  }
   if (payment.reference !== event.external_reference || Number(payment.amount_fcfa) !== Number(event.amount)) {
     return json({ error: "Le montant ou la référence ne correspond pas à la commande." }, 422);
   }
