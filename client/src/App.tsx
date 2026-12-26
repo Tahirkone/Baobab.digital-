@@ -2332,7 +2332,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         {(!guest || tab === 5 || tab === 8) && <button className={`tech-menu ${tab === 5 || tab === 8 || isDiscussionInbox ? "tech-menu-return" : ""}`} aria-label={tab === 5 || tab === 8 ? "Retour à l’accueil" : isDiscussionInbox ? "Retour à l’écran précédent" : "Ouvrir le menu"} onClick={() => tab === 5 || tab === 8 ? setTab(0) : isDiscussionInbox ? returnFromDiscussionInbox() : setSheet("menu")}>
           {tab === 5 || tab === 8 || isDiscussionInbox ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> : <ManagedClientIcon src={s.clientIconConfig.menu_hamburger}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></ManagedClientIcon>}
         </button>}
-        <div className="tech-brand"><Logo url={brand.logo} size={39}/><div><b>{isDiscussionInbox ? "Discussions" : brand.name || "NEXO"}</b><small>{isDiscussionInbox ? "Vos conversations avec NEXO" : headerContext}</small></div></div>
+        <div className="tech-brand"><Logo url="/nexo-icon.svg" size={39}/><div><b>{isDiscussionInbox ? "Discussions" : brand.name || "NEXO"}</b><small>{isDiscussionInbox ? "Vos conversations avec NEXO" : headerContext}</small></div></div>
         {guest
           ? <div className="guest-auth-actions">
               <button className="btn small second" onClick={() => onAuth?.(false)}>Se connecter</button>
