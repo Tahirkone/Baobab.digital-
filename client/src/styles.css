@@ -7867,3 +7867,14 @@ button:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
 .order-chat-attachments button{max-width:100%;padding:6px 9px;border:1px solid #dce6f2;border-radius:9px;background:#f7faff;color:#245da8;font-size:11px;text-align:left;overflow-wrap:anywhere}
 .messages-screen.messages-fullscreen:has(.order-chat-summary) .wa-chat{flex:1 1 auto;min-height:0;overflow-y:auto}
 @media(max-width:600px){.order-chat-summary{padding:10px 13px;max-height:38vh}.order-chat-service{align-items:flex-start}.order-chat-service strong{font-size:12px}}
+
+
+/* Quantité saisissable directement dans la finalisation de commande */
+.checkout-quantity-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.checkout-quantity-control{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.checkout-quantity-control input{width:58px;min-height:38px;padding:5px 4px;border:1px solid #cbd8e8;border-radius:9px;background:#fff;color:#18375d;text-align:center;font-weight:800;font-size:16px}
+.checkout-quantity-control input::-webkit-inner-spin-button,.checkout-quantity-control input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.checkout-quantity-control input[type=number]{-moz-appearance:textfield}
+.checkout-quantity-control .btn{min-width:36px;min-height:36px;padding:4px 8px}
+.checkout-line-total{white-space:nowrap}
+@media(max-width:420px){.checkout-quantity-row{gap:7px}.checkout-quantity-row>.grow{flex-basis:calc(100% - 10px)}.checkout-line-total{margin-left:auto}}
