@@ -5,6 +5,9 @@ const config: CapacitorConfig = {
   appName: "NEXO GESTION",
   webDir: "dist",
   bundledWebRuntime: false,
+  plugins: {
+    CapacitorHttp: { enabled: true },
+  },
 };
 
 export default config;
