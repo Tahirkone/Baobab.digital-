@@ -216,8 +216,8 @@ const TabBar = ({ tabs, on, set }: { tabs: [string, string][]; on: number; set: 
     ))}
   </nav>
 );
-const Field = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="field"><label>{label}</label>{children}</div>
+const Field = ({ label, children, required = false }: { label: string; children: ReactNode; required?: boolean }) => (
+  <div className="field"><label>{label}{required && <span className="required-star" aria-hidden="true"> *</span>}</label>{children}</div>
 );
 const Switch = ({ on, set }: { on: boolean; set: (v: boolean) => void }) => (
   <button className={`switch ${on ? "on" : ""}`} onClick={() => set(!on)} aria-pressed={on} />
@@ -2136,7 +2136,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
               <button type="button" className="btn small second" onClick={() => setOrderFiles((current) => current.filter((_, i) => i !== index))}>Retirer</button>
             </div>)}
           </div>
-          <Field label="Expliquez votre demande"><textarea required value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Décrivez précisément ce que vous souhaitez…" /></Field>
+          <Field label="Expliquez votre demande" required><textarea required value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Décrivez précisément ce que vous souhaitez…" aria-required="true" /></Field>
           <div className="row between"><span className="small muted">Total de la commande</span><b>{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
           <button className="btn" disabled={!desc.trim()} onClick={send}>Créer la commande et ouvrir la discussion</button>
         </div>);

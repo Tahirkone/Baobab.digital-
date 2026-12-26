@@ -7878,3 +7878,7 @@ button:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
 .checkout-quantity-control .btn{min-width:36px;min-height:36px;padding:4px 8px}
 .checkout-line-total{white-space:nowrap}
 @media(max-width:420px){.checkout-quantity-row{gap:7px}.checkout-quantity-row>.grow{flex-basis:calc(100% - 10px)}.checkout-line-total{margin-left:auto}}
+
+
+/* Indicateur visuel des champs obligatoires */
+.required-star{color:#dc3545;font-weight:800;margin-left:2px}
