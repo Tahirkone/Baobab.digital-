@@ -2088,6 +2088,17 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
   const wall = localStorage.getItem("cyber_wall");
   const [q, setQ] = useState("");
   const [dates, setDates] = useState({ from: "", to: "" });
+  const [hiddenCancelledOrders, setHiddenCancelledOrders] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem("nexo_hidden_cancelled_orders_" + user.id) || "[]"); }
+    catch { return []; }
+  });
+  const hideCancelledOrder = (orderNum: string) => {
+    setHiddenCancelledOrders((current) => {
+      const updated = current.includes(orderNum) ? current : [...current, orderNum];
+      try { localStorage.setItem("nexo_hidden_cancelled_orders_" + user.id, JSON.stringify(updated)); } catch { /* stockage local indisponible */ }
+      return updated;
+    });
+  };
   const adList = [...s.news.map((n) => n.t), ...s.ads.map((a) => a.title)];
   useEffect(() => { const t = setInterval(() => s.autoplay && setAd((a) => (a + 1) % (adList.length || 1)), (s.interval || 4) * 1000); return () => clearInterval(t); }, [adList.length]);
 
@@ -2166,7 +2177,7 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
       </div>);
 
     if (tab === 1) {
-      const list = mine.filter((o) => (filter === "tous" || o.status === filter) && (!dates.from || o.iso.slice(0, 10) >= dates.from) && (!dates.to || o.iso.slice(0, 10) <= dates.to));
+      const list = mine.filter((o) => (filter === "tous" || o.status === filter) && !(o.status === "annulee" && hiddenCancelledOrders.includes(o.num)) && (!dates.from || o.iso.slice(0, 10) >= dates.from) && (!dates.to || o.iso.slice(0, 10) <= dates.to));
       return (
         <div className="screen">
           <div className="row between"><h1>Commandes</h1><button className="btn small" onClick={() => setTab(2)}>+ Nouvelle demande</button></div>
@@ -2176,9 +2187,13 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <div className="field"><label>Au</label><input type="date" value={dates.to} onChange={(e) => setDates({ ...dates, to: e.target.value })} /></div>
           </div>
           <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
-            <button key={o.num} className="list-row" onClick={() => setOpen(o.num)}>
-              <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.date}</div></div>
-              <div><div className="price">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</div><Badge k={o.status} /></div><span className="chev">›</span></button>))}</div>
+            <div key={o.num} className="order-list-entry">
+              <button type="button" className="list-row" onClick={() => setOpen(o.num)}>
+                <div className="grow"><div className="bold">{o.num.slice(0, 8)}…{o.num.slice(-5)}</div><div className="muted small">{o.date}</div></div>
+                <div><div className="price">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</div><Badge k={o.status} /></div><span className="chev">›</span>
+              </button>
+              {o.status === "annulee" && <button type="button" className="btn small second" onClick={() => { hideCancelledOrder(o.num); toast("Commande retirée de votre affichage."); }}>Retirer de l'affichage</button>}
+            </div>))}</div>
         </div>);
     }
 
