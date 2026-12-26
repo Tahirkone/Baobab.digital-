@@ -2105,7 +2105,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           <div className="card">
             <h2>Documents et photos (facultatif)</h2>
             <p className="small muted">Ajoutez les fichiers utiles à votre demande dès maintenant : PDF, Word ou photos. Vous pouvez en joindre jusqu’à 8.</p>
-            <input ref={orderFilesInput} type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" style={{display:"none"}} onChange={(event) => {
+            <input ref={orderFilesInput} type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,.jpg,.jpeg,.png,.webp,.heic,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" style={{display:"none"}} onChange={(event) => {
               const selected = Array.from(event.currentTarget.files ?? []);
               const remaining = Math.max(0, 8 - orderFiles.length);
               const accepted = selected.slice(0, remaining);
