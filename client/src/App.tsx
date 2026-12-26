@@ -1562,16 +1562,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       localStorage.setItem("cyber_cart_qty_v1", JSON.stringify(cartQty));
     } catch { /* Le panier reste utilisable même si le stockage local est indisponible. */ }
   }, [cart, cartQty]);
-  const startCheckout = () => {
-    if (cart.length === 0) { toast("Votre panier est vide."); return; }
-    if (guest) {
-      try { localStorage.setItem("cyber_checkout_after_auth", "1"); } catch { /* stockage indisponible */ }
-      setSheet(false);
-      onAuth?.(false);
-      return;
-    }
-    setCheckout(true);
-  };
   const [sheet, setSheet] = useState<string | false>(false);
   const [hidden, setHidden] = useState(true);
   const [ad, setAd] = useState(0);
