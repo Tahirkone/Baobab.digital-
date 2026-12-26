@@ -1734,6 +1734,10 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     // Une prestation = une commande et une discussion dédiées.
     setCart([id]);
     setCartQty({ [id]: 1 });
+    try {
+      localStorage.setItem("cyber_cart_v1", JSON.stringify([id]));
+      localStorage.setItem("cyber_cart_qty_v1", JSON.stringify({ [id]: 1 }));
+    } catch { /* stockage local facultatif */ }
     setDesc("");
     setOrderFiles([]);
     if (guest) {
