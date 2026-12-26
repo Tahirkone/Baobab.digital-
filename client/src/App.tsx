@@ -2403,31 +2403,68 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
 
 function TrustCenter({ onSupport, onBack }: { onSupport: () => void; onBack: () => void }) {
+  const [page, setPage] = useState<"home" | "terms" | "privacy" | "reviews" | "gallery">("home");
+  const whatsapp = "https://wa.me/22645478207?text=" + encodeURIComponent("Bonjour NEXO Group, j’ai besoin d’une information.");
+  const email = "mailto:contact.nexogroup1@gmail.com?subject=" + encodeURIComponent("Demande d'information - NEXO");
+  const title = page === "terms" ? "Conditions d’utilisation" : page === "privacy" ? "Politique de confidentialité" : page === "reviews" ? "Avis clients" : page === "gallery" ? "Réalisations" : "Confiance et assistance";
   const sections = [
-    { icon: "①", title: "1. Une commande suivie", body: "Chaque prestation possède sa propre commande et sa discussion. Vous retrouvez au même endroit les explications, les fichiers transmis, les réponses de l’équipe et l’évolution du traitement." },
-    { icon: "②", title: "2. Un prix expliqué avant le règlement", body: "Envoyez votre demande et échangez avec l’équipe. Le montant à régler doit être indiqué dans les détails de la commande. Ne payez jamais sur la base d’un message ou d’un numéro non confirmé dans votre commande." },
-    { icon: "③", title: "3. Paiement et confirmation", body: "Le paiement en ligne proposé dans le parcours de commande utilise la page sécurisée du prestataire de paiement. Après le règlement, NEXO vérifie le retour de paiement avant d’afficher une confirmation. En cas de doute, vérifiez le statut de la commande et contactez l’équipe avant de payer une seconde fois." },
-    { icon: "④", title: "4. Annulation et réclamation", body: "Si vous souhaitez annuler, envoyez une demande depuis les détails de la commande en précisant le motif. L’équipe l’examine : une commande n’est pas supprimée de l’historique. Certaines situations de paiement peuvent empêcher une annulation immédiate." },
-    { icon: "⑤", title: "5. Vos informations et documents", body: "Les informations de compte, les détails de commande et les pièces jointes servent à traiter vos demandes et à assurer le suivi. Transmettez uniquement les informations nécessaires à votre prestation. Évitez d’envoyer des mots de passe, codes PIN ou informations bancaires confidentielles." },
-    { icon: "⑥", title: "6. Délais et qualité", body: "Le délai dépend de la prestation et des informations reçues. Attendez la confirmation de l’équipe dans la discussion de votre commande avant de considérer un délai comme garanti. Vous pouvez demander une précision ou signaler un problème dans cette même discussion." },
+    { icon: "①", title: "Une commande suivie", body: "Chaque prestation possède sa propre commande et sa discussion. Vous retrouvez au même endroit les explications, les fichiers transmis, les réponses de l’équipe et l’évolution du traitement." },
+    { icon: "②", title: "Un prix expliqué avant le règlement", body: "Le montant définitif doit être confirmé dans les détails de la commande avant tout paiement. Un tarif indicatif ou « à partir de » n’est pas une confirmation du montant final." },
+    { icon: "③", title: "Paiement et confirmation", body: "Le paiement en ligne proposé dans le parcours de commande utilise la page du prestataire de paiement. NEXO vérifie le retour de paiement avant d’afficher une confirmation. En cas de doute, vérifiez le statut de la commande et contactez l’équipe avant de payer une seconde fois." },
+    { icon: "④", title: "Annulation et réclamation", body: "Envoyez une demande d’annulation depuis les détails de la commande en précisant le motif. L’équipe l’examine. La commande reste dans l’historique ; certaines situations de paiement peuvent empêcher une annulation immédiate." },
+    { icon: "⑤", title: "Vos informations et documents", body: "Les informations de compte, les détails de commande et les pièces jointes sont utilisés pour traiter vos demandes et assurer leur suivi. Transmettez uniquement les informations nécessaires. N’envoyez jamais vos mots de passe, codes PIN ou données bancaires confidentielles dans une discussion." },
+    { icon: "⑥", title: "Délais et qualité", body: "Le délai dépend de la prestation et des informations reçues. Seul le délai confirmé par l’équipe dans la discussion de votre commande doit être considéré comme convenu." },
   ];
   return <main className="screen" style={{ paddingBottom: 28 }}>
-    <button className="back" onClick={onBack}>‹ Retour</button>
+    <button className="back" onClick={() => page === "home" ? onBack() : setPage("home")}>‹ {page === "home" ? "Retour" : "Confiance et assistance"}</button>
     <section className="card" style={{ border: "1px solid var(--line, #e5eaf2)", padding: 18 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}><Logo url="/nexo-icon.svg" size={44}/><div><h1 style={{ margin: 0, fontSize: 22 }}>Confiance et assistance</h1><div className="small muted">Les informations utiles avant et après votre commande</div></div></div>
-      <p className="muted">NEXO vous permet de demander une prestation, d’échanger avec l’équipe et de suivre son traitement depuis votre espace client.</p>
-      <button className="btn" style={{ width: "100%" }} onClick={onSupport}>Écrire à l’équipe NEXO</button>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}><Logo url="/nexo-icon.svg" size={44}/><div><h1 style={{ margin: 0, fontSize: 22 }}>{title}</h1><div className="small muted">NEXO Group · Burkina Faso</div></div></div>
+      {page === "home" && <>
+        <p className="muted">Les informations utiles avant et après votre commande.</p>
+        <div style={{ display: "grid", gap: 8 }}>
+          <button className="list-row" onClick={() => setPage("terms")}>Conditions d’utilisation <span className="chev">›</span></button>
+          <button className="list-row" onClick={() => setPage("privacy")}>Politique de confidentialité <span className="chev">›</span></button>
+          <button className="list-row" onClick={() => setPage("reviews")}>Avis clients <span className="chev">›</span></button>
+          <button className="list-row" onClick={() => setPage("gallery")}>Réalisations <span className="chev">›</span></button>
+        </div>
+        <button className="btn" style={{ width: "100%", marginTop: 12 }} onClick={onSupport}>Écrire à l’équipe NEXO</button>
+      </>}
+      {page === "terms" && <div style={{ lineHeight: 1.65 }}>
+        <p><b>Exploitant indiqué :</b> NEXO Group. Contact : +226 45 47 82 07 · contact.nexogroup1@gmail.com.</p>
+        <h2>1. Objet du service</h2><p>NEXO permet aux particuliers, étudiants et professionnels de consulter des prestations, transmettre une demande, échanger avec l’équipe et suivre le traitement de chaque commande.</p>
+        <h2>2. Demande et informations</h2><p>Le client doit fournir des informations exactes, les éléments utiles à la prestation et vérifier les documents reçus. Une commande distincte est créée pour chaque prestation sélectionnée ; les échanges et pièces jointes correspondants restent associés à cette commande.</p>
+        <h2>3. Prix et paiement</h2><p>Les prix affichés comme indicatifs, « à partir de » ou « à confirmer » ne constituent pas un prix final. Le montant définitif doit être communiqué dans la commande avant règlement. Un paiement n’est considéré comme confirmé qu’après vérification par le système ou l’équipe NEXO.</p>
+        <h2>4. Traitement et livraison</h2><p>Le traitement commence lorsque les informations nécessaires sont disponibles et que les conditions de paiement convenues sont remplies. Le délai est celui confirmé par l’équipe dans la discussion de la commande. Le client doit vérifier le livrable et signaler rapidement toute difficulté dans cette discussion.</p>
+        <h2>5. Annulation et réclamation</h2><p>Le client peut envoyer une demande d’annulation depuis les détails de la commande. L’équipe examine la demande et tient compte de l’état d’avancement et du statut du paiement. Les commandes et leurs historiques ne sont pas effacés par une simple demande d’annulation. Aucun remboursement automatique n’est promis par cette page : les modalités applicables doivent être confirmées par NEXO selon le cas.</p>
+        <h2>6. Usage responsable</h2><p>Le client s’engage à transmettre des contenus qu’il est autorisé à utiliser et à ne pas demander de prestation illicite. Il doit protéger ses identifiants et ne jamais communiquer son code PIN ou son mot de passe à l’équipe.</p>
+        <h2>7. Informations à compléter</h2><p>Cette version décrit le fonctionnement actuellement visible de l’application. La forme juridique, l’adresse du siège, les identifiants d’immatriculation, la juridiction compétente et les clauses définitives de remboursement doivent être confirmés par l’exploitant avant de considérer ces conditions comme une validation juridique complète.</p>
+      </div>}
+      {page === "privacy" && <div style={{ lineHeight: 1.65 }}>
+        <p><b>Responsable de contact affiché :</b> NEXO Group · contact.nexogroup1@gmail.com · +226 45 47 82 07.</p>
+        <h2>1. Données concernées</h2><p>Selon les fonctions utilisées, NEXO traite les informations du compte (par exemple nom, téléphone et adresse e-mail), les informations fournies dans une commande, les messages, les fichiers joints, les informations de paiement et les données techniques nécessaires au fonctionnement et à la sécurité du service.</p>
+        <h2>2. Utilisation</h2><p>Ces informations servent à créer et sécuriser le compte, recevoir et traiter les commandes, communiquer avec le client, suivre les paiements, remettre les livrables, gérer les demandes d’assistance et prévenir les usages abusifs.</p>
+        <h2>3. Accès et partage</h2><p>Les données de commande et les fichiers sont accessibles aux personnes autorisées qui en ont besoin pour traiter la demande. Les paiements en ligne passent par le prestataire affiché au moment du règlement, selon son propre parcours. NEXO ne demande pas au client de transmettre ses codes secrets de paiement dans les messages.</p>
+        <h2>4. Conservation et sécurité</h2><p>NEXO applique des contrôles d’accès et conserve l’historique des commandes pour assurer le suivi. La durée exacte de conservation, les procédures de suppression et la liste complète des prestataires techniques doivent encore être précisées et validées par l’exploitant ; cette page ne fixe donc pas de durée inventée.</p>
+        <h2>5. Vos demandes</h2><p>Pour demander une information, signaler une erreur ou exercer une demande relative à vos données, contactez NEXO Group à contact.nexogroup1@gmail.com ou au +226 45 47 82 07. Pour une demande liée à une commande, utilisez de préférence sa discussion dédiée.</p>
+        <h2>6. Version et transparence</h2><p>Cette notice résume les traitements visibles dans l’application. Elle devra être complétée après validation des durées de conservation, des prestataires, de l’adresse de l’exploitant et des procédures applicables.</p>
+      </div>}
+      {page === "reviews" && <><h2>Avis après une commande</h2><p>Un client peut déposer une note et un commentaire après la clôture de sa commande et la confirmation du paiement intégral lorsqu’un montant est dû. Les avis sont actuellement conservés dans l’espace privé ; ils ne sont pas affichés publiquement dans cette version.</p><p className="muted small">Aucun témoignage fictif n’est présenté comme un avis réel.</p></>}
+      {page === "gallery" && <><h2>Nos réalisations</h2><p>La galerie publique n’est pas encore alimentée par un catalogue de travaux réels validés. Elle sera publiée lorsque NEXO Group aura ajouté des réalisations authentiques et obtenu les autorisations nécessaires pour montrer les visuels.</p><p className="muted small">Aucune image illustrative n’est présentée comme un travail réellement effectué pour un client.</p></>}
     </section>
-    {sections.map((item) => <section className="card" key={item.title} style={{ padding: 16 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}><span aria-hidden="true" style={{ color: "var(--primary)", fontWeight: 800, fontSize: 20 }}>{item.icon}</span><h2 style={{ margin: 0, fontSize: 17 }}>{item.title}</h2></div>
-      <p style={{ marginBottom: 0, lineHeight: 1.65 }}>{item.body}</p>
-    </section>)}
-    <section className="card" style={{ padding: 16 }}>
-      <h2 style={{ marginTop: 0 }}>Besoin d’aide ?</h2>
-      <p className="muted">Pour une question générale, écrivez à l’équipe NEXO. Pour un problème lié à une prestation, ouvrez plutôt la discussion de cette commande afin que l’équipe retrouve directement votre dossier.</p>
-      <button className="btn second" style={{ width: "100%" }} onClick={onSupport}>Ouvrir l’assistance</button>
-    </section>
-    <p className="small muted" style={{ textAlign: "center", padding: "0 10px" }}>Ces informations résument le fonctionnement actuel de NEXO. Les coordonnées officielles, les conditions juridiques détaillées et la politique de confidentialité complète devront être publiées après validation par l’administration.</p>
+    {page === "home" && <>
+      {sections.map((item) => <section className="card" key={item.title} style={{ padding: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}><span aria-hidden="true" style={{ color: "var(--primary)", fontWeight: 800, fontSize: 20 }}>{item.icon}</span><h2 style={{ margin: 0, fontSize: 17 }}>{item.title}</h2></div>
+        <p style={{ marginBottom: 0, lineHeight: 1.65 }}>{item.body}</p>
+      </section>)}
+      <section className="card" style={{ padding: 16 }}>
+        <h2 style={{ marginTop: 0 }}>Contacter NEXO Group</h2>
+        <p className="small muted">WhatsApp : +226 45 47 82 07</p><p className="small muted">E-mail : contact.nexogroup1@gmail.com</p>
+        <a className="btn second" style={{ width: "100%", display: "flex", justifyContent: "center", textDecoration: "none" }} href={whatsapp} target="_blank" rel="noopener noreferrer">Contacter sur WhatsApp</a>
+        <a className="btn second" style={{ width: "100%", display: "flex", justifyContent: "center", textDecoration: "none", marginTop: 8 }} href={email}>Envoyer un e-mail</a>
+        <button className="btn" style={{ width: "100%", marginTop: 8 }} onClick={onSupport}>Ouvrir l’assistance dans NEXO</button>
+      </section>
+    </>}
+    <p className="small muted" style={{ textAlign: "center", padding: "0 10px" }}>Les informations juridiques qui dépendent de données administratives non communiquées sont signalées comme restant à valider.</p>
   </main>;
 }
 
