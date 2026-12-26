@@ -2308,3 +2308,76 @@ body { background:#f5f7fb; color:#142033; letter-spacing:-.01em; }
 .gestion-vitrine-screen .gestion-vitrine-card .field label { font-size:14px; }
 .gestion-vitrine-screen .gestion-vitrine-card .field input,
 .gestion-vitrine-screen .gestion-vitrine-card .field textarea { min-height:44px; }
+
+
+/* NEXO GESTION — même identité visuelle que NEXO CLIENT */
+:root {
+  --primary:#155bd7;
+  --dark:#102b55;
+  --accent:#f5a623;
+  --bg:#f5f7fb;
+  --surface:#fff;
+  --soft:#eaf1fc;
+  --text:#142033;
+  --muted:#65738a;
+  --border:#e5eaf1;
+  --radius:16px;
+  --shadow:0 2px 10px rgba(17,42,78,.045);
+}
+html,body,#root { min-height:100%; }
+body { background:var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.45; -webkit-font-smoothing:antialiased; }
+.app { width:100%; max-width:560px; min-height:100dvh; height:100dvh; background:var(--bg); }
+.header { min-height:66px; padding:12px 16px; background:#fff; border-bottom:1px solid var(--border); }
+.header .brand { color:var(--dark); font-size:20px; letter-spacing:-.5px; }
+.screen { padding:12px 16px max(26px,env(safe-area-inset-bottom)); overscroll-behavior:contain; }
+.screen > * + * { margin-top:14px; }
+.screen h1 { color:var(--dark); font-size:clamp(22px,5vw,27px); line-height:1.2; letter-spacing:-.45px; }
+.screen h2 { color:var(--dark); font-size:18px; line-height:1.3; letter-spacing:-.2px; }
+.screen p { line-height:1.45; }
+.card,.list-row,.tile,.watch { border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); background:#fff; }
+.card { padding:15px; }
+.btn { min-height:48px; border-radius:13px; background:var(--primary); box-shadow:none; font-size:14px; font-weight:750; }
+.btn.second { border:1px solid #cbd8eb; color:#174b9a; background:#fff; box-shadow:none; }
+.field input,.field select,.field textarea { min-height:46px; border-radius:12px; border-color:#dce4ef; background:#fff; }
+.field label { font-size:14px; }
+.list-row { min-height:58px; padding:12px 14px; }
+.icon-btn { border:1px solid var(--border); background:#fff; box-shadow:none; }
+.tabbar { min-height:66px; padding:7px 5px calc(7px + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid var(--border); box-shadow:0 -4px 16px rgba(20,40,70,.035); }
+.tab { min-height:48px; font-size:10px; font-weight:650; }
+.tab.on { color:var(--primary); background:var(--soft); border-radius:14px; }
+.badge { border-radius:8px; padding:5px 9px; font-size:11px; }
+.empty { border:1px dashed #cbd8eb; border-radius:16px; background:rgba(255,255,255,.7); }
+.notice { border-radius:12px; }
+.back { color:var(--primary); }
+.chat.wa-chat {
+  display:flex; flex-direction:column; gap:10px; min-height:220px; max-height:52vh;
+  overflow-y:auto; padding:14px; background:#f1f5fb; border:1px solid var(--border);
+  border-radius:18px; overscroll-behavior:contain;
+}
+.chat.wa-chat .bubble {
+  width:fit-content; max-width:86%; padding:10px 13px; border-radius:16px;
+  font-size:14px; line-height:1.45; overflow-wrap:anywhere; box-shadow:0 1px 2px rgba(11,42,111,.06);
+}
+.chat.wa-chat .bubble.client {
+  align-self:flex-start; background:#fff; color:var(--text); border:1px solid #e2e8f0; border-top-left-radius:5px;
+}
+.chat.wa-chat .bubble.admin {
+  align-self:flex-end; background:#dceaff; color:#17345f; border:1px solid #c9dcfa; border-top-right-radius:5px;
+}
+.wa-composer,.support-chat-card .row:last-child {
+  display:flex; align-items:center; gap:7px; padding:7px; background:#fff;
+  border:1px solid var(--border); border-radius:18px;
+}
+.wa-composer .field,.support-chat-card .row:last-child .field { margin:0; }
+.wa-composer .field input,.support-chat-card .row:last-child .field input {
+  min-height:42px; padding:9px 13px; border:0; border-radius:22px; background:#f4f6fa;
+}
+.wa-composer .icon-btn,.support-chat-card .row:last-child .icon-btn {
+  width:40px; height:40px; flex:0 0 40px; border:0; border-radius:50%; background:#eaf1fb; box-shadow:none; color:var(--dark);
+}
+@media(min-width:700px) { .app { max-width:560px; box-shadow:0 0 36px rgba(20,40,70,.07); } }
+@media(max-width:380px) {
+  .screen { padding-left:12px; padding-right:12px; }
+  .header { padding-left:12px; padding-right:12px; }
+  .tab { font-size:9px; }
+}
