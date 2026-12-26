@@ -13,7 +13,7 @@ const nativeSupabaseFetch: typeof fetch = async (input, init) => {
   if (request.signal.aborted) throw new DOMException("La requête a été annulée.", "AbortError");
   const method = request.method.toUpperCase();
   const contentType = request.headers.get("content-type") || "";
-  const simpleBody = !request.body || /^(application\\/json|application\\/x-www-form-urlencoded|text\\/)/i.test(contentType);
+  const simpleBody = !request.body || contentType.startsWith("application/json") || contentType.startsWith("application/x-www-form-urlencoded") || contentType.startsWith("text/");
   if (!["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"].includes(method) || !simpleBody) {
     return fetch(request);
   }
