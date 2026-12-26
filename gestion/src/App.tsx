@@ -832,7 +832,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               <option value="a_preparer">À préparer</option><option value="en_preparation">En préparation</option><option value="prete">Prête</option><option value="en_livraison">En livraison</option><option value="livree">Livrée</option><option value="disponible_retrait">Disponible au retrait</option><option value="retiree">Retirée</option><option value="echec">Incident de livraison</option>
             </select></Field>
           </>}
-          {detail.deliveryMethod === "digital" && <p className="small muted">La livraison numérique est suivie par l’envoi du document final dans la commande.</p>}
+          
         </div>
         {detail.status === "annulee" && <button className="btn danger" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par NEXO.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Retirer cette commande de ma liste</button>}
 
@@ -841,10 +841,10 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="card"><h2>{isRevisionOrder ? "Demande de modification du document" : "Détails de la demande"}</h2>
           {isRevisionOrder && <div className="notice"><b>Correction demandée par le client</b><p className="small">{revisionReason || "Aucun motif indiqué."}</p><p className="small muted">Le prix définitif doit être confirmé ici. Le client devra régler ce montant avant de télécharger la nouvelle version.</p></div>}
           <div>{detail.item}</div>
-          {!detail.priceFinalized && <div className="notice">Cette commande attend votre validation du prix. Vérifiez ou modifiez le montant, puis quittez le champ pour enregistrer le prix définitif.</div>}
+          {!detail.priceFinalized && <div className="notice">Prix à confirmer.</div>}
           {(detail.pay === "non_confirme" || detail.pay === "confirme") && <div className="notice">Le montant est verrouillé car un paiement est en attente ou déjà confirmé.</div>}
           <Field label={detail.priceFinalized ? "Prix définitif (FCFA)" : "Confirmer le prix définitif (FCFA)"}><input type="number" min="0" disabled={detail.pay === "non_confirme" || detail.pay === "confirme"} key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix définitif enregistré")} /></Field>
-          <p className="small muted">SebPay accepte les paiements de 200 à 1 000 000 FCFA par transaction. Un montant de 0 FCFA ne nécessite aucun paiement. Pour un montant hors de cette plage, contactez le client avant de confirmer.</p>
+          
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
           {revisionDocumentId && <button className="btn second" onClick={async () => {
             try {
@@ -856,18 +856,18 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           }}>Ouvrir le document original à corriger</button>}</div>
         <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Document envoyé dans Messages")}>Ajouter</button></div>
           <b className="small">Documents envoyés par le client ({detail.files.filter((x) => x.kind === "client_upload").length})</b>
-          {detail.files.filter((x) => x.kind === "client_upload").length === 0 ? <p className="muted small">Aucun document reçu du client</p> : detail.files.filter((x) => x.kind === "client_upload").map((x) => <AttachmentCard key={x.id} name={x.name} label="Document reçu du client" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}
+          {detail.files.filter((x) => x.kind === "client_upload").length === 0 ? <p className="muted small">Aucun fichier</p> : detail.files.filter((x) => x.kind === "client_upload").map((x) => <AttachmentCard key={x.id} name={x.name} label="Document reçu du client" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}
           <div style={{ height: 12 }} />
           <b className="small">Documents finaux livrés ({detail.files.filter((x) => x.kind === "deliverable").length})</b>
-          {detail.files.filter((x) => x.kind === "deliverable").length === 0 ? <p className="muted small">Aucun document final livré</p> : detail.files.filter((x) => x.kind === "deliverable").map((x) => <AttachmentCard key={x.id} name={x.name} label="Document final livré" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}</div>
+          {detail.files.filter((x) => x.kind === "deliverable").length === 0 ? <p className="muted small">Aucun fichier livré</p> : detail.files.filter((x) => x.kind === "deliverable").map((x) => <AttachmentCard key={x.id} name={x.name} label="Document final livré" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}</div>
         <div className="card"><h2>Conversation avec le client</h2>
-          <div className="chat">{detail.msgs.map((m, i) => <div key={m.id || i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>
-            {m.from === "ai" && <b className="small">Assistant IA · </b>}
+          <div className="chat wa-chat">{detail.msgs.map((m, i) => <div key={m.id || i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>
+            
             {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
               : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture impossible."))} />
               : m.text}
           </div>)}</div>
-          <div className="row"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre réponse…" /></div>
+          <div className="row wa-composer"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Message…" /></div>
             <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}><ComposerIcon name="paperclip" /></button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
             <button className="icon-btn" aria-label="Envoyer le message" disabled={!gmsg.trim()} onClick={async () => { const value = gmsg.trim(); if (!value) return; try { const result = await act.sendMsg(detail.id, value, "admin", user.id); if (result.error) throw result.error; setGmsg(""); await reload(); } catch (e: any) { toast(e.message || "Envoi du message impossible."); } }}><ComposerIcon name="send" /></button></div></div>
@@ -977,7 +977,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       }).sort((a, b) => +new Date(b.iso) - +new Date(a.iso));
       return (
         <div className="screen gestion-orders-screen">
-          <h1>Mes commandes</h1><p className="muted">Retrouvez ici vos demandes et leur avancement.</p>
+          <h1>Commandes</h1>
           <button className="btn" onClick={() => setMore("create")}>+ Créer une commande</button>
           <div className="filters gestion-orders-filters">
             <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}>
@@ -1006,12 +1006,12 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     if (tab === 2) return (
       <div className="screen gestion-vitrine-screen">
         <h1>Vitrine</h1>
-        <div className="card gestion-vitrine-card"><h2>Message de bienvenue</h2>
+        <div className="card gestion-vitrine-card"><h2>Accueil</h2>
           <Field label="Titre"><input defaultValue={s.welcomeTitle} onBlur={(e) => ok(act.saveSettings({ welcome_title: e.target.value }), "Enregistré")} /></Field>
           <Field label="Texte"><input defaultValue={s.welcomeText} onBlur={(e) => ok(act.saveSettings({ welcome_text: e.target.value }), "Enregistré")} /></Field>
           <Field label="Bouton"><input defaultValue={s.welcomeButton} onBlur={(e) => ok(act.saveSettings({ welcome_button_label: e.target.value }), "Enregistré")} /></Field>
           </div>
-        <div className="card gestion-vitrine-card"><h2>Textes de la page Services & produits</h2>
+        <div className="card gestion-vitrine-card"><h2>Page Services & produits</h2>
           <Field label="Petit titre"><input defaultValue={s.catalogEyebrow} onBlur={(e) => ok(act.saveSettings({ catalog_eyebrow: e.target.value }), "Enregistré")} /></Field>
           <Field label="Titre principal"><input defaultValue={s.catalogTitle} onBlur={(e) => ok(act.saveSettings({ catalog_title: e.target.value }), "Enregistré")} /></Field>
           <Field label="Description"><textarea rows={4} defaultValue={s.catalogDescription} onBlur={(e) => ok(act.saveSettings({ catalog_description: e.target.value }), "Enregistré")} /></Field>
