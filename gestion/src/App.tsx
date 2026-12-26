@@ -412,7 +412,7 @@ function GestionMessageBody({ text }: { text: string }) {
   </div>;
 }
 
-function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
+function SupportInbox({ s, user, toast, onUnreadCountChange }: { s: Store; user: Profile; toast: (message: string) => void; onUnreadCountChange?: (count: number) => void }) {
   const [rows, setRows] = useState<SupportMessage[]>([]);
   const [threadRows, setThreadRows] = useState<SupportMessage[]>([]);
   const [selected, setSelected] = useState("");
@@ -497,6 +497,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
   });
   const unreadTotal = rows.filter((message) => message.sender_role === "client" && !message.read_at).length;
   const unreadForClient = (id: string) => rows.filter((message) => message.client_id === id && message.sender_role === "client" && !message.read_at).length;
+  useEffect(() => { onUnreadCountChange?.(unreadTotal); }, [unreadTotal, onUnreadCountChange]);
   const thread = threadRows.filter((m) => m.client_id === selected).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const client = s.clients.find((c) => c.id === selected);
   useEffect(() => { threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [thread.length, selected]);
@@ -708,6 +709,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const notificationInit = useRef(false);
   const seenNotificationIds = useRef(new Set<string>());
   const [liveAlert, setLiveAlert] = useState<{ id: string; kind: string; title: string; body: string; orderId?: string | null } | null>(null);
+  const [unreadSupportCount, setUnreadSupportCount] = useState(0);
   const [liveAlertsEnabled, setLiveAlertsEnabled] = useState(() => localStorage.getItem("cyber_live_alerts_" + user.id) === "true");
 
   useEffect(() => {
@@ -740,6 +742,12 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       } catch { /* Son désactivé ou non pris en charge par le navigateur. */ }
     }
   }, [s.notifications, user.id]);
+
+  useEffect(() => {
+    let active = true;
+    act.loadSupportInbox().then((data) => { if (active) setUnreadSupportCount(data.filter((message) => message.sender_role === "client" && !message.read_at).length); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [user.id]);
 
   const enableLiveAlerts = async () => {
     localStorage.setItem("cyber_live_alerts_" + user.id, "true");
@@ -792,6 +800,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     };
     channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "sender_role=eq.client" }, (payload: any) => {
       const message = payload.new || {};
+      if (!message.order_id && message.thread === "support") setUnreadSupportCount((count) => count + 1);
       notify("message", "Nouveau message client", String(message.body || (message.kind === "voice" ? "Message vocal reçu" : "Un client vous a écrit.")), message.order_id || null);
     });
     channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (payload: any) => {
@@ -884,7 +893,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const name = user.first_name || "Admin";
 
   const body = () => {
-    if (more === "inbox") return <SupportInbox s={s} user={user} toast={toast} />;
+    if (more === "inbox") return <SupportInbox s={s} user={user} toast={toast} onUnreadCountChange={setUnreadSupportCount} />;
     if (more === "organization") return <ManagementHub userId={user.id} />;
     if (more === "guest-orders") return <GuestOrdersAdmin toast={toast} back={() => setMore(null)} />;
     if (more === "client-programs") return <ClientProgramsAdmin s={s} user={user} toast={toast} reload={reload} back={() => setMore(null)} />;
@@ -1240,7 +1249,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <button className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("inbox");}}><Headset size={36}/><b>Messages<br/>clients</b></button>
         </aside>
         <main className="gestion-main">
-          <Header sub="" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans NEXO GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Boîte de réception" title="Messages clients" onClick={() => { setTab(4); setMore("inbox"); }}><Headset size={23}/></button><button className={"icon-btn " + (liveAlertsEnabled ? "alerts-enabled" : "")} aria-label="Activer les alertes" title="Activer le son et les notifications sur cet appareil" onClick={() => void enableLiveAlerts()}><BellRing size={21}/></button><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
+          <Header sub="" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans NEXO GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Boîte de réception" title="Messages clients" onClick={() => { setTab(4); setMore("inbox"); }}><Headset size={23}/>{unreadSupportCount > 0 && <b className="count">{unreadSupportCount > 99 ? "99+" : unreadSupportCount}</b>}</button><button className={"icon-btn " + (liveAlertsEnabled ? "alerts-enabled" : "")} aria-label="Activer les alertes" title="Activer le son et les notifications sur cet appareil" onClick={() => void enableLiveAlerts()}><BellRing size={21}/></button><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
           {liveAlert && <div className="gestion-live-alert" role="alert">
             <span className="gestion-live-alert-icon">{liveAlert.kind === "message" ? "✉" : liveAlert.kind === "order" ? "▣" : liveAlert.kind === "payment" ? "₣" : "!"}</span>
             <span className="gestion-live-alert-copy"><b>{liveAlert.title}</b><small>{liveAlert.body}</small></span>
