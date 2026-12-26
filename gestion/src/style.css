@@ -2516,3 +2516,17 @@ body { background:var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Rob
   .support-inbox-page .support-thread { padding:12px 10px !important; }
   .support-inbox-page .support-composer textarea { min-height:46px; max-height:96px; }
 }
+
+
+/* GESTION — navigation réduite aux cinq espaces principaux */
+.gestion-side-nav { gap:7px; }
+.gestion-side-nav button { min-height:48px; }
+.gestion-side-nav button .side-chevron { display:none; }
+.cyber-dashboard .nexo-urgent-head > div > span,
+.cyber-dashboard .nexo-urgent-grid button small,
+.cyber-dashboard .dashboard-kpi .kpi-trend { display:none !important; }
+.cyber-dashboard .nexo-urgent-head { margin-bottom:10px; }
+.cyber-dashboard .nexo-urgent-grid button { min-height:76px; justify-content:center; }
+@media(max-width:700px) {
+  .gestion-side-nav { gap:5px; }
+}
