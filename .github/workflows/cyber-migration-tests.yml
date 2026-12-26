@@ -72,20 +72,7 @@ jobs:
           done
       - name: Verify complaint alerts are published to Supabase Realtime
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          DO $
-          BEGIN
-            IF NOT EXISTS (
-              SELECT 1 FROM pg_publication_tables
-              WHERE pubname = 'supabase_realtime'
-                AND schemaname = 'public'
-                AND tablename = 'cyber_complaints'
-            ) THEN
-              RAISE EXCEPTION 'cyber_complaints is missing from supabase_realtime';
-            END IF;
-          END
-          $;
-          SQL
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SELECT 1 / CASE WHEN EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'cyber_complaints') THEN 1 ELSE 0 END;"
       - name: Test CV autosave ownership and order attachment
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_cv_autosave_smoke.sql
       - name: Test CV version history ownership and restore
