@@ -83,7 +83,7 @@ jobs:
           if not svg_path.exists():
               raise SystemExit("Le symbole vectoriel officiel NEXO est introuvable.")
           svg = svg_path.read_text()
-          clean_svg = re.sub(r'<rect width="512" height="512" fill="#FFFFFF"\\s*/>', "", svg)
+          clean_svg = svg.replace('<rect width="512" height="512" fill="#FFFFFF"/>', "")
           full = Image.open(BytesIO(cairosvg.svg2png(bytestring=svg.encode(), output_width=1024, output_height=1024))).convert("RGBA")
           mark = Image.open(BytesIO(cairosvg.svg2png(bytestring=clean_svg.encode(), output_width=1024, output_height=1024))).convert("RGBA")
           bbox = mark.getchannel("A").getbbox()
