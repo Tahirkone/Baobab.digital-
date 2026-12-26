@@ -2405,7 +2405,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
 
 function TrustCenter({ onSupport, onBack }: { onSupport: () => void; onBack: () => void }) {
-  const [page, setPage] = useState<"home" | "terms" | "privacy" | "reviews" | "gallery">("home");
+  const [page, setPage] = useState<"home" | "terms" | "privacy" | "reviews">("home");
   const [publicReviews, setPublicReviews] = useState<{id:string;rating:number;comment:string|null;published_at:string}[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   useEffect(() => {
@@ -2423,7 +2423,7 @@ function TrustCenter({ onSupport, onBack }: { onSupport: () => void; onBack: () 
   }, [page]);
   const whatsapp = "https://wa.me/22645478207?text=" + encodeURIComponent("Bonjour NEXO Group, j’ai besoin d’une information.");
   const email = "mailto:contact.nexogroup1@gmail.com?subject=" + encodeURIComponent("Demande d'information - NEXO");
-  const title = page === "terms" ? "Conditions d’utilisation" : page === "privacy" ? "Politique de confidentialité" : page === "reviews" ? "Avis clients" : page === "gallery" ? "Réalisations" : "Confiance et assistance";
+  const title = page === "terms" ? "Conditions d’utilisation" : page === "privacy" ? "Politique de confidentialité" : page === "reviews" ? "Avis clients" : "Confiance et assistance";
   const sections = [
     { icon: "①", title: "Une commande suivie", body: "Chaque prestation possède sa propre commande et sa discussion. Vous retrouvez au même endroit les explications, les fichiers transmis, les réponses de l’équipe et l’évolution du traitement." },
     { icon: "②", title: "Un prix expliqué avant le règlement", body: "Le montant définitif doit être confirmé dans les détails de la commande avant tout paiement. Un tarif indicatif ou « à partir de » n’est pas une confirmation du montant final." },
@@ -2442,7 +2442,6 @@ function TrustCenter({ onSupport, onBack }: { onSupport: () => void; onBack: () 
           <button className="list-row" onClick={() => setPage("terms")}>Conditions d’utilisation <span className="chev">›</span></button>
           <button className="list-row" onClick={() => setPage("privacy")}>Politique de confidentialité <span className="chev">›</span></button>
           <button className="list-row" onClick={() => setPage("reviews")}>Avis clients <span className="chev">›</span></button>
-          <button className="list-row" onClick={() => setPage("gallery")}>Réalisations <span className="chev">›</span></button>
         </div>
         <button className="btn" style={{ width: "100%", marginTop: 12 }} onClick={onSupport}>Écrire à l’équipe NEXO</button>
       </>}
@@ -2465,8 +2464,8 @@ function TrustCenter({ onSupport, onBack }: { onSupport: () => void; onBack: () 
         <h2>5. Vos demandes</h2><p>Pour demander une information, signaler une erreur ou exercer une demande relative à vos données, contactez NEXO Group à contact.nexogroup1@gmail.com ou au +226 45 47 82 07. Pour une demande liée à une commande, utilisez de préférence sa discussion dédiée.</p>
         <h2>6. Version et transparence</h2><p>Cette notice résume les traitements visibles dans l’application. Elle devra être complétée après validation des durées de conservation, des prestataires, de l’adresse de l’exploitant et des procédures applicables.</p>
       </div>}
-      {page === "reviews" && <><h2>Avis clients</h2><p>Les avis publiés ci-dessous ont été déposés après une commande et affichés avec l’accord du client, après validation par NEXO Group.</p>{reviewsLoading ? <p className="muted">Chargement des avis…</p> : publicReviews.length === 0 ? <p className="muted">Aucun avis public validé pour le moment.</p> : publicReviews.map((review)=><article className="list-row" key={review.id} style={{display:"block",padding:"12px 0"}}><b style={{color:"var(--primary)"}}>{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</b>{review.comment && <p style={{margin:"6px 0"}}>{review.comment}</p>}<div className="small muted">{new Date(review.published_at).toLocaleDateString("fr-FR")}</div></article>)}<p className="muted small">Aucun témoignage fictif n’est présenté comme un avis réel.</p></>}
-      {page === "gallery" && <><h2>Nos réalisations</h2><p>La galerie publique n’est pas encore alimentée par un catalogue de travaux réels validés. Elle sera publiée lorsque NEXO Group aura ajouté des réalisations authentiques et obtenu les autorisations nécessaires pour montrer les visuels.</p><p className="muted small">Aucune image illustrative n’est présentée comme un travail réellement effectué pour un client.</p></>}
+      {page === "reviews" && <><h2>Avis clients</h2>{reviewsLoading ? <p className="muted">Chargement des avis…</p> : publicReviews.map((review)=><article className="list-row" key={review.id} style={{display:"block",padding:"12px 0"}}><b style={{color:"var(--primary)"}}>{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</b>{review.comment && <p style={{margin:"6px 0"}}>{review.comment}</p>}<div className="small muted">{new Date(review.published_at).toLocaleDateString("fr-FR")}</div></article>)}</>}
+      
     </section>
     {page === "home" && <>
       {sections.map((item) => <section className="card" key={item.title} style={{ padding: 16 }}>
