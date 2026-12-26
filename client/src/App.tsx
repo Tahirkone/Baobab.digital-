@@ -2207,16 +2207,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => discountedPrice(c.price) * (cartQty[c.id] ?? 1))))}</span></div>
             <p className="small muted"></p>
             <button className="btn" onClick={startCheckout}>{guest ? "Se connecter pour finaliser" : "Continuer"}</button></div>}
-          <section className="catalog-process">
-            <div className="catalog-process-heading"></div>
-            <div className="catalog-steps">
-              <article><span className="catalog-step-icon"><TabIcon label="Catégories" /></span><i>01</i><b>Choisissez</b><small>Une prestation ou un produit.</small></article>
-              <article><span className="catalog-step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5" /></svg></span><i>02</i><b>Envoyez</b><small>Vos informations et fichiers.</small></article>
-              <article><span className="catalog-step-icon"><TabIcon label="Messagerie" /></span><i>03</i><b>Échangez</b><small>Avec notre équipe si besoin.</small></article>
-              <article><span className="catalog-step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17l9-10" /><circle cx="12" cy="12" r="9" /></svg></span><i>04</i><b>Récupérez</b><small>Votre document ou article.</small></article>
-            </div>
-          </section>
-        </div>);
+</div>);
     }
 
     if (tab === 2) {
