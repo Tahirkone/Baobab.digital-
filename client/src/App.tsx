@@ -10,7 +10,7 @@ import "./nexo-polish.css";
 import FreemiumPlans from "./FreemiumPlans";
 import { DocumentToolShortcutIcon } from "./DocumentTools";
 import { sb, signIn, signUp, me as loadMe, savePushToken, removePushToken, hasWebPushSubscription, registerWebPush, unregisterWebPush, getSettings, downloadUrl, checkFile, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
-import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type Service, type AssistantMessage, type SupportMessage, type DeliveryMethod } from "./store";
+import { useCyber, act, hashPin, verifyPin, applyBrand, brand, type Status, type Pay, type Order, type Profile, type Store, type Service, type AssistantMessage, type SupportMessage } from "./store";
 
 /* ============================================================================
    NEXO : App.tsx (fichier unique) : Nexo Client + Nexo Gestion
@@ -1551,6 +1551,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const [cartQty, setCartQty] = useState<Record<number, number>>(() => {
     try { const saved = JSON.parse(localStorage.getItem("cyber_cart_qty_v1") || "{}"); return saved && typeof saved === "object" ? saved : {}; } catch { return {}; }
   });
+  const [quantityDraft, setQuantityDraft] = useState<Record<number, string>>({});
   const [checkout, setCheckout] = useState(() => {
     const pending = sessionStorage.getItem("cyber_checkout_after_auth") === "1";
     if (pending) sessionStorage.removeItem("cyber_checkout_after_auth");
@@ -1571,11 +1572,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const [desc, setDesc] = useState("");
   const [orderFiles, setOrderFiles] = useState<File[]>([]);
   const orderFilesInput = useRef<HTMLInputElement>(null);
-  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>("digital");
-  const [deliveryCity, setDeliveryCity] = useState("");
-  const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [deliveryInstructions, setDeliveryInstructions] = useState("");
-  const [pickupPointId, setPickupPointId] = useState("");
   const [msg, setMsg] = useState("");
   const [orderReplyTo, setOrderReplyTo] = useState<{ author: string; text: string } | null>(null);
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
@@ -1722,13 +1718,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     const searchMatch = !q.trim() || normalizeSearchText(`${item.name} ${item.desc}`).includes(normalizeSearchText(q));
     return item.active && !isAutonomousCvService(item) && (q.trim() ? searchMatch : categoryMatch);
   });
-  const deliveryFeeEstimate = deliveryMethod === "home" ? s.deliveryHomeFee : 0;
-  useEffect(() => {
-    const available: DeliveryMethod[] = [ ...(s.deliveryDigitalEnabled ? ["digital" as const] : []), ...(s.deliveryHomeEnabled ? ["home" as const] : []), ...(s.deliveryPickupEnabled ? ["pickup" as const] : []) ];
-    if (!available.includes(deliveryMethod)) setDeliveryMethod(available[0] ?? "digital");
-    if (!s.deliveryHomeCities.includes(deliveryCity)) setDeliveryCity(s.deliveryHomeCities[0] ?? "");
-    if (!s.pickupPoints.some(point => point.id === pickupPointId)) setPickupPointId(s.pickupPoints[0]?.id ?? "");
-  }, [s.deliveryDigitalEnabled, s.deliveryHomeEnabled, s.deliveryPickupEnabled, s.deliveryHomeCities, s.pickupPoints]);
   const discountedPrice = (price: number) => Math.floor(price * (100 - s.discountPercent) / 100);
   const toggleCart = (id: number) => {
     // Une prestation = une commande et une discussion dédiées.
@@ -1764,16 +1753,10 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
   const send = async () => {
     try {
-      if (deliveryMethod === "home" && (!deliveryCity || deliveryAddress.trim().length < 5)) { toast("Choisissez une ville et indiquez votre adresse complète."); return; }
-      if (deliveryMethod === "pickup" && !pickupPointId) { toast("Choisissez un point de retrait disponible."); return; }
       const attachments = [...orderFiles];
       for (const file of attachments) checkFile(file);
       if (!desc.trim()) { toast("Expliquez votre demande avant de continuer."); return; }
-      const orderNum = await act.placeOrder(cartItems, "", user.id, cartQty, {
-        method: deliveryMethod,
-        ...(deliveryMethod === "home" ? { city: deliveryCity, address: deliveryAddress.trim(), instructions: deliveryInstructions.trim() } : {}),
-        ...(deliveryMethod === "pickup" ? { pickupPointId, instructions: deliveryInstructions.trim() } : {})
-      });
+      const orderNum = await act.placeOrder(cartItems, "", user.id, cartQty, { method: "digital" });
       let attachmentErrors = 0;
       const { data: createdOrder, error: lookupError } = await sb.from("orders").select("id").eq("number", orderNum).single();
       if (lookupError || !createdOrder) throw lookupError || new Error("Commande créée, mais discussion introuvable.");
@@ -1785,7 +1768,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           catch (uploadError) { console.error("NEXO order attachment:", uploadError); attachmentErrors++; }
         }
       }
-      setCart([]); setCartQty({}); setOrderFiles([]); setCheckout(false); setDesc(""); setDeliveryAddress(""); setDeliveryInstructions(""); setSentOrderNum(orderNum); setMessageOrderNum(orderNum); setTab(2);
+      setCart([]); setCartQty({}); setOrderFiles([]); setCheckout(false); setDesc(""); setSentOrderNum(orderNum); setMessageOrderNum(orderNum); setTab(2);
       toast(attachmentErrors ? "Commande créée. Certains fichiers n'ont pas pu être joints." : "Commande créée. Votre discussion est ouverte.");
       await reload();
     } catch (e: any) { toast(e.message || "Erreur"); }
@@ -2119,44 +2102,43 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         <div className="screen">
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
           <h1>Finaliser ma commande</h1>
-          <div className="card"><h2>Prestation choisie</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name}</b><div className="price">{servicePriceLabel(c)}</div></div></div>)}</div>
+          <div className="card">
+            <h2>Prestation choisie</h2>
+            <p className="small muted">Indiquez directement la quantité souhaitée pour cette prestation.</p>
+            {cartItems.map((c) => {
+              const qty = Math.max(1, Math.min(999, Math.floor(Number(cartQty[c.id]) || 1)));
+              return <div key={c.id} className="list-row checkout-quantity-row">
+                <div className="grow"><b>{c.name}</b><div className="small muted">{servicePriceLabel(c)} · Prix unitaire</div></div>
+                <div className="checkout-quantity-control" aria-label={"Quantité pour "+c.name}>
+                  <button type="button" className="btn small second" aria-label={"Diminuer la quantité de "+c.name} disabled={qty<=1} onClick={()=>{const next=Math.max(1,qty-1);setCartQty(current=>({...current,[c.id]:next}));setQuantityDraft(current=>({...current,[c.id]:String(next)}));}}>−</button>
+                  <input aria-label={"Quantité de "+c.name} type="number" inputMode="numeric" min="1" max="999" step="1" value={quantityDraft[c.id] ?? String(qty)} onChange={event=>{const raw=event.currentTarget.value;setQuantityDraft(current=>({...current,[c.id]:raw}));const value=Number(raw);if(raw!=="" && Number.isFinite(value) && value>=1)setCartQty(current=>({...current,[c.id]:Math.min(999,Math.floor(value))}));}} onBlur={()=>{const value=Number(quantityDraft[c.id]);const next=Number.isFinite(value)?Math.max(1,Math.min(999,Math.floor(value))):qty;setCartQty(current=>({...current,[c.id]:next}));setQuantityDraft(current=>({...current,[c.id]:String(next)}));}} />
+                  <button type="button" className="btn small second" aria-label={"Augmenter la quantité de "+c.name} disabled={qty>=999} onClick={()=>{const next=Math.min(999,qty+1);setCartQty(current=>({...current,[c.id]:next}));setQuantityDraft(current=>({...current,[c.id]:String(next)}));}}>＋</button>
+                </div>
+                <b className="price checkout-line-total">{fcfa(discountedPrice(c.price)*qty)}</b>
+              </div>;
+            })}
+          </div>
           <div className="card">
             <h2>Documents et photos (facultatif)</h2>
             <p className="small muted">Ajoutez les fichiers utiles à votre demande dès maintenant : PDF, Word ou photos. Vous pouvez en joindre jusqu’à 8.</p>
-            <input ref={orderFilesInput} type="file" multiple accept="image/*,application/pdf,.doc,.docx" style={{display:"none"}} onChange={(event) => {
+            <input ref={orderFilesInput} type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,.jpg,.jpeg,.png,.webp,.heic,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" style={{display:"none"}} onChange={(event) => {
               const selected = Array.from(event.currentTarget.files ?? []);
-              setOrderFiles((current) => [...current, ...selected].slice(0, 8));
+              const remaining = Math.max(0, 8 - orderFiles.length);
+              const accepted = selected.slice(0, remaining);
+              setOrderFiles((current) => [...current, ...accepted]);
+              if (selected.length > remaining) toast("8 fichiers maximum par commande.");
               event.currentTarget.value = "";
             }} />
             <button type="button" className="btn second" disabled={orderFiles.length >= 8} onClick={() => orderFilesInput.current?.click()}>＋ Ajouter des documents ou photos</button>
+            <p className="small muted">Images, PDF, Word, Excel, PowerPoint ou TXT · 10 Mo maximum par fichier · 8 fichiers maximum.</p>
             {orderFiles.map((file, index) => <div className="list-row" key={file.name + "-" + file.size + "-" + index}>
               <span className="grow small">{file.name} · {(file.size / 1024 / 1024).toFixed(1)} Mo</span>
               <button type="button" className="btn small second" onClick={() => setOrderFiles((current) => current.filter((_, i) => i !== index))}>Retirer</button>
             </div>)}
           </div>
-          <h2>Mode de livraison</h2>
-          <div className="card">
-            {s.deliveryDigitalEnabled && <label className="list-row"><input type="radio" name="delivery-method" checked={deliveryMethod === "digital"} onChange={() => setDeliveryMethod("digital")} /><span className="grow"><b>Livraison numérique</b><span className="small muted" style={{display:"block"}}>Recevoir le document dans votre espace NEXO.</span></span></label>}
-            {s.deliveryHomeEnabled && <label className="list-row"><input type="radio" name="delivery-method" checked={deliveryMethod === "home"} onChange={() => setDeliveryMethod("home")} /><span className="grow"><b>Livraison à domicile</b><span className="small muted" style={{display:"block"}}>Frais : {fcfa(s.deliveryHomeFee)}</span></span></label>}
-            {s.deliveryPickupEnabled && <label className="list-row"><input type="radio" name="delivery-method" checked={deliveryMethod === "pickup"} onChange={() => setDeliveryMethod("pickup")} /><span className="grow"><b>Retrait dans un point officiel NEXO</b><span className="small muted" style={{display:"block"}}>Choisissez le lieu de retrait.</span></span></label>}
-            {!s.deliveryDigitalEnabled && !s.deliveryHomeEnabled && !s.deliveryPickupEnabled && <p className="notice">Aucun mode de livraison n’est disponible pour le moment. Contactez NEXO.</p>}
-            {deliveryMethod === "home" && s.deliveryHomeEnabled && <>
-              <Field label="Ville desservie"><select value={deliveryCity} onChange={e=>setDeliveryCity(e.target.value)}><option value="">Choisir une ville</option>{s.deliveryHomeCities.map(city=><option key={city} value={city}>{city}</option>)}</select></Field>
-              {s.deliveryHomeCities.length===0 && <p className="small muted">Les villes de livraison ne sont pas encore configurées.</p>}
-              <Field label="Adresse complète"><textarea rows={2} value={deliveryAddress} onChange={e=>setDeliveryAddress(e.target.value)} placeholder="Quartier, rue, repère et détails de l’adresse" /></Field>
-              <Field label="Consignes complémentaires (facultatif)"><textarea rows={2} value={deliveryInstructions} onChange={e=>setDeliveryInstructions(e.target.value)} placeholder="Précisions pour trouver votre adresse" /></Field>
-              <div className="row between"><span className="small muted">Frais de livraison configurés</span><b>{fcfa(s.deliveryHomeFee)}</b></div>
-            </>}
-            {deliveryMethod === "pickup" && s.deliveryPickupEnabled && <>
-              <Field label="Point de retrait"><select value={pickupPointId} onChange={e=>setPickupPointId(e.target.value)}><option value="">Choisir un point</option>{s.pickupPoints.map(point=><option key={point.id} value={point.id}>{point.name} · {point.city}</option>)}</select></Field>
-              {s.pickupPoints.length===0 && <p className="small muted">Aucun point de retrait actif n’est encore disponible.</p>}
-              {s.pickupPoints.find(point=>point.id===pickupPointId) && <div className="notice">{s.pickupPoints.find(point=>point.id===pickupPointId)?.address}</div>}
-              <Field label="Consignes complémentaires (facultatif)"><textarea rows={2} value={deliveryInstructions} onChange={e=>setDeliveryInstructions(e.target.value)} placeholder="Précisions utiles" /></Field>
-            </>}
-          </div>
           <Field label="Expliquez votre demande"><textarea required value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Décrivez précisément ce que vous souhaitez…" /></Field>
-          <div className="row between"><span className="small muted">Total du catalogue avec livraison</span><b>{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))) + deliveryFeeEstimate)}</b></div>
-          <button className="btn" disabled={!desc.trim() || (!s.deliveryDigitalEnabled && !s.deliveryHomeEnabled && !s.deliveryPickupEnabled) || (deliveryMethod === "home" && (!s.deliveryHomeCities.length || !deliveryCity || deliveryAddress.trim().length < 5)) || (deliveryMethod === "pickup" && !pickupPointId)} onClick={send}>Créer la commande et ouvrir la discussion</button>
+          <div className="row between"><span className="small muted">Total de la commande</span><b>{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
+          <button className="btn" disabled={!desc.trim()} onClick={send}>Créer la commande et ouvrir la discussion</button>
         </div>);
       return (
         <div className="screen client-catalog-screen">
