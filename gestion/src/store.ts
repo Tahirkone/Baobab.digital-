@@ -11,7 +11,7 @@ export type Profile = {
 export type OrderFile = { id: string; name: string; path: string; kind: "client_upload" | "deliverable" };
 export type OrderMessage = { id?: string; text: string; from: "client" | "admin" | "ai"; iso: string; kind?: string; audioPath?: string | null; filePath?: string | null; fileName?: string | null };
 export type AssistantMessage = { id: string; body: string; sender_role: string; created_at: string };
-export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; kind: string; audio_path: string | null; attachment_path?: string | null; file_name?: string | null };
+export type SupportMessage = { id: string; client_id: string; body: string; sender_role: string; created_at: string; read_at?: string | null; kind: string; audio_path: string | null; attachment_path?: string | null; file_name?: string | null };
 export type Order = {
   id: string; num: string; clientId: string; client: string; phone: string; status: Status; proof?: string | null;
   pay: Pay; payId?: string; hasDeliverable: boolean; total: number; priceFinalized: boolean; date: string; iso: string; item: string;
@@ -408,13 +408,13 @@ export const act = {
     if (error) throw error;
   },
   loadSupportMessages: async (clientId: string) => {
-    const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
+    const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,read_at,kind,audio_path,attachment_path,file_name")
       .eq("client_id", clientId).eq("thread", "support").is("order_id", null).is("deleted_at", null).order("created_at", { ascending: true }).limit(150);
     if (error) throw error;
     return (data ?? []) as SupportMessage[];
   },
   loadSupportInbox: async () => {
-    const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,kind,audio_path,attachment_path,file_name")
+    const { data, error } = await sb.from("messages") .select("id,client_id,body,sender_role,created_at,read_at,kind,audio_path,attachment_path,file_name")
       .eq("thread", "support").is("order_id", null).is("deleted_at", null).order("created_at", { ascending: false }).limit(300);
     if (error) throw error;
     return (data ?? []) as SupportMessage[];
