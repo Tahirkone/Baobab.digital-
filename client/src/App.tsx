@@ -2206,7 +2206,17 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </button>)}
       </div>;
       return <div className="screen messages-screen messages-fullscreen">
-        <div className="wa-header"><button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); setOrderReplyTo(null); }}>‹</button><div className="wa-avatar">C</div><div className="grow"><b>{selected.num}</b><div className="small muted">Conversation de commande</div></div></div>
+        <div className="wa-header"><button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); setOrderReplyTo(null); }}>‹</button><div className="wa-avatar">C</div><div className="grow"><b>Commande {selected.num}</b><div className="small muted">Détails et conversation au même endroit</div></div></div>
+        <div className="order-chat-summary">
+          <div className="order-chat-summary-title"><b>Récapitulatif de la commande</b><span className="order-chat-status">{LABEL[selected.status]}</span></div>
+          <div className="order-chat-service"><b>{selected.item}</b><strong>{selected.priceFinalized ? fcfa(selected.total) : "Prix à confirmer"}</strong></div>
+          {selected.desc && <p className="order-chat-description">{selected.desc}</p>}
+          <div className="order-chat-meta"><span>Livraison</span><b>{selected.deliveryMethod === "home" ? "À domicile" : selected.deliveryMethod === "pickup" ? "Retrait en point NEXO" : "Numérique"}</b></div>
+          {selected.deliveryMethod === "home" && (selected.deliveryCity || selected.deliveryAddress) && <div className="order-chat-meta"><span>Adresse</span><b>{[selected.deliveryCity,selected.deliveryAddress].filter(Boolean).join(" · ")}</b></div>}
+          {selected.deliveryMethod === "pickup" && selected.pickupPointId && <div className="order-chat-meta"><span>Point de retrait</span><b>{s.pickupPoints.find(point=>point.id===selected.pickupPointId)?.name || "Point NEXO sélectionné"}</b></div>}
+          {selected.deliveryInstructions && <div className="order-chat-meta"><span>Consignes</span><b>{selected.deliveryInstructions}</b></div>}
+          {selected.files.some(file=>file.kind==="client_upload") && <div className="order-chat-attachments"><span>Documents transmis</span>{selected.files.filter(file=>file.kind==="client_upload").map(file=><button type="button" key={file.id} onClick={()=>openFile(file.path).catch((e:any)=>toast(e.message || "Ouverture du fichier impossible."))}>📎 {file.name}</button>)}</div>}
+        </div>
         <div className="chat wa-chat">{selected.msgs.map((m, i) => {
           const author = m.from === "client" ? "Vous" : m.from === "ai" ? "Assistant NEXO" : "Équipe NEXO";
           const content = m.kind === "voice" ? "Message vocal" : m.kind === "file" ? (m.fileName || "Fichier joint") : (m.text || "");
