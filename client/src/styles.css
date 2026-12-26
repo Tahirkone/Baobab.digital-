@@ -7882,3 +7882,7 @@ button:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
 
 /* Indicateur visuel des champs obligatoires */
 .required-star{color:#dc3545;font-weight:800;margin-left:2px}
+
+
+.checkout-remove-service{flex:0 0 auto;white-space:nowrap}
+@media(max-width:420px){.checkout-remove-service{margin-left:auto}.checkout-quantity-row{align-items:center}}
