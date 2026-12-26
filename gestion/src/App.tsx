@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
-import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell, Home, ShoppingBag, UsersRound, BriefcaseBusiness, Store as StoreIcon, MoreHorizontal, Headset, ShoppingCart, Clock3, CircleCheck, Star, FileText, Send, History, LayoutGrid, Search, UserCircle, CalendarDays, Coins, Scale, ArrowRight, ChartNoAxesColumnIncreasing } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell, Home, ShoppingBag, UsersRound, BriefcaseBusiness, Store as StoreIcon, MoreHorizontal, Headset, ShoppingCart, Clock3, CircleCheck, Star, FileText, Send, History, LayoutGrid, Search, UserCircle, CalendarDays, Coins, Scale, ArrowRight, ChartNoAxesColumnIncreasing, BellRing } from "lucide-react";
 import "./style.css";
 import ManagementHub from "./ManagementHub";
 import CollaboratorPortal from "./CollaboratorPortal";
@@ -412,7 +412,7 @@ function GestionMessageBody({ text }: { text: string }) {
   </div>;
 }
 
-function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
+function SupportInbox({ s, user, toast, onUnreadCountChange }: { s: Store; user: Profile; toast: (message: string) => void; onUnreadCountChange?: (count: number) => void }) {
   const [rows, setRows] = useState<SupportMessage[]>([]);
   const [threadRows, setThreadRows] = useState<SupportMessage[]>([]);
   const [selected, setSelected] = useState("");
@@ -427,7 +427,6 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
       const data = await act.loadSupportInbox();
       setRows(data);
       if (selected) setThreadRows(await act.loadSupportMessages(selected));
-      if (!selected) setSelected(data[0]?.client_id || s.clients[0]?.id || "");
     } catch (error: any) { toast(error?.message || "Impossible de charger les demandes de support."); }
   };
   useEffect(() => {
@@ -435,7 +434,6 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
     act.loadSupportInbox().then((data) => {
       if (active) {
         setRows(data);
-        setSelected((current) => current || data[0]?.client_id || s.clients[0]?.id || "");
       }
     }).catch((error: any) => { if (active) toast(error?.message || "Impossible de charger les demandes de support."); });
     return () => { active = false; };
@@ -443,8 +441,25 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
   useEffect(() => {
     if (!selected) { setThreadRows([]); return; }
     let active = true;
-    act.loadSupportMessages(selected).then((data) => { if (active) setThreadRows(data); })
-      .catch((error: any) => { if (active) toast(error?.message || "Impossible de charger cette conversation."); });
+    const loadThread = async () => {
+      try {
+        const data = await act.loadSupportMessages(selected);
+        if (!active) return;
+        setThreadRows(data);
+        const unreadIds = data.filter((message) => message.sender_role === "client" && !message.read_at).map((message) => message.id);
+        if (unreadIds.length) {
+          const readAt = new Date().toISOString();
+          const { error } = await sb.from("messages").update({ read_at: readAt }).in("id", unreadIds);
+          if (error) throw error;
+          if (!active) return;
+          setThreadRows((current) => current.map((message) => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message));
+          setRows((current) => current.map((message) => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message));
+        }
+      } catch (error: any) {
+        if (active) toast(error?.message || "Impossible de charger cette conversation.");
+      }
+    };
+    void loadThread();
     return () => { active = false; };
   }, [selected, toast]);
   useEffect(() => {
@@ -480,6 +495,9 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
     const bName = s.clients.find((c) => c.id === b)?.name || "";
     return aName.localeCompare(bName, "fr");
   });
+  const unreadTotal = rows.filter((message) => message.sender_role === "client" && !message.read_at).length;
+  const unreadForClient = (id: string) => rows.filter((message) => message.client_id === id && message.sender_role === "client" && !message.read_at).length;
+  useEffect(() => { onUnreadCountChange?.(unreadTotal); }, [unreadTotal, onUnreadCountChange]);
   const thread = threadRows.filter((m) => m.client_id === selected).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const client = s.clients.find((c) => c.id === selected);
   useEffect(() => { threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [thread.length, selected]);
@@ -495,12 +513,12 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
   };
   return <section className={"support-inbox-page " + (mobileThreadOpen ? "mobile-thread-open" : "mobile-inbox-open")}>
     <div className="support-inbox-heading">
-      <div><span className="support-eyebrow">MESSAGERIE CLIENTS</span><h2>Support général</h2><p>Retrouve chaque client et échange avec lui dans son espace privé.</p></div>
+      <div><h2>Messages clients</h2>{unreadTotal > 0 && <p>{unreadTotal} non lu(s)</p>}</div>
       <button className="btn small second support-refresh" onClick={refresh}>↻ Actualiser</button>
     </div>
     <div className="support-inbox-layout">
       <aside className="support-client-panel">
-        <div className="support-list-heading"><b>Conversations</b><span>{clients.length}</span></div>
+        <div className="support-list-heading"><b>Conversations</b><span>{clients.length} · {unreadTotal} non lu(s)</span></div>
         <div className="field support-search"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un client…" aria-label="Rechercher un client" /></div>
         <div className="support-client-list">
           {clients.length === 0 ? <div className="support-list-empty">{rows.length ? "Aucun client trouvé." : "Aucune conversation pour le moment."}</div> :
@@ -511,17 +529,18 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
               return <button key={id} className={"support-client-item " + (selected === id ? "active" : "")} onClick={() => { setSelected(id); setDraft(""); setReplyTo(null); setMobileThreadOpen(true); }} aria-pressed={selected === id} aria-label={"Ouvrir la conversation de " + name + ", téléphone " + (c?.phone || "non renseigné") + ", référence " + clientRef(id)}>
                 <span className="support-avatar">{name.trim().charAt(0).toUpperCase()}</span>
                 <span className="support-client-copy"><b>{name}</b><small>{c?.phone || "Téléphone non renseigné"}</small><small className="support-client-reference">Réf. client : {clientRef(id)}</small><span className="support-client-preview">{preview(last)}</span></span>
+                {unreadForClient(id) > 0 && <span className="support-unread-count" aria-label={unreadForClient(id) + " messages non lus"}>{unreadForClient(id)}</span>}
                 <time>{stamp(last?.created_at)}</time>
               </button>;
             })}
         </div>
       </aside>
       <section className="support-conversation-panel">
-        {!selected ? <div className="support-no-selection"><span>👤</span><b>Sélectionne un client</b><p>Choisis un client dans la liste pour ouvrir son espace privé.</p></div> : <>
+        {!selected ? <div className="support-no-selection"><span>👤</span><b>Sélectionne un client</b></div> : <>
           <header className="support-conversation-header">
             <button type="button" className="support-mobile-back" aria-label="Retour aux conversations" onClick={() => setMobileThreadOpen(false)}>‹</button>
             <span className="support-avatar large">{(client?.name || client?.phone || "C").trim().charAt(0).toUpperCase()}</span>
-            <div className="grow"><b>{client?.name || "Client sans nom"}</b><small>{client?.phone || "Téléphone non renseigné"} · Réf. client : {clientRef(selected)} · Support général</small></div>
+            <div className="grow"><b>{client?.name || "Client sans nom"}</b><small>{client?.phone || "Téléphone non renseigné"} · Réf. client : {clientRef(selected)}</small></div>
             {whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace NEXO (réf. ${clientRef(selected)}).`) && <a className="btn small second" href={whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace NEXO (réf. ${clientRef(selected)}).`)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
             <span className="support-status"><i /> Conversation</span>
           </header>
@@ -689,6 +708,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [withdrawal, setWithdrawal] = useState({ amount: "", note: "" });
   const notificationInit = useRef(false);
   const seenNotificationIds = useRef(new Set<string>());
+  const [liveAlert, setLiveAlert] = useState<{ id: string; kind: string; title: string; body: string; orderId?: string | null } | null>(null);
+  const [unreadSupportCount, setUnreadSupportCount] = useState(0);
+  const [liveAlertsEnabled, setLiveAlertsEnabled] = useState(() => localStorage.getItem("cyber_live_alerts_" + user.id) === "true");
 
   useEffect(() => {
     if (!notificationInit.current) {
@@ -720,6 +742,89 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       } catch { /* Son désactivé ou non pris en charge par le navigateur. */ }
     }
   }, [s.notifications, user.id]);
+
+  useEffect(() => {
+    let active = true;
+    act.loadSupportInbox().then((data) => { if (active) setUnreadSupportCount(data.filter((message) => message.sender_role === "client" && !message.read_at).length); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [user.id]);
+
+  const enableLiveAlerts = async () => {
+    localStorage.setItem("cyber_live_alerts_" + user.id, "true");
+    setLiveAlertsEnabled(true);
+    try {
+      if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        const audio = new AudioCtx();
+        await audio.resume();
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        oscillator.type = "sine"; oscillator.frequency.value = 880; gain.gain.value = 0.07;
+        oscillator.connect(gain); gain.connect(audio.destination);
+        oscillator.start(); oscillator.stop(audio.currentTime + 0.16);
+        oscillator.onended = () => { void audio.close(); };
+      }
+      toast("Alertes activées sur cet appareil.");
+    } catch { toast("Les alertes visuelles restent disponibles, mais le son est bloqué par le navigateur."); }
+  };
+
+  useEffect(() => {
+    let active = true;
+    const channel = sb.channel("nexo-gestion-live-alerts-" + user.id);
+    let dismissTimer: ReturnType<typeof setTimeout> | null = null;
+    const notify = (kind: string, title: string, body: string, orderId?: string | null) => {
+      if (!active) return;
+      const id = kind + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+      setLiveAlert({ id, kind, title, body, orderId });
+      if (dismissTimer) clearTimeout(dismissTimer);
+      dismissTimer = setTimeout(() => { if (active) setLiveAlert((current) => current?.id === id ? null : current); }, 12000);
+      if (liveAlertsEnabled) {
+        try {
+          const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+          if (AudioCtx) {
+            const audio = new AudioCtx();
+            void audio.resume().then(() => {
+              const oscillator = audio.createOscillator(); const gain = audio.createGain();
+              oscillator.type = "sine"; oscillator.frequency.value = kind === "message" ? 1046 : 880;
+              gain.gain.value = 0.075; oscillator.connect(gain); gain.connect(audio.destination);
+              oscillator.start(); oscillator.stop(audio.currentTime + 0.2);
+              oscillator.onended = () => { void audio.close(); };
+            }).catch(() => undefined);
+          }
+        } catch { /* Le navigateur peut bloquer le son tant qu'un geste utilisateur n'a pas autorisé l'audio. */ }
+      }
+      if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
+        try { new Notification(title, { body, tag: "nexo-" + kind }); } catch { /* Notification non disponible dans ce contexte. */ }
+      }
+    };
+    channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "sender_role=eq.client" }, (payload: any) => {
+      const message = payload.new || {};
+      if (!message.order_id && message.thread === "support") setUnreadSupportCount((count) => count + 1);
+      notify("message", "Nouveau message client", String(message.body || (message.kind === "voice" ? "Message vocal reçu" : "Un client vous a écrit.")), message.order_id || null);
+    });
+    channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (payload: any) => {
+      const order = payload.new || {};
+      notify("order", "Nouvelle commande", "Une nouvelle commande vient d’être reçue" + (order.number ? " · " + order.number : "") + ".", order.id || null);
+    });
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "payments" }, (payload: any) => {
+      const payment = payload.new || {};
+      const status = String(payment.status || "").toLowerCase();
+      if (payload.eventType === "INSERT" || ["confirme", "confirmed", "paid"].includes(status)) {
+        notify("payment", "Mise à jour de paiement", "Un paiement vient d’être enregistré ou confirmé.", payment.order_id || null);
+      }
+    });
+    channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "cyber_complaints" }, (payload: any) => {
+      const complaint = payload.new || {};
+      notify("complaint", "Nouvelle réclamation", String(complaint.subject || "Une réclamation client vient d’être reçue."), complaint.order_id || null);
+    });
+    channel.subscribe();
+    return () => {
+      active = false;
+      if (dismissTimer) clearTimeout(dismissTimer);
+      void sb.removeChannel(channel);
+    };
+  }, [user.id, liveAlertsEnabled]);
 
   useEffect(() => {
     const openNotifications = () => { localStorage.removeItem("cyber_pending_notification"); setTab(4); setMore("notifications"); };
@@ -788,6 +893,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const name = user.first_name || "Admin";
 
   const body = () => {
+    if (more === "inbox") return <SupportInbox s={s} user={user} toast={toast} onUnreadCountChange={setUnreadSupportCount} />;
     if (more === "organization") return <ManagementHub userId={user.id} />;
     if (more === "guest-orders") return <GuestOrdersAdmin toast={toast} back={() => setMore(null)} />;
     if (more === "client-programs") return <ClientProgramsAdmin s={s} user={user} toast={toast} reload={reload} back={() => setMore(null)} />;
@@ -880,13 +986,20 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <b className="small">Documents finaux livrés ({detail.files.filter((x) => x.kind === "deliverable").length})</b>
           {detail.files.filter((x) => x.kind === "deliverable").length === 0 ? <p className="muted small">Aucun fichier livré</p> : detail.files.filter((x) => x.kind === "deliverable").map((x) => <AttachmentCard key={x.id} name={x.name} label="Document final livré" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}</div>
         <div className="card"><h2>Conversation avec le client</h2>
-          <div className="chat wa-chat">{detail.msgs.map((m, i) => <div key={m.id || i} className={`bubble ${m.from === "client" ? "client" : "admin"}`}>
-            
-            {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
-              : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture impossible."))} />
-              : m.text}
-          </div>)}</div>
-          <div className="row wa-composer"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Message…" /></div>
+          <div className="chat wa-chat">{detail.msgs.map((m, i) => {
+            const author = m.from === "client" ? "Client" : m.from === "ai" ? "Assistant NEXO" : "Équipe NEXO";
+            const content = m.kind === "voice" ? "Message vocal" : m.kind === "file" ? (m.fileName || "Fichier joint") : (m.text || "");
+            return <div key={m.id || i} className="message-line">
+              <div className={`bubble ${m.from === "client" ? "client" : "admin"}`}>
+                <span className="message-author">{author}</span>
+                {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
+                  : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture impossible."))} />
+                  : m.text}
+                <span className="message-time">{new Date(m.iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
+              </div>
+            </div>;
+          })}</div>
+          <div className="row wa-composer"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Écrire un message…" /></div>
             <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}><ComposerIcon name="paperclip" /></button>
             <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
             <button className="icon-btn" aria-label="Envoyer le message" disabled={!gmsg.trim()} onClick={async () => { const value = gmsg.trim(); if (!value) return; try { const result = await act.sendMsg(detail.id, value, "admin", user.id); if (result.error) throw result.error; setGmsg(""); await reload(); } catch (e: any) { toast(e.message || "Envoi du message impossible."); } }}><ComposerIcon name="send" /></button></div></div>
@@ -1082,7 +1195,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
     if (tab === 3) return (
       <div className="screen">
-        <h1>Finances</h1><p className="muted">Paiements reçus et dépenses.</p>
+        <h1>Finances</h1>
         <div className="chips"><button className={`chip ${fin === "p" ? "on" : ""}`} onClick={() => setFin("p")}>Paiements</button>
           <button className={`chip ${fin === "d" ? "on" : ""}`} onClick={() => setFin("d")}>Dépenses</button></div>
         <div className="stat sold"><span className="small">Solde actuel</span><b>{fcfa(s.recettes - s.depenses)}</b></div>
@@ -1099,7 +1212,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className="btn" disabled={!exp.label.trim() || !Number(exp.amount) || Number(exp.amount) <= 0} onClick={() => ok(act.addExpense(exp.label.trim(), Number(exp.amount), exp.date), Number(exp.amount) >= 25000 ? "Demande envoyée : les deux PDG doivent valider cette dépense." : "Dépense enregistrée").then(() => setExp({ label: "", amount: "", date: today() }))}>{Number(exp.amount) >= 25000 ? "Demander les validations" : "Enregistrer la dépense"}</button>
             <p className="muted small">À partir de 25 000 FCFA, deux validations distinctes des PDG sont obligatoires avant l'enregistrement.</p></div>
           <h2>Dépenses en attente de validation</h2>
-          {s.expenseRequests.filter((r) => r.status === "pending").length === 0 ? <Empty text="Aucune dépense en attente" /> : s.expenseRequests.filter((r) => r.status === "pending").map((r) => <div key={r.id} className="list-row"><div className="grow"><div className="bold">{r.description} · {fcfa(r.amount)}</div><div className="muted small">{r.expense_date} · {r.first_approved_by ? "1re validation reçue, attente du second PDG" : "En attente des deux PDG"}</div></div><button className="btn small" onClick={() => ok(act.approveExpense(r.id), "Validation traitée. Consultez le statut actualisé de la demande.")}>Valider</button></div>)}
+          {s.expenseRequests.filter((r) => r.status === "pending").length === 0 ? <Empty text="Aucune dépense en attente" /> : s.expenseRequests.filter((r) => r.status === "pending").map((r) => <div key={r.id} className="list-row"><div className="grow"><div className="bold">{r.description} · {fcfa(r.amount)}</div><div className="muted small">{r.expense_date} · {r.first_approved_by ? "1re validation reçue, attente du second PDG" : "En attente des deux PDG"}</div></div><button className="btn small" onClick={() => ok(act.approveExpense(r.id), "Demande validée.")}>Valider</button></div>)}
           <h2>Historique des dépenses</h2>
           <div>{s.expenses.map((e) => <div key={e.id} className="list-row"><div className="grow"><div className="bold">{e.label}</div><div className="muted small">{e.date} · {fcfa(e.amount)}</div></div><button className="btn small second" onClick={() => { if (window.confirm(`Supprimer définitivement la dépense « ${e.label} » de ${fcfa(e.amount)} ? Cette action sera inscrite au journal d’audit.`)) void ok(act.delExpense(e.id), "Dépense supprimée."); }}>Supprimer</button></div>)}</div></>}
       </div>);
@@ -1133,11 +1246,16 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button onClick={()=>{setTab(4);setMore("settings");}}><span><Settings size={25}/></span>Paramètres <b className="side-chevron">›</b></button>
             <button onClick={()=>{setTab(4);setMore("msgs");}}><span><MoreHorizontal size={25}/></span>Plus <b className="side-chevron">›</b></button>
           </nav>
-          <button className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("msgs");}}><Headset size={36}/><b>Support<br/>NEXO</b></button>
-          <div className="gestion-sidebar-tagline">Ensemble, développons<br/>votre activité.</div>
+          <button className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("inbox");}}><Headset size={36}/><b>Messages<br/>clients</b></button>
         </aside>
         <main className="gestion-main">
-          <Header sub="Espace de gestion" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans NEXO GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
+          <Header sub="" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans NEXO GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Boîte de réception" title="Messages clients" onClick={() => { setTab(4); setMore("inbox"); }}><Headset size={23}/>{unreadSupportCount > 0 && <b className="count">{unreadSupportCount > 99 ? "99+" : unreadSupportCount}</b>}</button><button className={"icon-btn " + (liveAlertsEnabled ? "alerts-enabled" : "")} aria-label="Activer les alertes" title="Activer le son et les notifications sur cet appareil" onClick={() => void enableLiveAlerts()}><BellRing size={21}/></button><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
+          {liveAlert && <div className="gestion-live-alert" role="alert">
+            <span className="gestion-live-alert-icon">{liveAlert.kind === "message" ? "✉" : liveAlert.kind === "order" ? "▣" : liveAlert.kind === "payment" ? "₣" : "!"}</span>
+            <span className="gestion-live-alert-copy"><b>{liveAlert.title}</b><small>{liveAlert.body}</small></span>
+            <button type="button" onClick={() => { const alert = liveAlert; setLiveAlert(null); if (alert.kind === "message" && alert.orderId) { setTab(1); setMore(null); setOpen(alert.orderId); } else if (alert.kind === "message") { setTab(4); setMore("inbox"); } else if (alert.kind === "complaint") { setTab(4); setMore("complaints"); } else if (alert.orderId) { setTab(1); setMore(null); setOpen(alert.orderId); } }}>Ouvrir</button>
+            <button type="button" className="gestion-live-alert-close" aria-label="Fermer l’alerte" onClick={() => setLiveAlert(null)}>×</button>
+          </div>}
           {body()}
           <TabBar on={tab} set={(i) => go(i)} tabs={navTabs} />
         </main>
@@ -1824,7 +1942,7 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
   return <div className="screen">
     <button className="back" onClick={back}>‹ Retour</button>
     <h1>Programmes clients</h1>
-    <p className="muted">Gérez la fidélité, le parrainage et consultez les avis déposés depuis NEXO CLIENT.</p>
+    
     {loading ? <p className="muted">Chargement…</p> : <>
       <div className="card">
         <h2>Carte de fidélité NEXO</h2>
