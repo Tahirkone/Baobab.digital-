@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { sb, checkFile, downloadUrl } from "./supabase";
+import { sb, downloadUrl } from "./supabase";
 
 type DocumentRow = {
   id: string;
@@ -36,8 +36,6 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
 }) {
   const [rows, setRows] = useState<DocumentRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [category, setCategory] = useState<string>("cv");
   const [filter, setFilter] = useState<string>("tous");
   const [revisionFor, setRevisionFor] = useState<string | null>(null);
   const [revisionReason, setRevisionReason] = useState("");
@@ -74,42 +72,6 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
   }, [guest, userId, toast]);
 
   useEffect(() => { void load(); }, [load]);
-
-  const addFiles = async (files: FileList | null) => {
-    if (!files?.length || busy) return;
-    setBusy(true);
-    let completed = 0;
-    try {
-      for (const file of Array.from(files).slice(0, 8)) {
-        checkFile(file);
-        const ext = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "") || "dat";
-        const path = userId + "/library/" + crypto.randomUUID() + "." + ext;
-        const { error: uploadError } = await sb.storage.from("order-files").upload(path, file, {
-          upsert: false, contentType: file.type || undefined,
-        });
-        if (uploadError) throw uploadError;
-        const { error: insertError } = await sb.from("cyber_personal_documents").insert({
-          owner_id: userId,
-          title: file.name.slice(0, 180),
-          category,
-          storage_path: path,
-          mime_type: file.type || null,
-          size_bytes: file.size,
-          source: "client_upload",
-        });
-        if (insertError) {
-          await sb.storage.from("order-files").remove([path]);
-          throw insertError;
-        }
-        completed++;
-      }
-      toast(completed + " document(s) ajouté(s) à votre bibliothèque.");
-      await load();
-    } catch (error: any) {
-      toast(error?.message || "Ajout impossible. Vérifiez le format du fichier.");
-      if (completed) await load();
-    } finally { setBusy(false); }
-  };
 
   const openDocument = async (row: DocumentRow) => {
     try {
@@ -158,7 +120,7 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
   if (guest) return <div className="screen">
     <button className="back" onClick={onBack}>‹ Retour</button>
     <div className="card"><h1>Mes documents</h1>
-      <p className="muted">Gardez vos CV et fichiers importants dans votre espace personnel. Connectez-vous pour les retrouver à tout moment.</p>
+      
       <button className="btn" onClick={onAuth}>Se connecter / Créer un compte</button>
     </div>
   </div>;
@@ -169,35 +131,14 @@ export default function PersonalLibrary({ userId, guest = false, onAuth, toast, 
 
     <header className="library-heading">
       <div>
-        <span className="small muted">ESPACE PERSONNEL</span>
+        <span className="small muted">MES DOCUMENTS</span>
         <h1>Mes documents</h1>
-        <p>Vos fichiers importants, réunis au même endroit.</p>
+        
       </div>
       <span className="library-heading-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-11Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/><path d="M3.5 10h17" stroke="currentColor" strokeWidth="1.7"/></svg>
       </span>
     </header>
-
-    <section className="library-upload card">
-      <div className="library-section-title">
-        <span className="library-upload-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
-        </span>
-        <div><h2>Ajouter un fichier</h2><p>Enregistrez un CV, une lettre ou un autre document.</p></div>
-      </div>
-      <label className="field library-category-field"><span>Type de document</span>
-        <select value={category} onChange={(event) => setCategory(event.target.value)}>
-          {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
-      <label className="btn second library-file-picker" style={{ display: "flex", textAlign: "center", cursor: busy ? "wait" : "pointer" }}>
-        {busy ? "Enregistrement en cours…" : "Choisir un fichier"}
-        <input type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" disabled={busy}
-          style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}
-          onChange={(event) => { void addFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
-      </label>
-      <p className="library-hint">PDF, Word, Excel, PowerPoint ou image · 10 Mo maximum par fichier.</p>
-    </section>
 
     <section className="library-files-section">
       <div className="library-files-heading">
