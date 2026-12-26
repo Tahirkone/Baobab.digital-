@@ -147,7 +147,38 @@ jobs:
       - name: Generate the same approved NEXO launcher icon as GESTION
         working-directory: client
         run: |
-          python3 -m pip install --quiet pillow
+          python3 -m pip install --quiet pillow cairosvg
+          mkdir -p assets public
+          python3 - <<'PY'
+          from pathlib import Path
+          from io import BytesIO
+          from PIL import Image
+          import cairosvg
+          import re
+
+          svg_path = Path("public/nexo-icon.svg")
+          if not svg_path.exists():
+              raise SystemExit("Le symbole vectoriel officiel NEXO est introuvable.")
+          svg = svg_path.read_text()
+          clean_svg = re.sub(r'<rect width="512" height="512" fill="#FFFFFF"\\s*/>', "", svg)
+          full = Image.open(BytesIO(cairosvg.svg2png(bytestring=svg.encode(), output_width=1024, output_height=1024))).convert("RGBA")
+          mark = Image.open(BytesIO(cairosvg.svg2png(bytestring=clean_svg.encode(), output_width=1024, output_height=1024))).convert("RGBA")
+          bbox = mark.getchannel("A").getbbox()
+          if not bbox:
+              raise SystemExit("Le symbole NEXO est vide.")
+          mark = mark.crop(bbox)
+          mark.thumbnail((675, 675), Image.Resampling.LANCZOS)
+          foreground = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+          foreground.alpha_composite(mark, ((1024 - mark.width) // 2, (1024 - mark.height) // 2))
+          background = Image.new("RGBA", (1024, 1024), "#FFFFFF")
+          Path("assets/icon.png").parent.mkdir(parents=True, exist_ok=True)
+          full.save("assets/icon.png", optimize=True)
+          full.save("assets/icon-only.png", optimize=True)
+          foreground.save("assets/icon-foreground.png", optimize=True)
+          background.save("assets/icon-background.png", optimize=True)
+          full.save("public/nexo-logo.png", optimize=True)
+          print("NEXO : icône 1024 px + premier plan adaptatif centré dans la zone sûre 66 %, fond blanc.")
+          PY
           mkdir -p assets public
           base64 --decode ../assets/nexo-icon-original-256.png.b64 > /tmp/nexo-icon-original.png
           python3 - <<'PY'
