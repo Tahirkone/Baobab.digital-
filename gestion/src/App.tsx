@@ -911,6 +911,34 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <div className="dashboard-title-wrap"><span className="dashboard-title-icon"><LayoutDashboard size={30}/></span><div><h1>Tableau de bord</h1></div></div>
             <label className="dashboard-period"><CalendarDays size={19}/><select aria-label="Période du tableau de bord" value={period} onChange={(e)=>setPeriod(e.target.value)}><option value="Ce mois">Ce mois-ci</option><option value="Aujourd’hui">Aujourd’hui</option><option value="7 jours">7 derniers jours</option><option value="6 mois">6 derniers mois</option></select></label>
           </div>
+          <section className="nexo-urgent-panel">
+            <div className="nexo-urgent-head">
+              <div><h2>À traiter</h2><span>Les éléments qui demandent ton attention</span></div>
+              <button type="button" className="nexo-notification-link" onClick={() => { setTab(4); setMore("notifications"); }}>Toutes les notifications <Bell size={16}/></button>
+            </div>
+            <div className="nexo-urgent-grid">
+              <button type="button" onClick={() => { setF({ ...f, st: "nouvelle_demande" }); go(1); }}>
+                <span className="nexo-urgent-number">{s.orders.filter(o => o.status === "nouvelle_demande").length}</span><span>Nouvelles commandes</span><small>À examiner</small>
+              </button>
+              <button type="button" onClick={() => { setF({ ...f, st: "paiement_attente" }); go(1); }}>
+                <span className="nexo-urgent-number">{s.orders.filter(o => o.pay === "non_confirme").length}</span><span>Paiements à vérifier</span><small>À confirmer</small>
+              </button>
+              <button type="button" onClick={() => { setTab(4); setMore("msgs"); }}>
+                <span className="nexo-urgent-number">{withMsgs.length}</span><span>Commandes avec messages</span><small>Ouvrir les échanges</small>
+              </button>
+              <button type="button" onClick={() => { setTab(4); setMore("notifications"); }}>
+                <span className="nexo-urgent-number">{s.unread}</span><span>Alertes non lues</span><small>À consulter</small>
+              </button>
+            </div>
+            {s.notifications.length > 0 && <div className="nexo-latest-alerts">
+              <div className="nexo-latest-title">Dernières alertes</div>
+              {s.notifications.slice(0,3).map(n => <button type="button" key={n.id} onClick={() => { setTab(4); setMore("notifications"); }}>
+                <span className={n.read_at ? "nexo-alert-dot read" : "nexo-alert-dot"} />
+                <span className="nexo-alert-copy"><b>{n.title}</b><small>{n.body}</small></span>
+                <time>{new Date(n.created_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</time>
+              </button>)}
+            </div>}
+          </section>
           <div className="dashboard-kpis">
             <button className="dashboard-kpi kpi-orders" onClick={() => { setF({ ...f, st: "tous" }); go(1); }}><span className="kpi-icon blue"><ShoppingCart size={42}/></span><span className="kpi-number">{s.orders.length}</span><span className="kpi-label">Commandes</span><span className="kpi-trend positive">Total enregistré</span></button>
             <button className="dashboard-kpi kpi-revenue" onClick={() => { setFin("p"); go(3); }}><span className="kpi-icon blue"><Wallet size={42}/></span><span className="kpi-number kpi-money">{fcfa(rec)}</span><span className="kpi-label">Recettes</span><span className="kpi-trend positive">Paiements confirmés</span></button>
@@ -1096,8 +1124,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         </main>
       </div>
 
-      {tab === 4 && more === "notifications" && <Sheet title="Notifications" close={() => setMore(null)}>
-        {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => <button key={n.id} className="list-row" style={{ width: "100%", textAlign: "left", opacity: n.read_at ? .7 : 1 }} onClick={async () => {
+      {tab === 4 && more === "notifications" && <Sheet title={`Notifications · ${s.unread} non lue(s)`} close={() => setMore(null)}>
+        {s.unread > 0 && <button className="btn second" style={{width:"100%",marginBottom:10}} onClick={async()=>{try{await Promise.all(s.notifications.filter(n=>!n.read_at).map(n=>act.markNotificationRead(n.id)));await reload();toast("Notifications lues");}catch(e:any){toast(e.message||"Mise à jour impossible");}}}>Tout marquer comme lu</button>}
+        {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => <button key={n.id} className="list-row nexo-notification-row" style={{ width: "100%", textAlign: "left", opacity: n.read_at ? .7 : 1 }} onClick={async () => {
           try { if (!n.read_at) await act.markNotificationRead(n.id); await reload(); } catch (e: any) { toast(e.message || "Impossible de mettre à jour la notification."); }
           setMore(null);
           const order = n.order_id ? s.orders.find((o) => o.id === n.order_id) : undefined;
