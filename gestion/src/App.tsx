@@ -427,7 +427,6 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
       const data = await act.loadSupportInbox();
       setRows(data);
       if (selected) setThreadRows(await act.loadSupportMessages(selected));
-      if (!selected) setSelected(data[0]?.client_id || s.clients[0]?.id || "");
     } catch (error: any) { toast(error?.message || "Impossible de charger les demandes de support."); }
   };
   useEffect(() => {
@@ -435,7 +434,6 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
     act.loadSupportInbox().then((data) => {
       if (active) {
         setRows(data);
-        setSelected((current) => current || data[0]?.client_id || s.clients[0]?.id || "");
       }
     }).catch((error: any) => { if (active) toast(error?.message || "Impossible de charger les demandes de support."); });
     return () => { active = false; };
