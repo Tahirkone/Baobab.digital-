@@ -2423,3 +2423,96 @@ body { background:var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Rob
 .icon-btn.alerts-enabled{color:#155bd7;background:#eaf1fc;border-color:#b9d1f5}
 .support-unread-count{display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:99px;background:#155bd7;color:#fff;font-size:11px;font-weight:850}
 @media(max-width:700px){.gestion-live-alert{margin:8px 10px;padding:10px;gap:7px}.gestion-live-alert-icon{width:32px;height:32px;flex-basis:32px}.gestion-live-alert-copy small{max-width:42vw}.gestion-live-alert>button{padding:7px 8px}}
+
+
+/* NEXO GESTION — correctif de défilement et interface mobile compacte */
+.app:has(.support-inbox-page) {
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+  min-height:0;
+  overflow:hidden;
+}
+.app:has(.support-inbox-page) > .support-inbox-page {
+  flex:1 1 auto;
+  min-height:0;
+  height:calc(100dvh - 76px);
+  overflow:hidden;
+  padding-bottom:0;
+}
+.support-inbox-page .support-inbox-heading p,
+.support-inbox-page .support-status,
+.support-inbox-page .support-date-label,
+.support-inbox-page .support-compose-target,
+.support-inbox-page .support-composer > small { display:none !important; }
+.support-inbox-page .support-inbox-layout {
+  flex:1 1 auto;
+  min-height:0;
+  height:100%;
+  overflow:hidden;
+}
+.support-inbox-page .support-client-panel,
+.support-inbox-page .support-conversation-panel {
+  min-height:0 !important;
+  height:100%;
+}
+.support-inbox-page .support-client-list {
+  min-height:0;
+  flex:1 1 auto;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+}
+.support-inbox-page .support-thread {
+  flex:1 1 auto;
+  min-height:0 !important;
+  max-height:none !important;
+  height:0;
+  overflow-y:auto !important;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  scroll-behavior:smooth;
+}
+.support-inbox-page .support-conversation-panel {
+  overflow:hidden;
+}
+.support-inbox-page .support-composer {
+  flex:0 0 auto;
+  padding:9px 12px max(10px,env(safe-area-inset-bottom));
+}
+.support-inbox-page .support-message { max-width:min(88%,650px); }
+@media(max-width:700px) {
+  .app:has(.support-inbox-page) { max-width:none; }
+  .app:has(.support-inbox-page) > .support-inbox-page {
+    height:calc(100dvh - 66px);
+    min-height:0;
+    gap:0;
+  }
+  .support-inbox-page .support-inbox-heading { flex:0 0 auto; padding:8px 12px; }
+  .support-inbox-page .support-inbox-heading h2 { margin:0; font-size:17px; }
+  .support-inbox-page .support-refresh { min-height:36px; }
+  .support-inbox-page .support-inbox-layout {
+    display:flex;
+    flex:1 1 auto;
+    min-height:0;
+    height:0;
+    overflow:hidden;
+  }
+  .support-inbox-page .support-client-panel,
+  .support-inbox-page .support-conversation-panel {
+    flex:1 1 100%;
+    width:100%;
+    min-height:0 !important;
+    height:100% !important;
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+  }
+  .support-inbox-page.mobile-inbox-open .support-conversation-panel { display:none !important; }
+  .support-inbox-page.mobile-thread-open .support-client-panel { display:none !important; }
+  .support-inbox-page.mobile-thread-open .support-conversation-panel { display:flex !important; }
+  .support-inbox-page .support-thread { padding:12px 10px !important; }
+  .support-inbox-page .support-composer textarea { min-height:46px; max-height:96px; }
+}
