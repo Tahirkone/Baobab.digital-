@@ -171,3 +171,33 @@ body { background:var(--bg); color:var(--text); letter-spacing:-.01em; }
     max-height: 42px !important;
   }
 }
+
+
+/* NEXO — typographie et espacements uniformes */
+body, button, input, select, textarea {
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+}
+body { line-height:1.45; -webkit-font-smoothing:antialiased; }
+h1,h2,h3,h4,p { overflow-wrap:anywhere; }
+.screen h1 { font-size:clamp(22px,5vw,28px); line-height:1.18; letter-spacing:-.45px; }
+.screen h2 { font-size:clamp(17px,4vw,20px); line-height:1.25; letter-spacing:-.2px; }
+.screen h3 { font-size:16px; line-height:1.3; }
+.screen p { line-height:1.45; }
+.screen .muted { color:#68788e; }
+.screen .small { font-size:12px; line-height:1.4; }
+.screen button,.screen .btn { line-height:1.25; }
+.screen input,.screen select,.screen textarea { font-size:15px; line-height:1.35; }
+.library-heading { margin:10px 2px 18px; }
+.library-heading h1 { margin:0; }
+.library-files-heading { align-items:center; gap:12px; }
+.library-files-heading h2 { margin:0 0 4px; }
+.library-file-card { min-width:0; }
+.library-file-info { min-width:0; overflow-wrap:anywhere; }
+.library-file-actions { flex-wrap:wrap; }
+.cv-admin-option { margin:0 0 14px; }
+.cv-admin-option .btn { width:100%; min-height:44px; }
+@media(max-width:380px) {
+  .screen h1 { font-size:22px; }
+  .screen h2 { font-size:17px; }
+  .library-file-card { gap:9px; }
+}
