@@ -752,8 +752,31 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const enableLiveAlerts = async () => {
     localStorage.setItem("cyber_live_alerts_" + user.id, "true");
     setLiveAlertsEnabled(true);
+    let pushMessage = "";
     try {
-      if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+      if (Capacitor.isNativePlatform()) {
+        if (import.meta.env.VITE_FCM_ENABLED !== "true") throw new Error("Les notifications push de cette version Android ne sont pas configurées.");
+        if (!localStorage.getItem("cyber_push_token_" + user.id)) {
+          const { PushNotifications } = await import("@capacitor/push-notifications");
+          const permission = await PushNotifications.requestPermissions();
+          if (permission.receive !== "granted") throw new Error("Autorisation des notifications refusée.");
+          await PushNotifications.addListener("registration", async (token) => {
+            try {
+              await savePushToken(token.value, user.id);
+              localStorage.setItem("cyber_push_token_" + user.id, token.value);
+              toast("Notifications push activées.");
+            } catch { toast("Impossible d’enregistrer cet appareil pour les notifications push."); }
+          });
+          await PushNotifications.addListener("registrationError", () => toast("L’enregistrement des notifications push a échoué."));
+          await PushNotifications.register();
+        }
+      } else {
+        await registerWebPush(user.id, "gestion");
+      }
+    } catch (error: any) {
+      pushMessage = error?.message || "Notifications push indisponibles.";
+    }
+    try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
         const audio = new AudioCtx();
@@ -765,8 +788,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         oscillator.start(); oscillator.stop(audio.currentTime + 0.16);
         oscillator.onended = () => { void audio.close(); };
       }
-      toast("Alertes activées sur cet appareil.");
-    } catch { toast("Les alertes visuelles restent disponibles, mais le son est bloqué par le navigateur."); }
+      toast(pushMessage ? "Alertes à l’écran et son activés. " + pushMessage : "Alertes et notifications push activées sur cet appareil.");
+    } catch { toast("Alertes visuelles activées. Le navigateur bloque le son. " + pushMessage); }
   };
 
   useEffect(() => {
