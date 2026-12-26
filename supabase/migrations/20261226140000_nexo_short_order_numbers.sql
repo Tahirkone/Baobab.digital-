@@ -2,11 +2,7 @@
 -- 3 caractères alphanumériques (alphabet sans I/O pour éviter les confusions).
 
 create sequence if not exists public.orders_number_seq
-  as bigint
-  minvalue 1
-  start with 1
-  increment by 1
-  no cycle;
+  as bigint minvalue 1 start with 1 increment by 1 no cycle;
 
 create or replace function public.generate_short_order_number()
 returns text
@@ -32,18 +28,32 @@ begin
   return v_code;
 end;
 $function$;
+revoke all on function public.generate_short_order_number() from public, anon, authenticated;
 
-revoke all on function public.generate_short_order_number() from public, anon;
-grant execute on function public.generate_short_order_number() to authenticated, service_role;
+create or replace function public.assign_short_order_number()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  new.number := public.generate_short_order_number();
+  return new;
+end;
+$function$;
+revoke all on function public.assign_short_order_number() from public, anon, authenticated;
 
--- Réattribuer les références déjà existantes sans modifier les identifiants UUID.
+-- Le trigger est la seule voie d'attribution : aucune fonction RPC publique à appeler.
+drop trigger if exists orders_assign_short_number on public.orders;
+create trigger orders_assign_short_number
+before insert on public.orders
+for each row execute function public.assign_short_order_number();
+
+-- Remplacer les références historiques sans toucher aux UUID ni aux paiements liés.
 update public.orders
 set number = public.generate_short_order_number();
 
-alter table public.orders
-  alter column number set default public.generate_short_order_number();
-
--- Le numéro reste unique : l'index orders_number_key existant protège aussi les insertions concurrentes.
+-- Le numéro est toujours unique ; l'index orders_number_key existant protège les insertions.
+alter table public.orders alter column number drop default;
 select setval('public.orders_number_seq'::regclass,
-  greatest((select count(*) from public.orders), 1),
-  true);
+  greatest((select count(*) from public.orders), 1), true);
