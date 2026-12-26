@@ -1261,12 +1261,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <nav className="gestion-side-nav" aria-label="Navigation principale">
             <button className={tab===0?"active":""} onClick={()=>go(0)}><span><Home size={25} fill="currentColor"/></span>Tableau de bord</button>
             <button className={tab===1?"active":""} onClick={()=>go(1)}><span><ShoppingBag size={24}/></span>Commandes <b className="side-chevron">›</b></button>
-            <button onClick={()=>{setTab(4);setMore("clients");}}><span><UsersRound size={25} fill="currentColor"/></span>Clients <b className="side-chevron">›</b></button>
-            <button onClick={()=>{setTab(4);setMore("complaints");}}><span><ClipboardList size={25}/></span>Réclamations <b className="side-chevron">›</b></button>
             <button className={tab===3?"active":""} onClick={()=>go(3)}><span><Wallet size={25}/></span>Finances <b className="side-chevron">›</b></button>
-            <button onClick={()=>{setTab(4);setMore("services");}}><span><BriefcaseBusiness size={25}/></span>Services <b className="side-chevron">›</b></button>
-            <button className={tab===2?"active":""} onClick={()=>go(2)}><span><StoreIcon size={25}/></span>Vitrine <b className="side-chevron">›</b></button>
-            <button onClick={()=>{setTab(4);setMore("settings");}}><span><Settings size={25}/></span>Paramètres <b className="side-chevron">›</b></button>
             <button onClick={()=>{setTab(4);setMore("msgs");}}><span><MoreHorizontal size={25}/></span>Plus <b className="side-chevron">›</b></button>
           </nav>
           <button className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("inbox");}}><Headset size={36}/><b>Messages<br/>clients</b></button>

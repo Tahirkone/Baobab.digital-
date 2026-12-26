@@ -2423,3 +2423,85 @@ body { background:var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Rob
 .icon-btn.alerts-enabled{color:#155bd7;background:#eaf1fc;border-color:#b9d1f5}
 .support-unread-count{display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:99px;background:#155bd7;color:#fff;font-size:11px;font-weight:850}
 @media(max-width:700px){.gestion-live-alert{margin:8px 10px;padding:10px;gap:7px}.gestion-live-alert-icon{width:32px;height:32px;flex-basis:32px}.gestion-live-alert-copy small{max-width:42vw}.gestion-live-alert>button{padding:7px 8px}}
+
+
+/* NEXO GESTION — correction du défilement de la conversation sur mobile */
+.gestion-order-detail-screen .chat.wa-chat {
+  display:flex !important;
+  flex-direction:column !important;
+  height: min(44dvh, 430px) !important;
+  min-height: 190px !important;
+  max-height: none !important;
+  flex: 0 0 auto !important;
+  overflow-y: scroll !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  padding: 12px !important;
+  scroll-behavior: smooth;
+}
+.gestion-order-detail-screen .chat.wa-chat .message-line {
+  width:100%;
+  min-width:0;
+  margin:2px 0;
+  flex:0 0 auto;
+}
+.gestion-order-detail-screen .chat.wa-chat .bubble {
+  width:fit-content;
+  min-width:0;
+  max-width:min(88%, 520px);
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  padding:10px 12px;
+  gap:5px;
+}
+.gestion-order-detail-screen .chat.wa-chat .bubble > * {
+  max-width:100%;
+}
+.gestion-order-detail-screen .chat.wa-chat .bubble .attachment-card,
+.gestion-order-detail-screen .chat.wa-chat .bubble button {
+  max-width:100%;
+}
+.gestion-order-detail-screen .wa-composer {
+  position:sticky;
+  bottom:0;
+  z-index:3;
+  margin-top:8px;
+  padding:6px;
+  background:#fff;
+}
+.gestion-order-detail-screen .wa-composer .field input {
+  width:100%;
+  min-width:0;
+}
+@media(max-width:700px) {
+  .gestion-order-detail-screen .chat.wa-chat {
+    height: min(43dvh, 390px) !important;
+    min-height: 180px !important;
+    padding:10px !important;
+  }
+  .gestion-order-detail-screen .chat.wa-chat .bubble {
+    max-width:92%;
+    font-size:14px;
+  }
+  .gestion-order-detail-screen .wa-composer {
+    gap:5px;
+  }
+  .gestion-order-detail-screen .wa-composer .icon-btn {
+    width:36px;
+    height:36px;
+    flex-basis:36px;
+  }
+}
+/* Les conversations restent compactes : pas de débordement horizontal */
+.gestion-order-detail-screen,
+.gestion-order-detail-screen .card {
+  min-width:0;
+  max-width:100%;
+}
+.gestion-order-detail-screen .card > h2 {
+  margin-bottom:10px;
+}
