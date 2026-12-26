@@ -2410,3 +2410,16 @@ body { background:var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Rob
  .nexo-urgent-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .nexo-urgent-grid button { padding:11px; }
 }
+
+
+/* NEXO GESTION — alertes immédiates accessibles depuis tous les écrans */
+.gestion-live-alert{position:sticky;top:8px;z-index:80;display:flex;align-items:center;gap:10px;margin:10px 14px;padding:12px 14px;border:1px solid #b9d1f5;border-left:4px solid #155bd7;border-radius:14px;background:#fff;box-shadow:0 8px 24px rgba(16,43,85,.14)}
+.gestion-live-alert-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:11px;background:#eaf1fc;color:#155bd7;font-size:20px;font-weight:900}
+.gestion-live-alert-copy{display:flex;flex:1;flex-direction:column;min-width:0;gap:2px}
+.gestion-live-alert-copy b{color:#102b55;font-size:13px}
+.gestion-live-alert-copy small{overflow:hidden;color:#65738a;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.gestion-live-alert>button{border:0;border-radius:9px;background:#155bd7;color:#fff;padding:8px 11px;font-size:12px;font-weight:800}
+.gestion-live-alert>button.gestion-live-alert-close{background:transparent;color:#65738a;font-size:21px;padding:3px 6px}
+.icon-btn.alerts-enabled{color:#155bd7;background:#eaf1fc;border-color:#b9d1f5}
+.support-unread-count{display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:99px;background:#155bd7;color:#fff;font-size:11px;font-weight:850}
+@media(max-width:700px){.gestion-live-alert{margin:8px 10px;padding:10px;gap:7px}.gestion-live-alert-icon{width:32px;height:32px;flex-basis:32px}.gestion-live-alert-copy small{max-width:42vw}.gestion-live-alert>button{padding:7px 8px}}
