@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
-import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell, Home, ShoppingBag, UsersRound, BriefcaseBusiness, Store as StoreIcon, MoreHorizontal, Headset, ShoppingCart, Clock3, CircleCheck, Star, FileText, Send, History, LayoutGrid, Search, UserCircle, CalendarDays, Coins, Scale, ArrowRight, ChartNoAxesColumnIncreasing } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell, Home, ShoppingBag, UsersRound, BriefcaseBusiness, Store as StoreIcon, MoreHorizontal, Headset, ShoppingCart, Clock3, CircleCheck, Star, FileText, Send, History, LayoutGrid, Search, UserCircle, CalendarDays, Coins, Scale, ArrowRight, ChartNoAxesColumnIncreasing, BellRing } from "lucide-react";
 import "./style.css";
 import ManagementHub from "./ManagementHub";
 import CollaboratorPortal from "./CollaboratorPortal";
@@ -709,6 +709,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [withdrawal, setWithdrawal] = useState({ amount: "", note: "" });
   const notificationInit = useRef(false);
   const seenNotificationIds = useRef(new Set<string>());
+  const [liveAlert, setLiveAlert] = useState<{ id: string; kind: string; title: string; body: string; orderId?: string | null } | null>(null);
+  const [liveAlertsEnabled, setLiveAlertsEnabled] = useState(() => localStorage.getItem("cyber_live_alerts_" + user.id) === "true");
 
   useEffect(() => {
     if (!notificationInit.current) {
@@ -740,6 +742,82 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       } catch { /* Son désactivé ou non pris en charge par le navigateur. */ }
     }
   }, [s.notifications, user.id]);
+
+  const enableLiveAlerts = async () => {
+    localStorage.setItem("cyber_live_alerts_" + user.id, "true");
+    setLiveAlertsEnabled(true);
+    try {
+      if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        const audio = new AudioCtx();
+        await audio.resume();
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        oscillator.type = "sine"; oscillator.frequency.value = 880; gain.gain.value = 0.07;
+        oscillator.connect(gain); gain.connect(audio.destination);
+        oscillator.start(); oscillator.stop(audio.currentTime + 0.16);
+        oscillator.onended = () => { void audio.close(); };
+      }
+      toast("Alertes activées sur cet appareil.");
+    } catch { toast("Les alertes visuelles restent disponibles, mais le son est bloqué par le navigateur."); }
+  };
+
+  useEffect(() => {
+    let active = true;
+    const channel = sb.channel("nexo-gestion-live-alerts-" + user.id);
+    let dismissTimer: ReturnType<typeof setTimeout> | null = null;
+    const notify = (kind: string, title: string, body: string, orderId?: string | null) => {
+      if (!active) return;
+      const id = kind + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+      setLiveAlert({ id, kind, title, body, orderId });
+      if (dismissTimer) clearTimeout(dismissTimer);
+      dismissTimer = setTimeout(() => { if (active) setLiveAlert((current) => current?.id === id ? null : current); }, 12000);
+      if (liveAlertsEnabled) {
+        try {
+          const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+          if (AudioCtx) {
+            const audio = new AudioCtx();
+            void audio.resume().then(() => {
+              const oscillator = audio.createOscillator(); const gain = audio.createGain();
+              oscillator.type = "sine"; oscillator.frequency.value = kind === "message" ? 1046 : 880;
+              gain.gain.value = 0.075; oscillator.connect(gain); gain.connect(audio.destination);
+              oscillator.start(); oscillator.stop(audio.currentTime + 0.2);
+              oscillator.onended = () => { void audio.close(); };
+            }).catch(() => undefined);
+          }
+        } catch { /* Le navigateur peut bloquer le son tant qu'un geste utilisateur n'a pas autorisé l'audio. */ }
+      }
+      if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
+        try { new Notification(title, { body, tag: "nexo-" + kind }); } catch { /* Notification non disponible dans ce contexte. */ }
+      }
+    };
+    channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "sender_role=eq.client" }, (payload: any) => {
+      const message = payload.new || {};
+      notify("message", "Nouveau message client", String(message.body || (message.kind === "voice" ? "Message vocal reçu" : "Un client vous a écrit.")), message.order_id || null);
+    });
+    channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (payload: any) => {
+      const order = payload.new || {};
+      notify("order", "Nouvelle commande", "Une nouvelle commande vient d’être reçue" + (order.number ? " · " + order.number : "") + ".", order.id || null);
+    });
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "payments" }, (payload: any) => {
+      const payment = payload.new || {};
+      const status = String(payment.status || "").toLowerCase();
+      if (payload.eventType === "INSERT" || ["confirme", "confirmed", "paid"].includes(status)) {
+        notify("payment", "Mise à jour de paiement", "Un paiement vient d’être enregistré ou confirmé.", payment.order_id || null);
+      }
+    });
+    channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "cyber_complaints" }, (payload: any) => {
+      const complaint = payload.new || {};
+      notify("complaint", "Nouvelle réclamation", String(complaint.subject || "Une réclamation client vient d’être reçue."), complaint.order_id || null);
+    });
+    channel.subscribe();
+    return () => {
+      active = false;
+      if (dismissTimer) clearTimeout(dismissTimer);
+      void sb.removeChannel(channel);
+    };
+  }, [user.id, liveAlertsEnabled]);
 
   useEffect(() => {
     const openNotifications = () => { localStorage.removeItem("cyber_pending_notification"); setTab(4); setMore("notifications"); };
@@ -1158,7 +1236,13 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <div className="gestion-sidebar-tagline">Ensemble, développons<br/>votre activité.</div>
         </aside>
         <main className="gestion-main">
-          <Header sub="Espace de gestion" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans NEXO GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Boîte de réception" title="Messages clients" onClick={() => { setTab(4); setMore("inbox"); }}><Headset size={23}/></button><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
+          <Header sub="Espace de gestion" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans NEXO GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Boîte de réception" title="Messages clients" onClick={() => { setTab(4); setMore("inbox"); }}><Headset size={23}/></button><button className={"icon-btn " + (liveAlertsEnabled ? "alerts-enabled" : "")} aria-label="Activer les alertes" title="Activer le son et les notifications sur cet appareil" onClick={() => void enableLiveAlerts()}><BellRing size={21}/></button><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
+          {liveAlert && <div className="gestion-live-alert" role="alert">
+            <span className="gestion-live-alert-icon">{liveAlert.kind === "message" ? "✉" : liveAlert.kind === "order" ? "▣" : liveAlert.kind === "payment" ? "₣" : "!"}</span>
+            <span className="gestion-live-alert-copy"><b>{liveAlert.title}</b><small>{liveAlert.body}</small></span>
+            <button type="button" onClick={() => { const alert = liveAlert; setLiveAlert(null); if (alert.kind === "message") { setTab(4); setMore("inbox"); } else if (alert.kind === "complaint") { setTab(4); setMore("complaints"); } else if (alert.orderId) { setTab(1); setMore(null); setOpen(alert.orderId); } }}>Ouvrir</button>
+            <button type="button" className="gestion-live-alert-close" aria-label="Fermer l’alerte" onClick={() => setLiveAlert(null)}>×</button>
+          </div>}
           {body()}
           <TabBar on={tab} set={(i) => go(i)} tabs={navTabs} />
         </main>
