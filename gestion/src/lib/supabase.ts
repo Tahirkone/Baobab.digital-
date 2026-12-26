@@ -8,7 +8,6 @@ export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as strin
 const nativeSupabaseFetch: typeof fetch = async (input, init) => {
   const request = new Request(input, init);
   const apiBase = SUPABASE_URL.endsWith("/") ? SUPABASE_URL.slice(0, -1) : SUPABASE_URL;
-  const apiBase = SUPABASE_URL.endsWith("/") ? SUPABASE_URL.slice(0, -1) : SUPABASE_URL;
   if (!request.url.startsWith(apiBase + "/") || !Capacitor.isNativePlatform()) {
     return fetch(request);
   }
