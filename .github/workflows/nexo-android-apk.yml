@@ -160,7 +160,7 @@ jobs:
           if not svg_path.exists():
               raise SystemExit("Le symbole vectoriel officiel NEXO est introuvable.")
           svg = svg_path.read_text()
-          clean_svg = re.sub(r'<rect width="512" height="512" fill="#FFFFFF"\\s*/>', "", svg)
+          clean_svg = svg.replace('<rect width="512" height="512" fill="#FFFFFF"/>', "")
           full = Image.open(BytesIO(cairosvg.svg2png(bytestring=svg.encode(), output_width=1024, output_height=1024))).convert("RGBA")
           mark = Image.open(BytesIO(cairosvg.svg2png(bytestring=clean_svg.encode(), output_width=1024, output_height=1024))).convert("RGBA")
           bbox = mark.getchannel("A").getbbox()
@@ -178,18 +178,6 @@ jobs:
           background.save("assets/icon-background.png", optimize=True)
           full.save("public/nexo-logo.png", optimize=True)
           print("NEXO : icône 1024 px + premier plan adaptatif centré dans la zone sûre 66 %, fond blanc.")
-          PY
-          mkdir -p assets public
-          base64 --decode ../assets/nexo-icon-original-256.png.b64 > /tmp/nexo-icon-original.png
-          python3 - <<'PY'
-          from PIL import Image
-          source = Image.open("/tmp/nexo-icon-original.png").convert("RGBA")
-          if source.size != (256, 256):
-              raise SystemExit(f"Logo NEXO inattendu : {source.size}")
-          source.save("assets/icon.png", optimize=True)
-          source.save("assets/icon-only.png", optimize=True)
-          source.save("public/nexo-logo.png", optimize=True)
-          print("Source d'icône strictement identique à NEXO GESTION.")
           PY
           npx --yes @capacitor/assets@4.0.0 generate --android
           npx cap sync android
