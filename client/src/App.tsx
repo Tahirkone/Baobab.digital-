@@ -2115,6 +2115,13 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                   <button type="button" className="btn small second" aria-label={"Augmenter la quantité de "+c.name} disabled={qty>=999} onClick={()=>{const next=Math.min(999,qty+1);setCartQty(current=>({...current,[c.id]:next}));setQuantityDraft(current=>({...current,[c.id]:String(next)}));}}>＋</button>
                 </div>
                 <b className="price checkout-line-total">{fcfa(discountedPrice(c.price)*qty)}</b>
+                <button type="button" className="btn small danger checkout-remove-service" aria-label={"Retirer "+c.name+" du panier"} onClick={() => {
+                  setCart(items => items.filter(id => id !== c.id));
+                  setCartQty(current => { const next = { ...current }; delete next[c.id]; return next; });
+                  setQuantityDraft(current => { const next = { ...current }; delete next[c.id]; return next; });
+                  toast(c.name + " retiré du panier.");
+                  if (cartItems.length <= 1) setCheckout(false);
+                }}>✕ Retirer</button>
               </div>;
             })}
           </div>
