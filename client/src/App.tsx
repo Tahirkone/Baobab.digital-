@@ -1721,8 +1721,24 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const discountedPrice = (price: number) => Math.floor(price * (100 - s.discountPercent) / 100);
   const toggleCart = (id: number) => {
     // Une prestation = une commande et une discussion dédiées.
+    // Un second clic sur la prestation sélectionnée la retire, sans relancer le formulaire.
+    if (cart.includes(id)) {
+      setCart([]);
+      setCartQty({});
+      setQuantityDraft({});
+      setCheckout(false);
+      setDesc("");
+      setOrderFiles([]);
+      try {
+        localStorage.setItem("cyber_cart_v1", "[]");
+        localStorage.setItem("cyber_cart_qty_v1", "{}");
+      } catch { /* stockage local facultatif */ }
+      toast("Prestation retirée.");
+      return;
+    }
     setCart([id]);
     setCartQty({ [id]: 1 });
+    setQuantityDraft({});
     try {
       localStorage.setItem("cyber_cart_v1", JSON.stringify([id]));
       localStorage.setItem("cyber_cart_qty_v1", JSON.stringify({ [id]: 1 }));
