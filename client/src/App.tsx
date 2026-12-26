@@ -382,11 +382,6 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const [loyaltyLoading,setLoyaltyLoading]=useState(false);
   const [referralInfo,setReferralInfo]=useState<{code:string;total_referrals:number;rewarded_referrals:number;points_earned:number}|null>(null);
   const [referralLoading,setReferralLoading]=useState(false);
-  const [complaints,setComplaints]=useState<{id:string;order_id:string|null;subject:string;details:string;priority:string;status:string;resolution:string|null;created_at:string}[]>([]);
-  const [complaintLoading,setComplaintLoading]=useState(false);
-  const [complaintSaving,setComplaintSaving]=useState(false);
-  const [complaintForm,setComplaintForm]=useState({subject:"",details:"",order_id:""});
-  useEffect(()=>{if(sub!=="Mes réclamations")return;let alive=true;setComplaintLoading(true);void (async()=>{const {data,error}=await sb.rpc("get_my_cyber_complaints");if(!alive)return;if(error)toast(error.message);setComplaints(data||[]);setComplaintLoading(false);})();return()=>{alive=false;};},[sub,user.id]);
   useEffect(()=>{if(sub!=="Mes points et récompenses")return;let alive=true;setLoyaltyLoading(true);void (async()=>{const [cfg,balance,rewards,entries,requests]=await Promise.all([sb.from("cyber_loyalty_settings").select("enabled").eq("singleton",true).maybeSingle(),sb.from("cyber_loyalty_balances").select("points_balance").eq("client_id",user.id).maybeSingle(),sb.from("cyber_loyalty_rewards").select("id,title,description,points_cost").eq("active",true).order("points_cost"),sb.from("cyber_loyalty_ledger").select("id,entry_type,points_delta,note,created_at").eq("client_id",user.id).order("created_at",{ascending:false}).limit(30),sb.from("cyber_loyalty_redemption_requests").select("reward_id,status").eq("client_id",user.id).eq("status","pending")]);if(!alive)return;const err=cfg.error||balance.error||rewards.error||entries.error||requests.error;if(err)toast(err.message);setLoyaltyInfo({enabled:!!cfg.data?.enabled,balance:Number(balance.data?.points_balance||0),rewards:rewards.data||[],entries:entries.data||[],requests:requests.data||[]});setLoyaltyLoading(false);})();return()=>{alive=false;};},[sub,user.id]);
   useEffect(()=>{if(sub!=="Mon parrainage")return;let alive=true;setReferralLoading(true);void sb.rpc("get_my_cyber_referral_summary").then(({data,error})=>{if(!alive)return;if(error)toast(error.message||"Impossible de charger votre parrainage.");setReferralInfo(data||null);setReferralLoading(false);});return()=>{alive=false;};},[sub,user.id]);
 
@@ -506,7 +501,6 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
   const groups: [string, string[]][] = [
     ["Compte", ["Photo de profil", "Informations personnelles", "Changer mon mot de passe"]],
     ["Sécurité", ["Code PIN"]],
-    ["Assistance", ["Mes réclamations"]],
     ["Préférences", ["Notifications"]],
     ["À propos", ["Mise à jour de l'application"]],
   ];
@@ -571,24 +565,6 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
         <p className="small muted">Bonus de parrainage reçus : {referralInfo.points_earned} points.</p>
       </> : <div className="notice">Le programme de parrainage est momentanément indisponible.</div>}
     </>;
-    else if (sub === "Mes réclamations") content = <>
-      <h2>Mes réclamations</h2>
-      <p className="muted small">Signalez un problème lié à NEXO ou à l’une de vos commandes. Votre réclamation sera visible par l’équipe dans NEXO GESTION.</p>
-      <div className="card">
-        <Field label="Commande concernée (facultatif)"><select value={complaintForm.order_id} onChange={(e)=>setComplaintForm(v=>({...v,order_id:e.target.value}))}><option value="">Aucune commande précise</option>{s.orders.map(o=><option key={o.id} value={o.id}>{o.num}</option>)}</select></Field>
-        <Field label="Objet de la réclamation"><input maxLength={180} value={complaintForm.subject} onChange={(e)=>setComplaintForm(v=>({...v,subject:e.target.value}))} placeholder="Ex. Problème avec ma commande" /></Field>
-        <Field label="Expliquez le problème"><textarea rows={4} maxLength={5000} value={complaintForm.details} onChange={(e)=>setComplaintForm(v=>({...v,details:e.target.value}))} placeholder="Décrivez clairement ce qui s’est passé et ce que vous attendez de NEXO." /></Field>
-        <button className="btn" disabled={complaintSaving||complaintForm.subject.trim().length<3||complaintForm.details.trim().length<10} onClick={async()=>{setComplaintSaving(true);try{const {error}=await sb.rpc("submit_cyber_complaint",{p_subject:complaintForm.subject.trim(),p_details:complaintForm.details.trim(),p_order_id:complaintForm.order_id||null});if(error)throw error;setComplaintForm({subject:"",details:"",order_id:""});const {data, error:loadError}=await sb.rpc("get_my_cyber_complaints");if(loadError)throw loadError;setComplaints(data||[]);toast("Réclamation envoyée à l’équipe NEXO.");}catch(error:any){toast(error?.message||"Impossible d’envoyer la réclamation.");}finally{setComplaintSaving(false);}}}>{complaintSaving?"Envoi…":"Envoyer ma réclamation"}</button>
-      </div>
-      <h3>Suivi de mes réclamations</h3>
-      {complaintLoading?<p className="muted">Chargement…</p>:complaints.length===0?<Empty text="Vous n’avez pas encore déposé de réclamation."/>:complaints.map(c=><article className="card" key={c.id}>
-        <div className="row between"><b>{c.subject}</b><span className="badge">{c.status==="open"?"Reçue":c.status==="investigating"?"En cours d’examen":c.status==="resolved"?"Résolue":c.status==="closed"?"Clôturée":c.status}</span></div>
-        <p className="small muted">{c.details}</p>
-        {c.resolution&&<div className="notice"><b>Réponse de NEXO</b><p className="small">{c.resolution}</p></div>}
-        {c.order_id&&<p className="small muted">Commande : {s.orders.find(o=>o.id===c.order_id)?.num||"Commande associée"}</p>}
-        <p className="small muted">{new Date(c.created_at).toLocaleString("fr-FR")}</p>
-      </article>)}
-    </>;
     else if (sub === "Changer mon mot de passe") content = <>
       <Field label="Nouveau mot de passe"><div className="row"><input type={eye ? "text" : "password"} value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} /><button className="icon-btn" onClick={() => setEye(!eye)}>👁</button></div></Field>
       <Field label="Confirmation"><input type={eye ? "text" : "password"} value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} /></Field>
@@ -612,15 +588,13 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
       <p className="small muted">Important : ce PIN est enregistré localement dans ce navigateur ou cette application. Il ne suit pas votre compte sur un autre téléphone.</p>
     </>;
     else if (sub === "Notifications") content = <>
-      <p className="muted">Recevez les alertes de vos commandes, paiements, documents livrés et nouveaux messages, même lorsque NEXO n’est pas ouvert (sur les appareils compatibles).</p>
-      <div className="row between"><span className="bold">Son des nouvelles notifications</span><Switch on={soundEnabled} set={(value) => { setSoundEnabled(value); localStorage.setItem("cyber_notifications_sound_" + user.id, String(value)); }} /></div>
-      <button className="btn" disabled={pushStatus === "loading" || pushEnabled || (Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true")} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushEnabled ? "Notifications activées" : Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true" ? "Configuration Firebase requise" : "Activer les notifications push"}</button>
-      {pushEnabled && <button className="btn second" disabled={pushStatus === "loading"} onClick={() => void disablePush()}>Désactiver les notifications push</button>}
-      {pushStatus === "registered" && <div className="notice">Cet appareil est enregistré. Les alertes seront envoyées lorsqu’une nouvelle notification sera créée pour votre compte.</div>}
-      {pushStatus === "denied" && <div className="notice">Autorisation refusée. Autorisez les notifications NEXO dans les réglages de votre appareil.</div>}
-      {pushStatus === "unsupported" && <div className="notice">{Capacitor.isNativePlatform() ? "Les notifications de l’APK Android nécessitent encore les identifiants Firebase sécurisés. Cette configuration n’est pas présente dans la compilation actuelle." : "Ce navigateur ne prend pas en charge les notifications push."}</div>}
-      {pushStatus === "error" && <div className="notice">L’activation a échoué. Vérifiez l’autorisation et votre connexion, puis réessayez.</div>}
-      <p className="small muted">Sur iPhone, ajoutez d’abord NEXO à l’écran d’accueil et ouvrez l’application depuis son icône. Sur Android PWA, autorisez les notifications dans le navigateur.</p>
+      <div className="row between"><span className="bold">Son des notifications</span><Switch on={soundEnabled} set={(value) => { setSoundEnabled(value); localStorage.setItem("cyber_notifications_sound_" + user.id, String(value)); }} /></div>
+      <button className="btn" disabled={pushStatus === "loading" || pushEnabled || (Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true")} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushEnabled ? "Notifications activées" : Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true" ? "Configuration Firebase requise" : "Activer les notifications"}</button>
+      {pushEnabled && <button className="btn second" disabled={pushStatus === "loading"} onClick={() => void disablePush()}>Désactiver les notifications</button>}
+      {pushStatus === "registered" && <div className="notice">Notifications activées sur cet appareil.</div>}
+      {pushStatus === "denied" && <div className="notice">Autorisation refusée. Vérifiez les réglages de votre appareil.</div>}
+      {pushStatus === "unsupported" && <div className="notice">{Capacitor.isNativePlatform() ? "Notifications indisponibles dans cette version." : "Notifications non prises en charge par ce navigateur."}</div>}
+      {pushStatus === "error" && <div className="notice">Échec de l’activation. Réessayez.</div>}
     </>;
     else if (sub === "Fond d'écran de l'accueil") content = <>
       <div className="hero" style={{ background: wall || "#F4F7FC" }}><b>{me}</b><div className="small">{user.phone}</div></div>

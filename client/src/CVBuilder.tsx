@@ -361,7 +361,7 @@ export default function CVBuilder({ userId, guest, services, onAuth, onBack, onA
         <div><small>NEXO · CRÉATION</small><strong>Choisissez votre modèle</strong></div>
       </header>
       <section className="cv-models-page">
-      <div className="card cv-choice-card" style={{marginBottom:16,padding:16,borderRadius:16}}><h2 style={{marginTop:0}}>Comment souhaitez-vous obtenir votre CV ?</h2><p className="muted">Choisissez entre la création autonome et la réalisation par notre administration. Les tarifs sont indépendants.</p><div style={{display:"grid",gap:10}}><div><b>Créer mon CV moi-même</b><p className="small muted">Choisissez un modèle, remplissez vos informations et personnalisez votre document. Le tarif autonome est appliqué.</p>{!cvService && <p className="small" role="alert">Cette formule sera disponible dès que NEXO GESTION aura configuré le service « CV autonome ».</p>}</div><div><b>Faire réaliser mon CV par l’administration</b><p className="small muted">Transmettez votre demande à l’équipe NEXO. Le tarif de cette prestation est séparé.</p><button type="button" className="btn second" style={{width:"100%"}} onClick={()=>onAdminRequest?.()}>Confier mon CV à l’administration</button></div></div></div>
+      <div className="cv-admin-option"><button type="button" className="btn second" onClick={()=>onAdminRequest?.()}>Confier mon CV à l’équipe NEXO</button></div>
       <CVVisualEditor screen="gallery" value={form} onChange={setForm} template={template} onTemplateChange={setTemplate} design={design} onDesignChange={setDesign} onTemplateSelected={()=>setWorkspaceTab("editor")} onBackToModels={()=>setWorkspaceTab("models")} />
       </section>
     </>}
