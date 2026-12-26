@@ -2198,6 +2198,8 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 </div>);
     }
 
+    if (tab === 9) return <TrustCenter onBack={() => setTab(0)} onSupport={() => { setTab(2); setMessageOrderNum(null); setSupportOpen(true); }} />;
+
     if (tab === 2) {
       const selected = messageOrders.find((o) => o.num === messageOrderNum);
       if (supportOpen) return <SupportChat user={user} toast={toast} onBack={() => setSupportOpen(false)} />;
@@ -2292,7 +2294,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   };
 
   const isDiscussionInbox = tab === 2 && !messageOrderNum && !supportOpen;
-  const headerContext = detail ? "Détails de commande" : checkout ? "Finaliser ma commande" : ({0:"Accueil",1:"Mes commandes",2:"Messagerie",3:"Commander",4:"Mon compte",5:"Outils documents",6:"Formules et abonnements",7:"Créer un CV",8:"Mes documents"} as Record<number,string>)[tab] || "NEXO";
+  const headerContext = detail ? "Détails de commande" : checkout ? "Finaliser ma commande" : ({0:"Accueil",1:"Mes commandes",2:"Messagerie",3:"Commander",4:"Mon compte",5:"Outils documents",6:"Formules et abonnements",7:"Créer un CV",8:"Mes documents",9:"Confiance et assistance"} as Record<number,string>)[tab] || "NEXO";
   const returnFromDiscussionInbox = () => {
     const target = discussionReturnTab.current === 2 ? 0 : discussionReturnTab.current;
     setTab(target);
@@ -2324,7 +2326,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       {body()}
       {!guest && <nav className="tech-tabbar" aria-label="Navigation principale"><button className={tab === 0 ? "active" : ""} onClick={() => {setTab(0);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_home}><TabIcon label="Accueil"/></ManagedClientIcon></span>Accueil</button><button className={tab === 3 ? "active" : ""} onClick={() => {setTab(3);setOpen(null);setCheckout(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_categories}><TabIcon label="Catégories"/></ManagedClientIcon></span>Commander</button><button aria-label="Mes commandes" className={tab === 1 ? "active" : ""} onClick={() => {setTab(1);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TabIcon label="Mes commandes"/></ManagedClientIcon></span>Commandes</button><button className={tab === 2 ? "active" : ""} onClick={() => {setTab(2);setOpen(null);setMessageOrderNum(null);setSupportOpen(false);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_messages}><TabIcon label="Messagerie"/></ManagedClientIcon></span>Messages</button><button className={tab === 4 ? "active" : ""} onClick={() => {setTab(4);setOpen(null);}}><span><ManagedClientIcon src={s.clientIconConfig.nav_account}><TabIcon label="Compte"/></ManagedClientIcon></span>Compte</button></nav>}
       {sheet && (!guest || sheet === "panier") && <Sheet title={({ menu: "Menu NEXO", prest: "Prestations", panier: "Mon panier", aide: "Assistance NEXO", msgs: "Messages", news: "Actualités et offres", promotions: "Promotions NEXO", pay: "Moyens de paiement" } as Record<string, string>)[sheet]} close={() => setSheet(false)}>
-        {sheet === "menu" && <div className="tech-menu-list"><button onClick={() => {setSheet(false);setTab(1);}}><span className="tech-menu-icon"><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TechIcon name="doc"/></ManagedClientIcon></span><b>Mes commandes</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(2);}}><span className="tech-menu-icon"><ManagedClientIcon src={s.clientIconConfig.menu_messages}><TechIcon name="messages"/></ManagedClientIcon></span><b>Mes discussions</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(3);}}><span className="tech-menu-icon"><ManagedClientIcon src={s.clientIconConfig.menu_services}><TechIcon name="catalog"/></ManagedClientIcon></span><b>Services et matériels</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(5);}}><span className="tech-menu-icon"><TechIcon name="doc"/></span><b>Outils documents</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(7);}}><span className="tech-menu-icon"><TechIcon name="doc"/></span><b>Créer un CV</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(8);}}><span className="tech-menu-icon"><TechIcon name="doc"/></span><b>Ma bibliothèque de documents</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(6);}}><span className="tech-menu-icon"><TechIcon name="catalog"/></span><b>Formules et abonnements</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(4);}}><span className="tech-menu-icon"><ManagedClientIcon src={s.clientIconConfig.menu_account}><TechIcon name="account"/></ManagedClientIcon></span><b>Mon compte</b><span className="tech-menu-chevron">›</span></button></div>}
+        {sheet === "menu" && <div className="tech-menu-list"><button onClick={() => {setSheet(false);setTab(1);}}><span className="tech-menu-icon"><ManagedClientIcon src={s.clientIconConfig.menu_orders}><TechIcon name="doc"/></ManagedClientIcon></span><b>Mes commandes</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(2);}}><span className="tech-menu-icon"><ManagedClientIcon src={s.clientIconConfig.menu_messages}><TechIcon name="messages"/></ManagedClientIcon></span><b>Mes discussions</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(3);}}><span className="tech-menu-icon"><ManagedClientIcon src={s.clientIconConfig.menu_services}><TechIcon name="catalog"/></ManagedClientIcon></span><b>Services et matériels</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(5);}}><span className="tech-menu-icon"><TechIcon name="doc"/></span><b>Outils documents</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(7);}}><span className="tech-menu-icon"><TechIcon name="doc"/></span><b>Créer un CV</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(8);}}><span className="tech-menu-icon"><TechIcon name="doc"/></span><b>Ma bibliothèque de documents</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(6);}}><span className="tech-menu-icon"><TechIcon name="catalog"/></span><b>Formules et abonnements</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(4);}}><span className="tech-menu-icon"><ManagedClientIcon src={s.clientIconConfig.menu_account}><TechIcon name="account"/></ManagedClientIcon></span><b>Mon compte</b><span className="tech-menu-chevron">›</span></button><button onClick={() => {setSheet(false);setTab(9);}}><span className="tech-menu-icon"><TechIcon name="help"/></span><b>Confiance et assistance</b><span className="tech-menu-chevron">›</span></button></div>}
         {sheet === "notifications" && <div className="notifications-list">
           {s.notifications.length === 0 ? <Empty text="Aucune notification" /> : s.notifications.map((n) => {
             const order = n.order_id ? s.orders.find((o) => o.id === n.order_id) : undefined;
@@ -2397,6 +2399,36 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       </Sheet>}
     </>
   );
+}
+
+
+function TrustCenter({ onSupport, onBack }: { onSupport: () => void; onBack: () => void }) {
+  const sections = [
+    { icon: "①", title: "1. Une commande suivie", body: "Chaque prestation possède sa propre commande et sa discussion. Vous retrouvez au même endroit les explications, les fichiers transmis, les réponses de l’équipe et l’évolution du traitement." },
+    { icon: "②", title: "2. Un prix expliqué avant le règlement", body: "Envoyez votre demande et échangez avec l’équipe. Le montant à régler doit être indiqué dans les détails de la commande. Ne payez jamais sur la base d’un message ou d’un numéro non confirmé dans votre commande." },
+    { icon: "③", title: "3. Paiement et confirmation", body: "Le paiement en ligne proposé dans le parcours de commande utilise la page sécurisée du prestataire de paiement. Après le règlement, NEXO vérifie le retour de paiement avant d’afficher une confirmation. En cas de doute, vérifiez le statut de la commande et contactez l’équipe avant de payer une seconde fois." },
+    { icon: "④", title: "4. Annulation et réclamation", body: "Si vous souhaitez annuler, envoyez une demande depuis les détails de la commande en précisant le motif. L’équipe l’examine : une commande n’est pas supprimée de l’historique. Certaines situations de paiement peuvent empêcher une annulation immédiate." },
+    { icon: "⑤", title: "5. Vos informations et documents", body: "Les informations de compte, les détails de commande et les pièces jointes servent à traiter vos demandes et à assurer le suivi. Transmettez uniquement les informations nécessaires à votre prestation. Évitez d’envoyer des mots de passe, codes PIN ou informations bancaires confidentielles." },
+    { icon: "⑥", title: "6. Délais et qualité", body: "Le délai dépend de la prestation et des informations reçues. Attendez la confirmation de l’équipe dans la discussion de votre commande avant de considérer un délai comme garanti. Vous pouvez demander une précision ou signaler un problème dans cette même discussion." },
+  ];
+  return <main className="screen" style={{ paddingBottom: 28 }}>
+    <button className="back" onClick={onBack}>‹ Retour</button>
+    <section className="card" style={{ border: "1px solid var(--line, #e5eaf2)", padding: 18 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}><Logo url="/nexo-icon.svg" size={44}/><div><h1 style={{ margin: 0, fontSize: 22 }}>Confiance et assistance</h1><div className="small muted">Les informations utiles avant et après votre commande</div></div></div>
+      <p className="muted">NEXO vous permet de demander une prestation, d’échanger avec l’équipe et de suivre son traitement depuis votre espace client.</p>
+      <button className="btn" style={{ width: "100%" }} onClick={onSupport}>Écrire à l’équipe NEXO</button>
+    </section>
+    {sections.map((item) => <section className="card" key={item.title} style={{ padding: 16 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}><span aria-hidden="true" style={{ color: "var(--primary)", fontWeight: 800, fontSize: 20 }}>{item.icon}</span><h2 style={{ margin: 0, fontSize: 17 }}>{item.title}</h2></div>
+      <p style={{ marginBottom: 0, lineHeight: 1.65 }}>{item.body}</p>
+    </section>)}
+    <section className="card" style={{ padding: 16 }}>
+      <h2 style={{ marginTop: 0 }}>Besoin d’aide ?</h2>
+      <p className="muted">Pour une question générale, écrivez à l’équipe NEXO. Pour un problème lié à une prestation, ouvrez plutôt la discussion de cette commande afin que l’équipe retrouve directement votre dossier.</p>
+      <button className="btn second" style={{ width: "100%" }} onClick={onSupport}>Ouvrir l’assistance</button>
+    </section>
+    <p className="small muted" style={{ textAlign: "center", padding: "0 10px" }}>Ces informations résument le fonctionnement actuel de NEXO. Les coordonnées officielles, les conditions juridiques détaillées et la politique de confidentialité complète devront être publiées après validation par l’administration.</p>
+  </main>;
 }
 
 /* ================= Application (connexion Supabase, PIN, un seul backend) ================= */
