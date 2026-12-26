@@ -2406,6 +2406,21 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
 function TrustCenter({ onSupport, onBack }: { onSupport: () => void; onBack: () => void }) {
   const [page, setPage] = useState<"home" | "terms" | "privacy" | "reviews" | "gallery">("home");
+  const [publicReviews, setPublicReviews] = useState<{id:string;rating:number;comment:string|null;published_at:string}[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  useEffect(() => {
+    if (page !== "reviews") return;
+    let active = true;
+    setReviewsLoading(true);
+    void sb.from("cyber_public_order_reviews").select("id,rating,comment,published_at").order("published_at", { ascending: false }).limit(30)
+      .then(({data,error}) => {
+        if (!active) return;
+        if (error) console.warn("NEXO public reviews:", error.message);
+        setPublicReviews(data || []);
+        setReviewsLoading(false);
+      });
+    return () => { active = false; };
+  }, [page]);
   const whatsapp = "https://wa.me/22645478207?text=" + encodeURIComponent("Bonjour NEXO Group, j’ai besoin d’une information.");
   const email = "mailto:contact.nexogroup1@gmail.com?subject=" + encodeURIComponent("Demande d'information - NEXO");
   const title = page === "terms" ? "Conditions d’utilisation" : page === "privacy" ? "Politique de confidentialité" : page === "reviews" ? "Avis clients" : page === "gallery" ? "Réalisations" : "Confiance et assistance";
@@ -2450,7 +2465,7 @@ function TrustCenter({ onSupport, onBack }: { onSupport: () => void; onBack: () 
         <h2>5. Vos demandes</h2><p>Pour demander une information, signaler une erreur ou exercer une demande relative à vos données, contactez NEXO Group à contact.nexogroup1@gmail.com ou au +226 45 47 82 07. Pour une demande liée à une commande, utilisez de préférence sa discussion dédiée.</p>
         <h2>6. Version et transparence</h2><p>Cette notice résume les traitements visibles dans l’application. Elle devra être complétée après validation des durées de conservation, des prestataires, de l’adresse de l’exploitant et des procédures applicables.</p>
       </div>}
-      {page === "reviews" && <><h2>Avis après une commande</h2><p>Un client peut déposer une note et un commentaire après la clôture de sa commande et la confirmation du paiement intégral lorsqu’un montant est dû. Les avis sont actuellement conservés dans l’espace privé ; ils ne sont pas affichés publiquement dans cette version.</p><p className="muted small">Aucun témoignage fictif n’est présenté comme un avis réel.</p></>}
+      {page === "reviews" && <><h2>Avis clients</h2><p>Les avis publiés ci-dessous ont été déposés après une commande et affichés avec l’accord du client, après validation par NEXO Group.</p>{reviewsLoading ? <p className="muted">Chargement des avis…</p> : publicReviews.length === 0 ? <p className="muted">Aucun avis public validé pour le moment.</p> : publicReviews.map((review)=><article className="list-row" key={review.id} style={{display:"block",padding:"12px 0"}}><b style={{color:"var(--primary)"}}>{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</b>{review.comment && <p style={{margin:"6px 0"}}>{review.comment}</p>}<div className="small muted">{new Date(review.published_at).toLocaleDateString("fr-FR")}</div></article>)}<p className="muted small">Aucun témoignage fictif n’est présenté comme un avis réel.</p></>}
       {page === "gallery" && <><h2>Nos réalisations</h2><p>La galerie publique n’est pas encore alimentée par un catalogue de travaux réels validés. Elle sera publiée lorsque NEXO Group aura ajouté des réalisations authentiques et obtenu les autorisations nécessaires pour montrer les visuels.</p><p className="muted small">Aucune image illustrative n’est présentée comme un travail réellement effectué pour un client.</p></>}
     </section>
     {page === "home" && <>
