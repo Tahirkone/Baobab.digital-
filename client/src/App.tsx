@@ -2101,7 +2101,22 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         <div className="screen">
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
           <h1>Finaliser ma commande</h1>
-          <div className="card"><h2>Prestation choisie</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name}</b><div className="price">{servicePriceLabel(c)}</div></div></div>)}</div>
+          <div className="card">
+            <h2>Prestation choisie</h2>
+            <p className="small muted">Indiquez directement la quantité souhaitée pour cette prestation.</p>
+            {cartItems.map((c) => {
+              const qty = Math.max(1, Math.min(999, Math.floor(Number(cartQty[c.id]) || 1)));
+              return <div key={c.id} className="list-row checkout-quantity-row">
+                <div className="grow"><b>{c.name}</b><div className="small muted">{servicePriceLabel(c)} · Prix unitaire</div></div>
+                <div className="checkout-quantity-control" aria-label={"Quantité pour "+c.name}>
+                  <button type="button" className="btn small second" aria-label={"Diminuer la quantité de "+c.name} disabled={qty<=1} onClick={()=>setCartQty(current=>({...current,[c.id]:Math.max(1,qty-1)}))}>−</button>
+                  <input aria-label={"Quantité de "+c.name} type="number" inputMode="numeric" min="1" max="999" step="1" value={qty} onChange={event=>{const raw=event.currentTarget.value;if(raw===""){setCartQty(current=>({...current,[c.id]:1}));return;}const value=Number(raw);if(Number.isFinite(value))setCartQty(current=>({...current,[c.id]:Math.max(1,Math.min(999,Math.floor(value)))}));}} />
+                  <button type="button" className="btn small second" aria-label={"Augmenter la quantité de "+c.name} disabled={qty>=999} onClick={()=>setCartQty(current=>({...current,[c.id]:Math.min(999,qty+1)}))}>＋</button>
+                </div>
+                <b className="price checkout-line-total">{fcfa(discountedPrice(c.price)*qty)}</b>
+              </div>;
+            })}
+          </div>
           <div className="card">
             <h2>Documents et photos (facultatif)</h2>
             <p className="small muted">Ajoutez les fichiers utiles à votre demande dès maintenant : PDF, Word ou photos. Vous pouvez en joindre jusqu’à 8.</p>
