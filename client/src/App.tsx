@@ -2121,7 +2121,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             </div>)}
           </div>
           <Field label="Expliquez votre demande"><textarea required value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Décrivez précisément ce que vous souhaitez…" /></Field>
-          <div className="row between"><span className="small muted">Total du catalogue avec livraison</span><b>{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
+          <div className="row between"><span className="small muted">Total de la commande</span><b>{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
           <button className="btn" disabled={!desc.trim()} onClick={send}>Créer la commande et ouvrir la discussion</button>
         </div>);
       return (
