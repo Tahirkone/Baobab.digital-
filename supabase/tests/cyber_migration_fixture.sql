@@ -1,6 +1,7 @@
 -- Minimal PostgreSQL schema fixture for validating the new CYBER migrations.
 -- This is a disposable CI database, never the Supabase production database.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE PUBLICATION supabase_realtime;
 
 DO $$ BEGIN CREATE ROLE anon NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE ROLE authenticated NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
