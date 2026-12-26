@@ -11,7 +11,6 @@ type Subscription = {
   payment_reference: string | null; admin_note: string | null; created_at: string;
 };
 type Client = { id: string; name: string; phone: string };
-type PaymentForm = { method: string; reference: string };
 type Service = { id: string; code: string; name: string; unit_label: string; active: boolean };
 type Entitlement = { id: string; plan_id: string; service_id: string; quota: number | null; max_units_per_action: number | null; enabled: boolean };
 type EntitlementForm = { quota: string; max: string; enabled: boolean };
@@ -21,14 +20,13 @@ const isUnlimitedQuota = (value: string) => ["illimite","illimité","infinite","
 const quotaToDatabase = (value: string): number | null => value.trim()==="" || isUnlimitedQuota(value) ? null : Number(value);
 
 const money = (value: number) => value.toLocaleString("fr-FR") + " FCFA";
-const methodLabel: Record<string,string> = { orange_money: "Orange Money", moov_money: "Moov Money", cash: "Espèces" };
+const methodLabel: Record<string,string> = { sebpay: "SEBPAY", orange_money: "Orange Money", moov_money: "Moov Money", cash: "Espèces" };
 
 export default function SubscriptionAdmin({ clients, toast, back }: {
   clients: Client[]; toast: (message: string) => void; back: () => void;
 }) {
   const [plans,setPlans] = useState<Plan[]>([]);
   const [requests,setRequests] = useState<Subscription[]>([]);
-  const [forms,setForms] = useState<Record<string,PaymentForm>>({});
   const [loading,setLoading] = useState(true);
   const [busy,setBusy] = useState("");
   const [editing,setEditing] = useState<Record<string,PlanEdit>>({});
@@ -195,44 +193,11 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
     finally { setBusy(""); }
   };
 
-  const activate = async (request:Subscription) => {
-    const form = forms[request.id] || {method:"orange_money",reference:""};
-    const plan = plans.find(p=>p.id===request.plan_id);
-    if(!plan || !plan.price_fcfa || !plan.duration_days) { toast("Cette formule n’a pas de prix ou de durée configuré."); return; }
-    if(!form.reference.trim()) { toast("Saisissez la référence de paiement vérifiée."); return; }
-    const starts = new Date();
-    const ends = new Date(starts.getTime()+plan.duration_days*24*60*60*1000);
-    setBusy(request.id);
-    try {
-      const {error} = await sb.from("cyber_subscriptions").update({
-        status:"active",price_paid_fcfa:plan.price_fcfa,starts_at:starts.toISOString(),ends_at:ends.toISOString(),
-        payment_method:form.method,payment_reference:form.reference.trim(),updated_at:starts.toISOString()
-      }).eq("id",request.id).eq("status","pending");
-      if(error) throw error;
-      toast("Abonnement activé après confirmation du paiement.");
-      await refresh();
-    } catch(e:any) { toast(e?.message || "Impossible d’activer cet abonnement."); }
-    finally { setBusy(""); }
-  };
-
-  const cancel = async (request:Subscription) => {
-    if(!window.confirm("Refuser cette demande d’abonnement ?")) return;
-    setBusy(request.id);
-    try {
-      const {error} = await sb.from("cyber_subscriptions").update({status:"cancelled",admin_note:"Demande refusée par CYBER",updated_at:new Date().toISOString()}).eq("id",request.id).eq("status","pending");
-      if(error) throw error;
-      toast("Demande refusée.");
-      await refresh();
-    } catch(e:any) { toast(e?.message || "Impossible de refuser la demande."); }
-    finally { setBusy(""); }
-  };
-
   const clientLabel=(id:string)=>clients.find(c=>c.id===id)?.name || "Client";
-  const pending=requests.filter(x=>x.status==="pending");
   return <div className="screen">
     <button className="back" onClick={back}>‹ Retour</button>
     <h1>Abonnements CYBER</h1>
-    <p className="muted">Configurez les formules et traitez les demandes. Activez un abonnement uniquement après avoir vérifié le paiement reçu.</p>
+    <p className="muted">Configurez les formules. Le client paie directement en ligne et son abonnement s’active automatiquement après confirmation du paiement.</p>
     {loading ? <p>Chargement…</p> : <>
       <section className="card" style={{border:"1px solid #cfe0f5",borderRadius:22,background:"linear-gradient(150deg,#f7fbff,#fff)",padding:18}}>
         <h2 style={{marginTop:0}}>Créer un abonnement</h2>
@@ -279,22 +244,8 @@ export default function SubscriptionAdmin({ clients, toast, back }: {
         </article>;})}
       </section>
       <section className="card">
-        <h2>Demandes en attente ({pending.length})</h2>
-        {pending.length===0 ? <p className="muted">Aucune demande en attente.</p> : pending.map(request=>{
-          const form=forms[request.id] || {method:"orange_money",reference:""};
-          const plan=plans.find(p=>p.id===request.plan_id);
-          return <article key={request.id} className="card" style={{margin:"12px 0",padding:14}}>
-            <b>{clientLabel(request.client_id)} · {plan?.name || "Formule"}</b>
-            <p className="small muted">{money(plan?.price_fcfa || 0)} · {plan?.duration_days || "—"} jours · {new Date(request.created_at).toLocaleString("fr-FR")}</p>
-            <div className="small muted">Téléphone : {clients.find(c=>c.id===request.client_id)?.phone || "Non renseigné"}</div>
-            <label className="field"><span>Moyen de paiement vérifié</span><select value={form.method} onChange={e=>setForms(v=>({...v,[request.id]:{...form,method:e.target.value}}))}><option value="orange_money">Orange Money</option><option value="moov_money">Moov Money</option><option value="cash">Espèces</option></select></label>
-            <label className="field"><span>Référence / preuve vérifiée</span><input value={form.reference} onChange={e=>setForms(v=>({...v,[request.id]:{...form,reference:e.target.value}}))} placeholder="Référence de transaction" maxLength={120}/></label>
-            <div className="row" style={{gap:8,flexWrap:"wrap"}}>
-              <button className="btn small" disabled={busy===request.id} onClick={()=>void activate(request)}>{busy===request.id?"Traitement…":"Confirmer le paiement et activer"}</button>
-              <button className="btn small second" disabled={busy===request.id} onClick={()=>void cancel(request)}>Refuser</button>
-            </div>
-          </article>;
-        })}
+        <h2>Activation automatique</h2>
+        <p className="small muted">Les abonnements achetés en ligne sont activés automatiquement dès que SEBPAY confirme le paiement. Aucune validation manuelle n’est nécessaire.</p>
       </section>
       <section className="card">
         <h2>Historique des abonnements</h2>

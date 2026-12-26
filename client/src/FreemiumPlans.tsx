@@ -37,7 +37,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       setServices((s.data || []) as Service[]);
       setEntitlements((e.data || []) as Entitlement[]);
       if (!guest && userId) {
-        const sub = await sb.from("cyber_subscriptions").select("plan_id,status,price_paid_fcfa,starts_at,ends_at").eq("client_id", userId).in("status", ["active", "suspended", "pending"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        const sub = await sb.from("cyber_subscriptions").select("plan_id,status,price_paid_fcfa,starts_at,ends_at").eq("client_id", userId).in("status", ["active", "suspended"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
         if (!live) return;
         if (!sub.error) setSubscription(sub.data as Subscription | null);
       }
@@ -109,10 +109,10 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       </header>
 
       {!guest && subscription && <div className="cp-state">
-        <span className="cp-state-icon">{subscription.status === "pending" ? "…" : "✓"}</span>
+        <span className="cp-state-icon">{"✓"}</span>
         <div>
-          <strong>{subscription.status === "pending" ? "Demande en attente" : planName(subscription.plan_id)}</strong>
-          <small>{subscription.status === "pending" ? "En attente de paiement et d’activation" : "Actif · " + money(subscription.price_paid_fcfa)}</small>
+          <strong>{planName(subscription.plan_id)}</strong>
+          <small>{"Actif · " + money(subscription.price_paid_fcfa)}</small>
           {subscription.ends_at && <small>Renouvellement à effectuer avant le {dateLabel(subscription.ends_at)}</small>}
         </div>
       </div>}
@@ -137,8 +137,8 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
             const quota = ent.quota === null ? "Illimité" : ent.quota + " " + service.unit_label + (ent.quota > 1 ? "s" : "");
             return <li key={ent.service_id}><span className="cp-tick">✓</span><span><strong>{service.name}</strong><br/><span className="cp-muted">{quota}</span></span></li>;
           })}</ul> : <p className="cp-muted">Avantages en cours de configuration.</p>}
-          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "pending" || subscription?.status === "active" || checkingPayment} onClick={() => void choosePlan(plan)}>
-            {requesting && selectedPlan === plan.id ? "Traitement…" : checkingPayment ? "Vérification…" : subscription?.status === "pending" ? "Paiement en attente" : subscription?.status === "active" ? "Abonnement actif" : configured ? "Payer avec SEBPAY" : "Indisponible"}
+          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "active" || checkingPayment} onClick={() => void choosePlan(plan)}>
+            {requesting && selectedPlan === plan.id ? "Traitement…" : checkingPayment ? "Vérification…" : subscription?.status === "active" ? "Abonnement actif" : configured ? "S’abonner · payer" : "Indisponible"}
           </button>
         </section>;
       })}

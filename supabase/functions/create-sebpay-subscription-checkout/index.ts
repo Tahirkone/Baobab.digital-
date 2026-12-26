@@ -21,11 +21,43 @@ Deno.serve(async(req)=>{
   if(planError||!plan||!Number.isSafeInteger(Number(plan.price_fcfa))||Number(plan.price_fcfa)<200||!Number.isSafeInteger(Number(plan.duration_days))||Number(plan.duration_days)<=0) return json({error:"Cette formule n'est pas disponible ou son tarif est incorrect."},409);
   const {data:active}=await admin.from("cyber_subscriptions").select("id").eq("client_id",user.id).eq("status","active").or("ends_at.is.null,ends_at.gt."+new Date().toISOString()).limit(1).maybeSingle();
   if(active) return json({error:"Vous avez déjà un abonnement actif."},409);
-  const {data:sub,error:subError}=await admin.from("cyber_subscriptions").insert({client_id:user.id,plan_id:plan.id,status:"pending",price_paid_fcfa:0}).select("id").single();
-  if(subError||!sub) return json({error:"Impossible de préparer l'abonnement."},500);
+  const {data:pendingSub,error:pendingSubError}=await admin.from("cyber_subscriptions").select("id,plan_id").eq("client_id",user.id).eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(pendingSubError) return json({error:"Impossible de vérifier un paiement déjà commencé."},500);
+  let subscriptionId:string;
+  if(pendingSub){
+    const {data:pendingPayment,error:pendingPaymentError}=await admin.from("cyber_subscription_payments").select("id,provider_ref,external_reference,amount_fcfa,status").eq("subscription_id",pendingSub.id).eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if(pendingPaymentError) return json({error:"Impossible de vérifier le paiement en cours."},500);
+    if(pendingPayment){
+      if(pendingSub.plan_id!==plan.id) return json({error:"Un paiement est déjà en cours pour une autre formule. Reprenez ce paiement avant de changer de formule."},409);
+      if(pendingPayment.provider_ref){
+        let checkResponse:Response;
+        try{checkResponse=await fetch("https://newapi.sebpay.bj/api/v1/checkout/sessions/"+encodeURIComponent(pendingPayment.provider_ref),{headers:{"X-Public-Key":pk,"X-Secret-Key":sk,"Accept":"application/json"}});}catch{return json({error:"Impossible de retrouver votre paiement en cours. Réessayez dans un instant."},502);}
+        const checkPayload=await checkResponse.json().catch(()=>({}));
+        const existing=checkPayload?.data?.session??checkPayload?.data??checkPayload?.session??checkPayload;
+        if(!checkResponse.ok||existing.id!==pendingPayment.provider_ref||existing.external_reference!==pendingPayment.external_reference||Number(existing.amount)!==Number(pendingPayment.amount_fcfa)||existing.currency!=="XOF") return json({error:"La session de paiement existante n'a pas pu être vérifiée."},502);
+        if(existing.transaction_status==="approved"){
+          const {error:confirmError}=await admin.rpc("confirm_cyber_subscription_payment",{p_payment_id:pendingPayment.id,p_provider_ref:pendingPayment.provider_ref,p_event_id:"resume-"+pendingPayment.provider_ref});
+          if(confirmError) return json({error:"Paiement confirmé, mais l'activation doit être vérifiée. Ne payez pas une seconde fois."},500);
+          return json({paid:true});
+        }
+        if(existing.status!=="expired"&&typeof existing.checkout_url==="string"&&existing.checkout_url.startsWith("https://")) return json({checkout_url:existing.checkout_url,payment_id:pendingPayment.id,resumed:true});
+      }
+      const {error:failedPaymentError}=await admin.from("cyber_subscription_payments").update({status:"failed"}).eq("id",pendingPayment.id).eq("status","pending");
+      if(failedPaymentError) return json({error:"Impossible de clôturer l'ancienne session de paiement."},500);
+    }
+    if(pendingSub.plan_id!==plan.id){
+      const {error:planUpdateError}=await admin.from("cyber_subscriptions").update({plan_id:plan.id,price_paid_fcfa:0,updated_at:new Date().toISOString()}).eq("id",pendingSub.id).eq("status","pending");
+      if(planUpdateError) return json({error:"Impossible de mettre à jour la formule choisie."},500);
+    }
+    subscriptionId=pendingSub.id;
+  }else{
+    const {data:sub,error:subError}=await admin.from("cyber_subscriptions").insert({client_id:user.id,plan_id:plan.id,status:"pending",price_paid_fcfa:0}).select("id").single();
+    if(subError||!sub) return json({error:"Impossible de préparer l'abonnement."},500);
+    subscriptionId=sub.id;
+  }
   const externalReference="NEXO-SUB-"+crypto.randomUUID();
-  const {data:payment,error:paymentError}=await admin.from("cyber_subscription_payments").insert({subscription_id:sub.id,provider:"sebpay",external_reference:externalReference,amount_fcfa:Number(plan.price_fcfa),duration_days:Number(plan.duration_days),currency:"XOF",status:"pending"}).select("id").single();
-  if(paymentError||!payment){await admin.from("cyber_subscriptions").delete().eq("id",sub.id).eq("status","pending");return json({error:"Impossible de préparer le paiement."},500);}
+  const {data:payment,error:paymentError}=await admin.from("cyber_subscription_payments").insert({subscription_id:subscriptionId,provider:"sebpay",external_reference:externalReference,amount_fcfa:Number(plan.price_fcfa),duration_days:Number(plan.duration_days),currency:"XOF",status:"pending"}).select("id").single();
+  if(paymentError||!payment) return json({error:"Impossible de préparer le paiement."},500);
   const base=new URL(clientUrl);
   const redirect=new URL(base.toString());redirect.searchParams.set("subscription_payment","return");redirect.searchParams.set("payment_id",payment.id);
   const cancel=new URL(base.toString());cancel.searchParams.set("subscription_payment","cancel");cancel.searchParams.set("payment_id",payment.id);
