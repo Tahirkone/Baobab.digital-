@@ -237,6 +237,14 @@ export function useCyber(role: string, userId: string) {
     }
   }, [role, userId]);
   useEffect(() => {
+    if (role !== "admin") return;
+    const refreshWhileVisible = () => { if (document.visibilityState === "visible") void reload(); };
+    const timer = window.setInterval(refreshWhileVisible, 20000);
+    document.addEventListener("visibilitychange", refreshWhileVisible);
+    window.addEventListener("focus", refreshWhileVisible);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", refreshWhileVisible); window.removeEventListener("focus", refreshWhileVisible); };
+  }, [role, reload]);
+  useEffect(() => {
     let active = true;
     loadStore(role, userId).then((next) => {
       if (!active) return;

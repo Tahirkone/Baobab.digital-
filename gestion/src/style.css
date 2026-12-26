@@ -2381,3 +2381,32 @@ body { background:var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Rob
   .header { padding-left:12px; padding-right:12px; }
   .tab { font-size:9px; }
 }
+
+
+/* NEXO GESTION — centre de pilotage clair et alertes visibles */
+.nexo-urgent-panel { margin:14px 0 18px; padding:16px; border:1px solid var(--border); border-radius:18px; background:#fff; box-shadow:var(--shadow); }
+.nexo-urgent-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; }
+.nexo-urgent-head h2 { margin:0 0 3px; color:var(--dark); font-size:18px; }
+.nexo-urgent-head span { color:var(--muted); font-size:12px; }
+.nexo-notification-link { display:flex; align-items:center; gap:6px; padding:8px 10px; border:1px solid var(--border); border-radius:10px; background:#fff; color:var(--primary); font-size:11px; font-weight:750; }
+.nexo-urgent-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.nexo-urgent-grid button { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; padding:12px; border:1px solid var(--border); border-radius:13px; background:var(--bg); text-align:left; color:var(--text); }
+.nexo-urgent-number { color:var(--primary); font-size:25px; font-weight:850; line-height:1.1; }
+.nexo-urgent-grid button > span:nth-child(2) { font-size:12px; font-weight:750; }
+.nexo-urgent-grid small { color:var(--muted); font-size:10px; }
+.nexo-latest-alerts { margin-top:14px; border-top:1px solid var(--border); padding-top:11px; }
+.nexo-latest-title { margin-bottom:7px; color:var(--dark); font-size:12px; font-weight:800; }
+.nexo-latest-alerts button { display:flex; align-items:center; gap:9px; width:100%; padding:8px 2px; border:0; border-bottom:1px solid #edf0f5; background:transparent; text-align:left; }
+.nexo-alert-dot { width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:var(--primary); }
+.nexo-alert-dot.read { background:#cbd5e1; }
+.nexo-alert-copy { display:flex; flex:1; flex-direction:column; min-width:0; gap:2px; }
+.nexo-alert-copy b { overflow:hidden; color:var(--dark); font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+.nexo-alert-copy small { overflow:hidden; color:var(--muted); font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.nexo-latest-alerts time { color:var(--muted); font-size:10px; }
+.nexo-notification-row { border-radius:12px; margin:5px 0; }
+@media(max-width:640px) {
+ .nexo-urgent-panel { padding:13px; }
+ .nexo-urgent-head { align-items:flex-start; flex-direction:column; }
+ .nexo-urgent-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .nexo-urgent-grid button { padding:11px; }
+}
