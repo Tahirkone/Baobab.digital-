@@ -512,7 +512,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
   };
   return <section className={"support-inbox-page " + (mobileThreadOpen ? "mobile-thread-open" : "mobile-inbox-open")}>
     <div className="support-inbox-heading">
-      <div><span className="support-eyebrow">MESSAGERIE CLIENTS</span><h2>Boîte de réception</h2><p>{unreadTotal ? unreadTotal + " message(s) non lu(s)" : "Tous les messages clients sont lus."}</p></div>
+      <div><h2>Messages clients</h2>{unreadTotal > 0 && <p>{unreadTotal} non lu(s)</p>}</div>
       <button className="btn small second support-refresh" onClick={refresh}>↻ Actualiser</button>
     </div>
     <div className="support-inbox-layout">
@@ -535,11 +535,11 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
         </div>
       </aside>
       <section className="support-conversation-panel">
-        {!selected ? <div className="support-no-selection"><span>👤</span><b>Sélectionne un client</b><p>Choisis un client dans la liste pour ouvrir son espace privé.</p></div> : <>
+        {!selected ? <div className="support-no-selection"><span>👤</span><b>Sélectionne un client</b></div> : <>
           <header className="support-conversation-header">
             <button type="button" className="support-mobile-back" aria-label="Retour aux conversations" onClick={() => setMobileThreadOpen(false)}>‹</button>
             <span className="support-avatar large">{(client?.name || client?.phone || "C").trim().charAt(0).toUpperCase()}</span>
-            <div className="grow"><b>{client?.name || "Client sans nom"}</b><small>{client?.phone || "Téléphone non renseigné"} · Réf. client : {clientRef(selected)} · Support général</small></div>
+            <div className="grow"><b>{client?.name || "Client sans nom"}</b><small>{client?.phone || "Téléphone non renseigné"} · Réf. client : {clientRef(selected)}</small></div>
             {whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace NEXO (réf. ${clientRef(selected)}).`) && <a className="btn small second" href={whatsappHref(client?.phone || "", `Bonjour ${client?.name || ""}, nous vous contactons au sujet de votre espace NEXO (réf. ${clientRef(selected)}).`)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
             <span className="support-status"><i /> Conversation</span>
           </header>
@@ -1179,7 +1179,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
     if (tab === 3) return (
       <div className="screen">
-        <h1>Finances</h1><p className="muted">Paiements reçus et dépenses.</p>
+        <h1>Finances</h1>
         <div className="chips"><button className={`chip ${fin === "p" ? "on" : ""}`} onClick={() => setFin("p")}>Paiements</button>
           <button className={`chip ${fin === "d" ? "on" : ""}`} onClick={() => setFin("d")}>Dépenses</button></div>
         <div className="stat sold"><span className="small">Solde actuel</span><b>{fcfa(s.recettes - s.depenses)}</b></div>
@@ -1196,7 +1196,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className="btn" disabled={!exp.label.trim() || !Number(exp.amount) || Number(exp.amount) <= 0} onClick={() => ok(act.addExpense(exp.label.trim(), Number(exp.amount), exp.date), Number(exp.amount) >= 25000 ? "Demande envoyée : les deux PDG doivent valider cette dépense." : "Dépense enregistrée").then(() => setExp({ label: "", amount: "", date: today() }))}>{Number(exp.amount) >= 25000 ? "Demander les validations" : "Enregistrer la dépense"}</button>
             <p className="muted small">À partir de 25 000 FCFA, deux validations distinctes des PDG sont obligatoires avant l'enregistrement.</p></div>
           <h2>Dépenses en attente de validation</h2>
-          {s.expenseRequests.filter((r) => r.status === "pending").length === 0 ? <Empty text="Aucune dépense en attente" /> : s.expenseRequests.filter((r) => r.status === "pending").map((r) => <div key={r.id} className="list-row"><div className="grow"><div className="bold">{r.description} · {fcfa(r.amount)}</div><div className="muted small">{r.expense_date} · {r.first_approved_by ? "1re validation reçue, attente du second PDG" : "En attente des deux PDG"}</div></div><button className="btn small" onClick={() => ok(act.approveExpense(r.id), "Validation traitée. Consultez le statut actualisé de la demande.")}>Valider</button></div>)}
+          {s.expenseRequests.filter((r) => r.status === "pending").length === 0 ? <Empty text="Aucune dépense en attente" /> : s.expenseRequests.filter((r) => r.status === "pending").map((r) => <div key={r.id} className="list-row"><div className="grow"><div className="bold">{r.description} · {fcfa(r.amount)}</div><div className="muted small">{r.expense_date} · {r.first_approved_by ? "1re validation reçue, attente du second PDG" : "En attente des deux PDG"}</div></div><button className="btn small" onClick={() => ok(act.approveExpense(r.id), "Demande validée.")}>Valider</button></div>)}
           <h2>Historique des dépenses</h2>
           <div>{s.expenses.map((e) => <div key={e.id} className="list-row"><div className="grow"><div className="bold">{e.label}</div><div className="muted small">{e.date} · {fcfa(e.amount)}</div></div><button className="btn small second" onClick={() => { if (window.confirm(`Supprimer définitivement la dépense « ${e.label} » de ${fcfa(e.amount)} ? Cette action sera inscrite au journal d’audit.`)) void ok(act.delExpense(e.id), "Dépense supprimée."); }}>Supprimer</button></div>)}</div></>}
       </div>);
@@ -1231,10 +1231,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button onClick={()=>{setTab(4);setMore("msgs");}}><span><MoreHorizontal size={25}/></span>Plus <b className="side-chevron">›</b></button>
           </nav>
           <button className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("inbox");}}><Headset size={36}/><b>Messages<br/>clients</b></button>
-          <div className="gestion-sidebar-tagline">Ensemble, développons<br/>votre activité.</div>
         </aside>
         <main className="gestion-main">
-          <Header sub="Espace de gestion" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans NEXO GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Boîte de réception" title="Messages clients" onClick={() => { setTab(4); setMore("inbox"); }}><Headset size={23}/></button><button className={"icon-btn " + (liveAlertsEnabled ? "alerts-enabled" : "")} aria-label="Activer les alertes" title="Activer le son et les notifications sur cet appareil" onClick={() => void enableLiveAlerts()}><BellRing size={21}/></button><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
+          <Header sub="" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans NEXO GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Boîte de réception" title="Messages clients" onClick={() => { setTab(4); setMore("inbox"); }}><Headset size={23}/></button><button className={"icon-btn " + (liveAlertsEnabled ? "alerts-enabled" : "")} aria-label="Activer les alertes" title="Activer le son et les notifications sur cet appareil" onClick={() => void enableLiveAlerts()}><BellRing size={21}/></button><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
           {liveAlert && <div className="gestion-live-alert" role="alert">
             <span className="gestion-live-alert-icon">{liveAlert.kind === "message" ? "✉" : liveAlert.kind === "order" ? "▣" : liveAlert.kind === "payment" ? "₣" : "!"}</span>
             <span className="gestion-live-alert-copy"><b>{liveAlert.title}</b><small>{liveAlert.body}</small></span>
@@ -1927,7 +1926,7 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
   return <div className="screen">
     <button className="back" onClick={back}>‹ Retour</button>
     <h1>Programmes clients</h1>
-    <p className="muted">Gérez la fidélité, le parrainage et consultez les avis déposés depuis NEXO CLIENT.</p>
+    
     {loading ? <p className="muted">Chargement…</p> : <>
       <div className="card">
         <h2>Carte de fidélité NEXO</h2>
