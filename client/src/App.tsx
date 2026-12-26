@@ -1551,6 +1551,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const [cartQty, setCartQty] = useState<Record<number, number>>(() => {
     try { const saved = JSON.parse(localStorage.getItem("cyber_cart_qty_v1") || "{}"); return saved && typeof saved === "object" ? saved : {}; } catch { return {}; }
   });
+  const [quantityDraft, setQuantityDraft] = useState<Record<number, string>>({});
   const [checkout, setCheckout] = useState(() => {
     const pending = sessionStorage.getItem("cyber_checkout_after_auth") === "1";
     if (pending) sessionStorage.removeItem("cyber_checkout_after_auth");
@@ -2109,9 +2110,9 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
               return <div key={c.id} className="list-row checkout-quantity-row">
                 <div className="grow"><b>{c.name}</b><div className="small muted">{servicePriceLabel(c)} · Prix unitaire</div></div>
                 <div className="checkout-quantity-control" aria-label={"Quantité pour "+c.name}>
-                  <button type="button" className="btn small second" aria-label={"Diminuer la quantité de "+c.name} disabled={qty<=1} onClick={()=>setCartQty(current=>({...current,[c.id]:Math.max(1,qty-1)}))}>−</button>
-                  <input aria-label={"Quantité de "+c.name} type="number" inputMode="numeric" min="1" max="999" step="1" value={qty} onChange={event=>{const raw=event.currentTarget.value;if(raw===""){setCartQty(current=>({...current,[c.id]:1}));return;}const value=Number(raw);if(Number.isFinite(value))setCartQty(current=>({...current,[c.id]:Math.max(1,Math.min(999,Math.floor(value)))}));}} />
-                  <button type="button" className="btn small second" aria-label={"Augmenter la quantité de "+c.name} disabled={qty>=999} onClick={()=>setCartQty(current=>({...current,[c.id]:Math.min(999,qty+1)}))}>＋</button>
+                  <button type="button" className="btn small second" aria-label={"Diminuer la quantité de "+c.name} disabled={qty<=1} onClick={()=>{const next=Math.max(1,qty-1);setCartQty(current=>({...current,[c.id]:next}));setQuantityDraft(current=>({...current,[c.id]:String(next)}));}}>−</button>
+                  <input aria-label={"Quantité de "+c.name} type="number" inputMode="numeric" min="1" max="999" step="1" value={quantityDraft[c.id] ?? String(qty)} onChange={event=>{const raw=event.currentTarget.value;setQuantityDraft(current=>({...current,[c.id]:raw}));const value=Number(raw);if(raw!=="" && Number.isFinite(value) && value>=1)setCartQty(current=>({...current,[c.id]:Math.min(999,Math.floor(value))}));}} onBlur={()=>{const value=Number(quantityDraft[c.id]);const next=Number.isFinite(value)?Math.max(1,Math.min(999,Math.floor(value))):qty;setCartQty(current=>({...current,[c.id]:next}));setQuantityDraft(current=>({...current,[c.id]:String(next)}));}} />
+                  <button type="button" className="btn small second" aria-label={"Augmenter la quantité de "+c.name} disabled={qty>=999} onClick={()=>{const next=Math.min(999,qty+1);setCartQty(current=>({...current,[c.id]:next}));setQuantityDraft(current=>({...current,[c.id]:String(next)}));}}>＋</button>
                 </div>
                 <b className="price checkout-line-total">{fcfa(discountedPrice(c.price)*qty)}</b>
               </div>;
