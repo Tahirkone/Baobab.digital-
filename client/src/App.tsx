@@ -1562,16 +1562,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       localStorage.setItem("cyber_cart_qty_v1", JSON.stringify(cartQty));
     } catch { /* Le panier reste utilisable même si le stockage local est indisponible. */ }
   }, [cart, cartQty]);
-  const startCheckout = () => {
-    if (cart.length === 0) { toast("Votre panier est vide."); return; }
-    if (guest) {
-      try { localStorage.setItem("cyber_checkout_after_auth", "1"); } catch { /* stockage indisponible */ }
-      setSheet(false);
-      onAuth?.(false);
-      return;
-    }
-    setCheckout(true);
-  };
   const [sheet, setSheet] = useState<string | false>(false);
   const [hidden, setHidden] = useState(true);
   const [ad, setAd] = useState(0);
@@ -1741,15 +1731,22 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   }, [s.deliveryDigitalEnabled, s.deliveryHomeEnabled, s.deliveryPickupEnabled, s.deliveryHomeCities, s.pickupPoints]);
   const discountedPrice = (price: number) => Math.floor(price * (100 - s.discountPercent) / 100);
   const toggleCart = (id: number) => {
-    const alreadySelected = cart.includes(id);
-    if (alreadySelected) {
-      setCart((items) => items.filter((itemId) => itemId !== id));
-      setCartQty((current) => { const next = { ...current }; delete next[id]; return next; });
-    } else {
-      setCart((items) => [...items, id]);
-      setCartQty((current) => ({ ...current, [id]: 1 }));
+    // Une prestation = une commande et une discussion dédiées.
+    setCart([id]);
+    setCartQty({ [id]: 1 });
+    try {
+      localStorage.setItem("cyber_cart_v1", JSON.stringify([id]));
+      localStorage.setItem("cyber_cart_qty_v1", JSON.stringify({ [id]: 1 }));
+    } catch { /* stockage local facultatif */ }
+    setDesc("");
+    setOrderFiles([]);
+    if (guest) {
+      try { sessionStorage.setItem("cyber_checkout_after_auth", "1"); } catch { /* stockage indisponible */ }
+      setSheet(false);
+      onAuth?.(false);
+      return;
     }
-    toast(alreadySelected ? "Retiré du panier" : "Ajouté au panier");
+    setCheckout(true);
   };
 
   const send = async () => {
@@ -1758,22 +1755,25 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       if (deliveryMethod === "pickup" && !pickupPointId) { toast("Choisissez un point de retrait disponible."); return; }
       const attachments = [...orderFiles];
       for (const file of attachments) checkFile(file);
-      const orderNum = await act.placeOrder(cartItems, desc, user.id, cartQty, {
+      if (!desc.trim()) { toast("Expliquez votre demande avant de continuer."); return; }
+      const orderNum = await act.placeOrder(cartItems, "", user.id, cartQty, {
         method: deliveryMethod,
         ...(deliveryMethod === "home" ? { city: deliveryCity, address: deliveryAddress.trim(), instructions: deliveryInstructions.trim() } : {}),
         ...(deliveryMethod === "pickup" ? { pickupPointId, instructions: deliveryInstructions.trim() } : {})
       });
       let attachmentErrors = 0;
+      const { data: createdOrder, error: lookupError } = await sb.from("orders").select("id").eq("number", orderNum).single();
+      if (lookupError || !createdOrder) throw lookupError || new Error("Commande créée, mais discussion introuvable.");
+      const firstMessage = await act.sendMsg(createdOrder.id, desc.trim(), "client", user.id);
+      if (firstMessage?.error) throw firstMessage.error;
       if (attachments.length) {
-        const { data: createdOrder, error: lookupError } = await sb.from("orders").select("id").eq("number", orderNum).single();
-        if (lookupError || !createdOrder) attachmentErrors = attachments.length;
-        else for (const file of attachments) {
+        for (const file of attachments) {
           try { await act.sendFile(createdOrder.id, file, "client", user.id); }
           catch (uploadError) { console.error("NEXO order attachment:", uploadError); attachmentErrors++; }
         }
       }
-      setCart([]); setCartQty({}); setOrderFiles([]); setCheckout(false); setDesc(""); setDeliveryAddress(""); setDeliveryInstructions(""); setSentOrderNum(orderNum); setTab(1);
-      toast(attachmentErrors ? "Commande envoyée. Certains fichiers n'ont pas pu être joints : ouvrez la commande pour les envoyer à nouveau." : "Demande envoyée");
+      setCart([]); setCartQty({}); setOrderFiles([]); setCheckout(false); setDesc(""); setDeliveryAddress(""); setDeliveryInstructions(""); setSentOrderNum(orderNum); setMessageOrderNum(orderNum); setTab(2);
+      toast(attachmentErrors ? "Commande créée. Certains fichiers n'ont pas pu être joints." : "Commande créée. Votre discussion est ouverte.");
       await reload();
     } catch (e: any) { toast(e.message || "Erreur"); }
   };
@@ -2105,10 +2105,8 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       if (checkout) return (
         <div className="screen">
           <button className="back" onClick={() => setCheckout(false)}>‹ Retour</button>
-          <h1>Passer commande</h1><p className="muted">Le montant définitif sera fixé par l’équipe NEXO après examen de votre demande. Aucun paiement n’est demandé avant sa confirmation.</p>
-          <div className="card"><h2>Mon panier</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name}</b><div className="price">{fcfa(discountedPrice(c.price) * (cartQty[c.id] ?? 1))}</div><div className="row"><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.max(1, (q[c.id] ?? 1) - 1) }))}>−</button><b>{cartQty[c.id] ?? 1}</b><button className="btn small second" onClick={() => setCartQty((q) => ({ ...q, [c.id]: Math.min(99, (q[c.id] ?? 1) + 1) }))}>＋</button></div></div><button className="btn small second" onClick={() => { setCart((items) => items.filter((id) => id !== c.id)); setCartQty((q) => { const next = { ...q }; delete next[c.id]; return next; }); if (cartItems.length === 1) setCheckout(false); }}>Retirer</button></div>)}
-            <div className="row between"><b>Total du catalogue</b><b className="price">{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
-            <div className="small muted"></div></div>
+          <h1>Finaliser ma commande</h1>
+          <div className="card"><h2>Prestation choisie</h2>{cartItems.map((c) => <div key={c.id} className="list-row"><div className="grow"><b>{c.name}</b><div className="price">{servicePriceLabel(c)}</div></div></div>)}</div>
           <div className="card">
             <h2>Documents et photos (facultatif)</h2>
             <p className="small muted">Ajoutez les fichiers utiles à votre demande dès maintenant : PDF, Word ou photos. Vous pouvez en joindre jusqu’à 8.</p>
@@ -2143,9 +2141,9 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
               <Field label="Consignes complémentaires (facultatif)"><textarea rows={2} value={deliveryInstructions} onChange={e=>setDeliveryInstructions(e.target.value)} placeholder="Précisions utiles" /></Field>
             </>}
           </div>
-          <Field label="Description"><textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ex. je veux un CV" /></Field>
+          <Field label="Expliquez votre demande"><textarea required value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Décrivez précisément ce que vous souhaitez…" /></Field>
           <div className="row between"><span className="small muted">Total du catalogue avec livraison</span><b>{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))) + deliveryFeeEstimate)}</b></div>
-          <button className="btn" disabled={(!s.deliveryDigitalEnabled && !s.deliveryHomeEnabled && !s.deliveryPickupEnabled) || (deliveryMethod === "home" && (!s.deliveryHomeCities.length || !deliveryCity || deliveryAddress.trim().length < 5)) || (deliveryMethod === "pickup" && !pickupPointId)} onClick={send}>Envoyer la demande</button>
+          <button className="btn" disabled={!desc.trim() || (!s.deliveryDigitalEnabled && !s.deliveryHomeEnabled && !s.deliveryPickupEnabled) || (deliveryMethod === "home" && (!s.deliveryHomeCities.length || !deliveryCity || deliveryAddress.trim().length < 5)) || (deliveryMethod === "pickup" && !pickupPointId)} onClick={send}>Créer la commande et ouvrir la discussion</button>
         </div>);
       return (
         <div className="screen client-catalog-screen">
@@ -2178,9 +2176,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
               <span className="price">{servicePriceLabel(x)}</span>
               <button className="icon-btn" aria-label={cart.includes(x.id) ? `Retirer ${x.name} du panier` : `Ajouter ${x.name} au panier`} onClick={(event) => { event.stopPropagation(); toggleCart(x.id); }}>{cart.includes(x.id) ? "✓" : "＋"}</button></div>))}
             {catalogServices.length === 0 && <div className="catalog-empty"><span>📭</span><b>Aucun service ou article ici</b><small>Essayez une autre catégorie ou une recherche différente.</small></div>}</div>
-          {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => discountedPrice(c.price) * (cartQty[c.id] ?? 1))))}</span></div>
-            <p className="small muted"></p>
-            <button className="btn" onClick={startCheckout}>{guest ? "Se connecter pour finaliser" : "Continuer"}</button></div>}
+
 </div>);
     }
 
