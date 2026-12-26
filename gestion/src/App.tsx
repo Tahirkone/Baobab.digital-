@@ -1730,7 +1730,7 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
   const [loading, setLoading] = useState(true);
   const [referral, setReferral] = useState({ enabled: true, referrer_points: 10, referred_points: 10 });
   const [giftRequests, setGiftRequests] = useState<{id:string;client_id:string;reward_label:string;order_id:string|null;status:string;created_at:string}[]>([]);
-  const [reviews, setReviews] = useState<{id:string;order_id:string;client_id:string;rating:number;comment:string|null;created_at:string}[]>([]);
+  const [reviews, setReviews] = useState<{id:string;order_id:string;client_id:string;rating:number;comment:string|null;created_at:string;consent_to_publish:boolean;publication_status:string;published_at:string|null}[]>([]);
   const [referrals, setReferrals] = useState<{id:string;referrer_id:string;referred_id:string;status:string;created_at:string;rewarded_at:string|null}[]>([]);
   const [busy, setBusy] = useState(false);
   const refresh = async () => {
@@ -1739,7 +1739,7 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
       const [referralResult, cardRequestsResult, reviewsResult, referralsResult] = await Promise.all([
         sb.from("cyber_referral_settings").select("enabled,referrer_points,referred_points").eq("singleton", true).maybeSingle(),
         sb.from("cyber_loyalty_card_redemptions").select("id,client_id,reward_label,order_id,status,created_at").order("created_at", { ascending: false }).limit(100),
-        sb.from("cyber_order_reviews").select("id,order_id,client_id,rating,comment,created_at").order("created_at", { ascending: false }).limit(100),
+        sb.from("cyber_order_reviews").select("id,order_id,client_id,rating,comment,created_at,consent_to_publish,publication_status,published_at").order("created_at", { ascending: false }).limit(100),
         sb.from("cyber_referrals").select("id,referrer_id,referred_id,status,created_at,rewarded_at").order("created_at", { ascending: false }).limit(100)
       ]);
       const failed = [referralResult, cardRequestsResult, reviewsResult, referralsResult].find((result) => result.error);
@@ -1807,7 +1807,7 @@ function ClientProgramsAdmin({ s, user, toast, reload, back }: { s: Store; user:
       <div className="card">
         <h2>Avis des clients ({reviews.length})</h2>
         {reviews.length === 0 ? <Empty text="Aucun avis déposé pour le moment." /> : reviews.map((review) => <article className="list-row" key={review.id}>
-          <div className="grow"><b>{clientName(review.client_id)} · {"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</b><div className="small muted">Commande : {s.orders.find((order) => order.id === review.order_id)?.num || "Commande terminée"}</div>{review.comment && <p className="small">{review.comment}</p>}<div className="small muted">{new Date(review.created_at).toLocaleString("fr-FR")}</div></div>
+          <div className="grow"><b>{clientName(review.client_id)} · {"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</b><div className="small muted">Commande : {s.orders.find((order) => order.id === review.order_id)?.num || "Commande terminée"}</div>{review.comment && <p className="small">{review.comment}</p>}<div className="small muted">{new Date(review.created_at).toLocaleString("fr-FR")} · {review.consent_to_publish ? "Accord de publication donné" : "Publication non autorisée"} · {review.publication_status === "published" ? "Publié" : review.publication_status === "rejected" ? "Refusé" : "En attente"}</div><div className="row" style={{gap:8,marginTop:8}}>{review.consent_to_publish && review.publication_status !== "published" && <button className="btn small" disabled={busy} onClick={async()=>{setBusy(true);try{const {error}=await sb.rpc("moderate_cyber_order_review",{p_review_id:review.id,p_decision:"publish"});if(error)throw error;toast("Avis approuvé et publié.");await refresh();}catch(error:any){toast(error.message||"Publication impossible.");}finally{setBusy(false);}}}>Approuver et publier</button>}{review.publication_status !== "rejected" && <button className="btn small second" disabled={busy} onClick={async()=>{setBusy(true);try{const {error}=await sb.rpc("moderate_cyber_order_review",{p_review_id:review.id,p_decision:"reject"});if(error)throw error;toast("Avis refusé.");await refresh();}catch(error:any){toast(error.message||"Action impossible.");}finally{setBusy(false);}}}>Refuser</button>}</div></div>
         </article>)}
       </div>
       <div className="card">
