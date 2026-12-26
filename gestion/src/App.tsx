@@ -443,8 +443,25 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
   useEffect(() => {
     if (!selected) { setThreadRows([]); return; }
     let active = true;
-    act.loadSupportMessages(selected).then((data) => { if (active) setThreadRows(data); })
-      .catch((error: any) => { if (active) toast(error?.message || "Impossible de charger cette conversation."); });
+    const loadThread = async () => {
+      try {
+        const data = await act.loadSupportMessages(selected);
+        if (!active) return;
+        setThreadRows(data);
+        const unreadIds = data.filter((message) => message.sender_role === "client" && !message.read_at).map((message) => message.id);
+        if (unreadIds.length) {
+          const readAt = new Date().toISOString();
+          const { error } = await sb.from("messages").update({ read_at: readAt }).in("id", unreadIds);
+          if (error) throw error;
+          if (!active) return;
+          setThreadRows((current) => current.map((message) => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message));
+          setRows((current) => current.map((message) => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message));
+        }
+      } catch (error: any) {
+        if (active) toast(error?.message || "Impossible de charger cette conversation.");
+      }
+    };
+    void loadThread();
     return () => { active = false; };
   }, [selected, toast]);
   useEffect(() => {
@@ -480,6 +497,8 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
     const bName = s.clients.find((c) => c.id === b)?.name || "";
     return aName.localeCompare(bName, "fr");
   });
+  const unreadTotal = rows.filter((message) => message.sender_role === "client" && !message.read_at).length;
+  const unreadForClient = (id: string) => rows.filter((message) => message.client_id === id && message.sender_role === "client" && !message.read_at).length;
   const thread = threadRows.filter((m) => m.client_id === selected).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const client = s.clients.find((c) => c.id === selected);
   useEffect(() => { threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [thread.length, selected]);
@@ -495,12 +514,12 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
   };
   return <section className={"support-inbox-page " + (mobileThreadOpen ? "mobile-thread-open" : "mobile-inbox-open")}>
     <div className="support-inbox-heading">
-      <div><span className="support-eyebrow">MESSAGERIE CLIENTS</span><h2>Support général</h2><p>Retrouve chaque client et échange avec lui dans son espace privé.</p></div>
+      <div><span className="support-eyebrow">MESSAGERIE CLIENTS</span><h2>Boîte de réception</h2><p>{unreadTotal ? unreadTotal + " message(s) non lu(s)" : "Tous les messages clients sont lus."}</p></div>
       <button className="btn small second support-refresh" onClick={refresh}>↻ Actualiser</button>
     </div>
     <div className="support-inbox-layout">
       <aside className="support-client-panel">
-        <div className="support-list-heading"><b>Conversations</b><span>{clients.length}</span></div>
+        <div className="support-list-heading"><b>Conversations</b><span>{clients.length} · {unreadTotal} non lu(s)</span></div>
         <div className="field support-search"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un client…" aria-label="Rechercher un client" /></div>
         <div className="support-client-list">
           {clients.length === 0 ? <div className="support-list-empty">{rows.length ? "Aucun client trouvé." : "Aucune conversation pour le moment."}</div> :
@@ -511,6 +530,7 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
               return <button key={id} className={"support-client-item " + (selected === id ? "active" : "")} onClick={() => { setSelected(id); setDraft(""); setReplyTo(null); setMobileThreadOpen(true); }} aria-pressed={selected === id} aria-label={"Ouvrir la conversation de " + name + ", téléphone " + (c?.phone || "non renseigné") + ", référence " + clientRef(id)}>
                 <span className="support-avatar">{name.trim().charAt(0).toUpperCase()}</span>
                 <span className="support-client-copy"><b>{name}</b><small>{c?.phone || "Téléphone non renseigné"}</small><small className="support-client-reference">Réf. client : {clientRef(id)}</small><span className="support-client-preview">{preview(last)}</span></span>
+                {unreadForClient(id) > 0 && <span className="support-unread-count" aria-label={unreadForClient(id) + " messages non lus"}>{unreadForClient(id)}</span>}
                 <time>{stamp(last?.created_at)}</time>
               </button>;
             })}
@@ -788,6 +808,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const name = user.first_name || "Admin";
 
   const body = () => {
+    if (more === "inbox") return <SupportInbox s={s} user={user} toast={toast} />;
     if (more === "organization") return <ManagementHub userId={user.id} />;
     if (more === "guest-orders") return <GuestOrdersAdmin toast={toast} back={() => setMore(null)} />;
     if (more === "client-programs") return <ClientProgramsAdmin s={s} user={user} toast={toast} reload={reload} back={() => setMore(null)} />;
@@ -1133,11 +1154,11 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button onClick={()=>{setTab(4);setMore("settings");}}><span><Settings size={25}/></span>Paramètres <b className="side-chevron">›</b></button>
             <button onClick={()=>{setTab(4);setMore("msgs");}}><span><MoreHorizontal size={25}/></span>Plus <b className="side-chevron">›</b></button>
           </nav>
-          <button className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("msgs");}}><Headset size={36}/><b>Support<br/>NEXO</b></button>
+          <button className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("inbox");}}><Headset size={36}/><b>Messages<br/>clients</b></button>
           <div className="gestion-sidebar-tagline">Ensemble, développons<br/>votre activité.</div>
         </aside>
         <main className="gestion-main">
-          <Header sub="Espace de gestion" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans NEXO GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
+          <Header sub="Espace de gestion" right={<><div className="gestion-search-wrap"><div className="gestion-search"><Search size={23}/><input aria-label="Rechercher dans NEXO GESTION" placeholder="Rechercher partout : nom, CV, commande..." value={globalSearch} onChange={(e)=>setGlobalSearch(e.target.value)} /></div>{globalSearch.trim() && <div className="gestion-search-results" role="listbox" aria-label="Résultats de recherche">{globalSearchResults.length === 0 ? <div className="gestion-search-empty">Aucun résultat correspondant.</div> : <><div className="gestion-search-count">{globalSearchResults.length} résultat(s) trouvé(s)</div>{globalSearchResults.slice(0,40).map((result)=><button type="button" key={result.id} className="gestion-search-result" role="option" onClick={()=>openGlobalSearchResult(result.target)}><span className="gestion-search-kind">{result.kind}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</> }</div>}</div><button className="icon-btn" aria-label="Boîte de réception" title="Messages clients" onClick={() => { setTab(4); setMore("inbox"); }}><Headset size={23}/></button><button className="icon-btn" aria-label="Notifications" onClick={() => { setTab(4); setMore("notifications"); }}><Bell size={25}/>{s.unread > 0 && <b className="count">{s.unread}</b>}</button><span className="header-separator"/><button className="gestion-admin-menu" onClick={()=>{setTab(4);setMore("settings");}}><span className="gestion-header-avatar"><UserCircle size={34}/></span><b>Admin</b><span>⌄</span></button></>} />
           {body()}
           <TabBar on={tab} set={(i) => go(i)} tabs={navTabs} />
         </main>
