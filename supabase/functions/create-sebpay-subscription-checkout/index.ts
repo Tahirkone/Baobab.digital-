@@ -69,7 +69,7 @@ Deno.serve(async(req)=>{
   let checkoutUrl:URL|null=null;try{if(typeof session.checkout_url==="string")checkoutUrl=new URL(session.checkout_url);}catch{}
   if(!response.ok||typeof session.id!=="string"||!checkoutUrl||checkoutUrl.protocol!=="https:"||session.external_reference!==externalReference||Number(session.amount)!==Number(plan.price_fcfa)||session.currency!=="XOF"){
     await admin.from("cyber_subscription_payments").update({status:"failed"}).eq("id",payment.id).eq("status","pending");
-    await admin.from("cyber_subscriptions").update({status:"cancelled"}).eq("id",sub.id).eq("status","pending");
+    await admin.from("cyber_subscriptions").update({status:"cancelled"}).eq("id",subscriptionId).eq("status","pending");
     return json({error:payload?.message??"SEBPAY n'a pas fourni une session de paiement valide."},502);
   }
   const {error:updateError}=await admin.from("cyber_subscription_payments").update({provider_ref:session.id}).eq("id",payment.id).eq("status","pending");
