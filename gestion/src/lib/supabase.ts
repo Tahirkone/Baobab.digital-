@@ -7,7 +7,8 @@ export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as strin
 // Utiliser le client HTTP natif sur Android/iOS pour éviter les différences de WebView.
 const nativeSupabaseFetch: typeof fetch = async (input, init) => {
   const request = new Request(input, init);
-  if (!request.url.startsWith(SUPABASE_URL.replace(/\\/+$/, "") + "/") || !Capacitor.isNativePlatform()) {
+  const apiBase = SUPABASE_URL.endsWith("/") ? SUPABASE_URL.slice(0, -1) : SUPABASE_URL;
+  if (!request.url.startsWith(apiBase + "/") || !Capacitor.isNativePlatform()) {
     return fetch(request);
   }
   if (request.signal.aborted) throw new DOMException("La requête a été annulée.", "AbortError");
