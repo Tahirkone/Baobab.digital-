@@ -1240,7 +1240,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {liveAlert && <div className="gestion-live-alert" role="alert">
             <span className="gestion-live-alert-icon">{liveAlert.kind === "message" ? "✉" : liveAlert.kind === "order" ? "▣" : liveAlert.kind === "payment" ? "₣" : "!"}</span>
             <span className="gestion-live-alert-copy"><b>{liveAlert.title}</b><small>{liveAlert.body}</small></span>
-            <button type="button" onClick={() => { const alert = liveAlert; setLiveAlert(null); if (alert.kind === "message") { setTab(4); setMore("inbox"); } else if (alert.kind === "complaint") { setTab(4); setMore("complaints"); } else if (alert.orderId) { setTab(1); setMore(null); setOpen(alert.orderId); } }}>Ouvrir</button>
+            <button type="button" onClick={() => { const alert = liveAlert; setLiveAlert(null); if (alert.kind === "message" && alert.orderId) { setTab(1); setMore(null); setOpen(alert.orderId); } else if (alert.kind === "message") { setTab(4); setMore("inbox"); } else if (alert.kind === "complaint") { setTab(4); setMore("complaints"); } else if (alert.orderId) { setTab(1); setMore(null); setOpen(alert.orderId); } }}>Ouvrir</button>
             <button type="button" className="gestion-live-alert-close" aria-label="Fermer l’alerte" onClick={() => setLiveAlert(null)}>×</button>
           </div>}
           {body()}
