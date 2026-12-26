@@ -447,6 +447,25 @@ function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (mes
       .catch((error: any) => { if (active) toast(error?.message || "Impossible de charger cette conversation."); });
     return () => { active = false; };
   }, [selected, toast]);
+  useEffect(() => {
+    let active = true;
+    const syncInbox = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const data = await act.loadSupportInbox();
+        if (!active) return;
+        setRows(data);
+        if (selected) {
+          const messages = await act.loadSupportMessages(selected);
+          if (active) setThreadRows(messages);
+        }
+      } catch { /* La prochaine synchronisation réessaiera sans interrompre la conversation. */ }
+    };
+    const timer = window.setInterval(() => { void syncInbox(); }, 12000);
+    document.addEventListener("visibilitychange", syncInbox);
+    return () => { active = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", syncInbox); };
+  }, [selected]);
+
   const clientRef = (id: string) => id.slice(-8).toUpperCase();
   const clients = Array.from(new Set([...s.clients.map((c) => c.id), ...rows.map((m) => m.client_id)])).filter((id) => {
     const c = s.clients.find((x) => x.id === id);
