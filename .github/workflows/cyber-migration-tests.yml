@@ -64,11 +64,15 @@ jobs:
             supabase/migrations/20261218120000_cyber_cv_version_history.sql \
             supabase/migrations/20261218140000_cyber_personal_document_library.sql \
             supabase/migrations/20261218160000_cyber_document_revision_requests.sql \
-            supabase/migrations/20261221130000_cyber_auto_save_paid_deliverables.sql
+            supabase/migrations/20261221130000_cyber_auto_save_paid_deliverables.sql \
+            supabase/migrations/20261226220000_nexo_complaints_realtime.sql
           do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
+      - name: Verify complaint alerts are published to Supabase Realtime
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "DO \\\$\\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'cyber_complaints') THEN RAISE EXCEPTION 'cyber_complaints is missing from supabase_realtime'; END IF; END \\\$\\$;"
       - name: Test CV autosave ownership and order attachment
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cyber_cv_autosave_smoke.sql
       - name: Test CV version history ownership and restore
