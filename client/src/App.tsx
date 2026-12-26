@@ -1609,6 +1609,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const [reviewDraft, setReviewDraft] = useState({ rating: 5, comment: "" });
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewConsent, setReviewConsent] = useState(false);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const paymentReturnHandled = useRef(false);
   useEffect(() => {
@@ -1871,10 +1872,11 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
               <option value={5}>5 étoiles · Excellent</option><option value={4}>4 étoiles · Très bien</option><option value={3}>3 étoiles · Bien</option><option value={2}>2 étoiles · Moyen</option><option value={1}>1 étoile · À améliorer</option>
             </select></Field>
             <Field label="Commentaire (facultatif)"><textarea rows={3} maxLength={1200} value={reviewDraft.comment} onChange={(event) => setReviewDraft((current) => ({ ...current, comment: event.target.value }))} placeholder="Partagez votre expérience avec NEXO…" /></Field>
+            <label className="small" style={{display:"flex",alignItems:"flex-start",gap:8,margin:"10px 0"}}><input type="checkbox" checked={reviewConsent} onChange={(event)=>setReviewConsent(event.target.checked)} /><span>J’autorise NEXO Group à afficher publiquement ma note et mon commentaire, après vérification. Cette autorisation est facultative.</span></label>
             <button className="btn" disabled={reviewSaving || reviewLoading} onClick={async () => {
               setReviewSaving(true);
               try {
-                const { error } = await sb.rpc("submit_cyber_order_review", { p_order_id: detail.id, p_rating: reviewDraft.rating, p_comment: reviewDraft.comment.trim() || null });
+                const { error } = await sb.rpc("submit_cyber_order_review", { p_order_id: detail.id, p_rating: reviewDraft.rating, p_comment: reviewDraft.comment.trim() || null, p_consent_to_publish: reviewConsent });
                 if (error) throw error;
                 setOrderReview({ rating: reviewDraft.rating, comment: reviewDraft.comment.trim(), created_at: new Date().toISOString() });
                 toast("Merci pour votre avis !");
