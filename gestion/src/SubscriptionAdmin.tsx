@@ -20,6 +20,7 @@ const isUnlimitedQuota = (value: string) => ["illimite","illimité","infinite","
 const quotaToDatabase = (value: string): number | null => value.trim()==="" || isUnlimitedQuota(value) ? null : Number(value);
 
 const money = (value: number) => value.toLocaleString("fr-FR") + " FCFA";
+const methodLabel: Record<string,string> = { sebpay: "SEBPAY", orange_money: "Orange Money", moov_money: "Moov Money", cash: "Espèces" };
 
 export default function SubscriptionAdmin({ clients, toast, back }: {
   clients: Client[]; toast: (message: string) => void; back: () => void;
