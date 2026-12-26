@@ -649,7 +649,7 @@ function ClientSettings({ s, user, me, ini, toast, reload }: { s: Store; user: P
 
   return (
     <div className="screen client-account-screen">
-      <div className="account-page-heading"><span>ESPACE PERSONNEL</span><h1>Mon compte</h1><p>Gérez vos informations et vos préférences NEXO.</p></div>
+      <div className="account-page-heading"><h1>Mon compte</h1></div>
       <div className="hero account-profile-card"><div className="row"><div className="avatar" style={user.avatar_url ? { backgroundImage: `url(${user.avatar_url})`, backgroundSize: "cover", color: "transparent" } : undefined}>{ini}</div><div><b>{me}</b><div className="small">{user.phone}</div></div></div></div>
       {groups.map(([g, rows]) => (
         <section key={g} className="account-group"><h2 className="account-group-title">{g}</h2>
@@ -783,7 +783,7 @@ function SupportChat({ user, toast, onBack }: { user: Profile; toast: (message: 
     finally { await refresh(); setBusy(false); }
   };
   return <section className="messages-screen messages-fullscreen support-chat-fullscreen">
-    <div className="wa-header"><button className="back" aria-label="Retour aux discussions" onClick={onBack}>‹</button><div className="wa-avatar">C</div><div className="grow"><b>Équipe NEXO</b><div className="small muted">Assistance · Nous sommes à votre écoute</div></div><button className="icon-btn" aria-label="Actualiser les messages" onClick={refresh}>↻</button></div>
+    <div className="wa-header"><button className="back" aria-label="Retour aux discussions" onClick={onBack}>‹</button><div className="wa-avatar">C</div><div className="grow"><b>Équipe NEXO</b><div className="small muted">Assistance</div></div><button className="icon-btn" aria-label="Actualiser les messages" onClick={refresh}>↻</button></div>
     <div className="chat wa-chat">{messages.map((m) => {
       const author = m.sender_role === "client" ? "Vous" : m.sender_role === "ai" ? "Assistant NEXO" : "Équipe NEXO";
       const content = m.kind === "voice" ? "Message vocal" : m.kind === "file" ? (m.file_name || "Fichier joint") : (m.body || "");
@@ -1280,12 +1280,12 @@ function PublicHome({ onAuth }: { onAuth: () => void }) {
     </header>
     <section className="hero">
       <h1>{s.welcomeTitle || "Bienvenue chez NEXO"}</h1>
-      <p>{s.welcomeText || "Découvrez nos services et nos produits."}</p>
+      <p>{s.welcomeText || "Services et produits"}</p>
       <button className="btn" onClick={onAuth}>Créer un compte / Se connecter</button>
     </section>
     <section style={{ marginTop: 24 }}>
       <h2>{s.catalogTitle || "Nos services et produits"}</h2>
-      <p className="small muted">{s.catalogDescription || "Découvrez notre catalogue. Un compte est nécessaire pour commander."}</p>
+      <p className="small muted">{s.catalogDescription || "Nos services et produits"}</p>
       {err && <p className="small muted">Catalogue momentanément indisponible. Réessayez dans un instant.</p>}
       {services.length === 0 ? <p className="muted small">Nos services seront bientôt disponibles.</p> :
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 12 }}>
@@ -2010,32 +2010,20 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         .slice(0, 4);
       const openCategory = (category: string) => { setCatalogCategory(category); setTab(3); setOpen(null); };
       return <div className="screen tech-home">
-        {!guest && homePushChecked && !homePushEnabled && <div className="card" style={{ margin: "12px 0", border: "2px solid var(--primary)", background: "var(--soft)" }}>
-          <div className="row between" style={{ alignItems: "center", gap: 12 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <b style={{ display: "block", marginBottom: 4 }}>🔔 Ne manquez aucune alerte NEXO</b>
-              <span className="small muted">{Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true" ? "Les notifications de cette version Android attendent la configuration Firebase. Consultez les réglages pour connaître l’étape à terminer." : "Activez les notifications pour être averti des nouvelles commandes, messages et paiements, même lorsque l’application est fermée."}</span>
-            </div>
-            {Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true"
-              ? <button className="btn small" onClick={() => setTab(4)}>Voir les réglages</button>
-              : <button className="btn small" disabled={homePushBusy} onClick={() => void activateHomePush()}>{homePushBusy ? "Activation…" : "Activer"}</button>}
-          </div>
-          <button className="small" style={{ marginTop: 8, color: "var(--primary)", background: "transparent", border: 0, padding: 0, textDecoration: "underline" }} onClick={() => setTab(4)}>Retrouver les réglages des notifications</button>
-        </div>}
 
         <div className="client-cv-create-row">
           <button type="button" onClick={() => setTab(7)} aria-label="Créer mon CV">
-            <span className="client-cv-create-copy"><strong>Créer mon CV</strong><small>Un CV professionnel, simplement</small></span>
+            <span className="client-cv-create-copy"><strong>Créer mon CV</strong><small>Créer et télécharger</small></span>
             <span className="client-cv-create-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
           </button>
         </div>
         <button type="button" onClick={() => setTab(6)} aria-label="Découvrir les abonnements NEXO" style={{width:"100%",display:"flex",alignItems:"center",gap:12,padding:"13px 15px",margin:"-4px 0 2px",border:"1px solid #d9e6f8",borderRadius:16,background:"linear-gradient(110deg,#eef5ff,#ffffff)",textAlign:"left",boxShadow:"0 5px 15px rgba(25,75,145,.06)"}}>
           <span style={{width:40,height:40,flex:"0 0 40px",display:"grid",placeItems:"center",borderRadius:13,background:"#1764c0",color:"#fff",fontSize:20}}>✦</span>
-          <span style={{flex:1,minWidth:0}}><strong style={{display:"block",color:"#173b66",fontSize:14}}>Découvrir les abonnements</strong><small style={{display:"block",marginTop:3,color:"#64748b",fontSize:11}}>Des formules avec des services inclus pour vous</small></span>
+          <span style={{flex:1,minWidth:0}}><strong style={{display:"block",color:"#173b66",fontSize:14}}>Découvrir les abonnements</strong><small style={{display:"block",marginTop:3,color:"#64748b",fontSize:11}}>Basic et Premium</small></span>
           <span aria-hidden="true" style={{fontSize:23,color:"#1764c0"}}>›</span>
         </button>
         <section className="client-tools-shortcuts" aria-label="Outils gratuits pour les documents">
-          <div className="client-tools-shortcuts-heading"><div><small>ACCÈS DIRECT</small><h2>Outils gratuits</h2><p>Choisissez un outil en touchant son icône.</p></div><button type="button" onClick={() => setTab(5)}>Tout voir <span>›</span></button></div>
+          <div className="client-tools-shortcuts-heading"><div><h2>Outils gratuits</h2></div><button type="button" onClick={() => setTab(5)}>Tout voir <span>›</span></button></div>
           <div className="client-tools-shortcuts-grid">
             <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-pdf"><DocumentToolShortcutIcon id="pdf-word" /></span><b>PDF</b><small>Modifier</small></button>
             <button type="button" onClick={() => setTab(5)}><span className="client-shortcut-icon shortcut-merge"><DocumentToolShortcutIcon id="merge" /></span><b>Fusionner</b><small>PDF</small></button>
@@ -2219,16 +2207,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           {cart.length > 0 && <div className="card"><div className="row between"><b>{cart.length} prestation(s)</b><span className="price">{fcfa(sum(cartItems.map((c) => discountedPrice(c.price) * (cartQty[c.id] ?? 1))))}</span></div>
             <p className="small muted"></p>
             <button className="btn" onClick={startCheckout}>{guest ? "Se connecter pour finaliser" : "Continuer"}</button></div>}
-          <section className="catalog-process">
-            <div className="catalog-process-heading"><span>EN QUATRE ÉTAPES</span><h2>Comment ça marche ?</h2><p>Un parcours simple, de votre choix jusqu’à la réception.</p></div>
-            <div className="catalog-steps">
-              <article><span className="catalog-step-icon"><TabIcon label="Catégories" /></span><i>01</i><b>Choisissez</b><small>Une prestation ou un produit.</small></article>
-              <article><span className="catalog-step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5" /></svg></span><i>02</i><b>Envoyez</b><small>Vos informations et fichiers.</small></article>
-              <article><span className="catalog-step-icon"><TabIcon label="Messagerie" /></span><i>03</i><b>Échangez</b><small>Avec notre équipe si besoin.</small></article>
-              <article><span className="catalog-step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17l9-10" /><circle cx="12" cy="12" r="9" /></svg></span><i>04</i><b>Récupérez</b><small>Votre document ou article.</small></article>
-            </div>
-          </section>
-        </div>);
+</div>);
     }
 
     if (tab === 2) {

@@ -908,7 +908,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       return (
         <div className="screen cyber-dashboard">
           <div className="dashboard-heading">
-            <div className="dashboard-title-wrap"><span className="dashboard-title-icon"><LayoutDashboard size={30}/></span><div><h1>Tableau de bord</h1><p>Vue d’ensemble de votre activité</p></div></div>
+            <div className="dashboard-title-wrap"><span className="dashboard-title-icon"><LayoutDashboard size={30}/></span><div><h1>Tableau de bord</h1></div></div>
             <label className="dashboard-period"><CalendarDays size={19}/><select aria-label="Période du tableau de bord" value={period} onChange={(e)=>setPeriod(e.target.value)}><option value="Ce mois">Ce mois-ci</option><option value="Aujourd’hui">Aujourd’hui</option><option value="7 jours">7 derniers jours</option><option value="6 mois">6 derniers mois</option></select></label>
           </div>
           <div className="dashboard-kpis">
@@ -1005,18 +1005,18 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
     if (tab === 2) return (
       <div className="screen gestion-vitrine-screen">
-        <h1>Vitrine</h1><p className="muted">Gérez le message d’accueil et les actualités utiles aux clients.</p>
+        <h1>Vitrine</h1>
         <div className="card gestion-vitrine-card"><h2>Message de bienvenue</h2>
           <Field label="Titre"><input defaultValue={s.welcomeTitle} onBlur={(e) => ok(act.saveSettings({ welcome_title: e.target.value }), "Enregistré")} /></Field>
           <Field label="Texte"><input defaultValue={s.welcomeText} onBlur={(e) => ok(act.saveSettings({ welcome_text: e.target.value }), "Enregistré")} /></Field>
           <Field label="Bouton"><input defaultValue={s.welcomeButton} onBlur={(e) => ok(act.saveSettings({ welcome_button_label: e.target.value }), "Enregistré")} /></Field>
-          <p className="small muted">Visible tout de suite dans Nexo Client.</p></div>
+          </div>
         <div className="card gestion-vitrine-card"><h2>Textes de la page Services & produits</h2>
           <Field label="Petit titre"><input defaultValue={s.catalogEyebrow} onBlur={(e) => ok(act.saveSettings({ catalog_eyebrow: e.target.value }), "Enregistré")} /></Field>
           <Field label="Titre principal"><input defaultValue={s.catalogTitle} onBlur={(e) => ok(act.saveSettings({ catalog_title: e.target.value }), "Enregistré")} /></Field>
           <Field label="Description"><textarea rows={4} defaultValue={s.catalogDescription} onBlur={(e) => ok(act.saveSettings({ catalog_description: e.target.value }), "Enregistré")} /></Field>
           <Field label="Message de confirmation"><input defaultValue={s.catalogTrustText} onBlur={(e) => ok(act.saveSettings({ catalog_trust_text: e.target.value }), "Enregistré")} /></Field>
-          <p className="small muted">Ces quatre textes s’affichent dans NEXO CLIENT. Touchez un champ, modifiez-le puis sortez du champ pour enregistrer.</p></div>
+          </div>
         <div className="card gestion-vitrine-card"><h2>Publier une actualité</h2>
           <Field label="Titre court"><input value={nw.t} onChange={(e) => setNw({ ...nw, t: e.target.value })} /></Field>
           <Field label="Texte"><textarea value={nw.b} onChange={(e) => setNw({ ...nw, b: e.target.value })} /></Field>
@@ -1515,7 +1515,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
     <div className="screen">
       <button className="back" onClick={back}>‹ Retour</button>
       <div className="card"><h2>Notifications NEXO GESTION</h2>
-        <p className="small muted">Recevez les alertes des nouvelles commandes, paiements, messages clients et activités de votre espace administrateur.</p>
+        
         <div className="row between"><span className="bold">Son des nouvelles notifications</span><Switch on={pushSoundEnabled} set={(value) => { setPushSoundEnabled(value); localStorage.setItem("cyber_notifications_sound_" + user.id, String(value)); }} /></div>
         <button className="btn" disabled={pushStatus === "loading" || pushEnabled || (Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true")} onClick={() => void enablePush()}>{pushStatus === "loading" ? "Activation…" : pushEnabled ? "Notifications activées" : Capacitor.isNativePlatform() && import.meta.env.VITE_FCM_ENABLED !== "true" ? "Configuration Firebase requise" : "Activer les notifications push"}</button>
         {pushEnabled && <button className="btn second" disabled={pushStatus === "loading"} onClick={() => void disablePush()}>Désactiver les notifications push</button>}
@@ -1523,7 +1523,7 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         {pushStatus === "denied" && <div className="notice">Autorisation refusée. Autorisez les notifications NEXO dans les réglages de votre appareil.</div>}
         {pushStatus === "unsupported" && <div className="notice">{Capacitor.isNativePlatform() ? "Les notifications Android nécessitent les identifiants Firebase sécurisés, qui ne sont pas encore configurés dans la compilation actuelle." : "Ce navigateur ne prend pas en charge les notifications push."}</div>}
         {pushStatus === "error" && <div className="notice">L’activation a échoué. Vérifiez l’autorisation et votre connexion, puis réessayez.</div>}
-        <p className="small muted">Sur iPhone, ouvrez NEXO GESTION depuis son icône sur l’écran d’accueil. Sur Android PWA, autorisez les notifications dans le navigateur.</p>
+        
       </div>
       <div className="card"><h2>Mise à jour de l’application</h2>
         <div className="row between"><span>Version installée</span><b>{APP_VERSION}</b></div>
@@ -1541,9 +1541,9 @@ function AppSettings({ s, user, toast, reload, back }: { s: Store; user: Profile
         <Field label="Nom de la marque"><input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
         <Field label="Slogan"><input value={v.slogan} onChange={(e) => setV({ ...v, slogan: e.target.value })} /></Field>
         <div className="row"><Logo url={logo ? URL.createObjectURL(logo) : s.logoUrl} /><button className="btn small second" onClick={() => pick(async (x) => setLogo(x), toast, "Logo prêt", "image/*")}>Changer le logo</button></div>
-        <p className="small muted">Le même logo et le même nom s'affichent dans Nexo Client et Nexo Gestion.</p></div>
+        </div>
       <div className="card client-icon-settings">
-        <div className="row between"><div><h2>Icônes de NEXO CLIENT</h2><p className="small muted">Remplace les icônes de l’accueil, du menu et de la barre du bas avec des images choisies depuis ton téléphone.</p></div><span className="badge">Personnalisable</span></div>
+        <div className="row between"><div><h2>Icônes de NEXO CLIENT</h2></div><span className="badge">Personnalisable</span></div>
         <div className="client-icon-settings-grid">
           {clientIconSlots.map(([key, label]) => <div className="client-icon-setting" key={key}>
             <div className="client-icon-preview">{clientIcons[key] ? <img src={clientIcons[key]} alt="" /> : <span>◇</span>}</div>
