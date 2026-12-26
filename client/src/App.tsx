@@ -1749,6 +1749,19 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     setCheckout(true);
   };
 
+  // Ancien accès au panier : il ne doit jamais fusionner plusieurs prestations.
+  const startCheckout = () => {
+    if (cart.length === 0) { toast("Votre panier est vide."); return; }
+    if (cart.length > 1) { toast("Une commande distincte est nécessaire pour chaque prestation."); return; }
+    if (guest) {
+      try { sessionStorage.setItem("cyber_checkout_after_auth", "1"); } catch { /* stockage indisponible */ }
+      setSheet(false);
+      onAuth?.(false);
+      return;
+    }
+    setCheckout(true);
+  };
+
   const send = async () => {
     try {
       if (deliveryMethod === "home" && (!deliveryCity || deliveryAddress.trim().length < 5)) { toast("Choisissez une ville et indiquez votre adresse complète."); return; }
