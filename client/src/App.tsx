@@ -175,7 +175,7 @@ const Logo = ({ url, size = 52 }: { url?: string | null; size?: number }) => (
 );
 const Header = ({ sub, right, centered = false }: { sub: string; right?: ReactNode; centered?: boolean }) => (
   <div className={`header ${centered ? "header-centered" : ""}`}>
-    <Logo url={brand.logo} />
+    <Logo url="/nexo-icon.svg" />
     <div className="header-brand"><div className="brand">{brand.name}</div><div className="muted small">{sub}</div></div>
     <div className="icons">{right}</div>
   </div>
@@ -1390,7 +1390,7 @@ function Login({ toast, allowSignup, onBack, initialSignup = false }: { toast: (
   };
   return (
     <div className="screen login-screen">
-      <div className="login-heading"><Logo url={brand.logo} /><div><div className="brand">{brand.name}</div><div className="muted small">{allowSignup ? "Espace client" : "Espace privé d'administration"}</div></div></div>
+      <div className="login-heading"><Logo url="/nexo-icon.svg" /><div><div className="brand">{brand.name}</div><div className="muted small">{allowSignup ? "Espace client" : "Espace privé d'administration"}</div></div></div>
       {allowSignup && onBack && <button className="back" onClick={onBack}>‹ Retour à l’accueil</button>}
       <h1>{up ? "Créer mon compte" : "Connexion"}</h1>
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
