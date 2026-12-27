@@ -1555,6 +1555,34 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     if (orderId) sessionStorage.removeItem("cyber_payment_order_id");
     return orderId || null;
   });
+  const [deleteMenuOrder, setDeleteMenuOrder] = useState<string | null>(null);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggered = useRef(false);
+  const beginCancelledLongPress = (orderId: string) => {
+    longPressTriggered.current = false;
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    longPressTimer.current = setTimeout(() => {
+      longPressTriggered.current = true;
+      setDeleteMenuOrder(orderId);
+    }, 550);
+  };
+  const endCancelledLongPress = () => {
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    longPressTimer.current = null;
+  };
+  const removeCancelledOrder = async (orderId: string, number: string) => {
+    if (!window.confirm("Supprimer cette commande annulée de votre liste et de vos discussions ?")) return;
+    try {
+      await act.hideCancelledOrder(orderId);
+      if (open === number) setOpen(null);
+      if (messageOrderNum === number) setMessageOrderNum(null);
+      setDeleteMenuOrder(null);
+      await reload();
+      toast("Commande et discussion supprimées de votre liste.");
+    } catch (error: any) {
+      toast(error?.message || "Impossible de supprimer cette commande.");
+    }
+  };
   const [cart, setCart] = useState<number[]>(() => {
     try { const saved = JSON.parse(localStorage.getItem("cyber_cart_v1") || "[]"); return Array.isArray(saved) ? saved.filter((id) => Number.isInteger(id)) : []; } catch { return []; }
   });
@@ -1666,8 +1694,8 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const me = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.phone || "Client";
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const mine = s.orders;
-  // Une commande annulée ne doit plus avoir de fil de discussion côté client.
-  const messageOrders = mine.filter((order) => order.status !== "annulee");
+  // Les discussions des commandes annulées restent visibles afin que le client puisse les supprimer par appui long.
+  const messageOrders = mine;
   const wall = localStorage.getItem("cyber_wall");
   const notificationInit = useRef(false);
   const seenNotificationIds = useRef(new Set<string>());
@@ -2095,11 +2123,22 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           </div>
           <div className="client-order-list">
             {list.length === 0 ? <div className="client-orders-empty"><span>⌕</span><b>Aucune commande trouvée</b><small>Essayez un autre statut ou une autre période.</small><button onClick={() => { setFilter("tous"); setDates({ from: "", to: "" }); }}>Réinitialiser les filtres</button></div> : list.map((o) => (
-              <button key={o.num} className="client-order-card" onClick={() => setOpen(o.num)}>
-                <span className="client-order-document-icon"><TabIcon label="Commande" /></span>
-                <span className="client-order-main"><b>Commande {o.num.slice(0, 8)}…{o.num.slice(-5)}</b><small>{o.date}</small><span className="client-order-price">{fcfa(o.total)}</span></span>
-                <span className="client-order-meta"><ClientOrderBadge order={o} /><i>›</i></span>
-              </button>))}
+              <React.Fragment key={o.num}>
+                <button className="client-order-card"
+                  onTouchStart={o.status === "annulee" ? () => beginCancelledLongPress(o.id) : undefined}
+                  onTouchEnd={o.status === "annulee" ? endCancelledLongPress : undefined}
+                  onTouchMove={o.status === "annulee" ? endCancelledLongPress : undefined}
+                  onContextMenu={o.status === "annulee" ? (event) => { event.preventDefault(); setDeleteMenuOrder(o.id); } : undefined}
+                  onClick={() => { if (longPressTriggered.current) { longPressTriggered.current = false; return; } setOpen(o.num); }}>
+                  <span className="client-order-document-icon"><TabIcon label="Commande" /></span>
+                  <span className="client-order-main"><b>Commande {o.num.slice(0, 8)}…{o.num.slice(-5)}</b><small>{o.date}</small><span className="client-order-price">{fcfa(o.total)}</span></span>
+                  <span className="client-order-meta"><ClientOrderBadge order={o} /><i>›</i></span>
+                </button>
+                {deleteMenuOrder === o.id && o.status === "annulee" && <div style={{display:"flex",justifyContent:"flex-end",padding:"4px 8px 10px"}}>
+                  <button type="button" className="btn small danger" onClick={() => void removeCancelledOrder(o.id, o.num)}>Supprimer</button>
+                  <button type="button" className="btn small second" onClick={() => setDeleteMenuOrder(null)}>Fermer</button>
+                </div>}
+              </React.Fragment>))}
           </div>
         </div>);
     }
@@ -2341,9 +2380,20 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           const selected = mine.find((o) => o.num === messageOrderNum);
           if (!selected) return <div>
             <p className="muted small">Vos conversations par commande. Les fichiers et messages vocaux restent ici.</p>
-            {messageOrders.length === 0 ? <Empty text="Aucune discussion de commande" /> : messageOrders.map((o) => <button key={o.num} className="list-row" style={{ width: "100%", textAlign: "left" }} onClick={() => setMessageOrderNum(o.num)}>
-              <div className="grow"><div className="bold">{o.num}</div><div className="muted small">{o.msgs.length ? (o.msgs[o.msgs.length - 1].text || "Pièce jointe") : "Démarrer la conversation"}</div></div><span className="chev">›</span>
-            </button>)}
+            {messageOrders.length === 0 ? <Empty text="Aucune discussion de commande" /> : messageOrders.map((o) => <React.Fragment key={o.num}>
+              <button className="list-row" style={{ width: "100%", textAlign: "left" }}
+                onTouchStart={o.status === "annulee" ? () => beginCancelledLongPress(o.id) : undefined}
+                onTouchEnd={o.status === "annulee" ? endCancelledLongPress : undefined}
+                onTouchMove={o.status === "annulee" ? endCancelledLongPress : undefined}
+                onContextMenu={o.status === "annulee" ? (event) => { event.preventDefault(); setDeleteMenuOrder(o.id); } : undefined}
+                onClick={() => { if (longPressTriggered.current) { longPressTriggered.current = false; return; } setMessageOrderNum(o.num); }}>
+                <div className="grow"><div className="bold">{o.num}</div><div className="muted small">{o.msgs.length ? (o.msgs[o.msgs.length - 1].text || "Pièce jointe") : "Démarrer la conversation"}</div></div><span className="chev">›</span>
+              </button>
+              {deleteMenuOrder === o.id && o.status === "annulee" && <div style={{display:"flex",justifyContent:"flex-end",padding:"4px 8px 10px"}}>
+                <button type="button" className="btn small danger" onClick={() => void removeCancelledOrder(o.id, o.num)}>Supprimer</button>
+                <button type="button" className="btn small second" onClick={() => setDeleteMenuOrder(null)}>Fermer</button>
+              </div>}
+            </React.Fragment>)}
           </div>;
           return <div>
             <button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); }}>‹ Toutes les conversations</button>
