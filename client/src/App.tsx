@@ -26,7 +26,7 @@ const PAYLABEL: Record<Pay, string> = {
   aucun: "Aucun paiement", non_confirme: "En attente", confirme: "Paiement confirmé", refuse: "Paiement refusé",
 };
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
-const servicePriceLabel = (service: Service) => service.pricingType === "admin" ? "Prix à confirmer" : service.pricingType === "from" ? "À partir de " + fcfa(service.startingPrice ?? service.price) : fcfa(service.price);
+const servicePriceLabel = (service: Service) => service.pricingType === "admin" ? "Prix à confirmer" : service.pricingType === "from" ? "À partir de " + fcfa(service.startingPrice ?? service.price) : service.pricingType === "per_page" ? fcfa(service.price) + " / page" : fcfa(service.price);
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
 const whatsappHref = (phone: string, message: string) => {
@@ -2122,14 +2122,14 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           <h1>Finaliser ma commande</h1>
           <div className="card">
             <h2>Prestation choisie</h2>
-            <p className="small muted">Indiquez directement la quantité souhaitée pour cette prestation.</p>
+            <p className="small muted">Indiquez la quantité ou le nombre de pages selon la prestation.</p>
             {cartItems.map((c) => {
               const qty = Math.max(1, Math.min(999, Math.floor(Number(cartQty[c.id]) || 1)));
               return <div key={c.id} className="list-row checkout-quantity-row">
-                <div className="grow"><b>{c.name}</b><div className="small muted">{servicePriceLabel(c)} · Prix unitaire</div></div>
-                <div className="checkout-quantity-control" aria-label={"Quantité pour "+c.name}>
+                <div className="grow"><b>{c.name}</b><div className="small muted">{servicePriceLabel(c)}{c.pricingType === "per_page" ? " · Saisissez le nombre de pages" : " · Prix unitaire"}</div></div>
+                <div className="checkout-quantity-control" aria-label={(c.pricingType === "per_page" ? "Nombre de pages pour " : "Quantité pour ")+c.name}>
                   <button type="button" className="btn small second" aria-label={"Diminuer la quantité de "+c.name} disabled={qty<=1} onClick={()=>{const next=Math.max(1,qty-1);setCartQty(current=>({...current,[c.id]:next}));setQuantityDraft(current=>({...current,[c.id]:String(next)}));}}>−</button>
-                  <input aria-label={"Quantité de "+c.name} type="number" inputMode="numeric" min="1" max="999" step="1" value={quantityDraft[c.id] ?? String(qty)} onChange={event=>{const raw=event.currentTarget.value;setQuantityDraft(current=>({...current,[c.id]:raw}));const value=Number(raw);if(raw!=="" && Number.isFinite(value) && value>=1)setCartQty(current=>({...current,[c.id]:Math.min(999,Math.floor(value))}));}} onBlur={()=>{const value=Number(quantityDraft[c.id]);const next=Number.isFinite(value)?Math.max(1,Math.min(999,Math.floor(value))):qty;setCartQty(current=>({...current,[c.id]:next}));setQuantityDraft(current=>({...current,[c.id]:String(next)}));}} />
+                  <input aria-label={(c.pricingType === "per_page" ? "Nombre de pages de " : "Quantité de ")+c.name} type="number" inputMode="numeric" min="1" max="999" step="1" value={quantityDraft[c.id] ?? String(qty)} onChange={event=>{const raw=event.currentTarget.value;setQuantityDraft(current=>({...current,[c.id]:raw}));const value=Number(raw);if(raw!=="" && Number.isFinite(value) && value>=1)setCartQty(current=>({...current,[c.id]:Math.min(999,Math.floor(value))}));}} onBlur={()=>{const value=Number(quantityDraft[c.id]);const next=Number.isFinite(value)?Math.max(1,Math.min(999,Math.floor(value))):qty;setCartQty(current=>({...current,[c.id]:next}));setQuantityDraft(current=>({...current,[c.id]:String(next)}));}} />
                   <button type="button" className="btn small second" aria-label={"Augmenter la quantité de "+c.name} disabled={qty>=999} onClick={()=>{const next=Math.min(999,qty+1);setCartQty(current=>({...current,[c.id]:next}));setQuantityDraft(current=>({...current,[c.id]:String(next)}));}}>＋</button>
                 </div>
                 <b className="price checkout-line-total">{fcfa(discountedPrice(c.price)*qty)}</b>
