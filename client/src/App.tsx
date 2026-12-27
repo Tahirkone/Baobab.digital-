@@ -814,7 +814,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [cs, setCs] = useState<string | null>(null);
   const [nw, setNw] = useState({ t: "", b: "", cat: "infos", file: null as File | null });
   const [prev, setPrev] = useState(false);
-  const [sv, setSv] = useState({ name: "", desc: "", price: "", kind: "prestation" as "prestation" | "produit", file: null as File | null });
+  const [sv, setSv] = useState({ name: "", desc: "", price: "", pricingType: "fixed" as NonNullable<Service["pricingType"]>, kind: "prestation" as "prestation" | "produit", file: null as File | null });
   const [promo, setPromo] = useState({ label: "", percent: "100" });
   const [withdrawal, setWithdrawal] = useState({ amount: "", note: "" });
 
@@ -1080,20 +1080,33 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {s.services.map((x) => <div key={x.id} className="card">
           <Field label="Nom"><input key={x.name} defaultValue={x.name} onBlur={(e) => svc({ ...x, name: e.target.value }, "Enregistré")} /></Field>
           <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
-          <Field label="Prix fixe (FCFA)"><input key={x.price} type="number" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0 }, "Enregistré")} /></Field>
+          <Field label="Mode de tarification"><select value={x.pricingType ?? "fixed"} onChange={(e) => svc({ ...x, pricingType: e.target.value as Service["pricingType"] }, "Mode de tarification enregistré")}>
+            <option value="fixed">Prix fixe — calcul direct</option>
+            <option value="per_page">Prix par page — calcul direct</option>
+            <option value="from">À partir de — validation Gestion</option>
+            <option value="admin">Prix à confirmer par Gestion</option>
+          </select></Field>
+          <Field label={x.pricingType === "per_page" ? "Prix par page (FCFA)" : x.pricingType === "from" ? "Prix de départ (FCFA)" : "Prix (FCFA)"}>
+            <input key={x.id + "-" + x.price + "-" + x.pricingType} type="number" min="0" defaultValue={x.pricingType === "from" ? (x.startingPrice ?? x.price) : x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0, startingPrice: x.pricingType === "from" ? (Number(e.target.value) || 0) : x.startingPrice }, "Prix enregistré")} />
+          </Field>
+          {x.pricingType === "per_page" && <p className="small muted">Le client indique le nombre de pages. Le total est calculé automatiquement : prix × nombre de pages.</p>}
+          {x.pricingType === "fixed" && <p className="small muted">Le montant est affiché au client et ajouté automatiquement à sa commande.</p>}
           <div className="row between"><span className="bold">Actif</span><Switch on={x.active} set={(v) => svc({ ...x, active: v }, "Enregistré")} /></div></div>)}
         <div className="card"><h2>Ajouter une prestation</h2>
           <Field label="Nom"><input value={sv.name} onChange={(e) => setSv({ ...sv, name: e.target.value })} /></Field>
           <Field label="Description courte"><input value={sv.desc} onChange={(e) => setSv({ ...sv, desc: e.target.value })} /></Field>
-          <Field label="Prix (FCFA)"><input type="number" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
+          <Field label="Mode de tarification"><select value={sv.pricingType} onChange={(e) => setSv({ ...sv, pricingType: e.target.value as NonNullable<Service["pricingType"]> })}>
+            <option value="fixed">Prix fixe — calcul direct</option><option value="per_page">Prix par page — calcul direct</option><option value="from">À partir de — validation Gestion</option><option value="admin">Prix à confirmer par Gestion</option>
+          </select></Field>
+          <Field label={sv.pricingType === "per_page" ? "Prix par page (FCFA)" : sv.pricingType === "from" ? "Prix de départ (FCFA)" : "Prix (FCFA)"}><input type="number" min="0" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
           <Field label="Type"><select value={sv.kind} onChange={(e) => setSv({ ...sv, kind: e.target.value as "prestation" | "produit" })}><option value="prestation">Prestation</option><option value="produit">Produit numérique</option></select></Field>
           {sv.kind === "produit" && <button className="btn second" onClick={() => pick(async (file) => setSv({ ...sv, file }), toast, "Fichier prêt")}>{sv.file ? sv.file.name : "Choisir le fichier numérique"}</button>}
           <button className="btn" disabled={!sv.name.trim() || (sv.kind === "produit" && !sv.file)} onClick={async () => {
             try {
               if (sv.kind === "produit") await act.saveProduct({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, file: sv.file! });
-              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, active: true, kind: "prestation" });
+              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, pricingType: sv.pricingType, startingPrice: sv.pricingType === "from" ? Number(sv.price) || 0 : null, active: true, kind: "prestation" });
               toast(sv.kind === "produit" ? "Produit numérique ajouté" : "Prestation ajoutée");
-              setSv({ name: "", desc: "", price: "", kind: "prestation", file: null }); await reload();
+              setSv({ name: "", desc: "", price: "", pricingType: "fixed", kind: "prestation", file: null }); await reload();
             } catch (e: any) { toast(e.message || "Enregistrement impossible"); }
           }}>Ajouter</button></div>
       </Sheet>}
