@@ -7889,3 +7889,9 @@ button:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
 
 .checkout-remove-service{flex:0 0 auto;white-space:nowrap}
 @media(max-width:420px){.checkout-remove-service{margin-left:auto}.checkout-quantity-row{align-items:center}}
+
+
+/* NEXO — maintien appuyé pour retirer une commande annulée */
+.long-press-action { -webkit-touch-callout:none; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+.long-press-action:active { transition:transform .12s ease; }
+.client-order-card.long-press-action,.messages-thread-row.long-press-action { width:100%; text-align:left; }
