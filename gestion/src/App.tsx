@@ -131,7 +131,7 @@ const Logo = ({ url, size = 52 }: { url?: string | null; size?: number }) => (
 );
 const Header = ({ sub, right }: { sub: string; right?: ReactNode }) => (
   <div className="header">
-    <Logo url={brand.logo} />
+    <Logo url="/nexo-icon.svg" size={44} />
     <div><div className="brand">{brand.name}</div><div className="muted small">{sub}</div></div>
     <div className="icons">{right}</div>
   </div>
