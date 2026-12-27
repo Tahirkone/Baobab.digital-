@@ -1907,11 +1907,11 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         <div className="card order-detail-card order-detail-payment"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           {detail.priceFinalized && <div className="price">{fcfa(detail.total)}</div>}
           {detail.priceFinalized && detail.total === 0 && <div className="notice">Commande gratuite. Aucun paiement nécessaire.</div>}
-          {detail.priceFinalized && detail.total > 0 && (detail.total < 200 || detail.total > 1000000) && <div className="notice">{detail.total < 200 ? "Le paiement SebPay commence à 200 FCFA." : "Le paiement SebPay est limité à 1 000 000 FCFA par transaction."} Contactez NEXO pour organiser le règlement de ce montant.</div>}
+          {detail.priceFinalized && detail.total > 1000000 && <div className="notice">Le paiement SebPay est limité à 1 000 000 FCFA par transaction. Contactez NEXO pour organiser le règlement de ce montant.</div>}
           {detail.pay === "confirme" && <div className="notice">Paiement confirmé. Votre commande est prise en charge.</div>}
           {detail.pay === "non_confirme" && <p className="small muted">Un paiement est déjà en attente. Reprenez-le ici.</p>}
-          {detail.priceFinalized && detail.total >= 200 && detail.total <= 1000000 && detail.pay !== "confirme" && detail.status !== "annulee" && <p className="muted">Payez en toute sécurité pour démarrer votre commande.</p>}
-          <button className="btn" disabled={!detail.priceFinalized || detail.total < 200 || detail.total > 1000000 || detail.pay === "confirme" || detail.status === "annulee" || payingOrderId === detail.id} onClick={async () => {
+          {detail.priceFinalized && detail.total > 0 && detail.total <= 1000000 && detail.pay !== "confirme" && detail.status !== "annulee" && <p className="muted">Payez en toute sécurité pour démarrer votre commande.</p>}
+          <button className="btn" disabled={!detail.priceFinalized || detail.total <= 0 || detail.total > 1000000 || detail.pay === "confirme" || detail.status === "annulee" || payingOrderId === detail.id} onClick={async () => {
                 setPayingOrderId(detail.id);
                 try {
                   // Rester dans la même fenêtre évite les onglets bloqués ou perdus
