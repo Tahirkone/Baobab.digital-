@@ -1556,6 +1556,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     return orderId || null;
   });
   const [deleteMenuOrder, setDeleteMenuOrder] = useState<string | null>(null);
+  const [deleteConfirmOrder, setDeleteConfirmOrder] = useState<{ id: string; number: string; status: Status } | null>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggered = useRef(false);
   const beginCancelledLongPress = (orderId: string) => {
@@ -1571,7 +1572,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
     longPressTimer.current = null;
   };
   const removeCancelledOrder = async (orderId: string, number: string) => {
-    if (!window.confirm("Supprimer cette commande annulée de votre liste et de vos discussions ?")) return;
     try {
       await act.hideCancelledOrder(orderId);
       if (open === number) setOpen(null);
@@ -2125,17 +2125,17 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             {list.length === 0 ? <div className="client-orders-empty"><span>⌕</span><b>Aucune commande trouvée</b><small>Essayez un autre statut ou une autre période.</small><button onClick={() => { setFilter("tous"); setDates({ from: "", to: "" }); }}>Réinitialiser les filtres</button></div> : list.map((o) => (
               <React.Fragment key={o.num}>
                 <button className="client-order-card"
-                  onTouchStart={o.status === "annulee" ? () => beginCancelledLongPress(o.id) : undefined}
-                  onTouchEnd={o.status === "annulee" ? endCancelledLongPress : undefined}
+                  onTouchStart={(["annulee", "terminee"] as Status[]).includes(o.status) ? () => beginCancelledLongPress(o.id) : undefined}
+                  onTouchEnd={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
                   onTouchMove={o.status === "annulee" ? endCancelledLongPress : undefined}
-                  onContextMenu={o.status === "annulee" ? (event) => { event.preventDefault(); setDeleteMenuOrder(o.id); } : undefined}
+                  onContextMenu={(["annulee", "terminee"] as Status[]).includes(o.status) ? (event) => { event.preventDefault(); setDeleteMenuOrder(o.id); } : undefined}
                   onClick={() => { if (longPressTriggered.current) { longPressTriggered.current = false; return; } setOpen(o.num); }}>
                   <span className="client-order-document-icon"><TabIcon label="Commande" /></span>
                   <span className="client-order-main"><b>Commande {o.num.slice(0, 8)}…{o.num.slice(-5)}</b><small>{o.date}</small><span className="client-order-price">{fcfa(o.total)}</span></span>
                   <span className="client-order-meta"><ClientOrderBadge order={o} /><i>›</i></span>
                 </button>
-                {deleteMenuOrder === o.id && o.status === "annulee" && <div style={{display:"flex",justifyContent:"flex-end",padding:"4px 8px 10px"}}>
-                  <button type="button" className="btn small danger" onClick={() => void removeCancelledOrder(o.id, o.num)}>Supprimer</button>
+                {deleteMenuOrder === o.id && (["annulee", "terminee"] as Status[]).includes(o.status) && <div className="terminal-order-actions">
+                  <button type="button" className="btn small danger" onClick={() => setDeleteConfirmOrder({ id: o.id, number: o.num, status: o.status })}>Supprimer</button>
                   <button type="button" className="btn small second" onClick={() => setDeleteMenuOrder(null)}>Fermer</button>
                 </div>}
               </React.Fragment>))}
@@ -2389,8 +2389,8 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                 onClick={() => { if (longPressTriggered.current) { longPressTriggered.current = false; return; } setMessageOrderNum(o.num); }}>
                 <div className="grow"><div className="bold">{o.num}</div><div className="muted small">{o.msgs.length ? (o.msgs[o.msgs.length - 1].text || "Pièce jointe") : "Démarrer la conversation"}</div></div><span className="chev">›</span>
               </button>
-              {deleteMenuOrder === o.id && o.status === "annulee" && <div style={{display:"flex",justifyContent:"flex-end",padding:"4px 8px 10px"}}>
-                <button type="button" className="btn small danger" onClick={() => void removeCancelledOrder(o.id, o.num)}>Supprimer</button>
+              {deleteMenuOrder === o.id && (["annulee", "terminee"] as Status[]).includes(o.status) && <div className="terminal-order-actions">
+                <button type="button" className="btn small danger" onClick={() => setDeleteConfirmOrder({ id: o.id, number: o.num, status: o.status })}>Supprimer</button>
                 <button type="button" className="btn small second" onClick={() => setDeleteMenuOrder(null)}>Fermer</button>
               </div>}
             </React.Fragment>)}
@@ -2419,6 +2419,13 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         })()}
         {sheet === "pay" && <div className="notice">Le paiement d’une commande se fait depuis ses détails, après confirmation du prix par NEXO. Le règlement en ligne passe par SebPay ; les moyens proposés s’affichent sur sa page sécurisée. Pour un montant inférieur à 200 FCFA ou supérieur à 1 000 000 FCFA, contactez NEXO avant de payer.</div>}
       </Sheet>}
+      {deleteConfirmOrder && <div className="nexo-confirm-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDeleteConfirmOrder(null); }}>
+        <section className="nexo-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="nexo-confirm-title" aria-describedby="nexo-confirm-description">
+          <div className="nexo-confirm-heading"><span className="nexo-confirm-icon" aria-hidden="true">!</span><div><span className="nexo-confirm-brand">NEXO</span><h2 id="nexo-confirm-title">Supprimer cette commande ?</h2></div></div>
+          <p id="nexo-confirm-description">Cette commande {deleteConfirmOrder.status === "annulee" ? "annulée" : "terminée"} et sa discussion seront retirées de votre liste. Cette action ne peut pas être annulée.</p>
+          <div className="nexo-confirm-actions"><button type="button" className="btn second" onClick={() => setDeleteConfirmOrder(null)}>Garder</button><button type="button" className="btn danger" onClick={() => void removeCancelledOrder(deleteConfirmOrder.id, deleteConfirmOrder.number)}>Supprimer</button></div>
+        </section>
+      </div>}
     </>
   );
 }
