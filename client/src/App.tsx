@@ -1579,9 +1579,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const adTouchStart = useRef<number | null>(null);
   const [sentOrderNum, setSentOrderNum] = useState<string | null>(null);
   const [filter, setFilter] = useState<"tous" | Status>("tous");
-  const [desc, setDesc] = useState("");
-  const [orderFiles, setOrderFiles] = useState<File[]>([]);
-  const orderFilesInput = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState("");
   const [orderReplyTo, setOrderReplyTo] = useState<{ author: string; text: string } | null>(null);
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
@@ -1738,8 +1735,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       setCartQty({});
       setQuantityDraft({});
       setCheckout(false);
-      setDesc("");
-      setOrderFiles([]);
       try {
         localStorage.setItem("cyber_cart_v1", "[]");
         localStorage.setItem("cyber_cart_qty_v1", "{}");
@@ -1754,8 +1749,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       localStorage.setItem("cyber_cart_v1", JSON.stringify([id]));
       localStorage.setItem("cyber_cart_qty_v1", JSON.stringify({ [id]: 1 }));
     } catch { /* stockage local facultatif */ }
-    setDesc("");
-    setOrderFiles([]);
     if (guest) {
       try { sessionStorage.setItem("cyber_checkout_after_auth", "1"); } catch { /* stockage indisponible */ }
       setSheet(false);
@@ -1780,24 +1773,10 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
 
   const send = async () => {
     try {
-      const attachments = [...orderFiles];
-      for (const file of attachments) checkFile(file);
-      if (!desc.trim()) { toast("Expliquez votre demande avant de continuer."); return; }
       const orderNum = await act.placeOrder(cartItems, "", user.id, cartQty, { method: "digital" });
-      let attachmentErrors = 0;
-      const { data: createdOrder, error: lookupError } = await sb.from("orders").select("id").eq("number", orderNum).single();
-      if (lookupError || !createdOrder) throw lookupError || new Error("Commande créée, mais discussion introuvable.");
-      const firstMessage = await act.sendMsg(createdOrder.id, desc.trim(), "client", user.id);
-      if (firstMessage?.error) throw firstMessage.error;
-      if (attachments.length) {
-        for (const file of attachments) {
-          try { await act.sendFile(createdOrder.id, file, "client", user.id); }
-          catch (uploadError) { console.error("NEXO order attachment:", uploadError); attachmentErrors++; }
-        }
-      }
-      setCart([]); setCartQty({}); setOrderFiles([]); setCheckout(false); setDesc(""); setSentOrderNum(orderNum); setMessageOrderNum(orderNum); setTab(2);
-      toast(attachmentErrors ? "Commande créée. Certains fichiers n'ont pas pu être joints." : "Commande créée. Votre discussion est ouverte.");
+      setCart([]); setCartQty({}); setCheckout(false); setSentOrderNum(orderNum); setMessageOrderNum(orderNum); setTab(2);
       await reload();
+      toast("Commande créée. Ajoutez vos explications et vos fichiers dans la messagerie de cette commande.");
     } catch (e: any) { toast(e.message || "Erreur"); }
   };
 
@@ -2153,27 +2132,8 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
               </div>;
             })}
           </div>
-          <div className="card">
-            <h2>Documents et photos (facultatif)</h2>
-            <p className="small muted">Ajoutez les fichiers utiles à votre demande dès maintenant : PDF, Word ou photos. Vous pouvez en joindre jusqu’à 8.</p>
-            <input ref={orderFilesInput} type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,.jpg,.jpeg,.png,.webp,.heic,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" style={{display:"none"}} onChange={(event) => {
-              const selected = Array.from(event.currentTarget.files ?? []);
-              const remaining = Math.max(0, 8 - orderFiles.length);
-              const accepted = selected.slice(0, remaining);
-              setOrderFiles((current) => [...current, ...accepted]);
-              if (selected.length > remaining) toast("8 fichiers maximum par commande.");
-              event.currentTarget.value = "";
-            }} />
-            <button type="button" className="btn second" disabled={orderFiles.length >= 8} onClick={() => orderFilesInput.current?.click()}>＋ Ajouter des documents ou photos</button>
-            <p className="small muted">Images, PDF, Word, Excel, PowerPoint ou TXT · 10 Mo maximum par fichier · 8 fichiers maximum.</p>
-            {orderFiles.map((file, index) => <div className="list-row" key={file.name + "-" + file.size + "-" + index}>
-              <span className="grow small">{file.name} · {(file.size / 1024 / 1024).toFixed(1)} Mo</span>
-              <button type="button" className="btn small second" onClick={() => setOrderFiles((current) => current.filter((_, i) => i !== index))}>Retirer</button>
-            </div>)}
-          </div>
-          <Field label="Expliquez votre demande" required><textarea required value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Décrivez précisément ce que vous souhaitez…" aria-required="true" /></Field>
           <div className="row between"><span className="small muted">Total de la commande</span><b>{fcfa(sum(cartItems.map((x) => discountedPrice(x.price) * (cartQty[x.id] ?? 1))))}</b></div>
-          <button className="btn" disabled={!desc.trim()} onClick={send}>Créer la commande et ouvrir la discussion</button>
+          <button className="btn" onClick={send}>Créer la commande et ouvrir la messagerie</button>
         </div>);
       return (
         <div className="screen client-catalog-screen">
