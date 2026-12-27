@@ -25,20 +25,28 @@ const nativeSupabaseFetch: typeof fetch = async (input, init) => {
   });
   if (!headers.apikey && SUPABASE_ANON_KEY) headers.apikey = SUPABASE_ANON_KEY;
   const body = ["GET", "HEAD", "OPTIONS"].includes(method) ? undefined : await request.clone().text();
-  const response = await CapacitorHttp.request({
-    url: request.url, method, headers,
-    ...(body !== undefined ? { data: body } : {}),
-    responseType: "text", connectTimeout: 25000, readTimeout: 30000,
-  });
-  const responseHeaders = new Headers();
-  Object.entries(response.headers ?? {}).forEach(([key, value]) => {
-    if (value != null) responseHeaders.set(key, String(value));
-  });
-  const data = response.data;
-  const responseBody = method === "HEAD" || [204, 205, 304].includes(response.status)
-    ? null
-    : typeof data === "string" ? data : data == null ? "" : JSON.stringify(data);
-  return new Response(responseBody, { status: response.status, headers: responseHeaders });
+  try {
+    const response = await CapacitorHttp.request({
+      url: request.url, method, headers,
+      ...(body !== undefined ? { data: body } : {}),
+      responseType: "text", connectTimeout: 25000, readTimeout: 30000,
+    });
+    const responseHeaders = new Headers();
+    Object.entries(response.headers ?? {}).forEach(([key, value]) => {
+      if (value != null) responseHeaders.set(key, String(value));
+    });
+    const data = response.data;
+    const responseBody = method === "HEAD" || [204, 205, 304].includes(response.status)
+      ? null
+      : typeof data === "string" ? data : data == null ? "" : JSON.stringify(data);
+    return new Response(responseBody, { status: response.status, headers: responseHeaders });
+  } catch (error) {
+    // Si le transport natif échoue (pont Capacitor, DNS ou TLS), tenter le
+    // transport WebView avant de déclarer la connexion impossible.
+    if (request.signal.aborted) throw error;
+    console.warn("[NEXO GESTION] Transport HTTP natif indisponible ; nouvel essai via WebView.", error);
+    return fetch(request);
+  }
 };
 
 // Supabase peut temporairement répondre par une erreur 5xx pendant la connexion
