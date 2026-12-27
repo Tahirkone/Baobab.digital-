@@ -26,7 +26,7 @@ const PAYLABEL: Record<Pay, string> = {
   aucun: "Aucun paiement", non_confirme: "En attente", confirme: "Paiement confirmé", refuse: "Paiement refusé",
 };
 const fcfa = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
-const servicePriceLabel = (service: Service) => service.pricingType === "admin" ? "Prix à confirmer" : service.pricingType === "from" ? "À partir de " + fcfa(service.startingPrice ?? service.price) : service.pricingType === "per_page" ? fcfa(service.price) + " / page" : fcfa(service.price);
+const servicePriceLabel = (service: Service) => service.pricingType === "per_page" ? fcfa(service.price) + " / page" : fcfa(service.price);
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const configured = !!import.meta.env.VITE_SUPABASE_URL;
 const whatsappHref = (phone: string, message: string) => {
@@ -863,9 +863,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
           <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => ok(act.setStatus(detail.id, st), "Statut mis à jour · client notifié")}>{LABEL[st]}</button>)}</div></div>
         <div className="card order-detail-card order-detail-summary"><h2>Votre demande</h2><div>{detail.item}</div>
-          {!detail.priceFinalized && <div className="notice">Cette commande attend votre validation du prix. Vérifiez ou modifiez le montant, puis quittez le champ pour enregistrer le prix définitif.</div>}
-          {(detail.pay === "non_confirme" || detail.pay === "confirme") && <div className="notice">Le montant est verrouillé car un paiement est en attente ou déjà confirmé.</div>}
-          <Field label={detail.priceFinalized ? "Prix définitif (FCFA)" : "Confirmer le prix définitif (FCFA)"}><input type="number" min="0" disabled={detail.pay === "non_confirme" || detail.pay === "confirme"} key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix définitif enregistré")} /></Field>
+          <div className="row between"><b>Prix total</b><strong className="price">{fcfa(detail.total)}</strong></div>
+          <p className="small muted">Prix calculé automatiquement à partir des tarifs enregistrés dans le catalogue.</p>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}</div>
         <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Document envoyé dans Messages")}>Ajouter</button></div>
           {detail.files.length === 0 && <p className="muted small">Aucun fichier</p>}
@@ -1080,14 +1079,12 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {s.services.map((x) => <div key={x.id} className="card">
           <Field label="Nom"><input key={x.name} defaultValue={x.name} onBlur={(e) => svc({ ...x, name: e.target.value }, "Enregistré")} /></Field>
           <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
-          <Field label="Mode de tarification"><select value={x.pricingType ?? "fixed"} onChange={(e) => svc({ ...x, pricingType: e.target.value as Service["pricingType"] }, "Mode de tarification enregistré")}>
-            <option value="fixed">Prix fixe — calcul direct</option>
-            <option value="per_page">Prix par page — calcul direct</option>
-            <option value="from">À partir de — validation Gestion</option>
-            <option value="admin">Prix à confirmer par Gestion</option>
+          <Field label="Mode de tarification"><select value={x.pricingType === "per_page" ? "per_page" : "fixed"} onChange={(e) => svc({ ...x, pricingType: e.target.value as Service["pricingType"], startingPrice: null }, "Mode de tarification enregistré")}>
+            <option value="fixed">Prix fixe — automatique</option>
+            <option value="per_page">Prix par page — automatique</option>
           </select></Field>
-          <Field label={x.pricingType === "per_page" ? "Prix par page (FCFA)" : x.pricingType === "from" ? "Prix de départ (FCFA)" : "Prix (FCFA)"}>
-            <input key={x.id + "-" + x.price + "-" + x.pricingType} type="number" min="0" defaultValue={x.pricingType === "from" ? (x.startingPrice ?? x.price) : x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0, startingPrice: x.pricingType === "from" ? (Number(e.target.value) || 0) : x.startingPrice }, "Prix enregistré")} />
+          <Field label={x.pricingType === "per_page" ? "Prix par page (FCFA)" : "Prix fixe (FCFA)"}>
+            <input key={x.id + "-" + x.price + "-" + x.pricingType} type="number" min="0" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0, pricingType: x.pricingType === "per_page" ? "per_page" : "fixed", startingPrice: null }, "Prix enregistré")} />
           </Field>
           {x.pricingType === "per_page" && <p className="small muted">Le client indique le nombre de pages. Le total est calculé automatiquement : prix × nombre de pages.</p>}
           {x.pricingType === "fixed" && <p className="small muted">Le montant est affiché au client et ajouté automatiquement à sa commande.</p>}
@@ -1095,16 +1092,16 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="card"><h2>Ajouter une prestation</h2>
           <Field label="Nom"><input value={sv.name} onChange={(e) => setSv({ ...sv, name: e.target.value })} /></Field>
           <Field label="Description courte"><input value={sv.desc} onChange={(e) => setSv({ ...sv, desc: e.target.value })} /></Field>
-          <Field label="Mode de tarification"><select value={sv.pricingType} onChange={(e) => setSv({ ...sv, pricingType: e.target.value as NonNullable<Service["pricingType"]> })}>
-            <option value="fixed">Prix fixe — calcul direct</option><option value="per_page">Prix par page — calcul direct</option><option value="from">À partir de — validation Gestion</option><option value="admin">Prix à confirmer par Gestion</option>
+          <Field label="Mode de tarification"><select value={sv.pricingType === "per_page" ? "per_page" : "fixed"} onChange={(e) => setSv({ ...sv, pricingType: e.target.value as NonNullable<Service["pricingType"]> })}>
+            <option value="fixed">Prix fixe — automatique</option><option value="per_page">Prix par page — automatique</option>
           </select></Field>
-          <Field label={sv.pricingType === "per_page" ? "Prix par page (FCFA)" : sv.pricingType === "from" ? "Prix de départ (FCFA)" : "Prix (FCFA)"}><input type="number" min="0" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
+          <Field label={sv.pricingType === "per_page" ? "Prix par page (FCFA)" : "Prix fixe (FCFA)"}><input type="number" min="0" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>
           <Field label="Type"><select value={sv.kind} onChange={(e) => setSv({ ...sv, kind: e.target.value as "prestation" | "produit" })}><option value="prestation">Prestation</option><option value="produit">Produit numérique</option></select></Field>
           {sv.kind === "produit" && <button className="btn second" onClick={() => pick(async (file) => setSv({ ...sv, file }), toast, "Fichier prêt")}>{sv.file ? sv.file.name : "Choisir le fichier numérique"}</button>}
           <button className="btn" disabled={!sv.name.trim() || (sv.kind === "produit" && !sv.file)} onClick={async () => {
             try {
               if (sv.kind === "produit") await act.saveProduct({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, file: sv.file! });
-              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, pricingType: sv.pricingType, startingPrice: sv.pricingType === "from" ? Number(sv.price) || 0 : null, active: true, kind: "prestation" });
+              else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Number(sv.price) || 0, pricingType: sv.pricingType === "per_page" ? "per_page" : "fixed", startingPrice: null, active: true, kind: "prestation" });
               toast(sv.kind === "produit" ? "Produit numérique ajouté" : "Prestation ajoutée");
               setSv({ name: "", desc: "", price: "", pricingType: "fixed", kind: "prestation", file: null }); await reload();
             } catch (e: any) { toast(e.message || "Enregistrement impossible"); }
@@ -1857,7 +1854,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             : <details className="order-cancel-details"><summary>Demander l’annulation</summary><p className="muted small">Expliquez pourquoi vous souhaitez annuler. NEXO examinera votre demande.</p><textarea value={cancelReason} maxLength={500} onChange={(e) => setCancelReason(e.target.value)} placeholder="Votre motif d’annulation…" /><button className="btn danger" disabled={cancelReason.trim().length < 3} onClick={async () => { try { await act.requestOrderCancellation(detail.id, cancelReason); setCancelReason(""); const { data } = await sb.from("cyber_order_cancellation_requests").select("id,status,reason").eq("order_id", detail.id).maybeSingle(); setCancelRequest(data || null); toast("Demande envoyée à NEXO pour validation."); await reload(); } catch (error: any) { toast(error?.message || "Impossible d’envoyer la demande."); } }}>Envoyer la demande</button></details>
         )}
         <div className="card order-detail-card order-detail-summary"><h2>Demande</h2>
-          <div className="row between"><span>{detail.item}</span><span className="price">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</span></div>
+          <div className="row between"><span>{detail.item}</span><span className="price">{fcfa(detail.total)}</span></div>
           {detail.desc && <p className="muted">« {detail.desc} »</p>}
         </div>
         {detail.deliveryMethod !== "digital" && <div className="card order-detail-card order-detail-physical-delivery"><h2>Livraison</h2>
@@ -2121,7 +2118,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             {list.length === 0 ? <div className="client-orders-empty"><span>⌕</span><b>Aucune commande trouvée</b><small>Essayez un autre statut ou une autre période.</small><button onClick={() => { setFilter("tous"); setDates({ from: "", to: "" }); }}>Réinitialiser les filtres</button></div> : list.map((o) => (
               <button key={o.num} className="client-order-card" onClick={() => setOpen(o.num)}>
                 <span className="client-order-document-icon"><TabIcon label="Commande" /></span>
-                <span className="client-order-main"><b>Commande {o.num.slice(0, 8)}…{o.num.slice(-5)}</b><small>{o.date}</small><span className="client-order-price">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</span></span>
+                <span className="client-order-main"><b>Commande {o.num.slice(0, 8)}…{o.num.slice(-5)}</b><small>{o.date}</small><span className="client-order-price">{fcfa(o.total)}</span></span>
                 <span className="client-order-meta"><ClientOrderBadge order={o} /><i>›</i></span>
               </button>))}
           </div>
@@ -2231,7 +2228,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         <div className="wa-header"><button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); setOrderReplyTo(null); }}>‹</button><div className="wa-avatar">C</div><div className="grow"><b>Commande {selected.num}</b><div className="small muted">Détails et conversation au même endroit</div></div></div>
         <div className="order-chat-summary">
           <div className="order-chat-summary-title"><b>Récapitulatif de la commande</b><span className="order-chat-status">{LABEL[selected.status]}</span></div>
-          <div className="order-chat-service"><b>{selected.item}</b><strong>{selected.priceFinalized ? fcfa(selected.total) : "Prix à confirmer"}</strong></div>
+          <div className="order-chat-service"><b>{selected.item}</b><strong>{fcfa(selected.total)}</strong></div>
           {selected.desc && <p className="order-chat-description">{selected.desc}</p>}
           <div className="order-chat-meta"><span>Livraison</span><b>{selected.deliveryMethod === "home" ? "À domicile" : selected.deliveryMethod === "pickup" ? "Retrait en point NEXO" : "Numérique"}</b></div>
           {selected.deliveryMethod === "home" && (selected.deliveryCity || selected.deliveryAddress) && <div className="order-chat-meta"><span>Adresse</span><b>{[selected.deliveryCity,selected.deliveryAddress].filter(Boolean).join(" · ")}</b></div>}
