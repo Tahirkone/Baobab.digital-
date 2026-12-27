@@ -13,3 +13,9 @@
 .order-content{margin:12px 0;padding:14px 16px}
 .order-content h3{font-size:14px;margin:4px 0 10px}
 .open-file{border:1px solid #dbe5f6;background:#f1f6ff;color:#1e5fe6;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700}
+
+.delivery-panel{margin:12px 0;padding:14px 16px}
+.delivery-panel .panel-head{margin-bottom:10px}
+.delivery-panel h3{font-size:14px;margin:0}
+.delivery-meta{font-size:13px;color:#536176;margin:8px 0}
+.delivery-panel>small{display:block;color:#8791a1;font-size:11px;margin-top:8px}
