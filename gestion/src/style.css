@@ -2530,3 +2530,29 @@ body { background:var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Rob
 @media(max-width:700px) {
   .gestion-side-nav { gap:5px; }
 }
+
+
+/* Indicateur discret des messages et alertes non lus dans la navigation */
+.gestion-nav-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.nexo-nav-unread {
+  position: absolute;
+  top: -8px;
+  right: -11px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 2px solid var(--surface, #fff);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #dc3545;
+  color: #fff;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  z-index: 2;
+}
+.tab-icon { position: relative; }
+.tab-icon .nexo-nav-unread { top: -7px; right: -12px; }
