@@ -1579,9 +1579,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const adTouchStart = useRef<number | null>(null);
   const [sentOrderNum, setSentOrderNum] = useState<string | null>(null);
   const [filter, setFilter] = useState<"tous" | Status>("tous");
-  const [desc, setDesc] = useState("");
-  const [orderFiles, setOrderFiles] = useState<File[]>([]);
-  const orderFilesInput = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState("");
   const [orderReplyTo, setOrderReplyTo] = useState<{ author: string; text: string } | null>(null);
   const [messageOrderNum, setMessageOrderNum] = useState<string | null>(null);
@@ -1738,7 +1735,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       setCartQty({});
       setQuantityDraft({});
       setCheckout(false);
-      setDesc("");
       setOrderFiles([]);
       try {
         localStorage.setItem("cyber_cart_v1", "[]");
@@ -1754,7 +1750,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       localStorage.setItem("cyber_cart_v1", JSON.stringify([id]));
       localStorage.setItem("cyber_cart_qty_v1", JSON.stringify({ [id]: 1 }));
     } catch { /* stockage local facultatif */ }
-    setDesc("");
     setOrderFiles([]);
     if (guest) {
       try { sessionStorage.setItem("cyber_checkout_after_auth", "1"); } catch { /* stockage indisponible */ }
@@ -1781,7 +1776,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const send = async () => {
     try {
       const orderNum = await act.placeOrder(cartItems, "", user.id, cartQty, { method: "digital" });
-      setCart([]); setCartQty({}); setOrderFiles([]); setCheckout(false); setDesc(""); setSentOrderNum(orderNum); setMessageOrderNum(orderNum); setTab(2);
+      setCart([]); setCartQty({}) setCheckout(false) setSentOrderNum(orderNum); setMessageOrderNum(orderNum); setTab(2);
       await reload();
       toast("Commande créée. Ajoutez vos explications et vos fichiers dans la messagerie de cette commande.");
     } catch (e: any) { toast(e.message || "Erreur"); }
