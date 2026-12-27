@@ -1776,7 +1776,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const send = async () => {
     try {
       const orderNum = await act.placeOrder(cartItems, "", user.id, cartQty, { method: "digital" });
-      setCart([]); setCartQty({}) setCheckout(false) setSentOrderNum(orderNum); setMessageOrderNum(orderNum); setTab(2);
+      setCart([]); setCartQty({}); setCheckout(false); setSentOrderNum(orderNum); setMessageOrderNum(orderNum); setTab(2);
       await reload();
       toast("Commande créée. Ajoutez vos explications et vos fichiers dans la messagerie de cette commande.");
     } catch (e: any) { toast(e.message || "Erreur"); }
