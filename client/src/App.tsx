@@ -1735,7 +1735,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       setCartQty({});
       setQuantityDraft({});
       setCheckout(false);
-      setOrderFiles([]);
       try {
         localStorage.setItem("cyber_cart_v1", "[]");
         localStorage.setItem("cyber_cart_qty_v1", "{}");
@@ -1750,7 +1749,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
       localStorage.setItem("cyber_cart_v1", JSON.stringify([id]));
       localStorage.setItem("cyber_cart_qty_v1", JSON.stringify({ [id]: 1 }));
     } catch { /* stockage local facultatif */ }
-    setOrderFiles([]);
     if (guest) {
       try { sessionStorage.setItem("cyber_checkout_after_auth", "1"); } catch { /* stockage indisponible */ }
       setSheet(false);
