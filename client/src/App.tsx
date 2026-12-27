@@ -2127,7 +2127,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
                 <button className="client-order-card"
                   onTouchStart={(["annulee", "terminee"] as Status[]).includes(o.status) ? () => beginCancelledLongPress(o.id) : undefined}
                   onTouchEnd={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
-                  onTouchMove={o.status === "annulee" ? endCancelledLongPress : undefined}
+                  onTouchMove={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
                   onContextMenu={(["annulee", "terminee"] as Status[]).includes(o.status) ? (event) => { event.preventDefault(); setDeleteMenuOrder(o.id); } : undefined}
                   onClick={() => { if (longPressTriggered.current) { longPressTriggered.current = false; return; } setOpen(o.num); }}>
                   <span className="client-order-document-icon"><TabIcon label="Commande" /></span>
@@ -2382,10 +2382,10 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
             <p className="muted small">Vos conversations par commande. Les fichiers et messages vocaux restent ici.</p>
             {messageOrders.length === 0 ? <Empty text="Aucune discussion de commande" /> : messageOrders.map((o) => <React.Fragment key={o.num}>
               <button className="list-row" style={{ width: "100%", textAlign: "left" }}
-                onTouchStart={o.status === "annulee" ? () => beginCancelledLongPress(o.id) : undefined}
-                onTouchEnd={o.status === "annulee" ? endCancelledLongPress : undefined}
-                onTouchMove={o.status === "annulee" ? endCancelledLongPress : undefined}
-                onContextMenu={o.status === "annulee" ? (event) => { event.preventDefault(); setDeleteMenuOrder(o.id); } : undefined}
+                onTouchStart={(["annulee", "terminee"] as Status[]).includes(o.status) ? () => beginCancelledLongPress(o.id) : undefined}
+                onTouchEnd={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
+                onTouchMove={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
+                onContextMenu={(["annulee", "terminee"] as Status[]).includes(o.status) ? (event) => { event.preventDefault(); setDeleteMenuOrder(o.id); } : undefined}
                 onClick={() => { if (longPressTriggered.current) { longPressTriggered.current = false; return; } setMessageOrderNum(o.num); }}>
                 <div className="grow"><div className="bold">{o.num}</div><div className="muted small">{o.msgs.length ? (o.msgs[o.msgs.length - 1].text || "Pièce jointe") : "Démarrer la conversation"}</div></div><span className="chev">›</span>
               </button>
