@@ -229,7 +229,7 @@ Deno.serve(async (req) => {
 
   if (!payment) {
     const { data, error } = await admin.from("payments").insert({
-      order_id: order.id, method: "mobile_money", status: "non_confirme", proof_path: null,
+      order_id: order.id, amount_fcfa: amount, method: "mobile_money", status: "non_confirme", proof_path: null,
     }).select("id,amount_fcfa").single();
     if (error || !data) return json({ error: "Impossible de préparer le paiement." }, 500, headers);
     payment = { ...data, status: "non_confirme", provider: null, provider_ref: null, reference: null, proof_path: null };
