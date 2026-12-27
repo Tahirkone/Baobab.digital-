@@ -29,3 +29,11 @@
 
 .plan-switches{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .plan-switches .switch{font-size:11px;padding:7px 9px}
+
+.expense-form{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 22px}
+.expense-form input{min-width:0;border:1px solid #dfe5ef;border-radius:9px;padding:11px;background:#fff;color:#17233b}
+.expense-form button,.expense-form small{grid-column:1/-1}
+.expense-form small{color:#68758b;font-size:12px}
+.plan-entitlements{display:grid;gap:3px;margin-top:8px}
+.plan-entitlements small{font-size:11px;color:#53627a}
+@media(max-width:520px){.expense-form{grid-template-columns:1fr}}
