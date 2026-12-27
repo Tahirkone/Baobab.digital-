@@ -1244,7 +1244,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       <div className="screen">
         <h1>Plus</h1>
         <div className="hero"><div className="row"><div className="avatar">{name[0].toUpperCase()}</div><div><b>{name}</b><div className="small">Administrateur · {brand.name}</div></div></div></div>
-        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Fidélité, parrainage et avis", () => setMore("client-programs")], ["Abonnements", () => setMore("subscriptions")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Promotions", () => setMore("promotions")], ["Portefeuille NEXO", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
+        {([["Organisation, équipes et suivi", () => setMore("organization")], ["Messages", () => setMore("msgs")], ["Réclamations clients", () => setMore("complaints")], ["Fidélité, parrainage et avis", () => setMore("client-programs")], ["Abonnements", () => setMore("subscriptions")], ["Clients", () => setMore("clients")], ["Services, produits et prix", () => setMore("services")], ["Portefeuille NEXO", () => setMore("wallet")], ["Paramètres de l'app", () => setMore("settings")], ["Ouvrir l'App Client", openClient]] as [string, () => void][]).map(([r, fn]) =>
           <button key={r} className="list-row" onClick={fn}><span className="grow bold">{r}</span><span className="chev">›</span></button>)}
         <button className="btn second" onClick={() => act.logout()}>Se déconnecter</button>
       </div>);
@@ -1252,7 +1252,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
   const withMsgs = s.orders.filter((o) => o.msgs.length > 0);
   const cl = s.clients.find((c) => c.id === cs);
-  const navTabs: [ReactNode, string][] = [[<LayoutDashboard size={22}/>, "Tableau"], [<ShoppingBag size={22}/>, "Commandes"], [<StoreIcon size={22}/>, "Vitrine"], [<Wallet size={22}/>, "Finances"], [<MoreHorizontal size={22}/>, "Plus"]];
+  const unreadTotal = unreadSupportCount + s.unread;
+  const unreadBadge = unreadTotal > 99 ? "99+" : String(unreadTotal);
+  const navTabs: [ReactNode, string][] = [[<LayoutDashboard size={22}/>, "Tableau"], [<ShoppingBag size={22}/>, "Commandes"], [<StoreIcon size={22}/>, "Vitrine"], [<Wallet size={22}/>, "Finances"], [<><MoreHorizontal size={22}/>{unreadTotal > 0 && <i className="nexo-nav-unread" aria-label={`${unreadTotal} éléments non lus`}>{unreadBadge}</i>}</>, "Plus"]];
   return (
     <>
       <div className="gestion-layout">
@@ -1263,7 +1265,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button className={tab===1?"active":""} onClick={()=>go(1)}><span><ShoppingBag size={24}/></span>Commandes</button>
             <button className={tab===2?"active":""} onClick={()=>go(2)}><span><StoreIcon size={25}/></span>Vitrine</button>
             <button className={tab===3?"active":""} onClick={()=>go(3)}><span><Wallet size={25}/></span>Finances</button>
-            <button className={tab===4?"active":""} onClick={()=>{setTab(4);setMore("msgs");}}><span><MoreHorizontal size={25}/></span>Plus</button>
+            <button className={tab===4?"active":""} onClick={()=>{setTab(4);setMore("msgs");}}><span className="gestion-nav-icon"><MoreHorizontal size={25}/>{unreadTotal > 0 && <i className="nexo-nav-unread" aria-label={`${unreadTotal} éléments non lus`}>{unreadBadge}</i>}</span>Plus</button>
           </nav>
           <button className="gestion-sidebar-support" onClick={()=>{setTab(4);setMore("inbox");}}><Headset size={36}/><b>Messages<br/>clients</b></button>
         </aside>
