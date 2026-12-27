@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
   if (order.status === "annulee") return json({ error: "Cette commande est annulée." }, 409, headers);
 
   const amount = Number(order.total_fcfa);
-  if (!Number.isSafeInteger(amount) || amount < 200 || amount > 1_000_000) {
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1_000_000) {
     return json({ error: "Le montant de la commande est invalide." }, 422, headers);
   }
 
