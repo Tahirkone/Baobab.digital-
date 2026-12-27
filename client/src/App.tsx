@@ -2222,15 +2222,13 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </button>
         <div className="messages-inbox-section">Discussions de commandes</div>
         {messageOrders.length === 0 ? <Empty text="Aucune discussion de commande" /> : messageOrders.map((o) => <React.Fragment key={o.num}>
-          <button type="button" className="messages-thread-row"
-            onTouchStart={(["annulee", "terminee"] as Status[]).includes(o.status) ? () => beginCancelledLongPress(o.id) : undefined}
-            onTouchEnd={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
-            onTouchMove={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
-            onContextMenu={(["annulee", "terminee"] as Status[]).includes(o.status) ? (event) => { event.preventDefault(); setDeleteMenuOrder(o.id); } : undefined}
-            onClick={() => { if (longPressTriggered.current) { longPressTriggered.current = false; return; } setMessageOrderNum(o.num); }}>
-            <div className="wa-avatar">📄</div><div className="messages-thread-copy"><b>{o.num}</b><span>{o.msgs.length ? (o.msgs[o.msgs.length - 1].kind === "file" ? "📎 " + (o.msgs[o.msgs.length - 1].fileName || "Document joint") : o.msgs[o.msgs.length - 1].kind === "voice" ? "🎤 Message vocal" : o.msgs[o.msgs.length - 1].text || "Message") : "Démarrer la discussion"}</span></div><span className="messages-thread-arrow">›</span>
-          </button>
-          {deleteMenuOrder === o.id && (["annulee", "terminee"] as Status[]).includes(o.status) && <div className="terminal-order-actions"><button type="button" className="btn small danger" onClick={() => setDeleteConfirmOrder({ id: o.id, number: o.num, status: o.status })}>Supprimer</button><button type="button" className="btn small second" onClick={() => setDeleteMenuOrder(null)}>Fermer</button></div>}
+          <div className="messages-thread-wrap">
+            <button type="button" className="messages-thread-row"
+              onClick={() => setMessageOrderNum(o.num)}>
+              <div className="wa-avatar">📄</div><div className="messages-thread-copy"><b>{o.num}</b><span>{o.msgs.length ? (o.msgs[o.msgs.length - 1].kind === "file" ? "📎 " + (o.msgs[o.msgs.length - 1].fileName || "Document joint") : o.msgs[o.msgs.length - 1].kind === "voice" ? "🎤 Message vocal" : o.msgs[o.msgs.length - 1].text || "Message") : "Démarrer la discussion"}</span><small className="messages-thread-status">{o.status === "annulee" ? "Annulée" : o.status === "terminee" ? "Terminée" : ""}</small></div><span className="messages-thread-arrow">›</span>
+            </button>
+            {(["annulee", "terminee"] as Status[]).includes(o.status) && <button type="button" className="messages-thread-delete" aria-label="Supprimer cette discussion" title="Supprimer cette discussion" onClick={() => setDeleteConfirmOrder({ id: o.id, number: o.num, status: o.status })}><span aria-hidden="true">⌫</span><small>Supprimer</small></button>}
+          </div>
         </React.Fragment>)}
       </div>;
       return <div className="screen messages-screen messages-fullscreen">
