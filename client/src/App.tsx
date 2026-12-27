@@ -127,6 +127,19 @@ const AttachmentCard = ({ name, onOpen, label = "Document joint" }: { name: stri
   </button>;
 };
 
+const LongPressButton = ({ children, onClick, onLongPress, className = "", title }: { children: ReactNode; onClick: () => void; onLongPress: () => void; className?: string; title?: string }) => {
+  const timer = useRef<number | null>(null);
+  const fired = useRef(false);
+  const clear = () => { if (timer.current !== null) window.clearTimeout(timer.current); timer.current = null; };
+  return <button type="button" className={className + " long-press-action"} title={title} aria-label={title}
+    onPointerDown={() => { clear(); fired.current = false; timer.current = window.setTimeout(() => { fired.current = true; onLongPress(); }, 650); }}
+    onPointerUp={clear} onPointerCancel={clear} onPointerLeave={clear}
+    onContextMenu={(event) => { event.preventDefault(); clear(); if (!fired.current) { fired.current = true; onLongPress(); } }}
+    onClick={(event) => { if (fired.current) { event.preventDefault(); event.stopPropagation(); fired.current = false; return; } onClick(); }}>
+    {children}
+  </button>
+};
+
 const ManagedClientIcon = ({ src, children, className = "" }: { src?: string; children: ReactNode; className?: string }) => (
   src ? <img className={"managed-client-icon " + className} src={src} alt="" loading="lazy" decoding="async" /> : <>{children}</>
 );
@@ -1667,7 +1680,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const ini = me.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const mine = s.orders;
   // Une commande annulée ne doit plus avoir de fil de discussion côté client.
-  const messageOrders = mine.filter((order) => order.status !== "annulee");
+  const messageOrders = mine;
   const wall = localStorage.getItem("cyber_wall");
   const notificationInit = useRef(false);
   const seenNotificationIds = useRef(new Set<string>());
@@ -2095,11 +2108,15 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           </div>
           <div className="client-order-list">
             {list.length === 0 ? <div className="client-orders-empty"><span>⌕</span><b>Aucune commande trouvée</b><small>Essayez un autre statut ou une autre période.</small><button onClick={() => { setFilter("tous"); setDates({ from: "", to: "" }); }}>Réinitialiser les filtres</button></div> : list.map((o) => (
-              <button key={o.num} className="client-order-card" onClick={() => setOpen(o.num)}>
+              <LongPressButton key={o.num} className="client-order-card" onClick={() => setOpen(o.num)} onLongPress={() => {
+                if (o.status !== "annulee") { toast("Seules les commandes annulées peuvent être supprimées de votre liste."); return; }
+                if (!window.confirm("Retirer cette commande annulée de vos commandes et discussions ? Elle restera conservée par NEXO.")) return;
+                void act.hideCancelledOrder(o.id).then(async () => { if (open === o.num) setOpen(null); await reload(); toast("Commande annulée retirée de vos listes."); }).catch((error: any) => toast(error.message || "Impossible de retirer cette commande."));
+              }} title={o.status === "annulee" ? "Maintenir appuyé pour retirer cette commande annulée" : undefined}>
                 <span className="client-order-document-icon"><TabIcon label="Commande" /></span>
                 <span className="client-order-main"><b>Commande {o.num.slice(0, 8)}…{o.num.slice(-5)}</b><small>{o.date}</small><span className="client-order-price">{fcfa(o.total)}</span></span>
                 <span className="client-order-meta"><ClientOrderBadge order={o} /><i>›</i></span>
-              </button>))}
+              </LongPressButton>))}
           </div>
         </div>);
     }
@@ -2180,9 +2197,13 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           <div className="wa-avatar">C</div><div className="messages-thread-copy"><b>Équipe NEXO</b><span>Assistance et renseignements</span></div><span className="messages-thread-arrow">›</span>
         </button>
         <div className="messages-inbox-section">Discussions de commandes</div>
-        {messageOrders.length === 0 ? <Empty text="Aucune discussion de commande" /> : messageOrders.map((o) => <button key={o.num} className="messages-thread-row" onClick={() => setMessageOrderNum(o.num)}>
+        {messageOrders.length === 0 ? <Empty text="Aucune discussion de commande" /> : messageOrders.map((o) => <LongPressButton key={o.num} className="messages-thread-row" onClick={() => setMessageOrderNum(o.num)} onLongPress={() => {
+          if (o.status !== "annulee") { toast("Seules les discussions de commandes annulées peuvent être supprimées."); return; }
+          if (!window.confirm("Retirer cette discussion de vos messages et cette commande de votre liste ? Elle restera conservée par NEXO.")) return;
+          void act.hideCancelledOrder(o.id).then(async () => { if (messageOrderNum === o.num) setMessageOrderNum(null); await reload(); toast("Discussion de commande annulée retirée."); }).catch((error: any) => toast(error.message || "Impossible de retirer cette discussion."));
+        }} title={o.status === "annulee" ? "Maintenir appuyé pour retirer cette discussion annulée" : undefined}>
           <div className="wa-avatar">📄</div><div className="messages-thread-copy"><b>{o.num}</b><span>{o.msgs.length ? (o.msgs[o.msgs.length - 1].kind === "file" ? "📎 " + (o.msgs[o.msgs.length - 1].fileName || "Document joint") : o.msgs[o.msgs.length - 1].kind === "voice" ? "🎤 Message vocal" : o.msgs[o.msgs.length - 1].text || "Message") : "Démarrer la discussion"}</span></div><span className="messages-thread-arrow">›</span>
-        </button>)}
+        </LongPressButton>)}
       </div>;
       return <div className="screen messages-screen messages-fullscreen">
         <div className="wa-header"><button className="back" onClick={() => { setMessageOrderNum(null); setMsg(""); setOrderReplyTo(null); }}>‹</button><div className="wa-avatar">C</div><div className="grow"><b>Commande {selected.num}</b><div className="small muted">Détails et conversation au même endroit</div></div></div>
