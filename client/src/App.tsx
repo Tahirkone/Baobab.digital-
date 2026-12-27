@@ -1080,7 +1080,17 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {s.services.map((x) => <div key={x.id} className="card">
           <Field label="Nom"><input key={x.name} defaultValue={x.name} onBlur={(e) => svc({ ...x, name: e.target.value }, "Enregistré")} /></Field>
           <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
-          <Field label="Prix fixe (FCFA)"><input key={x.price} type="number" defaultValue={x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0 }, "Enregistré")} /></Field>
+          <Field label="Mode de tarification"><select value={x.pricingType ?? "fixed"} onChange={(e) => svc({ ...x, pricingType: e.target.value as Service["pricingType"] }, "Mode de tarification enregistré")}>
+            <option value="fixed">Prix fixe — calcul direct</option>
+            <option value="per_page">Prix par page — calcul direct</option>
+            <option value="from">À partir de — validation Gestion</option>
+            <option value="admin">Prix à confirmer par Gestion</option>
+          </select></Field>
+          <Field label={x.pricingType === "per_page" ? "Prix par page (FCFA)" : x.pricingType === "from" ? "Prix de départ (FCFA)" : "Prix (FCFA)"}>
+            <input key={x.id + "-" + x.price + "-" + x.pricingType} type="number" min="0" defaultValue={x.pricingType === "from" ? (x.startingPrice ?? x.price) : x.price} onBlur={(e) => svc({ ...x, price: Number(e.target.value) || 0, startingPrice: x.pricingType === "from" ? (Number(e.target.value) || 0) : x.startingPrice }, "Prix enregistré")} />
+          </Field>
+          {x.pricingType === "per_page" && <p className="small muted">Le client indique le nombre de pages. Le total est calculé automatiquement : prix × nombre de pages.</p>}
+          {x.pricingType === "fixed" && <p className="small muted">Le montant est affiché au client et ajouté automatiquement à sa commande.</p>}
           <div className="row between"><span className="bold">Actif</span><Switch on={x.active} set={(v) => svc({ ...x, active: v }, "Enregistré")} /></div></div>)}
         <div className="card"><h2>Ajouter une prestation</h2>
           <Field label="Nom"><input value={sv.name} onChange={(e) => setSv({ ...sv, name: e.target.value })} /></Field>
