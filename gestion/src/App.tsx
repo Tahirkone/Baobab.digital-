@@ -1366,6 +1366,10 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
                 </div>}
           </>}
           <div className="divider" />
+          <h3>Catégories du catalogue</h3>
+          <p className="small muted">Activez ou masquez chaque catégorie dans NEXO Client. Les services et articles restent enregistrés dans Gestion.</p>
+          {SERVICE_CATEGORIES.map((category) => <div className="row between" key={category.value}><div className="grow"><b>{category.label}</b><div className="small muted">{s.services.filter((item) => (item.category || "secretariat_documents") === category.value).length} service(s) ou article(s)</div></div><Switch on={!s.hiddenCatalogCategories.includes(category.value)} set={(visible) => { const hidden = visible ? s.hiddenCatalogCategories.filter((value) => value !== category.value) : [...s.hiddenCatalogCategories, category.value]; void updateHomeSections({ hidden_catalog_categories: hidden }, "Visibilité de la catégorie mise à jour"); }} /></div>)}
+          <div className="divider" />
           <div className="row between"><b>Afficher « Matériels informatiques »</b><Switch on={s.showHardwareSection} set={(v) => void updateHomeSections({ show_hardware_section: v })} /></div>
           <p className="small muted">Les matériels affichés sont ceux que vous ajoutez dans cette page avec le type « Matériel informatique à vendre » et qui sont actifs. Les modifications du stock, du prix et de la disponibilité sont reprises automatiquement.</p>
         </section>
