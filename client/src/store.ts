@@ -138,7 +138,16 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
     const ms = messagesByOrder.get(o.id) ?? [];
     const pay = latestPaymentByOrder.get(o.id);
     const hasDeliverable = fs.some((file: any) => file.kind === "deliverable");
-    const status: Status = o.status === "annulee" ? "annulee" : pay?.status === "confirme" ? (hasDeliverable ? "terminee" : "en_cours") : (["nouvelle_demande","en_cours","terminee"].includes(o.status) ? o.status : "nouvelle_demande");
+    const rawStatus = String(o.status ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    const status: Status = ["annulee", "annule", "cancelled", "canceled", "cancel"].includes(rawStatus)
+      ? "annulee"
+      : ["terminee", "termine", "completed", "complete", "done"].includes(rawStatus)
+        ? "terminee"
+        : ["en_cours", "en cours", "in_progress"].includes(rawStatus)
+          ? "en_cours"
+          : pay?.status === "confirme"
+            ? (hasDeliverable ? "terminee" : "en_cours")
+            : "nouvelle_demande";
     return {
       id: o.id, num: o.number, clientId: o.client_id,
       client: [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.phone || "Client",
