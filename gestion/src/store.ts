@@ -17,7 +17,7 @@ export type Order = {
   pay: Pay; payId?: string; hasDeliverable: boolean; total: number; priceFinalized: boolean; date: string; iso: string; item: string;
   desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; deliveryMethod: "digital" | "home" | "pickup"; deliveryStatus: string; deliveryCity: string | null; deliveryAddress: string | null; deliveryInstructions: string | null; deliveryFee: number; pickupPointId: string | null; products: { id: number; name: string; path: string }[];
 };
-export type Service = { id: number; name: string; desc: string; price: number; pricingType?: "fixed" | "from" | "admin"; startingPrice?: number | null; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit" | "materiel"; filePath?: string | null; stockQuantity?: number | null; condition?: "neuf" | "occasion" | null };
+export type Service = { id: number; name: string; desc: string; price: number; pricingType?: "fixed" | "from" | "admin" | "per_page"; startingPrice?: number | null; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit" | "materiel"; filePath?: string | null; stockQuantity?: number | null; condition?: "neuf" | "occasion" | null };
 export type Store = {
   services: Service[]; showPopularServices: boolean; popularServicesMode: "automatic" | "manual"; popularServiceIds: number[]; showHardwareSection: boolean; orders: Order[]; clients: { id: string; name: string; phone: string; archivedAt: string | null }[];
   promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
