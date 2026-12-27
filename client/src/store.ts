@@ -138,7 +138,7 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
     const ms = messagesByOrder.get(o.id) ?? [];
     const pay = latestPaymentByOrder.get(o.id);
     const hasDeliverable = fs.some((file: any) => file.kind === "deliverable");
-    const rawStatus = String(o.status ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim();
+    const rawStatus = String(o.status ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     const status: Status = ["annulee", "annule", "cancelled", "canceled", "cancel"].includes(rawStatus)
       ? "annulee"
       : ["terminee", "termine", "completed", "complete", "done"].includes(rawStatus)
