@@ -19,3 +19,10 @@
 .delivery-panel h3{font-size:14px;margin:0}
 .delivery-meta{font-size:13px;color:#536176;margin:8px 0}
 .delivery-panel>small{display:block;color:#8791a1;font-size:11px;margin-top:8px}
+
+.payment-review{align-items:flex-start}
+.payment-review>div{width:100%}
+.payment-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.payment-actions button{border:1px solid #e1e7f0;background:#fff;color:#42506a;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:650}
+.payment-actions .approve{background:#eaf7ef;border-color:#d5efdf;color:#167445}
+.payment-actions .reject{background:#fff0f0;border-color:#f7dada;color:#b63840}
