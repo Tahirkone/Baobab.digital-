@@ -2224,10 +2224,12 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         {messageOrders.length === 0 ? <Empty text="Aucune discussion de commande" /> : messageOrders.map((o) => <React.Fragment key={o.num}>
           <div className="messages-thread-wrap">
             <button type="button" className="messages-thread-row"
+              onTouchStart={(["annulee", "terminee"] as Status[]).includes(o.status) ? () => beginCancelledLongPress(o.id) : undefined}
+              onTouchEnd={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
+              onTouchMove={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
               onPointerDown={(["annulee", "terminee"] as Status[]).includes(o.status) ? () => beginCancelledLongPress(o.id) : undefined}
               onPointerUp={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
               onPointerCancel={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
-              onPointerLeave={(["annulee", "terminee"] as Status[]).includes(o.status) ? endCancelledLongPress : undefined}
               onContextMenu={(["annulee", "terminee"] as Status[]).includes(o.status) ? (event) => { event.preventDefault(); longPressTriggered.current = true; setDeleteMenuOrder(o.id); } : undefined}
               onClick={() => { if (longPressTriggered.current) { longPressTriggered.current = false; return; } setMessageOrderNum(o.num); }}>
               <div className="wa-avatar">📄</div><div className="messages-thread-copy"><b>{o.num}</b><span>{o.msgs.length ? (o.msgs[o.msgs.length - 1].kind === "file" ? "📎 " + (o.msgs[o.msgs.length - 1].fileName || "Document joint") : o.msgs[o.msgs.length - 1].kind === "voice" ? "🎤 Message vocal" : o.msgs[o.msgs.length - 1].text || "Message") : "Démarrer la discussion"}</span><small className="messages-thread-status">{o.status === "annulee" ? "Annulée" : o.status === "terminee" ? "Terminée" : ""}</small></div><span className="messages-thread-arrow">›</span>
