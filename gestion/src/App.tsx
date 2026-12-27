@@ -2643,7 +2643,7 @@ export default function App() {
         : mode === "gestion" ? (!unlocked ? <PinGate user={user} title="NEXO Gestion" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} /> : <Main mode="gestion" user={user} toast={toast} openClient={() => (window.location.href = "intent://#Intent;package=com.cyber.client;end")} />)
         : !unlocked ? <PinGate user={user} title="Nexo" ok={() => setUnlocked(true)} logout={() => sb.auth.signOut()} />
         : <Main mode={mode} user={user} toast={toast} openClient={() => (lock ? (window.location.href = "intent://#Intent;package=com.cyber.client;end") : setMode("client"))} />}
-      {msg && <div className="toast">{msg}</div>}
+      {msg && <div className="toast" role="status" aria-live="polite"><span className="toast-icon" aria-hidden="true">{/créée|envoyé|enregistré|activé|réussi/i.test(msg) ? "✓" : "i"}</span><span className="toast-message">{msg}</span></div>}
       {offline && <div className="toast" role="status">Connexion réseau signalée indisponible par le navigateur. L’application reste accessible ; vérifiez Internet si une opération échoue.</div>}
     </div>
   );
