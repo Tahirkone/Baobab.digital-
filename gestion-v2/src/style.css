@@ -9,3 +9,7 @@
 .finance-row strong{white-space:nowrap;font-size:13px}
 .finance-note{margin-top:20px}
 @media(max-width:760px){.finance-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-stats>div b{font-size:15px}}
+
+.order-content{margin:12px 0;padding:14px 16px}
+.order-content h3{font-size:14px;margin:4px 0 10px}
+.open-file{border:1px solid #dbe5f6;background:#f1f6ff;color:#1e5fe6;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700}
