@@ -164,7 +164,10 @@ h2 { font-size: 17px; font-weight: 700; }
 .sheet { width: 100%; max-height: 75%; overflow-y: auto; background: var(--surface); border-radius: 28px 28px 0 0; padding: 12px 16px 24px; }
 .sheet > * + * { margin-top: 12px; }
 .handle { width: 48px; height: 5px; border-radius: 3px; background: var(--border); margin: 0 auto; }
-.toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 10px 20px; border-radius: 999px; font-weight: 500; z-index: 30; white-space: nowrap; }
+.toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 11px; width: max-content; max-width: min(360px, calc(100vw - 28px)); box-sizing: border-box; padding: 13px 16px; border: 1px solid rgba(35, 100, 190, .14); border-radius: 17px; background: #fff; color: #183b69; box-shadow: 0 10px 30px rgba(18, 54, 105, .18); font-size: 14px; line-height: 1.4; font-weight: 600; text-align: left; white-space: normal; overflow-wrap: anywhere; z-index: 100; animation: toast-in .22s ease-out both; pointer-events: none; }
+.toast-icon { flex: 0 0 27px; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: #e8f2ff; color: #1765c1; font-size: 16px; font-weight: 800; }
+.toast-message { min-width: 0; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .pin { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 24px 32px; text-align: center; }
 .pin .avatar { background: var(--primary); width: 64px; height: 64px; font-size: 26px; color: #fff; }
 .pin .dots-pin { display: flex; gap: 16px; }
