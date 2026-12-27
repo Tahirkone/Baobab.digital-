@@ -7908,3 +7908,14 @@ button:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
 @keyframes nexoConfirmRise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:380px){.app-client .nexo-confirm-dialog{padding:20px;border-radius:21px}.app-client .nexo-confirm-actions .btn{min-width:0;flex:1}}
 @media(prefers-reduced-motion:reduce){.app-client .nexo-confirm-backdrop,.app-client .nexo-confirm-dialog,.app-client .terminal-order-actions{animation:none}}
+
+
+/* Discussions terminées/annulées : action de suppression visible et accessible sur mobile */
+.messages-thread-wrap{display:flex;align-items:stretch;gap:8px;width:100%;padding-right:12px;background:#fff;border-bottom:1px solid #e9edf1}
+.messages-thread-wrap .messages-thread-row{flex:1;min-width:0;border:0;border-radius:0;background:transparent}
+.messages-thread-status{display:block;min-height:0;color:#7b8798;font-size:11px;font-weight:650;line-height:1.2}
+.messages-thread-status:empty{display:none}
+.messages-thread-delete{align-self:center;display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:54px;min-height:48px;padding:5px 7px;border:1px solid #f1d4d4;border-radius:12px;background:#fff7f7;color:#bd3d3d}
+.messages-thread-delete span{font-size:20px;line-height:1}
+.messages-thread-delete small{font-size:10px;font-weight:650}
+@media(max-width:380px){.messages-thread-wrap{gap:4px;padding-right:8px}.messages-thread-delete{min-width:48px}}
