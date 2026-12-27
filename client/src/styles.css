@@ -7908,3 +7908,10 @@ button:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
 @keyframes nexoConfirmRise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:380px){.app-client .nexo-confirm-dialog{padding:20px;border-radius:21px}.app-client .nexo-confirm-actions .btn{min-width:0;flex:1}}
 @media(prefers-reduced-motion:reduce){.app-client .nexo-confirm-backdrop,.app-client .nexo-confirm-dialog,.app-client .terminal-order-actions{animation:none}}
+
+
+
+/* Menu contextuel révélé par appui long dans les discussions */
+.messages-thread-wrap{display:block;width:100%}
+.messages-thread-wrap .messages-thread-row{width:100%;touch-action:pan-y}
+.messages-delete-popover{display:flex;justify-content:flex-end;gap:8px;padding:8px 14px 12px;background:#fff;border-top:1px solid #edf1f7}
