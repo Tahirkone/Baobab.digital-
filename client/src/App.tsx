@@ -1724,7 +1724,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
   const catalogServices = s.services.filter((item) => {
     const categoryMatch = catalogCategory === "tout" || item.category === catalogCategory || (catalogCategory === "materiel_informatique" && item.kind === "materiel");
     const searchMatch = !q.trim() || normalizeSearchText(`${item.name} ${item.desc}`).includes(normalizeSearchText(q));
-    return item.active && !isAutonomousCvService(item) && (q.trim() ? searchMatch : categoryMatch);
+    return item.active && !s.hiddenCatalogCategories.includes(item.category || "secretariat_documents") && !isAutonomousCvService(item) && (q.trim() ? searchMatch : categoryMatch);
   });
   const discountedPrice = (price: number) => Math.floor(price * (100 - s.discountPercent) / 100);
   const toggleCart = (id: number) => {
@@ -1980,6 +1980,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         { label: "Impression", icon: "print", iconKey: "category_printing", category: "printing_reprography" },
         { label: "Assistance informatique", icon: "laptop", iconKey: "category_it", category: "it_assistance" },
       ];
+      const visibleCategories = categories.filter((item) => item.category === "tout" || !s.hiddenCatalogCategories.includes(item.category));
       const popularTemplates = (s.popularServicesMode === "manual"
         ? s.popularServiceIds.map((id) => ({ service: s.services.find((item) => item.id === id && item.active && item.kind === "prestation"), orderCount: 0 }))
         : s.popularServices.map((popular) => ({ service: s.services.find((item) => item.id === popular.serviceId && item.active && item.kind === "prestation"), orderCount: popular.orderCount })))
@@ -2015,7 +2016,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         </div>
         {homeSearch.trim() && <div className="home-search-results" aria-live="polite"><div className="home-search-results-title">{homeSearchResults.length} résultat(s)</div>{homeSearchResults.length ? homeSearchResults.map((item) => <button key={item.id} className="home-search-result" onClick={() => { setCatalogCategory("tout"); setQ(homeSearch); setTab(3); }}>{<ServiceIcon value={item.icon}/>}<span><b>{item.name}</b><small>{item.desc || serviceCategoryLabel(item.category)}</small></span><i>›</i></button>) : <div className="home-search-no-result">Aucun résultat pour « {homeSearch} ».</div>}<button className="home-search-see-all" onClick={() => { setCatalogCategory("tout"); setQ(homeSearch); setTab(3); }}>Voir dans tout le catalogue →</button></div>}
         <div className="tech-categories">
-          {categories.map((item) => <button key={item.label} onClick={() => openCategory(item.category)}>
+          {visibleCategories.map((item) => <button key={item.label} onClick={() => openCategory(item.category)}>
             <span><ManagedClientIcon src={s.clientIconConfig[item.iconKey]}><TechIcon name={item.icon}/></ManagedClientIcon></span><b>{item.label}</b>
           </button>)}
         </div>
@@ -2028,7 +2029,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           </button>) : <div className="tech-popular-empty">{s.popularServicesMode === "manual" ? "Les prestations choisies dans NEXO GESTION apparaîtront ici." : "Les prestations les plus demandées apparaîtront ici automatiquement après plusieurs commandes."}</div>}
         </div>
         </>}
-        {s.showHardwareSection && <>
+        {s.showHardwareSection && !s.hiddenCatalogCategories.includes("materiel_informatique") && <>
         <div className="tech-section-title"><h2>Matériels informatiques</h2><button onClick={() => openCategory("materiel_informatique")}>Voir tout →</button></div>
         <div className="tech-product-grid">
           {hardware.length ? hardware.map((item) => <article className="tech-product" key={item.id}>
@@ -2157,7 +2158,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           <div className="catalog-filter-heading"><div><b>Explorer le catalogue</b><small>Parcourez nos catégories</small></div><span className="catalog-filter-spark">✧</span></div>
           <div className="service-category-filters" role="group" aria-label="Filtrer le catalogue par catégorie">
             <button type="button" className={catalogCategory === "tout" ? "chip on" : "chip"} onClick={() => setCatalogCategory("tout")}>Tout</button>
-            {SERVICE_CATEGORIES.map((category) => <button type="button" key={category.value} className={catalogCategory === category.value ? "chip on" : "chip"} onClick={() => setCatalogCategory(category.value)}>{category.label}</button>)}
+            {SERVICE_CATEGORIES.filter((category) => !s.hiddenCatalogCategories.includes(category.value)).map((category) => <button type="button" key={category.value} className={catalogCategory === category.value ? "chip on" : "chip"} onClick={() => setCatalogCategory(category.value)}>{category.label}</button>)}
           </div>
           <div className="catalog-service-list">{catalogServices.map((x) => (
             <div key={x.id} className="list-row service-select-row" role="button" tabIndex={0} aria-pressed={cart.includes(x.id)} onClick={() => toggleCart(x.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleCart(x.id); } }}>
