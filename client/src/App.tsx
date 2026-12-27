@@ -727,29 +727,11 @@ function SupportChat({ user, toast, onBack }: { user: Profile; toast: (message: 
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const [assistantBusy, setAssistantBusy] = useState(false);
   const [replyTo, setReplyTo] = useState<{ author: string; text: string } | null>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages.length]);
   const refresh = async () => { try { setMessages(await act.loadSupportMessages(user.id)); } catch (error: any) { toast(error?.message || "Impossible de charger le support."); } };
   useEffect(() => { let active = true; act.loadSupportMessages(user.id).then((rows) => { if (active) setMessages(rows); }).catch((error: any) => { if (active) toast(error?.message || "Impossible de charger le support."); }); return () => { active = false; }; }, [user.id]);
-  const lastMessage = messages[messages.length - 1];
-  const canAskAssistant = lastMessage?.sender_role === "client" && (lastMessage.kind === "text" || lastMessage.kind === "voice");
-  const askAssistant = async () => {
-    if (!canAskAssistant || assistantBusy) return;
-    setAssistantBusy(true);
-    try {
-      const event = lastMessage.kind === "voice" ? "support_voice_received" : "message";
-      const { data, error } = await sb.functions.invoke("assistant", { body: { thread: "support", event } });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      await refresh();
-    } catch (error: any) {
-      toast(error?.message || "L’assistant IA est indisponible pour le moment.");
-    } finally {
-      setAssistantBusy(false);
-    }
-  };
   const send = async () => {
     if (!draft.trim() || busy) return;
     const value = (replyTo ? "↪ " + replyTo.author + " : " + replyTo.text.slice(0, 180) + "\n\n" : "") + draft.trim();
@@ -780,7 +762,6 @@ function SupportChat({ user, toast, onBack }: { user: Profile; toast: (message: 
       <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (file) => { await act.sendSupportFile(user.id, file, "client", user.id); await refresh(); }, toast, "Fichier envoyé")}><ComposerIcon name="paperclip" /></button>
       <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendSupportVoice(user.id, file, "client", user.id); await refresh(); }} />
       <button className="icon-btn" disabled={busy || !draft.trim()} onClick={send}><ComposerIcon name="send" /></button></div>
-    {canAskAssistant && <button className="assistant-inline-action" disabled={assistantBusy} onClick={askAssistant}>{assistantBusy ? "L’assistant prépare une réponse…" : lastMessage.kind === "voice" ? "Demander à l’assistant de prendre en compte mon vocal" : "Demander une réponse à l’assistant IA"}</button>}
     </section>;
 }
 function SupportInbox({ s, user, toast }: { s: Store; user: Profile; toast: (message: string) => void }) {
