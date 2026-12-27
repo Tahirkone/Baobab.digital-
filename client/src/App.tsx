@@ -189,9 +189,11 @@ const Steps = () => (
 const Badge = ({ k }: { k: Status | Pay }) => (
   <span className={`badge ${k}`}>{k in LABEL ? LABEL[k as Status] : PAYLABEL[k as Pay]}</span>
 );
-const ClientOrderBadge = ({ order }: { order: Order }) => order.pay === "confirme"
-  ? <span className="badge confirme">Payée · {order.hasDeliverable ? "Terminée" : "En cours"}</span>
-  : <Badge k={order.status} />;
+const ClientOrderBadge = ({ order }: { order: Order }) => order.status === "annulee"
+  ? <Badge k="annulee" />
+  : order.pay === "confirme"
+    ? <span className="badge confirme">Payée · {order.hasDeliverable ? "Terminée" : "En cours"}</span>
+    : <Badge k={order.status} />;
 const TabIcon = ({ label }: { label: string }) => {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const key = label.toLowerCase();
