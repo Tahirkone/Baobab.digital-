@@ -37,3 +37,5 @@
 .plan-entitlements{display:grid;gap:3px;margin-top:8px}
 .plan-entitlements small{font-size:11px;color:#53627a}
 @media(max-width:520px){.expense-form{grid-template-columns:1fr}}
+
+.settings-form{display:grid;gap:11px;max-width:720px}.settings-form h3{font-size:14px;margin:14px 0 2px;color:#344158}.settings-form>label:not(.settings-check){display:grid;gap:6px;font-size:12px;font-weight:650;color:#5c687b}.settings-form input:not([type=checkbox]),.settings-form textarea{width:100%;min-width:0;border:1px solid #e1e6ef;border-radius:9px;padding:11px 12px;background:#fff;color:#172033;outline-color:#1e5fe6}.settings-form textarea{min-height:76px;resize:vertical}.settings-check{display:flex;align-items:center;gap:9px;font-size:13px;color:#344158}.settings-check input{width:17px;height:17px;accent-color:#1e5fe6}.settings-form>small{font-size:11px;color:#8791a1;line-height:1.5}@media(min-width:650px){.settings-form{grid-template-columns:1fr 1fr;column-gap:14px}.settings-form h3,.settings-form>button,.settings-form>small{grid-column:1/-1}}
