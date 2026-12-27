@@ -19,7 +19,7 @@ export type Order = {
   pay: Pay; payId?: string; hasDeliverable: boolean; total: number; priceFinalized: boolean; date: string; iso: string; item: string;
   desc: string; files: OrderFile[]; msgs: OrderMessage[]; method: string; deliveryMethod: DeliveryMethod; deliveryStatus: string; deliveryCity: string | null; deliveryAddress: string | null; deliveryInstructions: string | null; deliveryFee: number; pickupPointId: string | null; products: { id: number; name: string; path: string }[];
 };
-export type Service = { id: number; name: string; desc: string; price: number; pricingType?: "fixed" | "from" | "admin" | "per_page"; startingPrice?: number | null; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit" | "materiel"; filePath?: string | null; stockQuantity?: number | null; condition?: "neuf" | "occasion" | null };
+export type Service = { id: number; name: string; desc: string; price: number; pricingType?: "fixed" | "per_page"; startingPrice?: number | null; icon?: string; active: boolean; category?: string; kind?: "prestation" | "produit" | "materiel"; filePath?: string | null; stockQuantity?: number | null; condition?: "neuf" | "occasion" | null };
 export type Store = {
   services: Service[]; popularServices: { serviceId: number; orderCount: number; quantity: number }[]; showPopularServices: boolean; popularServicesMode: "automatic" | "manual"; popularServiceIds: number[]; showHardwareSection: boolean; orders: Order[]; clients: { id: string; name: string; phone: string }[];
   promotions: { id: number; label: string; percent: number; active: boolean; starts_at: string | null; ends_at: string | null }[];
@@ -386,7 +386,7 @@ export const act = {
   },
   changePassword: async (password: string) => { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; },
   saveService: async (x: Service | Omit<Service, "id">) => {
-    const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, pricing_type: x.pricingType ?? "fixed", starting_price_fcfa: x.pricingType === "from" ? (x.startingPrice ?? x.price) : null, icon: x.icon, active: x.active, kind: x.kind ?? "prestation", file_path: x.filePath ?? null };
+    const row = { name: x.name, short_description: x.desc, indicative_price_fcfa: x.price, pricing_type: x.pricingType === "per_page" ? "per_page" : "fixed", starting_price_fcfa: null, icon: x.icon, active: x.active, kind: x.kind ?? "prestation", file_path: x.filePath ?? null };
     const q = ("id" in x && x.id) ? sb.from("services").update(row).eq("id", x.id) : sb.from("services").insert(row);
     const { error } = await q; if (error) throw error;
   },
