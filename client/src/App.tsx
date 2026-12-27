@@ -1824,7 +1824,6 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
           <ClientOrderBadge order={detail} />
         </div>
         {whatsappHref(s.whatsappPhone, `Bonjour NEXO, je souhaite des informations concernant ma commande ${detail.num}.`) && <a className="btn second" href={whatsappHref(s.whatsappPhone, `Bonjour NEXO, je souhaite des informations concernant ma commande ${detail.num}.`)} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",textDecoration:"none"}}>Question sur cette commande · WhatsApp</a>}
-        {detail.pay === "non_confirme" && <div className="notice">Un paiement est en cours de vérification. Vous ne pouvez pas annuler cette commande tant que le paiement n’a pas été refusé ou confirmé. En cas de difficulté, contactez NEXO.</div>}
         {cancelRequest?.status === "pending" && <div className="notice"><b>Demande d’annulation envoyée</b><p className="small">Votre motif : {cancelRequest.reason}</p><p className="small">NEXO doit encore accepter ou refuser votre demande. La commande reste active jusque-là.</p></div>}
         {cancelRequest?.status === "rejected" && <div className="notice"><b>Demande d’annulation refusée</b><p className="small">Votre commande reste active. Vous pouvez contacter NEXO pour en discuter.</p></div>}
         {(["nouvelle_demande", "en_cours"] as Status[]).includes(detail.status) && detail.pay !== "confirme" && detail.pay !== "non_confirme" && !cancelRequest?.status?.match(/pending|approved/) && (
