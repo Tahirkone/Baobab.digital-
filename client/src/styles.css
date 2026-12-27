@@ -7889,3 +7889,22 @@ button:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
 
 .checkout-remove-service{flex:0 0 auto;white-space:nowrap}
 @media(max-width:420px){.checkout-remove-service{margin-left:auto}.checkout-quantity-row{align-items:center}}
+
+
+/* NEXO — confirmation de suppression intégrée à l'interface Client */
+.app-client .nexo-confirm-backdrop{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:rgba(10,25,48,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:nexoConfirmFade .16s ease-out}
+.app-client .nexo-confirm-dialog{width:min(100%,420px);padding:24px;border:1px solid #dce7f6;border-radius:24px;background:linear-gradient(160deg,#fff 0%,#f5f8ff 100%);box-shadow:0 22px 70px rgba(5,28,67,.28);animation:nexoConfirmRise .2s ease-out}
+.app-client .nexo-confirm-heading{display:flex;align-items:center;gap:13px}
+.app-client .nexo-confirm-icon{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:15px;background:#eaf2ff;color:#155bd7;font-size:25px;font-weight:850}
+.app-client .nexo-confirm-brand{display:block;margin-bottom:3px;color:#1764c0;font-size:11px;font-weight:850;letter-spacing:1.7px}
+.app-client .nexo-confirm-heading h2{margin:0;color:#18385f;font-size:19px;line-height:1.25}
+.app-client .nexo-confirm-dialog>p{margin:18px 0 22px;color:#53647b;font-size:14px;line-height:1.55}
+.app-client .nexo-confirm-actions{display:flex;justify-content:flex-end;gap:10px}
+.app-client .nexo-confirm-actions .btn{min-width:112px;min-height:44px}
+.app-client .nexo-confirm-actions .btn.danger{background:#c83d48!important;color:#fff!important;border:0!important}
+.app-client .terminal-order-actions{display:flex;justify-content:flex-end;gap:8px;padding:8px 10px 12px;animation:nexoConfirmRise .16s ease-out}
+.app-client .terminal-order-actions .btn{min-height:38px;padding:7px 14px;border-radius:11px}
+@keyframes nexoConfirmFade{from{opacity:0}to{opacity:1}}
+@keyframes nexoConfirmRise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:380px){.app-client .nexo-confirm-dialog{padding:20px;border-radius:21px}.app-client .nexo-confirm-actions .btn{min-width:0;flex:1}}
+@media(prefers-reduced-motion:reduce){.app-client .nexo-confirm-backdrop,.app-client .nexo-confirm-dialog,.app-client .terminal-order-actions{animation:none}}
