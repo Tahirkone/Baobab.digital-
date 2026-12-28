@@ -28,7 +28,6 @@ Deno.serve(async(req)=>{
     const {data:pendingPayment,error:pendingPaymentError}=await admin.from("cyber_subscription_payments").select("id,provider_ref,external_reference,amount_fcfa,status").eq("subscription_id",pendingSub.id).eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
     if(pendingPaymentError) return json({error:"Impossible de vérifier le paiement en cours."},500);
     if(pendingPayment){
-      if(pendingSub.plan_id!==plan.id) return json({error:"Un paiement est déjà en cours pour une autre formule. Reprenez ce paiement avant de changer de formule."},409);
       if(pendingPayment.provider_ref){
         let checkResponse:Response;
         try{checkResponse=await fetch("https://newapi.sebpay.bj/api/v1/checkout/sessions/"+encodeURIComponent(pendingPayment.provider_ref),{headers:{"X-Public-Key":pk,"X-Secret-Key":sk,"Accept":"application/json"}});}catch{return json({error:"Impossible de retrouver votre paiement en cours. Réessayez dans un instant."},502);}
@@ -40,7 +39,7 @@ Deno.serve(async(req)=>{
           if(confirmError) return json({error:"Paiement confirmé, mais l'activation doit être vérifiée. Ne payez pas une seconde fois."},500);
           return json({paid:true});
         }
-        if(existing.status!=="expired"&&typeof existing.checkout_url==="string"&&existing.checkout_url.startsWith("https://")) return json({checkout_url:existing.checkout_url,payment_id:pendingPayment.id,resumed:true});
+        if(pendingSub.plan_id===plan.id&&existing.status!=="expired"&&typeof existing.checkout_url==="string"&&existing.checkout_url.startsWith("https://")) return json({checkout_url:existing.checkout_url,payment_id:pendingPayment.id,resumed:true});
       }
       const {error:failedPaymentError}=await admin.from("cyber_subscription_payments").update({status:"failed"}).eq("id",pendingPayment.id).eq("status","pending");
       if(failedPaymentError) return json({error:"Impossible de clôturer l'ancienne session de paiement."},500);
