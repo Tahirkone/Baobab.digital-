@@ -253,3 +253,6 @@ footer{color:#a1aec2;padding:16px}
  .plan-switches{max-width:39%}
  .plan-switches .switch{font-size:9px;padding:6px 7px}
 }
+
+.plan-switches button:not(.switch){min-height:36px;padding:7px 11px;border:1px solid #dce6f5;border-radius:10px;background:#f7faff;color:#2459ad;font-size:12px;font-weight:750}
+.panel>.muted{font-size:14px;line-height:1.55;color:#6f7e94}
