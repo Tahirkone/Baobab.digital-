@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from "react";
 import {supabase} from "./lib/supabase";
 import {Save,Star,Newspaper,Bell,Edit3,ExternalLink} from "lucide-react";
 const money=(n:number)=>new Intl.NumberFormat("fr-FR").format(n||0)+" FCFA";
-const displayServiceName=(value:unknown)=>String(value??"").split(/\\s+/).filter(part=>!/^https?:\\/\\//i.test(part)).join(" ").trim()||"Prestation sans nom";
+const displayServiceName=(value:unknown)=>String(value??"").split(" ").filter(part=>!part.startsWith("https://")&&!part.startsWith("http://")).join(" ").trim()||"Prestation sans nom";
 const head=(title:string,sub:string)=><div className="panel-head"><div><h2>{title}</h2><small>{sub}</small></div></div>;
 export function PopularServicesPanel({services,onBack}:{services:any[];onBack:()=>void}){
  const [selected,setSelected]=useState<number[]>([]),[mode,setMode]=useState("automatic"),[show,setShow]=useState(true),[stats,setStats]=useState<Record<number,number>>({}),[busy,setBusy]=useState(false),[msg,setMsg]=useState("");
