@@ -188,3 +188,6 @@ footer{color:#a1aec2;padding:16px}
  .plan-switches{max-width:39%;gap:4px}
  .plan-switches .switch{font-size:9px;padding:6px}
 }
+
+/* Fix mobile bottom navigation: override desktop sidebar width after theme rules. */
+@media(max-width:760px){.sidebar{width:100%;min-width:0;max-width:none;left:0;right:0;inset-inline:0}}
