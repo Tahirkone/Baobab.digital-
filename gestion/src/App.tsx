@@ -1029,8 +1029,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div>{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"} · {detail.method}</div>
-          <button className="btn" disabled={!detail.priceFinalized || detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
-          <button className="btn danger" disabled={!detail.priceFinalized || detail.pay !== "non_confirme"} onClick={() => decide(detail, "refuse")}>Refuser</button>
+          <p className="small muted">Le statut est actualisé automatiquement après vérification sécurisée auprès du prestataire de paiement. La gestion ne confirme ni ne refuse manuellement les paiements.</p>
           {detail.proof && <button className="btn second" onClick={() => openFile(detail.proof!, "proofs")}>Voir la preuve</button>}</div>
       </div>);
 
