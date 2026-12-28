@@ -143,3 +143,5 @@ footer{color:#a1aec2;padding:16px}
  .more-grid button b{font-size:11px}
  .stats button b{font-size:24px}
 }
+
+.brand-mark img{display:block;width:27px;height:27px;object-fit:contain;border-radius:8px;background:#fff}.login-card .brand-mark img{width:32px;height:32px}
