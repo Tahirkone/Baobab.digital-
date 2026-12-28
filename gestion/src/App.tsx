@@ -1029,8 +1029,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div>{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"} · {detail.method}</div>
-          <button className="btn" disabled={!detail.priceFinalized || detail.pay !== "non_confirme"} onClick={() => decide(detail, "confirme")}>Confirmer le paiement</button>
-          <button className="btn danger" disabled={!detail.priceFinalized || detail.pay !== "non_confirme"} onClick={() => decide(detail, "refuse")}>Refuser</button>
+          <p className="small muted">Le statut est actualisé automatiquement après vérification sécurisée auprès du prestataire de paiement. La gestion ne confirme ni ne refuse manuellement les paiements.</p>
           {detail.proof && <button className="btn second" onClick={() => openFile(detail.proof!, "proofs")}>Voir la preuve</button>}</div>
       </div>);
 
@@ -1223,11 +1222,12 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <button className={`chip ${fin === "d" ? "on" : ""}`} onClick={() => setFin("d")}>Dépenses</button></div>
         <div className="stat sold"><span className="small">Solde actuel</span><b>{fcfa(s.recettes - s.depenses)}</b></div>
         {fin === "p" ? <>
-          <h2>Paiements à confirmer ({waiting})</h2>
-          {waiting === 0 && <Empty text="Aucun paiement en attente" />}
-          {s.orders.filter((o) => o.priceFinalized && o.pay === "non_confirme").map((o) => (
-            <div key={o.id} className="list-row"><div className="grow"><div className="bold">{o.client} · {short(o.num)}</div><div className="muted small">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"} · {o.method}</div></div>
-              <button className="btn small" onClick={() => decide(o, "confirme")}>Confirmer</button></div>))}</> : <>
+          <h2>Suivi automatique des paiements ({waiting})</h2>
+          {waiting === 0 ? <Empty text="Aucun paiement en attente" /> : <>
+            <p className="small muted">Les paiements SebPay sont confirmés automatiquement après vérification auprès du prestataire. Aucune confirmation manuelle n’est nécessaire.</p>
+            {s.orders.filter((o) => o.priceFinalized && o.pay === "non_confirme").map((o) => (
+              <div key={o.id} className="list-row"><div className="grow"><div className="bold">{o.client} · {short(o.num)}</div><div className="muted small">{fcfa(o.total)} · {o.method}</div><div className="muted small">En attente du retour sécurisé du prestataire de paiement</div></div><span className="badge non_confirme">En attente</span></div>))}
+          </>}</> : <>
           <div className="card"><h2>Ajouter une dépense</h2>
             <Field label="Description"><input value={exp.label} onChange={(e) => setExp({ ...exp, label: e.target.value })} /></Field>
             <Field label="Montant (FCFA)"><input type="number" value={exp.amount} onChange={(e) => setExp({ ...exp, amount: e.target.value })} /></Field>
@@ -1444,10 +1444,10 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           <Field label="Type"><select value={sv.kind} onChange={(e) => setSv({ ...sv, kind: e.target.value as "prestation" | "produit" | "materiel", category: e.target.value === "materiel" ? "materiel_informatique" : sv.category === "materiel_informatique" ? "secretariat_documents" : sv.category })}><option value="prestation">Prestation</option><option value="produit">Produit numérique</option><option value="materiel">Matériel informatique à vendre</option></select></Field>
           {sv.kind === "produit" && <button className="btn second" onClick={() => pick(async (file) => setSv({ ...sv, file }), toast, "Fichier prêt")}>{sv.file ? sv.file.name : "Choisir le fichier numérique"}</button>}
           {sv.kind === "materiel" && <><Field label="Quantité disponible en stock (facultatif)"><input type="number" min="0" placeholder="Laisser vide si non renseignée" value={sv.stock} onChange={(e) => setSv({ ...sv, stock: e.target.value })} /></Field><Field label="État (facultatif)"><select value={sv.condition} onChange={(e) => setSv({ ...sv, condition: e.target.value })}><option value="">Ne pas préciser</option><option value="neuf">Neuf</option><option value="occasion">Occasion</option></select></Field></>}
-          {sv.kind !== "produit" && <button className="btn second" onClick={() => pick(async (file) => { const icon = await act.uploadServiceIcon(file); setSv((old) => ({ ...old, icon })); }, toast, "Image prête", "image/*")}>{sv.icon ? "Image / icône sélectionnée" : "Ajouter une image / icône depuis le téléphone"}</button>}
+          <button className="btn second" onClick={() => pick(async (file) => { const icon = await act.uploadServiceIcon(file); setSv((old) => ({ ...old, icon })); }, toast, "Image prête", "image/*")}>{sv.icon ? "Image / icône sélectionnée" : "Ajouter une image / icône depuis le téléphone"}</button>
           <button className="btn" disabled={!sv.name.trim() || (sv.kind === "produit" && !sv.file)} onClick={async () => {
             try {
-              if (sv.kind === "produit") await act.saveProduct({ name: sv.name.trim(), desc: sv.desc, price: Math.max(0, Number(sv.price) || 0), file: sv.file!, category: sv.category });
+              if (sv.kind === "produit") await act.saveProduct({ name: sv.name.trim(), desc: sv.desc, price: Math.max(0, Number(sv.price) || 0), file: sv.file!, category: sv.category, icon: sv.icon || "📦" });
               else await act.saveService({ name: sv.name.trim(), desc: sv.desc, price: Math.max(0, Number(sv.price) || 0), pricingType: sv.pricingType, startingPrice: sv.pricingType === "from" ? Math.max(0, Number(sv.price) || 0) : null, active: true, kind: sv.kind, category: sv.category, stockQuantity: sv.stock === "" ? null : Math.max(0, Number(sv.stock)), condition: (sv.condition || null) as "neuf" | "occasion" | null, icon: sv.icon || (sv.kind === "materiel" ? "💻" : "📄") });
               toast(sv.kind === "produit" ? "Produit numérique ajouté" : sv.kind === "materiel" ? "Matériel ajouté" : "Prestation ajoutée");
               setSv({ name: "", desc: "", price: "", pricingType: "fixed", category: "secretariat_documents", kind: "prestation", stock: "", condition: "", icon: "", file: null }); await reload();

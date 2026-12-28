@@ -366,11 +366,11 @@ export const act = {
     const q = ("id" in x && x.id) ? sb.from("services").update(row).eq("id", x.id) : sb.from("services").insert(row);
     const { error } = await q; if (error) throw error;
   },
-  saveProduct: async (x: { name: string; desc: string; price: number; file: File; category?: string }) => {
+  saveProduct: async (x: { name: string; desc: string; price: number; file: File; category?: string; icon?: string }) => {
     const path = await upload(x.file, "products", "products");
     const { error } = await sb.from("services").insert({
       name: x.name, short_description: x.desc, indicative_price_fcfa: x.price,
-      icon: "📦", active: true, kind: "produit", file_path: path, category: x.category ?? "secretariat_documents",
+      icon: x.icon || "📦", active: true, kind: "produit", file_path: path, category: x.category ?? "secretariat_documents",
     });
     if (error) throw error;
   },

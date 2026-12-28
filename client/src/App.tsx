@@ -2032,7 +2032,7 @@ function Client({ s, user, toast, reload, guest = false, onAuth }: { s: Store; u
         {s.showPopularServices && <>
         <div className="tech-section-title"><h2>Prestations populaires</h2><button onClick={() => openCategory("tout")}>Toutes les prestations →</button></div>
         <div className="tech-template-grid">
-          {popularTemplates.length ? popularTemplates.map(({ service: item, orderCount }) => <button className="tech-template" key={item.id} onClick={() => { setCatalogCategory("tout"); setQ(item.name); setTab(3); setOpen(null); }}>
+          {popularTemplates.length ? popularTemplates.map(({ service: item, orderCount }) => <button className="tech-template" key={item.id} onClick={() => { if (!cart.includes(item.id)) { setCart((items) => [...items, item.id]); setCartQty((current) => ({ ...current, [item.id]: 1 })); toast("Ajouté au panier"); } else { setSheet("panier"); } }}>
             <span className="tech-template-art"><ServiceIcon value={item.icon}/></span><b>{item.name}</b>
           </button>) : <div className="tech-popular-empty">{s.popularServicesMode === "manual" ? "Les prestations choisies dans NEXO GESTION apparaîtront ici." : "Les prestations les plus demandées apparaîtront ici automatiquement après plusieurs commandes."}</div>}
         </div>
