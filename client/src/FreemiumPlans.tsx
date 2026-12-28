@@ -51,11 +51,11 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
     setSelectedPlan(plan.id);
     if (guest) { setNotice("Connectez-vous pour continuer."); onAuth?.(); return; }
     if (subscription?.status === "active") { setNotice("Un abonnement est déjà actif sur votre compte."); return; }
-    if (subscription?.status === "pending" && subscription.plan_id !== plan.id) { setNotice("Un paiement est déjà en attente pour la formule " + planName(subscription.plan_id) + ". Reprenez ce paiement avant de choisir une autre formule."); return; }
     setRequesting(true); setNotice("");
     try {
       const { data, error } = await sb.functions.invoke("create-sebpay-subscription-checkout", { body: { plan_id: plan.id } });
       if (error) throw error;
+      if (data?.paid === true) { window.location.reload(); return; }
       if (!data?.checkout_url || typeof data.checkout_url !== "string" || !data.checkout_url.startsWith("https://")) throw new Error(data?.error || "Lien de paiement SEBPAY invalide.");
       window.location.assign(data.checkout_url);
     } catch (e: any) {
@@ -120,7 +120,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
         <h1>Choisissez votre<br/>formule.</h1>
       </header>
 
-      {!guest && subscription?.status === "pending" && <div className="cp-pending"><strong>Paiement en attente · {planName(subscription.plan_id)}</strong>Un paiement a déjà été commencé pour cette formule. Reprenez-le pour terminer votre abonnement. Ne relancez pas une autre formule avant d’avoir terminé ou annulé ce paiement.<br/><button className="cp-resume" disabled={requesting} onClick={() => { const pendingPlan = plans.find(p => p.id === subscription.plan_id); if (pendingPlan) void choosePlan(pendingPlan); }}>{requesting ? "Vérification…" : "Reprendre mon paiement"}</button></div>}
+      {!guest && subscription?.status === "pending" && <div className="cp-pending"><strong>Paiement en attente · {planName(subscription.plan_id)}</strong>Un paiement n’a pas encore été validé. Vous pouvez reprendre cette formule ou en choisir une autre. Si vous changez de formule, fermez d’abord l’ancienne page de paiement.<br/><button className="cp-resume" disabled={requesting} onClick={() => { const pendingPlan = plans.find(p => p.id === subscription.plan_id); if (pendingPlan) void choosePlan(pendingPlan); }}>{requesting ? "Vérification…" : "Reprendre mon paiement"}</button></div>}
       {!guest && (subscription?.status === "active" || subscription?.status === "suspended") && subscription && <div className="cp-state">
         <span className="cp-state-icon">{"✓"}</span>
         <div>
@@ -150,8 +150,8 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
             const quota = ent.quota === null ? "Illimité" : ent.quota + " " + service.unit_label + (ent.quota > 1 ? "s" : "");
             return <li key={ent.service_id}><span className="cp-tick">✓</span><span><strong>{service.name}</strong><br/><span className="cp-muted">{quota}</span></span></li>;
           })}</ul> : <p className="cp-muted">Avantages en cours de configuration.</p>}
-          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "active" || (subscription?.status === "pending" && subscription.plan_id !== plan.id) || checkingPayment} onClick={() => void choosePlan(plan)}>
-            {requesting && selectedPlan === plan.id ? "Traitement…" : checkingPayment ? "Vérification…" : subscription?.status === "active" ? "Abonnement actif" : subscription?.status === "pending" && subscription.plan_id === plan.id ? "Reprendre le paiement" : subscription?.status === "pending" ? "Paiement déjà en attente" : configured ? "S’abonner · payer" : "Indisponible"}
+          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "active" || checkingPayment} onClick={() => void choosePlan(plan)}>
+            {requesting && selectedPlan === plan.id ? "Traitement…" : checkingPayment ? "Vérification…" : subscription?.status === "active" ? "Abonnement actif" : subscription?.status === "pending" && subscription.plan_id === plan.id ? "Reprendre le paiement" : configured ? "Choisir · payer" : "Indisponible"}
           </button>
         </section>;
       })}
