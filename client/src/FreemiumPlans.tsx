@@ -55,6 +55,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
     try {
       const { data, error } = await sb.functions.invoke("create-sebpay-subscription-checkout", { body: { plan_id: plan.id } });
       if (error) throw error;
+      if (data?.paid === true) { window.location.reload(); return; }
       if (!data?.checkout_url || typeof data.checkout_url !== "string" || !data.checkout_url.startsWith("https://")) throw new Error(data?.error || "Lien de paiement SEBPAY invalide.");
       window.location.assign(data.checkout_url);
     } catch (e: any) {
