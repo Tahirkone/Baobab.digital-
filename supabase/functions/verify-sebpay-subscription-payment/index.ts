@@ -13,6 +13,7 @@ Deno.serve(async(req)=>{
  const {data:sub}=await admin.from("cyber_subscriptions").select("id,client_id,status").eq("id",payment.subscription_id).maybeSingle();
  if(!sub||sub.client_id!==user.id)return json({error:"Paiement introuvable."},404);
  if(payment.status==="confirmed"||sub.status==="active")return json({paid:true});
+ if(payment.status!=="pending")return json({paid:false,status:payment.status});
  if(!payment.provider_ref)return json({paid:false,status:"pending"});
  let response:Response;try{response=await fetch("https://newapi.sebpay.bj/api/v1/checkout/sessions/"+encodeURIComponent(payment.provider_ref),{headers:{"X-Public-Key":pk,"X-Secret-Key":sk,"Accept":"application/json"}});}catch{return json({error:"Impossible de joindre SEBPAY."},502);}
  const payload=await response.json().catch(()=>({}));const session=payload?.data?.session??payload?.data??payload?.session??payload;
