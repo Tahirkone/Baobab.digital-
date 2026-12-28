@@ -1,0 +1,60 @@
+name: NEXO GESTION V2 preview deploy
+on:
+  push:
+    branches: [rebuild/nexo-gestion-v2]
+    paths:
+      - "gestion-v2/**"
+      - ".github/workflows/gestion-v2-preview.yml"
+  pull_request:
+    branches: [cyber-adaptation]
+    paths:
+      - "gestion-v2/**"
+      - ".github/workflows/gestion-v2-preview.yml"
+permissions:
+  contents: read
+concurrency:
+  group: nexo-gestion-v2-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gestion-v2
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Verify Cloudflare credentials
+        run: |
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_API_TOKEN"
+      - name: Deploy isolated preview
+        run: npx --yes wrangler@4 pages deploy dist --project-name cyber-gestion --branch nexo-gestion-v2-preview
+      - name: Verify preview
+        run: |
+          set -euo pipefail
+          URL="https://nexo-gestion-v2-preview.cyber-gestion.pages.dev"
+          for attempt in $(seq 1 15); do
+            code=$(curl -L -sS -o /tmp/nexo-gestion-v2.html -w "%{http_code}" --max-time 20 "$URL/?healthcheck=$GITHUB_SHA" || true)
+            if [ "$code" = "200" ] && grep -q 'id="root"' /tmp/nexo-gestion-v2.html; then
+              manifest=$(curl -L -sS -o /tmp/nexo-gestion-v2-manifest.json -w "%{http_code}" --max-time 20 "$URL/manifest.webmanifest" || true)
+              sw=$(curl -L -sS -o /tmp/nexo-gestion-v2-sw.js -w "%{http_code}" --max-time 20 "$URL/sw.js" || true)
+              icon=$(curl -L -sS -o /dev/null -w "%{http_code}" --max-time 20 "$URL/nexo-icon.svg" || true)
+              if [ "$manifest" = "200" ] && [ "$sw" = "200" ] && [ "$icon" = "200" ]; then
+                echo "NEXO GESTION V2 preview verified."
+                exit 0
+              fi
+            fi
+            sleep 8
+          done
+          echo "::error::NEXO GESTION V2 preview is not ready."
+          exit 1
