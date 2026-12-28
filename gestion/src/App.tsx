@@ -912,7 +912,6 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
     toast("Statut mis à jour · client notifié");
     await reload();
   };
-  const decide = async (o: Order, v: "confirme" | "refuse") => { if (o.payId) ok(act.decide(o.payId, v, user.id), v === "confirme" ? "Paiement confirmé" : "Paiement refusé"); };
   const name = user.first_name || "Admin";
 
   const body = () => {
@@ -2325,10 +2324,10 @@ function Client({ s, user, toast, reload }: { s: Store; user: Profile; toast: (t
             <button className="icon-btn" onClick={() => { if (!msg) return; act.sendMsg(detail.id, msg, "client", user.id).then((r) => r.error && toast(r.error.message)); setMsg(""); }}>➤</button></div></div>
         <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
           <div className="price">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</div>
-          <Field label="Moyen de paiement"><select value={payMethod} onChange={(e) => setPayMethod(e.target.value)}><option>Orange Money</option><option>Autre</option></select></Field>
-          <Field label="Référence (facultatif)"><input value={payRef} onChange={(e) => setPayRef(e.target.value)} placeholder="Ex. OM123456" /></Field>
-          <button className="btn second" onClick={() => pick(async (f) => setProof(f), toast, "Preuve jointe", "image/*,application/pdf")}>{proof ? "Preuve : " + proof.name : "Joindre la preuve"}</button>
-          <button className="btn" disabled={detail.pay === "confirme" || detail.pay === "non_confirme"} onClick={async () => { try { await act.pay(detail, payMethod, payRef, proof, user.id); setProof(null); toast("Choix envoyé"); reload(); } catch (e: any) { toast(e.message || "Erreur"); } }}>Confirmer mon choix</button></div>
+          {detail.pay === "confirme" ? <p className="small muted">Paiement confirmé automatiquement par le prestataire sécurisé.</p>
+            : !detail.priceFinalized || detail.total <= 0 ? <p className="small muted">Le paiement en ligne sera disponible dès que le montant de la commande sera fixé.</p>
+            : <><p className="small muted">Le règlement se fait sur la page sécurisée SebPay. NEXO mettra à jour le statut dès réception de la confirmation officielle.</p>
+              <button className="btn" disabled={detail.pay === "non_confirme"} onClick={async () => { try { const result = await act.createSebpayCheckout(detail.id); if (result.paid) { toast("Paiement déjà confirmé."); await reload(); return; } window.location.assign(result.checkout_url); } catch (e: any) { toast(e.message || "Impossible d’ouvrir le paiement sécurisé."); } }}>Payer en ligne avec SebPay</button></>}</div>
       </div>);
 
     if (tab === 0) return (
