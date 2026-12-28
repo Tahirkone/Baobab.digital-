@@ -145,3 +145,46 @@ footer{color:#a1aec2;padding:16px}
 }
 
 .brand-mark img{display:block;width:27px;height:27px;object-fit:contain;border-radius:8px;background:#fff}.login-card .brand-mark img{width:32px;height:32px}
+
+
+/* Correctifs d'affichage — NEXO GESTION V2 */
+*{box-sizing:border-box}
+.support-layout{display:grid;grid-template-columns:minmax(210px,.82fr) minmax(0,1.45fr);gap:14px;min-width:0;align-items:stretch}
+.support-threads{display:flex;flex-direction:column;gap:7px;min-width:0;max-height:620px;overflow:auto;padding:2px}
+.support-thread{position:relative;width:100%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:12px 38px 12px 13px;border:1px solid #e5edf8;border-radius:12px;background:#fff;color:var(--nexo-ink);text-align:left;white-space:normal;overflow:hidden}
+.support-thread b{display:block;width:100%;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.support-thread small{display:block;width:100%;font-size:11px;line-height:1.4;color:var(--nexo-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.support-thread span{position:absolute;right:11px;top:12px;min-width:21px;padding:3px 6px;border-radius:20px;background:#e34f55;color:#fff;text-align:center;font-size:10px;font-weight:800}
+.support-thread.selected{border-color:#a9c6f4;background:#f0f6ff;box-shadow:0 0 0 2px #e8f1ff}
+.support-conversation{display:flex;flex-direction:column;min-width:0;min-height:340px;border:1px solid var(--nexo-line);border-radius:15px;overflow:hidden;background:#fff}
+.support-conversation>.chat-list{height:420px;min-height:280px;max-height:55vh}
+.support-conversation>.empty{margin:auto}
+.service-row{min-width:0;align-items:flex-start}
+.service-row>div:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.service-row>div:first-child>b{display:block;overflow-wrap:anywhere}
+.service-row>div:first-child>small{display:block;line-height:1.45;overflow-wrap:anywhere}
+.plan-entitlements{min-width:0}
+.plan-entitlements small{line-height:1.4;overflow-wrap:anywhere}
+.plan-switches{flex:0 0 auto;align-self:center;max-width:44%;gap:6px}
+.plan-switches .switch{white-space:nowrap}
+.settings-form{width:100%;max-width:100%;min-width:0}
+.settings-form label,.settings-form input,.settings-form textarea{min-width:0}
+@media(max-width:760px){
+ .shell{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .sidebar{height:76px;box-sizing:border-box;padding:5px 8px calc(5px + env(safe-area-inset-bottom))}
+ .main{width:100%;max-width:100%;padding:18px 13px calc(28px + env(safe-area-inset-bottom))}
+ .panel{min-width:0}
+ .support-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+ .support-threads{max-height:190px;overflow-y:auto;border-bottom:1px solid #edf2f8;padding-bottom:8px}
+ .support-thread{padding:10px 38px 10px 11px}
+ .support-conversation{min-height:330px}
+ .support-conversation>.chat-list{height:340px;min-height:240px;max-height:42vh}
+ .service-row{gap:9px}
+ .plan-switches{max-width:42%;flex-wrap:wrap;justify-content:flex-end}
+ .plan-switches .switch{font-size:10px;padding:6px 8px}
+ .plan-entitlements small{font-size:11px}
+}
+@media(max-width:390px){
+ .plan-switches{max-width:39%;gap:4px}
+ .plan-switches .switch{font-size:9px;padding:6px}
+}
