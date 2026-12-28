@@ -1,0 +1,19 @@
+{
+  "name": "NEXO GESTION",
+  "short_name": "NEXO",
+  "description": "Gestion des commandes et clients NEXO",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f7ff",
+  "theme_color": "#155bd7",
+  "icons": [
+    {
+      "src": "/nexo-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
