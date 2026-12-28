@@ -5,11 +5,6 @@ on:
     paths:
       - "gestion-v2/**"
       - ".github/workflows/gestion-v2-preview.yml"
-  pull_request:
-    branches: [cyber-adaptation]
-    paths:
-      - "gestion-v2/**"
-      - ".github/workflows/gestion-v2-preview.yml"
 permissions:
   contents: read
 concurrency:
