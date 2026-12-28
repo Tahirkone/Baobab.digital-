@@ -37,7 +37,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       setServices((s.data || []) as Service[]);
       setEntitlements((e.data || []) as Entitlement[]);
       if (!guest && userId) {
-        const sub = await sb.from("cyber_subscriptions").select("plan_id,status,price_paid_fcfa,starts_at,ends_at").eq("client_id", userId).in("status", ["active", "suspended"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        const sub = await sb.from("cyber_subscriptions").select("id,plan_id,status,price_paid_fcfa,starts_at,ends_at").eq("client_id", userId).in("status", ["active", "suspended", "pending"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
         if (!live) return;
         if (!sub.error) setSubscription(sub.data as Subscription | null);
       }
@@ -51,6 +51,7 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
     setSelectedPlan(plan.id);
     if (guest) { setNotice("Connectez-vous pour continuer."); onAuth?.(); return; }
     if (subscription?.status === "active") { setNotice("Un abonnement est déjà actif sur votre compte."); return; }
+    if (subscription?.status === "pending" && subscription.plan_id !== plan.id) { setNotice("Un paiement est déjà en attente pour la formule " + planName(subscription.plan_id) + ". Reprenez ce paiement avant de choisir une autre formule."); return; }
     setRequesting(true); setNotice("");
     try {
       const { data, error } = await sb.functions.invoke("create-sebpay-subscription-checkout", { body: { plan_id: plan.id } });
@@ -58,7 +59,15 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       if (!data?.checkout_url || typeof data.checkout_url !== "string" || !data.checkout_url.startsWith("https://")) throw new Error(data?.error || "Lien de paiement SEBPAY invalide.");
       window.location.assign(data.checkout_url);
     } catch (e: any) {
-      setNotice(e?.message || "Impossible de lancer le paiement SEBPAY.");
+      let message = e?.message || "Impossible de lancer le paiement SEBPAY.";
+      try {
+        const response = e?.context;
+        if (response && typeof response.clone === "function") {
+          const payload = await response.clone().json();
+          if (typeof payload?.error === "string" && payload.error.trim()) message = payload.error;
+        }
+      } catch { /* Keep the original error when the response has no JSON body. */ }
+      setNotice(message);
       setRequesting(false);
     }
   };
@@ -97,6 +106,9 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
       .cyber-plans .cp-state strong{display:block;font-size:13px}
       .cyber-plans .cp-state small{display:block;color:#64748b;font-size:11px;margin-top:3px}
       .cyber-plans .cp-notice{padding:12px 13px;border-radius:12px;background:#edf4ff;color:#244a86;font-size:12px;line-height:1.45;margin:12px 0}
+      .cyber-plans .cp-pending{border:1px solid #f1d69b;background:#fff9e9;color:#745018;border-radius:14px;padding:14px;margin:0 0 16px;font-size:12px;line-height:1.45}
+      .cyber-plans .cp-pending strong{display:block;color:#62420e;font-size:14px;margin-bottom:5px}
+      .cyber-plans .cp-resume{border:0;border-radius:10px;background:#1764d8;color:#fff;font-size:12px;font-weight:800;padding:10px 14px;margin-top:10px}
       .cyber-plans .cp-empty{border:1px dashed #cbd6e5;border-radius:16px;background:#fff;padding:20px 16px;text-align:center;color:var(--muted);font-size:13px}
       .cyber-plans .cp-empty strong{display:block;color:#263957;font-size:14px;margin-bottom:5px}
       .cyber-plans .cp-error{border-radius:12px;padding:12px;background:#fff1f1;color:#a83232;font-size:12px}
@@ -108,7 +120,8 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
         <h1>Choisissez votre<br/>formule.</h1>
       </header>
 
-      {!guest && subscription && <div className="cp-state">
+      {!guest && subscription?.status === "pending" && <div className="cp-pending"><strong>Paiement en attente · {planName(subscription.plan_id)}</strong>Un paiement a déjà été commencé pour cette formule. Reprenez-le pour terminer votre abonnement. Ne relancez pas une autre formule avant d’avoir terminé ou annulé ce paiement.<br/><button className="cp-resume" disabled={requesting} onClick={() => { const pendingPlan = plans.find(p => p.id === subscription.plan_id); if (pendingPlan) void choosePlan(pendingPlan); }}>{requesting ? "Vérification…" : "Reprendre mon paiement"}</button></div>}
+      {!guest && (subscription?.status === "active" || subscription?.status === "suspended") && subscription && <div className="cp-state">
         <span className="cp-state-icon">{"✓"}</span>
         <div>
           <strong>{planName(subscription.plan_id)}</strong>
@@ -137,8 +150,8 @@ export default function FreemiumPlans({ userId, guest, onAuth, onBack }: { userI
             const quota = ent.quota === null ? "Illimité" : ent.quota + " " + service.unit_label + (ent.quota > 1 ? "s" : "");
             return <li key={ent.service_id}><span className="cp-tick">✓</span><span><strong>{service.name}</strong><br/><span className="cp-muted">{quota}</span></span></li>;
           })}</ul> : <p className="cp-muted">Avantages en cours de configuration.</p>}
-          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "active" || checkingPayment} onClick={() => void choosePlan(plan)}>
-            {requesting && selectedPlan === plan.id ? "Traitement…" : checkingPayment ? "Vérification…" : subscription?.status === "active" ? "Abonnement actif" : configured ? "S’abonner · payer" : "Indisponible"}
+          <button className="cp-action" disabled={!configured || requesting || subscription?.status === "active" || (subscription?.status === "pending" && subscription.plan_id !== plan.id) || checkingPayment} onClick={() => void choosePlan(plan)}>
+            {requesting && selectedPlan === plan.id ? "Traitement…" : checkingPayment ? "Vérification…" : subscription?.status === "active" ? "Abonnement actif" : subscription?.status === "pending" && subscription.plan_id === plan.id ? "Reprendre le paiement" : subscription?.status === "pending" ? "Paiement déjà en attente" : configured ? "S’abonner · payer" : "Indisponible"}
           </button>
         </section>;
       })}
