@@ -191,3 +191,68 @@ footer{color:#a1aec2;padding:16px}
 
 /* Fix mobile bottom navigation: override desktop sidebar width after theme rules. */
 @media(max-width:760px){.sidebar{width:100%;min-width:0;max-width:none;left:0;right:0;inset-inline:0}}
+
+
+/* NEXO GESTION V2 — remise en page mobile inspirée de l'ancienne Gestion */
+.panel,.panel-head,.settings-form,.service-row,.more-grid{min-width:0;max-width:100%}
+.panel{width:100%;overflow:hidden}
+.panel-head{gap:12px;align-items:flex-start}
+.panel-head>div{min-width:0;flex:1}
+.panel-head h2{line-height:1.25}
+.panel-head small{display:block;line-height:1.45;margin-top:4px;color:var(--nexo-muted,#7d8ba2)}
+.service-row{width:100%;gap:10px;align-items:center}
+.service-row>span{display:flex;flex:1 1 auto;min-width:0;align-items:center;justify-content:space-between;gap:10px}
+.service-row>span>b{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.service-row>span>small{flex:0 0 auto;white-space:nowrap}
+.service-row>div:first-child{min-width:0;flex:1 1 auto;overflow-wrap:anywhere}
+.service-row>div:first-child>b{display:block;line-height:1.35;overflow-wrap:anywhere}
+.service-row>div:first-child>small{display:block;line-height:1.45;overflow-wrap:anywhere;word-break:break-word}
+.settings-form{display:grid;gap:10px}
+.settings-form h3{margin:4px 0 2px}
+.settings-form label{display:grid;gap:6px;min-width:0;color:#526078;font-size:13px;font-weight:700}
+.settings-form input:not([type=checkbox]),.settings-form textarea,.settings-form select{
+ width:100%;min-width:0;max-width:100%;min-height:44px;padding:11px 13px;
+ border:1px solid #dce5f2;border-radius:12px;background:#fff;color:#172033;
+ font:inherit;font-size:14px;line-height:1.35;outline:none;box-shadow:none;
+}
+.settings-form textarea{min-height:94px;resize:vertical}
+.settings-form input:focus,.settings-form textarea:focus,.settings-form select:focus{border-color:#7ba9ef;box-shadow:0 0 0 3px #eaf2ff}
+.settings-form select{appearance:auto}
+.settings-form .check-row{display:flex;align-items:center;gap:9px}
+.settings-form .check-row input{width:18px;height:18px;flex:0 0 18px}
+.settings-form .primary{width:100%;min-height:48px;justify-content:center;gap:8px}
+.settings-form>button:not(.primary){min-height:42px;padding:9px 14px;border:1px solid #dce5f2;border-radius:11px;background:#fff;color:#315b9d;font-weight:700}
+.plan-switches{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.plan-switches button{max-width:100%;white-space:normal;line-height:1.2}
+.more-grid button{min-width:0;overflow:hidden}
+.more-grid button b{overflow-wrap:anywhere}
+@media(max-width:760px){
+ .shell{width:100%;min-width:0;overflow-x:hidden}
+ .main{width:100%;min-width:0;max-width:100%;margin:0;padding:14px 12px calc(30px + env(safe-area-inset-bottom))}
+ .topbar{gap:10px;min-width:0}
+ .topbar>div{min-width:0}
+ .topbar h1{font-size:21px;overflow-wrap:anywhere}
+ .panel{padding:14px 12px;border-radius:16px}
+ .panel-head{margin-bottom:12px}
+ .service-row{align-items:flex-start;padding:12px 0}
+ .service-row>span{align-items:flex-start;flex-direction:column;gap:4px}
+ .service-row>span>small{white-space:normal}
+ .service-row>div:first-child{flex:1 1 0}
+ .plan-switches{max-width:42%;align-self:flex-start;flex:0 0 auto}
+ .settings-form{gap:9px}
+ .settings-form label{font-size:13px}
+ .settings-form input:not([type=checkbox]),.settings-form textarea,.settings-form select{font-size:16px;min-height:46px}
+ .settings-form textarea{min-height:100px}
+ .settings-form .primary{font-size:15px}
+ .more-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .more-grid button{min-height:94px;padding:13px}
+}
+@media(max-width:390px){
+ .main{padding-left:9px;padding-right:9px}
+ .panel{padding:12px 10px}
+ .plan-switches{max-width:39%}
+ .plan-switches .switch{font-size:9px;padding:6px 7px}
+}
+
+.plan-switches button:not(.switch){min-height:36px;padding:7px 11px;border:1px solid #dce6f5;border-radius:10px;background:#f7faff;color:#2459ad;font-size:12px;font-weight:750}
+.panel>.muted{font-size:14px;line-height:1.55;color:#6f7e94}
