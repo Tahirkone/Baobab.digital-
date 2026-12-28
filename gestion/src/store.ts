@@ -374,7 +374,6 @@ export const act = {
     });
     if (error) throw error;
   },
-  decide: (paymentId: string, status: "confirme" | "refuse", adminId: string) => sb.from("payments").update({ status, confirmed_by: adminId, confirmed_at: status === "confirme" ? new Date().toISOString() : null }).eq("id", paymentId),
   createOrder: async (clientId: string, services: Service[], description: string, total: number) => {
     const { data, error } = await sb.from("orders").insert({ client_id: clientId, description, total_fcfa: total, status: "nouvelle_demande", created_by: "admin" }).select().single();
     if (error) throw error;
@@ -609,15 +608,5 @@ export const act = {
   uploadServiceIcon: async (file: File) => {
     const path = await upload(file, "services", "vitrine");
     return sb.storage.from("vitrine").getPublicUrl(path).data.publicUrl;
-  },
-  pay: async (order: Order, method: string, reference: string, proof: File | null, _userId: string) => {
-    let proof_path: string | null = null;
-    if (proof) proof_path = await upload(proof, order.id, "proofs");
-    const { error } = await sb.from("payments").insert({
-      order_id: order.id, amount_fcfa: order.total,
-      method: method.toLowerCase().includes("orange") ? "orange_money" : "autre",
-      reference: reference || null, proof_path, status: "non_confirme",
-    });
-    if (error) throw error;
   },
 };
