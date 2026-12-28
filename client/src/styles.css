@@ -7935,3 +7935,22 @@ button:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
   min-height: 0;
   max-height: 100%;
 }
+
+
+/* FIX DEFINITIF — inscription/connexion : le conteneur doit être le scrollport,
+   pas un enfant plus haut que la coque mobile. */
+.app.app-client > .login-screen {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+  touch-action: pan-y !important;
+  justify-content: flex-start !important;
+}
+.app.app-client > .login-screen > * {
+  flex-shrink: 0;
+}
