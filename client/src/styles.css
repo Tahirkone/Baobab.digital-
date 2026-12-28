@@ -7915,3 +7915,23 @@ button:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
 .messages-thread-wrap{display:block;width:100%}
 .messages-thread-wrap .messages-thread-row{width:100%;touch-action:pan-y}
 .messages-delete-popover{display:flex;justify-content:flex-end;gap:8px;padding:8px 14px 12px;background:#fff;border-top:1px solid #edf1f7}
+
+
+/* Connexion / inscription : permettre le défilement complet sur les petits écrans et dans les PWA mobiles. */
+.login-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding-top: 28px;
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
+}
+.app > .login-screen {
+  min-height: 0;
+  max-height: 100%;
+}

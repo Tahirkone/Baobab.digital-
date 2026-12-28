@@ -1363,7 +1363,6 @@ function Login({ toast, allowSignup, onBack, initialSignup = false }: { toast: (
       {!configured && <div className="notice">Le service de connexion n'est pas configuré. Réessayez plus tard.</div>}
       {!allowSignup && <div className="notice">Accès privé : les comptes administrateurs sont créés par le responsable. Il n'y a pas d'inscription publique dans Gestion.</div>}
       {up && <><Field label="Prénom"><input autoComplete="given-name" value={f.first} onChange={on("first")} placeholder="Votre prénom" /></Field><Field label="Nom"><input autoComplete="family-name" value={f.last} onChange={on("last")} placeholder="Votre nom" /></Field></>}
-      {up && <Field label="Code de parrainage (facultatif)"><input autoCapitalize="characters" value={referralCode} onChange={(event) => setReferralCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12))} placeholder="Code reçu d’un proche" /></Field>}
       <Field label="Pays et indicatif téléphonique">
         <select value={countryCode} onChange={(e) => { setCountryCode(e.target.value); setFormError(""); }} aria-label="Choisir le pays et l'indicatif" style={{ width: "100%" }}>
           {countries.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name} ({country.dialCode})</option>)}
