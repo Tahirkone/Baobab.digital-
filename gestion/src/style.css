@@ -2972,3 +2972,44 @@ body,.app,.gestion-layout,.gestion-main { background:var(--bg); color:var(--text
    padding-bottom:calc(30px + env(safe-area-inset-bottom, 0px))!important;
  }
 }
+
+
+/* Correctif renforcé : défilement tactile du grand panneau Catalogue */
+@media (max-width: 650px) {
+  .gestion-layout > .scrim {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 200 !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    touch-action: pan-y !important;
+  }
+  .gestion-layout > .scrim > .sheet {
+    position: relative !important;
+    display: block !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: min(88dvh, 760px) !important;
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top, 0px))) !important;
+    min-height: 0 !important;
+    flex: 0 1 auto !important;
+    overflow-x: hidden !important;
+    overflow-y: scroll !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+    padding: 12px 14px calc(100px + env(safe-area-inset-bottom, 0px)) !important;
+    scroll-padding-bottom: 100px !important;
+  }
+  .gestion-layout > .scrim > .sheet > * {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .gestion-layout > .scrim > .sheet .catalogue-accordion-body {
+    padding-bottom: 22px !important;
+  }
+}
