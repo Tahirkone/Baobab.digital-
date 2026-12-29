@@ -1041,7 +1041,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         icon: service.icon,
         count: s.orders.filter((o) => o.item.toLowerCase().includes(service.name.toLowerCase())).length,
       })).sort((a, b) => b.count - a.count).slice(0, 3);
-      const recentOrders = [...s.orders].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).slice(0, 4);
+      const recentOrders = [...s.orders].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).slice(0, 6);
       const chartMonths = s.months.slice(-6);
       const maxOrders = Math.max(1, ...chartMonths.map((m) => s.orders.filter((o) => {
         const d = new Date(o.iso); return d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "").toLowerCase().startsWith(m.m.slice(0,3).toLowerCase());
@@ -1124,11 +1124,12 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               <div className="dashboard-panel-title"><h2><Star size={24} fill="currentColor"/> &nbsp; Services les plus demandés</h2></div>
               {serviceCounts.length===0 ? <p className="dashboard-empty">Aucun service actif enregistré.</p> : serviceCounts.map((x,i)=><div className="popular-service" key={x.name}><span className="popular-service-icon">{x.icon && /^(https?:\/\/|data:image\/)/i.test(x.icon) ? <img src={x.icon} alt="" loading="lazy"/> : x.icon && x.icon.length <= 4 ? x.icon : i===0?<FileText size={29}/>:i===1?<BriefcaseBusiness size={29}/>:<Send size={29}/>}</span><div className="popular-service-info"><span>{x.name}</span><div className="popular-track"><i style={{width:(x.count/popularMax*100)+"%"}}/></div></div><b>{Math.round(x.count/Math.max(1,s.orders.length)*100)}%</b></div>)}
             </section>
-            <section className="dashboard-panel dashboard-orders">
-              <div className="dashboard-panel-title"><h2><History size={24}/> &nbsp; Commandes récentes</h2><button className="dashboard-link" onClick={() => go(1)}>Voir toutes <ArrowRight size={16}/></button></div>
-              <div className="orders-table-wrap"><table className="orders-table"><thead><tr><th>N° Commande</th><th>Client</th><th>Service</th><th>Statut</th><th>Date</th></tr></thead><tbody>
-                {recentOrders.length===0 ? <tr><td colSpan={5}>Aucune commande pour le moment.</td></tr> : recentOrders.map(o=><tr key={o.id} onClick={()=>setOpen(o.id)}><td><b>#{short(o.num)}</b></td><td>{o.client}</td><td>{o.item.split(",")[0].slice(0,16)}</td><td><Badge k={o.status}/></td><td>{o.date}</td></tr>)}
-              </tbody></table></div>
+            <section className="dashboard-panel dashboard-orders nexo-home-orders">
+              <div className="dashboard-panel-title"><h2>Dernières commandes</h2><button className="dashboard-link" onClick={() => go(1)}>Tout voir</button></div>
+              <div className="nexo-order-list">{recentOrders.length===0 ? <Empty text="Aucune commande pour le moment."/> : recentOrders.map(o=><button type="button" className="nexo-order-row" key={o.id} onClick={()=>setOpen(o.id)}>
+                <span className="nexo-order-symbol"><ShoppingBag size={25}/></span><span className="nexo-order-description"><b>{short(o.num)}</b><small>{o.client} · {o.date}</small></span>
+                <span className="nexo-order-value"><b>{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</b><Badge k={o.status}/></span>
+              </button>)}</div>
             </section>
             <section className="dashboard-panel dashboard-quick">
               <div className="dashboard-panel-title"><h2><LayoutGrid size={23}/> &nbsp; Raccourcis</h2></div>
@@ -1159,31 +1160,31 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
       }).sort((a, b) => +new Date(b.iso) - +new Date(a.iso));
       return (
         <div className="screen gestion-orders-screen">
-          <h1>Commandes</h1>
-          <button className="btn" onClick={() => setMore("create")}>+ Créer une commande</button>
-          <div className="filters gestion-orders-filters">
-            <div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}>
-              <option value="tous">Toutes les commandes ({s.orders.length})</option>
-              <option value="a_traiter">À traiter ({toProcess})</option>
-              <option value="a_payer">À payer ({s.orders.filter((o) => o.status !== "annulee" && o.pay !== "confirme").length})</option>
-              <option value="payees">Payées ({s.orders.filter((o) => o.pay === "confirme").length})</option>
-              <option value="paiement_attente">Paiement à vérifier ({s.orders.filter((o) => o.priceFinalized && o.pay === "non_confirme").length})</option>
-              <option value="paiement_refuse">Paiement refusé ({s.orders.filter((o) => o.pay === "refuse").length})</option>
-              <option value="nouvelle_demande">Nouvelles ({s.orders.filter((o) => o.status === "nouvelle_demande").length})</option>
-              <option value="en_cours">En cours ({s.orders.filter((o) => o.status === "en_cours").length})</option>
-              <option value="terminee">Terminées ({s.orders.filter((o) => o.status === "terminee").length})</option>
-              <option value="annulee">Annulées ({s.orders.filter((o) => o.status === "annulee").length})</option>
-            </select></div>
-            <div className="field"><label>Du</label><input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></div>
-            <div className="field"><label>Au</label><input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></div>
-          </div>
-          <div className="field"><input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Rechercher client, téléphone, n°…" /></div>
-          <div>{list.length === 0 ? <Empty text="Aucune commande pour cette période" /> : list.map((o) => (
-            <button key={o.id} className="list-row" onClick={() => setOpen(o.id)}>
-              <div className="grow"><div className="bold">Commande {short(o.num)}</div><div className="muted small">{o.client} · {o.phone || "Téléphone non renseigné"}</div><div className="muted small">{o.date}</div></div>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}><div className="price">{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</div><Badge k={o.status} /><span className={`badge ${o.pay}`}>{PAYLABEL[o.pay]}</span></div><span className="chev">›</span></button>))}</div>
-        </div>);
+          <div className="nexo-page-heading"><div><span>NEXO GROUP</span><h1>Commandes</h1></div><button type="button" aria-label="Actualiser" onClick={() => { reload(); toast("Commandes actualisées"); }}><History size={24}/></button></div>
+          <section className="nexo-list-card"><div className="nexo-list-title"><h2>Commandes</h2><span>{s.orders.length} au total</span></div>
+            <label className="nexo-search-field"><Search size={22}/><input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Rechercher une commande ou un client"/></label>
+            <div className="filters gestion-orders-filters"><div className="field full"><select value={f.st} onChange={(e) => setF({ ...f, st: e.target.value })}>
+              <option value="tous">Toutes les commandes ({s.orders.length})</option><option value="a_traiter">À traiter ({toProcess})</option><option value="a_payer">À payer ({s.orders.filter((o) => o.status !== "annulee" && o.pay !== "confirme").length})</option><option value="payees">Payées ({s.orders.filter((o) => o.pay === "confirme").length})</option>
+              <option value="paiement_attente">Paiement à vérifier ({s.orders.filter((o) => o.priceFinalized && o.pay === "non_confirme").length})</option><option value="paiement_refuse">Paiement refusé ({s.orders.filter((o) => o.pay === "refuse").length})</option>
+              <option value="nouvelle_demande">Nouvelles ({s.orders.filter((o) => o.status === "nouvelle_demande").length})</option><option value="en_cours">En cours ({s.orders.filter((o) => o.status === "en_cours").length})</option><option value="terminee">Terminées ({s.orders.filter((o) => o.status === "terminee").length})</option><option value="annulee">Annulées ({s.orders.filter((o) => o.status === "annulee").length})</option>
+            </select></div><div className="field"><label>Du</label><input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })}/></div><div className="field"><label>Au</label><input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })}/></div></div>
+            <button className="btn" onClick={() => setMore("create")}>+ Créer une commande</button>
+            <div className="nexo-order-list">{list.length===0 ? <Empty text="Aucune commande pour cette période"/> : list.map(o=><button type="button" className="nexo-order-row" key={o.id} onClick={()=>setOpen(o.id)}>
+              <span className="nexo-order-symbol"><ShoppingBag size={25}/></span><span className="nexo-order-description"><b>{short(o.num)}</b><small>{o.client} · {o.date}</small></span><span className="nexo-order-value"><b>{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</b><Badge k={o.status}/></span>
+            </button>)}</div>
+          </section></div>);
+    if (tab === 5) {
+      const clients=s.clients.filter(c=>(c.name+" "+c.phone).toLowerCase().includes(cq.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name,"fr"));
+      return <div className="screen nexo-clients-screen"><div className="nexo-page-heading"><div><span>NEXO GROUP</span><h1>Clients</h1></div><button type="button" aria-label="Actualiser les clients" onClick={()=>{reload();toast("Clients actualisés");}}><History size={24}/></button></div>
+        <section className="nexo-list-card"><div className="nexo-list-title"><h2>Clients</h2><span>{clients.length}</span></div><label className="nexo-search-field"><Search size={22}/><input value={cq} onChange={e=>setCq(e.target.value)} placeholder="Rechercher un client"/></label>
+          <div className="nexo-client-list">{clients.length===0?<Empty text="Aucun client trouvé"/>:clients.map(c=><button type="button" className="nexo-client-row" key={c.id} onClick={()=>{setCs(c.id);setTab(4);setMore("clients");}}>
+            <span className="nexo-client-avatar">{(c.name||"?").trim().charAt(0).toLowerCase()}</span><span className="nexo-client-copy"><b>{c.name}</b><small>{c.phone||"Téléphone non renseigné"}</small></span><span className="chev">›</span></button>)}</div>
+        </section><p className="nexo-sync-note">© NEXO GESTION · Données synchronisées</p></div>;
     }
+    if (tab === 6) return <div className="screen nexo-catalog-screen"><div className="nexo-page-heading"><div><span>NEXO GROUP</span><h1>Catalogue</h1></div><button type="button" aria-label="Gérer les prestations" onClick={()=>{setTab(4);setMore("services");}}><LayoutGrid size={24}/></button></div>
+      <section className="nexo-list-card"><div className="nexo-list-title"><h2>Prestations</h2><span>{s.services.length}</span></div>
+        {s.services.map(x=><div className="nexo-catalog-row" key={x.id}><span className="nexo-catalog-icon">{x.icon&&/^(https?:\/\/|data:image\/)/i.test(x.icon)?<img src={x.icon} alt=""/>:x.icon||"▦"}</span><span className="nexo-catalog-copy"><b>{x.name}</b><small>{x.desc||"Aucune description"}</small></span><span className="nexo-catalog-price">{x.price?fcfa(x.price):"Sur devis"}</span></div>)}
+        <button className="btn" onClick={()=>{setTab(4);setMore("services");}}>Gérer le catalogue</button></section><p className="nexo-sync-note">© NEXO GESTION · Données synchronisées</p></div>;
 
     if (tab === 2) return (
       <div className="screen gestion-vitrine-screen">
@@ -1252,7 +1253,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
   const withMsgs = s.orders.filter((o) => o.msgs.length > 0);
   const cl = s.clients.find((c) => c.id === cs);
-  const navTabs: [ReactNode, string][] = [[<LayoutDashboard size={22}/>, "Tableau"], [<ShoppingBag size={22}/>, "Commandes"], [<StoreIcon size={22}/>, "Vitrine"], [<Wallet size={22}/>, "Finances"], [<MoreHorizontal size={22}/>, "Plus"]];
+  const navTabs: [ReactNode, string][] = [[<Home size={22}/>, "Accueil"], [<ShoppingBag size={22}/>, "Commandes"], [<UsersRound size={22}/>, "Clients"], [<LayoutGrid size={22}/>, "Catalogue"], [<MoreHorizontal size={22}/>, "Plus"]];
+  const mobileNavActive = tab === 5 ? 2 : tab === 6 ? 3 : tab;
   return (
     <>
       <div className="gestion-layout">
@@ -1276,7 +1278,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button type="button" className="gestion-live-alert-close" aria-label="Fermer l’alerte" onClick={() => setLiveAlert(null)}>×</button>
           </div>}
           {body()}
-          <TabBar on={tab} set={(i) => go(i)} tabs={navTabs} />
+          <TabBar on={mobileNavActive} set={(i) => { if(i===2) go(5); else if(i===3) go(6); else go(i); }} tabs={navTabs} />
         </main>
       </div>
 
