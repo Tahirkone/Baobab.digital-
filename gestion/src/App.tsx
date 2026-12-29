@@ -967,94 +967,57 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
     if (detail) return (
       <div className="screen gestion-order-detail-screen">
-        <button className="back" onClick={() => setOpen(null)}>‹ Retour</button>
-        <h2>Commande {detail.num}</h2>
-        <div className="card">
-          <div className="row between"><b>Client</b><span className="muted small">Réf. {detail.clientId.slice(-8).toUpperCase()}</span></div>
-          <div className="bold">{detail.client}</div>
-          {detail.phone ? <a href={`tel:${detail.phone}`} className="btn second">☎ Appeler {detail.phone}</a> : <p className="muted small">Aucun numéro de téléphone renseigné</p>}
-          <div className="row between"><span className="muted small">{detail.date}</span><Badge k={detail.status} /></div>
-        </div>
-        {adminCancelRequest && <div className="card">
-          <h2>Demande d’annulation du client</h2>
-          <div className="row between"><b>{adminCancelRequest.status === "pending" ? "En attente de décision" : adminCancelRequest.status === "approved" ? "Acceptée" : "Refusée"}</b><span className="muted small">{new Date(adminCancelRequest.created_at).toLocaleString("fr-FR")}</span></div>
-          <div className="notice"><b>Motif du client</b><p>{adminCancelRequest.reason}</p></div>
-          {adminCancelRequest.admin_note && <p className="small muted">Note : {adminCancelRequest.admin_note}</p>}
-          {adminCancelRequest.status === "pending" && <div className="row" style={{flexWrap:"wrap"}}>
-            <button className="btn" onClick={() => void decideCancellation("approved")}>Accepter l’annulation</button>
-            <button className="btn danger" onClick={() => void decideCancellation("rejected")}>Refuser l’annulation</button>
-          </div>}
-          {adminCancelRequest.status === "pending" && <p className="small muted">Si vous acceptez, la commande sera immédiatement annulée. Si vous refusez, elle restera active.</p>}
-        </div>}
-        <div className="card">
-          <h2>Résumé de la commande</h2>
-          <div className="row between"><span>Paiement</span><span className={`badge ${detail.pay}`}>{PAYLABEL[detail.pay]}</span></div>
-          <div className="row between"><span>Livraison</span><b>{detail.hasDeliverable ? "Document final envoyé" : "Document final non envoyé"}</b></div>
-          <div className="row between"><span>Montant</span><b>{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}</b></div>
-        </div>
-        <div className="card"><h2>Livraison et suivi</h2>
-          <div className="row between"><span>Mode</span><b>{detail.deliveryMethod === "home" ? "À domicile" : detail.deliveryMethod === "pickup" ? "Retrait officiel" : "Numérique"}</b></div>
+        <div className="order-detail-top"><button className="back" onClick={() => setOpen(null)}>‹ Retour</button><span>COMMANDE {detail.num}</span></div>
+        <section className="order-hero">
+          <div className="order-client-line"><div className="order-client-avatar">{(detail.client || "C").trim().charAt(0).toUpperCase()}</div><div className="order-client-copy"><b>{detail.client}</b><small>{detail.date} · Réf. {detail.clientId.slice(-8).toUpperCase()}</small></div><Badge k={detail.status}/></div>
+          {detail.phone && <a href={`tel:${detail.phone}`} className="order-call">☎ Appeler</a>}
+          <div className="order-total-line"><span>Montant</span><strong>{detail.priceFinalized ? fcfa(detail.total) : "À confirmer"}</strong></div>
+          <div className="order-quick-meta"><span className={`badge ${detail.pay}`}>{PAYLABEL[detail.pay]}</span><span>{detail.hasDeliverable ? "Document livré" : "En attente de livraison"}</span></div>
+        </section>
+        {adminCancelRequest && <section className="card order-section">
+          <div className="order-section-head"><h2>Annulation demandée</h2><span className="badge">{adminCancelRequest.status === "pending" ? "En attente" : adminCancelRequest.status === "approved" ? "Acceptée" : "Refusée"}</span></div>
+          <p>{adminCancelRequest.reason}</p>{adminCancelRequest.admin_note && <p className="muted small">{adminCancelRequest.admin_note}</p>}
+          {adminCancelRequest.status === "pending" && <div className="row"><button className="btn" onClick={() => void decideCancellation("approved")}>Accepter</button><button className="btn danger" onClick={() => void decideCancellation("rejected")}>Refuser</button></div>}
+        </section>}
+        <section className="card order-section">
+          <div className="order-section-head"><h2>Statut de la commande</h2></div>
+          <div className="order-status-options">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) => <button key={st} className={detail.status === st ? "active" : ""} onClick={() => void updateOrderStatus(detail.id, st)}>{LABEL[st]}</button>)}</div>
+          {detail.status === "annulee" && <button className="btn danger order-remove" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par NEXO.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Supprimer de ma liste</button>}
+        </section>
+        <section className="card order-section">
+          <div className="order-section-head"><h2>{isRevisionOrder ? "Modification demandée" : "Prestation"}</h2></div>
+          <div className="order-service-name">{detail.item}</div>
+          {isRevisionOrder && <div className="notice"><b>Correction demandée</b><p>{revisionReason || "Aucun motif indiqué."}</p></div>}
+          {detail.desc && <p className="order-instructions">{detail.desc}</p>}
+          <Field label={detail.priceFinalized ? "Prix définitif (FCFA)" : "Définir le prix (FCFA)"}><input type="number" min="0" disabled={detail.pay === "non_confirme" || detail.pay === "confirme"} key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix définitif enregistré")} /></Field>
+          {(detail.pay === "non_confirme" || detail.pay === "confirme") && <small className="muted">Prix verrouillé pendant le traitement du paiement.</small>}
+          {revisionDocumentId && <button className="btn second" onClick={async () => { try { const { data, error } = await sb.from("cyber_personal_documents").select("storage_path").eq("id", revisionDocumentId).maybeSingle(); if (error || !data?.storage_path) throw error ?? new Error("Document original introuvable."); const url = await downloadUrl(data.storage_path); window.open(url, "_blank", "noopener,noreferrer"); } catch (error: any) { toast(error?.message || "Ouverture impossible."); } }}>Ouvrir le document original</button>}
+        </section>
+        <section className="card order-section">
+          <div className="order-section-head"><h2>Livraison</h2><span>{detail.deliveryMethod === "home" ? "À domicile" : detail.deliveryMethod === "pickup" ? "Retrait" : "Numérique"}</span></div>
           {detail.deliveryMethod !== "digital" && <>
-            {detail.deliveryCity && <p className="small">Ville : {detail.deliveryCity}</p>}
-            {detail.deliveryAddress && <p className="small">Adresse / point : {detail.deliveryAddress}</p>}
-            {detail.deliveryFee > 0 && <p className="small">Frais enregistrés : {fcfa(detail.deliveryFee)}</p>}
-            {detail.deliveryInstructions && <p className="small muted">Consignes : {detail.deliveryInstructions}</p>}
-            <Field label="État de la livraison"><select value={detail.deliveryStatus} onChange={e=>ok(act.setDeliveryStatus(detail.id,e.target.value),"Suivi de livraison mis à jour")}>
-              <option value="a_preparer">À préparer</option><option value="en_preparation">En préparation</option><option value="prete">Prête</option><option value="en_livraison">En livraison</option><option value="livree">Livrée</option><option value="disponible_retrait">Disponible au retrait</option><option value="retiree">Retirée</option><option value="echec">Incident de livraison</option>
-            </select></Field>
+            {detail.deliveryCity && <p>{detail.deliveryCity}</p>}{detail.deliveryAddress && <p>{detail.deliveryAddress}</p>}{detail.deliveryFee > 0 && <p>Frais : {fcfa(detail.deliveryFee)}</p>}{detail.deliveryInstructions && <p className="muted small">{detail.deliveryInstructions}</p>}
+            <Field label="État de livraison"><select value={detail.deliveryStatus} onChange={e=>ok(act.setDeliveryStatus(detail.id,e.target.value),"Suivi de livraison mis à jour")}><option value="a_preparer">À préparer</option><option value="en_preparation">En préparation</option><option value="prete">Prête</option><option value="en_livraison">En livraison</option><option value="livree">Livrée</option><option value="disponible_retrait">Disponible au retrait</option><option value="retiree">Retirée</option><option value="echec">Incident</option></select></Field>
           </>}
-          
-        </div>
-        {detail.status === "annulee" && <button className="btn danger" onClick={async () => { if (!window.confirm("Retirer cette commande annulée de votre liste ? Elle restera conservée par NEXO.")) return; try { await act.hideCancelledOrder(detail.id); setOpen(null); await reload(); toast("Commande retirée de votre liste."); } catch (e: any) { toast(e.message || "Impossible de retirer cette commande."); } }}>Retirer cette commande de ma liste</button>}
-
-        <div className="card"><h2>Changer le statut</h2><div className="chips">{(["nouvelle_demande", "en_cours", "terminee"] as Status[]).map((st) =>
-          <button key={st} className={`chip ${detail.status === st ? "on" : ""}`} onClick={() => void updateOrderStatus(detail.id, st)}>{LABEL[st]}</button>)}</div></div>
-        <div className="card"><h2>{isRevisionOrder ? "Demande de modification du document" : "Détails de la demande"}</h2>
-          {isRevisionOrder && <div className="notice"><b>Correction demandée par le client</b><p className="small">{revisionReason || "Aucun motif indiqué."}</p><p className="small muted">Le prix définitif doit être confirmé ici. Le client devra régler ce montant avant de télécharger la nouvelle version.</p></div>}
-          <div>{detail.item}</div>
-          {!detail.priceFinalized && <div className="notice">Prix à confirmer.</div>}
-          {(detail.pay === "non_confirme" || detail.pay === "confirme") && <div className="notice">Le montant est verrouillé car un paiement est en attente ou déjà confirmé.</div>}
-          <Field label={detail.priceFinalized ? "Prix définitif (FCFA)" : "Confirmer le prix définitif (FCFA)"}><input type="number" min="0" disabled={detail.pay === "non_confirme" || detail.pay === "confirme"} key={detail.id + detail.total} defaultValue={detail.total} onBlur={(e) => ok(act.setPrice(detail.id, Number(e.target.value) || 0), "Prix définitif enregistré")} /></Field>
-          
-          {detail.desc && <p className="muted">« {detail.desc} »</p>}
-          {revisionDocumentId && <button className="btn second" onClick={async () => {
-            try {
-              const { data, error } = await sb.from("cyber_personal_documents").select("storage_path").eq("id", revisionDocumentId).maybeSingle();
-              if (error || !data?.storage_path) throw error ?? new Error("Document original introuvable dans la bibliothèque.");
-              const url = await downloadUrl(data.storage_path);
-              window.open(url, "_blank", "noopener,noreferrer");
-            } catch (error: any) { toast(error?.message || "Ouverture du document original impossible."); }
-          }}>Ouvrir le document original à corriger</button>}</div>
-        <div className="card"><div className="row between"><h2>Documents et fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Document envoyé dans Messages")}>Ajouter</button></div>
-          <b className="small">Documents envoyés par le client ({detail.files.filter((x) => x.kind === "client_upload").length})</b>
-          {detail.files.filter((x) => x.kind === "client_upload").length === 0 ? <p className="muted small">Aucun fichier</p> : detail.files.filter((x) => x.kind === "client_upload").map((x) => <AttachmentCard key={x.id} name={x.name} label="Document reçu du client" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}
-          <div style={{ height: 12 }} />
-          <b className="small">Documents finaux livrés ({detail.files.filter((x) => x.kind === "deliverable").length})</b>
-          {detail.files.filter((x) => x.kind === "deliverable").length === 0 ? <p className="muted small">Aucun fichier livré</p> : detail.files.filter((x) => x.kind === "deliverable").map((x) => <AttachmentCard key={x.id} name={x.name} label="Document final livré" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))} />)}</div>
-        <div className="card"><h2>Conversation avec le client</h2>
-          <div className="chat wa-chat">{detail.msgs.map((m, i) => {
-            const author = m.from === "client" ? "Client" : m.from === "ai" ? "Assistant NEXO" : "Équipe NEXO";
-            const content = m.kind === "voice" ? "Message vocal" : m.kind === "file" ? (m.fileName || "Fichier joint") : (m.text || "");
-            return <div key={m.id || i} className="message-line">
-              <div className={`bubble ${m.from === "client" ? "client" : "admin"}`}>
-                <span className="message-author">{author}</span>
-                {m.kind === "voice" && m.audioPath ? <><b className="small">🎤 Message vocal</b><VoicePlayer path={m.audioPath} /></>
-                  : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture impossible."))} />
-                  : m.text}
-                <span className="message-time">{new Date(m.iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
-              </div>
-            </div>;
-          })}</div>
-          <div className="row wa-composer"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Écrire un message…" /></div>
-            <button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Fichier envoyé dans Messages")}><ComposerIcon name="paperclip" /></button>
-            <VoiceRecorder toast={toast} onSend={async (file) => { await act.sendVoice(detail.id, file, "admin", user.id); await reload(); }} />
-            <button className="icon-btn" aria-label="Envoyer le message" disabled={!gmsg.trim()} onClick={async () => { const value = gmsg.trim(); if (!value) return; try { const result = await act.sendMsg(detail.id, value, "admin", user.id); if (result.error) throw result.error; setGmsg(""); await reload(); } catch (e: any) { toast(e.message || "Envoi du message impossible."); } }}><ComposerIcon name="send" /></button></div></div>
-        {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async () => { try { await downloadReceipt(detail.id); } catch (e: any) { toast(e.message || "Reçu indisponible."); } }}>Télécharger le reçu PDF</button>}
-        <div className="card"><div className="row between"><h2>Paiement</h2><Badge k={detail.pay} /></div>
-          <div>{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"} · {detail.method}</div>
-          <p className="small muted">Le statut est actualisé automatiquement après vérification sécurisée auprès du prestataire de paiement. La gestion ne confirme ni ne refuse manuellement les paiements.</p>
-          {detail.proof && <button className="btn second" onClick={() => openFile(detail.proof!, "proofs")}>Voir la preuve</button>}</div>
+        </section>
+        <section className="card order-section">
+          <div className="order-section-head"><h2>Fichiers</h2><button className="btn small second" onClick={() => pick(async (x) => { await act.sendFile(detail.id, x, "admin", user.id); await reload(); }, toast, "Document envoyé")}>+ Ajouter</button></div>
+          <div className="order-file-group"><b>Reçus du client · {detail.files.filter((x) => x.kind === "client_upload").length}</b>{detail.files.filter((x) => x.kind === "client_upload").length === 0 ? <small className="muted">Aucun fichier</small> : detail.files.filter((x) => x.kind === "client_upload").map((x) => <AttachmentCard key={x.id} name={x.name} label="Reçu du client" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))}/>)}</div>
+          <div className="order-file-group"><b>Documents livrés · {detail.files.filter((x) => x.kind === "deliverable").length}</b>{detail.files.filter((x) => x.kind === "deliverable").length === 0 ? <small className="muted">Aucun document livré</small> : detail.files.filter((x) => x.kind === "deliverable").map((x) => <AttachmentCard key={x.id} name={x.name} label="Document final" onOpen={() => openFile(x.path).catch((e: any) => toast(e.message || "Ouverture impossible."))}/>)}</div>
+        </section>
+        <section className="card order-section">
+          <div className="order-section-head"><h2>Discussion</h2><span>{detail.msgs.length} message(s)</span></div>
+          <div className="chat wa-chat">{detail.msgs.map((m, i) => { const author = m.from === "client" ? "Client" : m.from === "ai" ? "Assistant" : "NEXO"; return <div key={m.id || i} className="message-line"><div className={`bubble ${m.from === "client" ? "client" : "admin"}`}><span className="message-author">{author}</span>{m.kind === "voice" && m.audioPath ? <VoicePlayer path={m.audioPath}/> : m.kind === "file" && m.filePath ? <AttachmentCard name={m.fileName || "Fichier joint"} onOpen={() => openFile(m.filePath!).catch((e: any) => toast(e.message || "Ouverture impossible."))}/> : m.kind === "voice" ? "Message vocal" : m.text}<span className="message-time">{new Date(m.iso).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</span></div></div>; })}</div>
+          <div className="row wa-composer"><div className="field grow"><input value={gmsg} onChange={(e) => setGmsg(e.target.value)} placeholder="Votre message…"/></div><button className="icon-btn" aria-label="Joindre un fichier" onClick={() => pick(async (x) => { await act.sendFile(detail.id,x,"admin",user.id); await reload(); },toast,"Fichier envoyé")}><ComposerIcon name="paperclip"/></button><VoiceRecorder toast={toast} onSend={async(file)=>{await act.sendVoice(detail.id,file,"admin",user.id);await reload();}}/><button className="icon-btn" aria-label="Envoyer" disabled={!gmsg.trim()} onClick={async()=>{const value=gmsg.trim();if(!value)return;try{const result=await act.sendMsg(detail.id,value,"admin",user.id);if(result.error)throw result.error;setGmsg("");await reload();}catch(e:any){toast(e.message||"Envoi impossible.");}}}><ComposerIcon name="send"/></button></div>
+        </section>
+        <section className="card order-section order-payment">
+          <div className="order-section-head"><h2>Paiement</h2><Badge k={detail.pay}/></div>
+          <div className="order-payment-total">{detail.priceFinalized ? fcfa(detail.total) : "Prix à confirmer"}<small>{detail.method}</small></div>
+          {detail.proof && <button className="btn second" onClick={() => openFile(detail.proof!, "proofs")}>Voir la preuve</button>}
+          {(detail.pay === "confirme" || (detail.priceFinalized && detail.total === 0)) && <button className="btn second" onClick={async()=>{try{await downloadReceipt(detail.id);}catch(e:any){toast(e.message||"Reçu indisponible.");}}}>Télécharger le reçu</button>}
+        </section>
       </div>);
+
 
     if (tab === 0) {
       const completed = s.orders.filter((o) => o.status === "terminee").length;
