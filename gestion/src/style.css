@@ -2785,3 +2785,30 @@ body,.app,.gestion-layout,.gestion-main { background:var(--bg); color:var(--text
   .support-client-list { gap:9px; }
   .service-row { align-items:flex-start; padding:12px; }
 }
+
+
+/* NEXO GESTION — pages mobiles harmonisées avec NEXO CLIENT */
+.gestion-messages-screen { display:flex; flex-direction:column; gap:16px; padding-top:22px; }
+.gestion-page-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.gestion-page-heading h1 { margin-top:7px; font-size:clamp(25px,6vw,32px); letter-spacing:-.7px; }
+.gestion-page-heading p { margin-top:6px; line-height:1.45; }
+.gestion-eyebrow { color:#6683a9; font-size:11px; font-weight:800; letter-spacing:2px; }
+.gestion-message-summary { display:flex; align-items:center; gap:10px; padding:14px 16px; border:1px solid #dbe6f5; border-radius:17px; background:#eaf2ff; color:#315b91; font-size:13px; }
+.gestion-message-summary b { display:grid; place-items:center; width:34px; height:34px; border-radius:12px; background:#fff; color:#1e5fe6; font-size:17px; }
+.gestion-message-card { display:flex; align-items:center; gap:13px; width:100%; min-width:0; padding:16px 14px; border:1px solid var(--border); border-radius:20px; background:#fff; box-shadow:0 3px 14px rgba(11,42,111,.06); text-align:left; }
+.gestion-message-avatar { display:grid; place-items:center; flex:0 0 52px; width:52px; height:52px; border-radius:17px; background:#eaf2ff; color:#2466c4; }
+.gestion-message-copy { display:flex; flex:1; flex-direction:column; gap:4px; min-width:0; }
+.gestion-message-copy b { color:#17365f; font-size:15px; }
+.gestion-message-copy small { color:#7a8798; font-size:12px; }
+.gestion-message-copy span { overflow:hidden; color:#66758a; font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
+.gestion-message-arrow { color:#6e94c2; font-size:27px; line-height:1; }
+.gestion-message-support { display:flex; align-items:center; justify-content:center; gap:9px; margin-top:4px; }
+.gestion-messages-screen .empty { padding:34px 16px; }
+.management-hub-screen { max-width:none !important; padding-top:20px; }
+.management-hub-screen .card { border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow); }
+.management-hub-screen h1, .management-hub-screen h2, .management-hub-screen h3 { color:var(--dark); }
+.management-hub-screen .field input, .management-hub-screen .field select, .management-hub-screen .field textarea { min-height:48px; background:#fff; }
+@media (max-width:700px) {
+  .gestion-messages-screen { padding:20px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .gestion-message-card { padding:14px 12px; }
+}
