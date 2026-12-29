@@ -1173,6 +1173,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               <span className="nexo-order-symbol"><ShoppingBag size={25}/></span><span className="nexo-order-description"><b>{short(o.num)}</b><small>{o.client} · {o.date}</small></span><span className="nexo-order-value"><b>{o.priceFinalized ? fcfa(o.total) : "Prix à confirmer"}</b><Badge k={o.status}/></span>
             </button>)}</div>
           </section></div>);
+    }
+
     if (tab === 5) {
       const clients=s.clients.filter(c=>(c.name+" "+c.phone).toLowerCase().includes(cq.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name,"fr"));
       return <div className="screen nexo-clients-screen"><div className="nexo-page-heading"><div><span>NEXO GROUP</span><h1>Clients</h1></div><button type="button" aria-label="Actualiser les clients" onClick={()=>{reload();toast("Clients actualisés");}}><History size={24}/></button></div>
