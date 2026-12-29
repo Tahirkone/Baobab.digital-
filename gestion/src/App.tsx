@@ -1468,6 +1468,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               setSv({ name: "", desc: "", price: "", pricingType: "fixed", category: "secretariat_documents", kind: "prestation", stock: "", condition: "", icon: "", file: null }); await reload();
             } catch (e: any) { toast(e.message || "Enregistrement impossible"); }
           }}>Ajouter</button></div></div></details>
+        </section>
       </Sheet>}
 
       {prev && <Sheet title="Aperçu de l'accueil Client" close={() => setPrev(false)}>
