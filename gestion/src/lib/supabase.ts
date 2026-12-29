@@ -1,14 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 
-// Les variables Cloudflare restent prioritaires. Les valeurs de secours sont
-// celles déjà utilisées par NEXO GESTION et NEXO CLIENT sur le projet existant.
-export const SUPABASE_URL =
-  (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ||
-  "https://viqburwdsjdatystlaxf.supabase.co";
-
-export const SUPABASE_ANON_KEY =
-  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ||
-  "sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9";
+// Configuration identique à NEXO GESTION historique et à NEXO GESTION V2.
+// On évite qu'une variable Cloudflare ancienne ou différente dirige la
+// prévisualisation vers un autre projet Supabase.
+export const SUPABASE_URL = "https://viqburwdsjdatystlaxf.supabase.co";
+export const SUPABASE_ANON_KEY = "sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9";
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
