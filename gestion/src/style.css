@@ -2905,3 +2905,30 @@ body,.app,.gestion-layout,.gestion-main { background:var(--bg); color:var(--text
  .gestion-order-detail-screen .wa-chat{max-height:340px}
  .order-call{margin-left:54px}
 }
+
+
+/* Catalogue Gestion — interface épurée et compacte */
+.gestion-app .catalogue-accordion{display:block;margin:10px 0;border:1px solid #e0e8f3;border-radius:17px;background:#fff;overflow:hidden}
+.gestion-app .catalogue-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:13px 15px;list-style:none;cursor:pointer;color:#183b68;font-size:15px;font-weight:800}
+.gestion-app .catalogue-accordion>summary::-webkit-details-marker{display:none}
+.gestion-app .catalogue-accordion>summary:after{content:"＋";display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:9px;background:#edf4ff;color:#2164d8;font-size:19px}
+.gestion-app .catalogue-accordion[open]>summary:after{content:"−"}
+.gestion-app .catalogue-accordion>summary small{margin-left:auto;color:#8794a7;font-size:11px;font-weight:650;text-align:right}
+.gestion-app .catalogue-accordion-body{padding:0 14px 14px;border-top:1px solid #f0f3f8}
+.gestion-app .catalogue-accordion-body>.card,.gestion-app .catalogue-item-card{margin:12px 0!important;padding:13px!important;border:1px solid #e8edf5!important;border-radius:14px!important;box-shadow:none!important}
+.gestion-app .catalogue-accordion-body>.card:last-child{margin-bottom:0!important}
+.gestion-app .catalogue-accordion-body h2{font-size:16px!important;margin:3px 0 12px!important}
+.gestion-app .catalogue-accordion-body h3{font-size:14px!important;margin:14px 0 8px!important}
+.gestion-app .catalogue-accordion-body .small.muted{font-size:12px;line-height:1.45}
+.gestion-app .catalogue-accordion-body .field{margin:10px 0}
+.gestion-app .catalogue-accordion-body .field label{font-size:12px;font-weight:750;color:#5d6e84}
+.gestion-app .catalogue-accordion-body input:not([type=checkbox]),.gestion-app .catalogue-accordion-body select{min-height:46px;font-size:14px}
+.gestion-app .catalogue-accordion-body .btn{min-height:44px;font-size:13px}
+.gestion-app .catalogue-accordion-body .row.between{padding:10px 0}
+.gestion-app .catalogue-accordion-body .divider{margin:12px 0}
+@media(max-width:650px){
+ .gestion-app .catalogue-accordion{margin:8px 0;border-radius:15px}
+ .gestion-app .catalogue-accordion>summary{min-height:54px;padding:11px 13px;font-size:14px}
+ .gestion-app .catalogue-accordion-body{padding:0 11px 11px}
+ .gestion-app .catalogue-accordion-body>.card,.gestion-app .catalogue-item-card{padding:11px!important}
+}

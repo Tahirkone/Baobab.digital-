@@ -1359,10 +1359,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {s.wallet.length === 0 ? <Empty text="Aucune opération enregistrée" /> : s.wallet.map((w) => <div key={w.id} className="list-row"><div className="grow"><b>{w.kind === "credit" ? "Entrée" : "Retrait"}</b><div className="small muted">{w.note} · {new Date(w.created_at).toLocaleDateString("fr-FR")}</div></div><span className={w.kind === "credit" ? "price" : "neg"}>{w.kind === "credit" ? "+" : "−"} {fcfa(w.amount)}</span></div>)}
       </Sheet>}
 
-      {tab === 4 && more === "services" && <Sheet title="Services, produits et prix" close={() => setMore(null)}>
+      {tab === 4 && more === "services" && <Sheet title="Catalogue" close={() => setMore(null)}>
         <section className="card">
-          <h2>Rubriques de l'accueil NEXO CLIENT</h2>
-          <p className="small muted">Choisissez les rubriques visibles et la façon de sélectionner les prestations mises en avant.</p>
+          <h2>Accueil client</h2>
           <div className="row between"><b>Afficher « Prestations populaires »</b><Switch on={s.showPopularServices} set={(v) => void updateHomeSections({ show_popular_services: v })} /></div>
           {s.showPopularServices && <>
             <Field label="Sélection des prestations populaires">
@@ -1372,9 +1371,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               </select>
             </Field>
             {s.popularServicesMode === "automatic"
-              ? <p className="small muted">NEXO CLIENT affichera automatiquement les prestations actives les plus commandées par les clients au cours des 30 derniers jours. Les commandes annulées ne comptent pas.</p>
+              ? <p className="small muted">Les prestations les plus commandées seront mises en avant automatiquement.</p>
               : <div>
-                  <p className="small muted">Cochez les prestations à afficher. Elles apparaîtront dans l'ordre de sélection et jusqu'à quatre seront visibles.</p>
+                  <p className="small muted">Choisissez jusqu’à 4 prestations.</p>
                   {s.services.filter((x) => x.kind === "prestation" && x.active).map((x) => <label key={x.id} className="row" style={{alignItems:"center",gap:10,padding:"8px 0"}}>
                     <input type="checkbox" checked={s.popularServiceIds.includes(x.id)} onChange={(e) => {
                       const ids = e.target.checked ? [...s.popularServiceIds, x.id] : s.popularServiceIds.filter((id) => id !== x.id);
@@ -1386,16 +1385,14 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
                 </div>}
           </>}
           <div className="divider" />
-          <h3>Catégories du catalogue</h3>
-          <p className="small muted">Activez ou masquez chaque catégorie dans NEXO Client. Les services et articles restent enregistrés dans Gestion.</p>
-          {SERVICE_CATEGORIES.map((category) => <div className="row between" key={category.value}><div className="grow"><b>{category.label}</b><div className="small muted">{s.services.filter((item) => (item.category || "secretariat_documents") === category.value).length} service(s) ou article(s)</div></div><Switch on={!s.hiddenCatalogCategories.includes(category.value)} set={(visible) => { const hidden = visible ? s.hiddenCatalogCategories.filter((value) => value !== category.value) : [...s.hiddenCatalogCategories, category.value]; void updateHomeSections({ hidden_catalog_categories: hidden }, "Visibilité de la catégorie mise à jour"); }} /></div>)}
+          <h3>Visibilité des catégories</h3>
+          {SERVICE_CATEGORIES.map((category) => <div className="row between" key={category.value}><div className="grow"><b>{category.label}</b><div className="small muted">{s.services.filter((item) => (item.category || "secretariat_documents") === category.value).length} éléments</div></div><Switch on={!s.hiddenCatalogCategories.includes(category.value)} set={(visible) => { const hidden = visible ? s.hiddenCatalogCategories.filter((value) => value !== category.value) : [...s.hiddenCatalogCategories, category.value]; void updateHomeSections({ hidden_catalog_categories: hidden }, "Visibilité de la catégorie mise à jour"); }} /></div>)}
           <div className="divider" />
           <div className="row between"><b>Afficher « Matériels informatiques »</b><Switch on={s.showHardwareSection} set={(v) => void updateHomeSections({ show_hardware_section: v })} /></div>
-          <p className="small muted">Les matériels affichés sont ceux que vous ajoutez dans cette page avec le type « Matériel informatique à vendre » et qui sont actifs. Les modifications du stock, du prix et de la disponibilité sont reprises automatiquement.</p>
+          
         </section>
         <section className="card" style={{border:"1px solid var(--line, #dbe4f0)"}}>
-          <h2>Formules de création de CV</h2>
-          <p className="small muted">Préparez les deux prestations séparées. Les nouveaux tarifs sont créés désactivés pour éviter toute commande gratuite avant votre réglage.</p>
+          <details className="catalogue-accordion"><summary><span>Formules CV</span><small>2 offres séparées</small></summary><div className="catalogue-accordion-body">
           <button className="btn" onClick={async () => {
             try {
               const autonomous = s.services.find((x) => x.kind === "prestation" && /^cv\s*(autonome|en ligne|créé par le client)$/i.test(x.name.trim()));
@@ -1415,7 +1412,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               toast(error?.message || "Impossible de préparer les formules CV.");
             }
           }}>Préparer les deux formules CV</button>
-          <p className="small muted">Après préparation, vous pouvez saisir ici les deux tarifs séparément. Enregistrez chaque prix : l'activation reste indépendante dans la liste des prestations.</p>
+          
           {[
             { key: "autonome", label: "CV autonome", match: (name: string) => /^cv\s*(autonome|en ligne|créé par le client)$/i.test(name.trim()) },
             { key: "admin", label: "CV réalisé par l’administration", match: (name: string) => /cv.*administration|administration.*cv/i.test(name) },
@@ -1439,13 +1436,11 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               </> : <p className="small muted">Formule non préparée. Appuyez d'abord sur « Préparer les deux formules CV ».</p>}
             </form>;
           })}
-        </section>
+        </div></details>
         {SERVICE_CATEGORIES.map((category) => {
           const categoryServices = s.services.filter((x) => (x.category || "secretariat_documents") === category.value);
-          return <section className="card" key={category.value}>
-            <div className="row between"><h2>{category.label}</h2><span className="pill">{categoryServices.length}</span></div>
-            <p className="small muted">{category.description}</p>
-            {categoryServices.length === 0 ? <p className="small muted">Aucun service ou produit dans cette catégorie.</p> : categoryServices.map((x) => <div className="card" key={x.id}>
+          return <details className="catalogue-accordion" key={category.value}><summary><span>{category.label}</span><small>{categoryServices.length} éléments</small></summary><div className="catalogue-accordion-body">
+            {categoryServices.length === 0 ? <p className="small muted">Aucun élément.</p> : categoryServices.map((x) => <div className="card catalogue-item-card" key={x.id}>
               <Field label="Nom"><input key={x.name} defaultValue={x.name} onBlur={(e) => svc({ ...x, name: e.target.value }, "Enregistré")} /></Field>
               <Field label="Description courte"><input key={x.desc} defaultValue={x.desc} onBlur={(e) => svc({ ...x, desc: e.target.value }, "Enregistré")} /></Field>
               <Field label="Catégorie"><select value={x.category || "secretariat_documents"} onChange={async (e) => { try { const { error } = await sb.from("services").update({ category: e.target.value }).eq("id", x.id); if (error) throw error; toast("Catégorie mise à jour"); await reload(); } catch (error: any) { toast(error?.message || "Impossible de modifier la catégorie."); } }}>{SERVICE_CATEGORIES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></Field>
@@ -1454,9 +1449,9 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               <button className="btn second" onClick={() => pick(async (file) => { const icon = await act.uploadServiceIcon(file); await act.saveService({ ...x, icon }); toast("Image / icône mise à jour"); await reload(); }, toast, "Image prête", "image/*")}>{x.icon?.startsWith("http") ? "Changer l’image / icône" : "Ajouter une image / icône"}</button>
               <div className="row between"><span className="bold">Actif</span><Switch on={x.active} set={(v) => svc({ ...x, active: v }, "Enregistré")} /></div>
             </div>)}
-          </section>;
+          </div></details>;
         })}
-        <div className="card"><h2>Ajouter un service ou produit</h2>
+        <details className="catalogue-accordion"><summary><span>Ajouter un élément</span><small>Prestation · Produit · Matériel</small></summary><div className="catalogue-accordion-body">
           <Field label="Nom"><input value={sv.name} onChange={(e) => setSv({ ...sv, name: e.target.value })} /></Field>
           <Field label="Description courte"><input value={sv.desc} onChange={(e) => setSv({ ...sv, desc: e.target.value })} /></Field>
           <Field label="Mode de tarification"><select value={sv.pricingType} onChange={(e) => setSv({ ...sv, pricingType: e.target.value as "fixed" | "from" | "admin" | "per_page" })}><option value="fixed">Prix fixe</option><option value="per_page">Prix par page</option><option value="from">À partir de</option><option value="admin">Confirmé par l’administration</option></select></Field>{sv.pricingType !== "admin" && <Field label={sv.pricingType === "from" ? "Prix de départ (FCFA)" : sv.pricingType === "per_page" ? "Prix par page (FCFA)" : "Prix fixe (FCFA)"}><input type="number" min="0" value={sv.price} onChange={(e) => setSv({ ...sv, price: e.target.value })} /></Field>}
@@ -1472,7 +1467,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               toast(sv.kind === "produit" ? "Produit numérique ajouté" : sv.kind === "materiel" ? "Matériel ajouté" : "Prestation ajoutée");
               setSv({ name: "", desc: "", price: "", pricingType: "fixed", category: "secretariat_documents", kind: "prestation", stock: "", condition: "", icon: "", file: null }); await reload();
             } catch (e: any) { toast(e.message || "Enregistrement impossible"); }
-          }}>Ajouter</button></div>
+          }}>Ajouter</button></div></div></details>
       </Sheet>}
 
       {prev && <Sheet title="Aperçu de l'accueil Client" close={() => setPrev(false)}>
