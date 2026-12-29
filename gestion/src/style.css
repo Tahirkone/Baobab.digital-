@@ -2932,3 +2932,43 @@ body,.app,.gestion-layout,.gestion-main { background:var(--bg); color:var(--text
  .gestion-app .catalogue-accordion-body{padding:0 11px 11px}
  .gestion-app .catalogue-accordion-body>.card,.gestion-app .catalogue-item-card{padding:11px!important}
 }
+
+
+/* NEXO GESTION — panneaux Clients/Catalogue lisibles sur mobile */
+.gestion-app .scrim{
+  position:fixed!important;
+  inset:0!important;
+  z-index:120!important;
+  display:flex!important;
+  align-items:flex-end!important;
+  justify-content:center!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+.gestion-app .scrim>.sheet{
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  max-height:calc(100dvh - max(12px, env(safe-area-inset-top, 0px)))!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  padding:12px 16px calc(28px + env(safe-area-inset-bottom, 0px))!important;
+  flex:0 1 auto!important;
+}
+.gestion-app .scrim>.sheet>*{min-width:0;max-width:100%;box-sizing:border-box}
+.gestion-app .scrim>.sheet>.handle{flex:0 0 5px}
+.gestion-app .scrim>.sheet>h2{margin-top:12px!important;line-height:1.25}
+.gestion-app .scrim>.sheet .catalogue-accordion-body{padding-bottom:16px}
+@media(max-width:650px){
+ .gestion-app .scrim>.sheet{
+   border-radius:24px 24px 0 0!important;
+   max-height:calc(100dvh - max(8px, env(safe-area-inset-top, 0px)))!important;
+   padding-left:14px!important;
+   padding-right:14px!important;
+   padding-bottom:calc(30px + env(safe-area-inset-bottom, 0px))!important;
+ }
+}
