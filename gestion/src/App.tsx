@@ -926,8 +926,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         <div className="gestion-message-summary"><b>{s.orders.filter(o => o.msgs.length > 0).length}</b><span>conversation(s) liée(s) aux commandes</span></div>
         {s.orders.filter(o => o.msgs.length > 0).length === 0 ? <Empty text="Aucune discussion pour le moment" /> :
           [...s.orders].filter(o => o.msgs.length > 0).sort((a,b) => {
-            const da = a.msgs[a.msgs.length - 1]?.createdAt || "";
-            const db = b.msgs[b.msgs.length - 1]?.createdAt || "";
+            const da = a.msgs[a.msgs.length - 1]?.iso || "";
+            const db = b.msgs[b.msgs.length - 1]?.iso || "";
             return db.localeCompare(da);
           }).map(o => {
             const last = o.msgs[o.msgs.length - 1];
