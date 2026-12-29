@@ -1467,7 +1467,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
               toast(sv.kind === "produit" ? "Produit numérique ajouté" : sv.kind === "materiel" ? "Matériel ajouté" : "Prestation ajoutée");
               setSv({ name: "", desc: "", price: "", pricingType: "fixed", category: "secretariat_documents", kind: "prestation", stock: "", condition: "", icon: "", file: null }); await reload();
             } catch (e: any) { toast(e.message || "Enregistrement impossible"); }
-          }}>Ajouter</button></div></div></details>
+          }}>Ajouter</button></div></details>
         </section>
       </Sheet>}
 
