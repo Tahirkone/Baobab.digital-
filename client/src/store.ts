@@ -102,7 +102,7 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
     guest ? Promise.resolve({ data: [], error: null }) : admin ? sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active").order("sort_order").order("city") : sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active").eq("active", true).order("sort_order").order("city"),
   ]);
   // Les tendances sont facultatives : une vue statistique indisponible ne doit jamais bloquer l'ouverture du catalogue client.
-  for (const r of guest ? [sv, settings] : [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints]) if (r.error) throw r.error;
+  for (const r of guest ? [sv] : [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
   const [items, files, messages, likes, clientPayments] = await Promise.all([
     !quick && orderIds.length ? sb.from("order_items").select("id,order_id,service_id,name_snapshot,quantity").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
