@@ -1301,7 +1301,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button type="button" onClick={() => { const alert = liveAlert; setLiveAlert(null); if (alert.kind === "message" && alert.orderId) { setTab(1); setMore(null); setOpen(alert.orderId); } else if (alert.kind === "message") { setTab(4); setMore("inbox"); } else if (alert.kind === "complaint") { setTab(4); setMore("complaints"); } else if (alert.orderId) { setTab(1); setMore(null); setOpen(alert.orderId); } }}>Ouvrir</button>
             <button type="button" className="gestion-live-alert-close" aria-label="Fermer l’alerte" onClick={() => setLiveAlert(null)}>×</button>
           </div>}
-          {body()}
+          {!(tab === 4 && more === "msgs") && body()}
           <TabBar on={mobileNavActive} set={(i) => { if(i===2) go(5); else if(i===3) go(6); else go(i); }} tabs={navTabs} />
         </main>
       </div>
