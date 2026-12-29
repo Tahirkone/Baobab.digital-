@@ -2692,3 +2692,96 @@ body { background:var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Rob
     line-height: 1.3 !important;
   }
 }
+
+
+/* NEXO GESTION — harmonisation finale avec l'identité NEXO CLIENT */
+:root {
+  --primary:#1762df;
+  --dark:#12366f;
+  --accent:#f2a51a;
+  --bg:#f1f5ff;
+  --surface:#ffffff;
+  --soft:#e8f0ff;
+  --text:#172b49;
+  --muted:#74839a;
+  --border:#dce6f4;
+  --radius:20px;
+  --shadow:0 5px 18px rgba(28,69,132,.07);
+}
+body,.app,.gestion-layout,.gestion-main { background:var(--bg); color:var(--text); }
+.header,.gestion-main > .header { background:#fff; border-color:var(--border); }
+.header .brand,.gestion-main > .header .brand { color:var(--dark)!important; }
+.screen h1,.screen h2,.panel h2,.panel h3 { color:var(--dark); }
+.card,.list-row,.tile,.watch,.dashboard-panel,.dashboard-kpi,.account-group,
+.panel,.support-client-panel,.support-conversation-panel {
+  border:1px solid var(--border);
+  border-radius:20px;
+  background:#fff;
+  box-shadow:var(--shadow);
+}
+.card,.panel { padding:17px; }
+.btn,.primary,.settings-form button[type="submit"] {
+  background:var(--primary);
+  color:#fff;
+  border-radius:14px;
+  min-height:48px;
+  font-weight:750;
+}
+.btn.second,.secondary { background:#fff; color:var(--primary); border:1px solid #cbdaf0; }
+.field input,.field select,.field textarea,.settings-form input,.settings-form select,.settings-form textarea {
+  border:1px solid var(--border);
+  border-radius:13px;
+  background:#fff;
+  min-height:46px;
+  color:var(--text);
+}
+.list-row,.service-row { border:1px solid var(--border); border-radius:18px; background:#fff; box-shadow:var(--shadow); }
+.ico,.service-icon,.kpi-icon { background:var(--soft); color:var(--primary); border-radius:16px; }
+.tabbar { background:#fff; border-top:1px solid var(--border); box-shadow:0 -5px 20px rgba(28,69,132,.06); }
+.tab { color:#7b899e; }
+.tab.on { color:var(--primary); background:var(--soft); border-radius:16px; }
+.badge { border-radius:999px; }
+.empty { border:1px dashed #cbdaf0; border-radius:18px; background:#fff; }
+
+/* Catalogue et modules de gestion : cartes et formulaires lisibles */
+.panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.panel-head h2 { font-size:20px; line-height:1.25; }
+.panel-head small { display:block; margin-top:4px; color:var(--muted); font-size:13px; }
+.panel .back { margin:2px 0 14px; }
+.settings-form { display:grid; gap:12px; padding:15px; border:1px solid var(--border); border-radius:18px; background:#f8faff; }
+.settings-form h3 { color:var(--dark); font-size:16px; }
+.settings-form label { display:grid; gap:6px; color:var(--dark); font-size:13px; font-weight:700; }
+.service-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px; margin:9px 0; }
+.service-row > div:first-child,.service-row > span { min-width:0; }
+.service-row b { color:var(--dark); line-height:1.35; }
+.service-row small { display:block; margin-top:4px; color:var(--muted); line-height:1.4; }
+.plan-switches { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.plan-switches button { border:1px solid var(--border); border-radius:12px; padding:9px; background:var(--soft); color:var(--primary); }
+.check-row { display:flex; align-items:center; gap:10px; padding:12px; border-radius:14px; background:var(--soft); }
+
+/* Messagerie : liste des conversations et fil de discussion */
+.support-inbox-page { background:var(--bg); }
+.support-inbox-heading { padding:16px 18px!important; background:transparent; }
+.support-inbox-heading h2 { color:var(--dark); font-size:24px!important; font-weight:850; letter-spacing:-.5px; }
+.support-client-panel { padding:12px!important; }
+.support-client-list { display:flex; flex-direction:column; gap:10px; padding:4px!important; }
+.support-client-list > * { border:1px solid var(--border)!important; border-radius:18px!important; background:#fff!important; box-shadow:var(--shadow); }
+.support-conversation-panel { background:#fff!important; }
+.support-thread { background-color:#f3f7ff!important; background-image:radial-gradient(#dce7f7 .8px,transparent .8px)!important; background-size:16px 16px!important; }
+.support-message { border-radius:18px!important; box-shadow:0 2px 8px rgba(20,55,105,.06); }
+.support-message.admin { background:#e4efff!important; color:#163b70!important; }
+.support-message.client { background:#fff!important; border:1px solid var(--border)!important; }
+.support-composer { background:#fff!important; border-top:1px solid var(--border)!important; }
+.support-composer textarea { border:1px solid var(--border)!important; border-radius:24px!important; background:#f7f9fd!important; }
+.support-refresh { border:1px solid var(--border)!important; border-radius:14px!important; background:#fff!important; color:var(--primary)!important; }
+.chat.wa-chat { background:#f3f7ff; border-color:var(--border); }
+.wa-composer { border-radius:24px; border-color:var(--border); }
+.wa-composer .icon-btn { background:var(--soft); color:var(--primary); }
+@media(max-width:700px) {
+  .screen { padding-left:14px; padding-right:14px; }
+  .card,.panel { padding:14px; border-radius:18px; }
+  .support-inbox-heading { padding:12px 14px!important; }
+  .support-inbox-heading h2 { font-size:21px!important; }
+  .support-client-list { gap:9px; }
+  .service-row { align-items:flex-start; padding:12px; }
+}
