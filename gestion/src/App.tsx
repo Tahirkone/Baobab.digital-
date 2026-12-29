@@ -161,8 +161,8 @@ const Switch = ({ on, set }: { on: boolean; set: (v: boolean) => void }) => (
   <button className={`switch ${on ? "on" : ""}`} onClick={() => set(!on)} aria-pressed={on} />
 );
 const Empty = ({ text }: { text: string }) => <div className="empty"><span>📭</span>{text}</div>;
-const Sheet = ({ title, close, children }: { title: string; close: () => void; children: ReactNode }) => (
-  <div className="scrim" onClick={close}>
+const Sheet = ({ title, close, children, className = "" }: { title: string; close: () => void; children: ReactNode; className?: string }) => (
+  <div className={`scrim ${className}`.trim()} onClick={close}>
     <div className="sheet" onClick={(e) => e.stopPropagation()}>
       <div className="handle" /><h2>{title}</h2>{children}
     </div>
@@ -1359,7 +1359,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         {s.wallet.length === 0 ? <Empty text="Aucune opération enregistrée" /> : s.wallet.map((w) => <div key={w.id} className="list-row"><div className="grow"><b>{w.kind === "credit" ? "Entrée" : "Retrait"}</b><div className="small muted">{w.note} · {new Date(w.created_at).toLocaleDateString("fr-FR")}</div></div><span className={w.kind === "credit" ? "price" : "neg"}>{w.kind === "credit" ? "+" : "−"} {fcfa(w.amount)}</span></div>)}
       </Sheet>}
 
-      {tab === 4 && more === "services" && <Sheet title="Catalogue" close={() => setMore(null)}>
+      {tab === 4 && more === "services" && <Sheet title="Catalogue" className="gestion-catalogue-scrim" close={() => setMore(null)}>
         <section className="card">
           <h2>Accueil client</h2>
           <div className="row between"><b>Afficher « Prestations populaires »</b><Switch on={s.showPopularServices} set={(v) => void updateHomeSections({ show_popular_services: v })} /></div>
