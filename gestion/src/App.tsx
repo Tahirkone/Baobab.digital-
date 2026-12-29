@@ -917,6 +917,29 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
   const body = () => {
     if (more === "inbox") return <SupportInbox s={s} user={user} toast={toast} onUnreadCountChange={setUnreadSupportCount} />;
+    if (more === "msgs") return (
+      <div className="screen gestion-messages-screen">
+        <div className="gestion-page-heading">
+          <div><span className="gestion-eyebrow">NEXO GROUP · MESSAGERIE</span><h1>Discussions</h1><p className="muted">Retrouvez les échanges liés aux commandes de vos clients.</p></div>
+          <button className="icon-btn" aria-label="Ouvrir la messagerie clients" onClick={() => setMore("inbox")}><Headset size={22}/></button>
+        </div>
+        <div className="gestion-message-summary"><b>{s.orders.filter(o => o.msgs.length > 0).length}</b><span>conversation(s) liée(s) aux commandes</span></div>
+        {s.orders.filter(o => o.msgs.length > 0).length === 0 ? <Empty text="Aucune discussion pour le moment" /> :
+          [...s.orders].filter(o => o.msgs.length > 0).sort((a,b) => {
+            const da = a.msgs[a.msgs.length - 1]?.createdAt || "";
+            const db = b.msgs[b.msgs.length - 1]?.createdAt || "";
+            return db.localeCompare(da);
+          }).map(o => {
+            const last = o.msgs[o.msgs.length - 1];
+            return <button key={o.id} className="gestion-message-card" onClick={() => { setTab(1); setMore(null); setOpen(o.id); }}>
+              <span className="gestion-message-avatar"><FileText size={23}/></span>
+              <span className="gestion-message-copy"><b>{o.client || "Client"}</b><small>Commande {short(o.num)}</small><span>{last?.text || "Pièce jointe"}</span></span>
+              <span className="gestion-message-arrow">›</span>
+            </button>;
+          })}
+        <button className="btn second gestion-message-support" onClick={() => setMore("inbox")}><Headset size={18}/> Ouvrir la messagerie générale</button>
+      </div>
+    );
     if (more === "organization") return <ManagementHub userId={user.id} />;
     if (more === "guest-orders") return <GuestOrdersAdmin toast={toast} back={() => setMore(null)} />;
     if (more === "client-programs") return <ClientProgramsAdmin s={s} user={user} toast={toast} reload={reload} back={() => setMore(null)} />;
@@ -1292,10 +1315,6 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
           {!n.read_at && <span className="badge">Nouveau</span>}
         </button>)}
       </Sheet>}
-
-      {tab === 4 && more === "msgs" && <Sheet title="Messages" close={() => setMore(null)}>
-        {withMsgs.length === 0 ? <Empty text="Aucune conversation" /> : [...withMsgs].reverse().map((o) => <button key={o.id} className="list-row" onClick={() => { go(1); setOpen(o.id); }}>
-          <div className="grow"><div className="bold">{o.client}</div><div className="muted small">{o.msgs[o.msgs.length - 1].text}</div></div><span className="chev">›</span></button>)}</Sheet>}
 
       {tab === 4 && more === "clients" && <Sheet title={cl ? cl.name : "Clients"} close={() => { setMore(null); setCs(null); }}>
         {!cl ? <><div className="row" style={{alignItems:"end",gap:8}}><div className="field grow"><input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Rechercher un client…" /></div>
