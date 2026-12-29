@@ -2692,3 +2692,38 @@ body { background:var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Rob
     line-height: 1.3 !important;
   }
 }
+
+/* NEXO mobile lists */
+.nexo-home-orders{padding:18px 18px 8px!important;background:#fff;border:1px solid #dfe7f1;border-radius:20px}
+.nexo-home-orders .dashboard-panel-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.nexo-home-orders .dashboard-panel-title h2{font-size:20px;color:#1d2d49}.nexo-home-orders .dashboard-link{color:#2167c7;font-weight:700}
+.nexo-order-list{display:flex;flex-direction:column}
+.nexo-order-row{display:flex;align-items:center;gap:13px;width:100%;min-width:0;padding:14px 0;border-top:1px solid #e9edf2;background:transparent;text-align:left}
+.nexo-order-symbol,.nexo-client-avatar{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border-radius:19px;background:#eaf2ff;color:#2167c7}
+.nexo-order-description,.nexo-order-value,.nexo-client-copy{display:flex;flex-direction:column;min-width:0;gap:5px}
+.nexo-order-description{flex:1}.nexo-order-description b,.nexo-client-copy b{font-size:16px;color:#1d2d49}
+.nexo-order-description small,.nexo-client-copy small{font-size:13px;color:#8993a1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nexo-order-value{align-items:flex-end;white-space:nowrap}.nexo-order-value>b{font-size:15px;color:#1d2d49}.nexo-order-value .badge{padding:5px 10px;border-radius:18px;font-size:11px}
+.nexo-page-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.nexo-page-heading>div>span{color:#7188ad;font-size:12px;font-weight:800;letter-spacing:2px}.nexo-page-heading h1{margin-top:5px;color:#1d2d49;font-size:29px}
+.nexo-page-heading>button{display:grid;place-items:center;width:58px;height:58px;border:1px solid #e0e9f4;border-radius:18px;background:#fff;color:#2167c7}
+.nexo-list-card{padding:20px;border:1px solid #dce6f1;border-radius:22px;background:#fff;box-shadow:0 2px 7px rgba(20,55,95,.04)}
+.nexo-list-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.nexo-list-title h2{font-size:20px;color:#1d2d49}.nexo-list-title>span{font-size:16px;color:#8993a1}
+.nexo-search-field{display:flex;align-items:center;gap:12px;min-height:54px;margin-bottom:8px;padding:0 14px;border:1px solid #dce5ef;border-radius:17px;background:#f7faff;color:#8c98a8}
+.nexo-search-field input{width:100%;min-width:0;min-height:48px;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;font-size:16px}
+.nexo-client-row{display:flex;align-items:center;gap:14px;width:100%;padding:17px 4px;border-top:1px solid #e9edf2;background:transparent;text-align:left}
+.nexo-client-avatar{font-size:25px;font-weight:700}.nexo-client-copy{flex:1}.nexo-sync-note{margin:40px 0 12px!important;color:#a5afbd;font-size:13px;text-align:center}
+.nexo-catalog-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #e9edf2}
+.nexo-catalog-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:#eaf2ff;color:#2167c7;overflow:hidden}.nexo-catalog-icon img{width:100%;height:100%;object-fit:cover}
+.nexo-catalog-copy{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.nexo-catalog-copy b{color:#1d2d49}.nexo-catalog-copy small{color:#8993a1;overflow:hidden;text-overflow:ellipsis}
+.nexo-catalog-price{font-size:13px;font-weight:700;color:#1d2d49;white-space:nowrap}
+@media(max-width:650px){
+ .gestion-main>.tabbar{position:fixed;z-index:80;right:0;bottom:0;left:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));min-height:76px;padding:6px 8px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid #e1e7ef;background:rgba(255,255,255,.98)}
+ .gestion-main>.tabbar .tab{min-width:0;min-height:62px;gap:3px;padding:8px 2px;border-radius:16px;color:#7d899a;font-size:11px;font-weight:650}
+ .gestion-main>.tabbar .tab-icon{display:grid;place-items:center;width:100%}.gestion-main>.tabbar .tab.on{background:#eaf2ff;color:#2167c7}
+ .gestion-main>.screen{padding-bottom:104px}.nexo-home-orders{padding:16px 14px 6px!important}
+ .nexo-order-symbol,.nexo-client-avatar{flex-basis:52px;width:52px;height:52px;border-radius:17px}
+ .nexo-order-description b,.nexo-client-copy b{font-size:15px}.nexo-order-description small,.nexo-client-copy small{font-size:12px}
+ .nexo-order-value>b{font-size:14px}.nexo-list-card{padding:16px}
+ .gestion-orders-screen,.nexo-clients-screen,.nexo-catalog-screen{background:#eef4ff!important}.gestion-orders-filters{margin-top:10px}
+}
