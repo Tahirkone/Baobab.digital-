@@ -2692,3 +2692,44 @@ body { background:var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Rob
     line-height: 1.3 !important;
   }
 }
+
+/* NEXO — listes et navigation mobile */
+.nexo-mobile-recent{margin:0 0 18px;padding:18px 18px 8px;border:1px solid #dfe7f1;border-radius:18px;background:#fff}
+.nexo-mobile-section-head,.nexo-clients-card-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.nexo-mobile-section-head h2,.nexo-clients-card-title h2{color:#1d2d49;font-size:20px}
+.nexo-mobile-section-head button{color:#2167c7;font-weight:700}
+.nexo-mobile-order{display:flex;align-items:center;gap:13px;width:100%;min-width:0;padding:14px 0;border-top:1px solid #e9edf2;text-align:left}
+.nexo-mobile-order-icon,.nexo-client-avatar{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border-radius:19px;background:#eaf2ff;color:#2167c7}
+.nexo-mobile-order-main,.nexo-mobile-order-meta,.nexo-client-info{display:flex;flex-direction:column;min-width:0;gap:5px}
+.nexo-mobile-order-main{flex:1}
+.nexo-mobile-order-main b,.nexo-client-info b{color:#1d2d49;font-size:16px}
+.nexo-mobile-order-main small,.nexo-client-info small{color:#8993a1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nexo-mobile-order-meta{align-items:flex-end;white-space:nowrap}
+.nexo-mobile-order-meta>b{color:#1d2d49;font-size:15px}
+.nexo-mobile-order-meta .badge{padding:5px 10px;border-radius:18px;font-size:11px}
+.nexo-clients-screen{background:#eef4ff!important}
+.nexo-clients-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.nexo-clients-heading span{color:#7188ad;font-size:12px;font-weight:800;letter-spacing:2px}
+.nexo-clients-heading h1{margin-top:5px;color:#1d2d49!important;font-size:29px!important}
+.nexo-clients-heading>button{display:grid;place-items:center;width:58px;height:58px;border:1px solid #e0e9f4;border-radius:18px;background:#fff;color:#2167c7}
+.nexo-clients-card{padding:20px;border:1px solid #dce6f1;border-radius:22px;background:#fff;box-shadow:0 2px 7px rgba(20,55,95,.04)}
+.nexo-clients-card-title{margin-bottom:18px}
+.nexo-clients-card-title span{color:#8993a1;font-size:16px}
+.nexo-clients-search{display:flex;align-items:center;gap:12px;min-height:54px;margin-bottom:8px;padding:0 14px;border:1px solid #dce5ef;border-radius:17px;background:#f7faff;color:#8c98a8}
+.nexo-clients-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;font-size:16px}
+.nexo-client-row{display:flex;align-items:center;gap:14px;width:100%;padding:17px 4px;border-top:1px solid #e9edf2;text-align:left}
+.nexo-client-avatar{flex-basis:58px;font-size:25px;font-weight:700}
+.nexo-client-info{flex:1}
+.nexo-sync-note{margin:40px 0 12px!important;color:#a5afbd;font-size:13px;text-align:center}
+@media(max-width:650px){
+ .gestion-sidebar{display:none!important}.gestion-layout{display:block;height:100dvh}.gestion-main{height:100dvh;overflow:hidden}
+ .gestion-main>.header{display:none!important}.gestion-main>.screen{padding:20px 16px 100px}
+ .gestion-main>.screen>*+*{margin-top:16px}
+ .gestion-main>.tabbar{position:fixed;z-index:60;right:0;bottom:0;left:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));min-height:76px;padding:6px 8px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid #e1e7ef;background:rgba(255,255,255,.98)}
+ .gestion-main>.tabbar .tab{min-width:0;gap:3px;padding:8px 2px;border-radius:16px;color:#7d899a;font-size:11px;font-weight:650}
+ .gestion-main>.tabbar .tab-icon{display:grid;place-items:center;width:100%;font-size:0}
+ .gestion-main>.tabbar .tab.on{background:#eaf2ff;color:#2167c7}
+ .nexo-mobile-recent{padding:16px 14px 6px}.nexo-mobile-order-icon,.nexo-client-avatar{flex-basis:52px;width:52px;height:52px;border-radius:17px}
+ .nexo-mobile-order-main b,.nexo-client-info b{font-size:15px}.nexo-mobile-order-main small,.nexo-client-info small{font-size:12px}
+ .nexo-mobile-order-meta>b{font-size:14px}.nexo-clients-screen{padding-top:24px!important}.nexo-clients-card{padding:16px}
+}
