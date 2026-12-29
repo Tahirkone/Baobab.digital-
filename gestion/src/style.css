@@ -2854,3 +2854,54 @@ body,.app,.gestion-layout,.gestion-main { background:var(--bg); color:var(--text
  .nexo-mobile-order-main b,.nexo-client-info b{font-size:15px}.nexo-mobile-order-main small,.nexo-client-info small{font-size:12px}
  .nexo-mobile-order-meta>b{font-size:14px}.nexo-clients-screen{padding-top:24px!important}.nexo-clients-card{padding:16px}
 }
+
+
+/* NEXO GESTION — fiche commande compacte et soignée */
+.gestion-order-detail-screen{display:flex;flex-direction:column;gap:13px;max-width:900px!important;padding-top:12px!important}
+.order-detail-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.order-detail-top>span{color:#8090a5;font-size:11px;font-weight:850;letter-spacing:1.5px}
+.order-detail-top .back{margin:0!important}
+.order-hero{padding:18px;border:1px solid #dce6f4;border-radius:22px;background:linear-gradient(135deg,#fff 0%,#f5f8ff 100%);box-shadow:0 5px 18px rgba(28,69,132,.07)}
+.order-client-line{display:flex;align-items:center;gap:12px;min-width:0}
+.order-client-avatar{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:16px;background:#e8f0ff;color:#1762df;font-size:20px;font-weight:850}
+.order-client-copy{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.order-client-copy b{overflow:hidden;color:#12366f;font-size:17px;text-overflow:ellipsis;white-space:nowrap}
+.order-client-copy small{color:#8290a3;font-size:11px}
+.order-call{display:inline-flex;margin:13px 0 0 60px;padding:8px 13px;border:1px solid #cbdcf4;border-radius:12px;color:#1762df;font-size:13px;font-weight:800;text-decoration:none}
+.order-total-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:17px;padding-top:14px;border-top:1px solid #e4ebf5}
+.order-total-line span{color:#75849a;font-size:13px}.order-total-line strong{color:#12366f;font-size:24px;letter-spacing:-.6px}
+.order-quick-meta{display:flex;align-items:center;gap:10px;margin-top:10px;color:#7c8ba0;font-size:12px}
+.order-section{padding:16px!important;margin:0!important}
+.order-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+.order-section-head h2{margin:0!important;color:#1b477e!important;font-size:17px!important;font-weight:850}
+.order-section-head>span{color:#8491a3;font-size:12px}
+.order-service-name{padding:12px 14px;border-radius:13px;background:#f2f6fd;color:#203b60;font-size:16px;font-weight:750}
+.order-instructions{margin:10px 0;padding:10px 12px;border-left:3px solid #8db4ee;border-radius:8px;background:#f8faff;color:#65758c;font-size:13px}
+.order-status-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.order-status-options button{min-height:48px;padding:8px 5px;border:1px solid #dce6f4;border-radius:13px;background:#f8faff;color:#60728c;font-size:12px;font-weight:750}
+.order-status-options button.active{border-color:#a9c8f4;background:#e8f1ff;color:#1762df;box-shadow:inset 0 0 0 1px #c4d9f8}
+.order-remove{margin-top:12px}
+.order-file-group{display:flex;flex-direction:column;gap:5px;padding:11px 0;border-top:1px solid #edf1f7}
+.order-file-group>b{color:#405574;font-size:13px}
+.order-file-group>small{padding:3px 0}
+.order-payment-total{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:5px 0 12px;color:#12366f;font-size:22px;font-weight:850}
+.order-payment-total small{color:#8390a2;font-size:12px;font-weight:600}
+.gestion-order-detail-screen .wa-chat{max-height:420px;min-height:150px;overflow:auto;padding:12px;border-radius:16px}
+.gestion-order-detail-screen .wa-composer{gap:7px;margin-top:10px;padding:8px;border:1px solid #e1e9f4;border-radius:18px;background:#f8faff}
+.gestion-order-detail-screen .wa-composer .field input{min-height:44px}
+.gestion-order-detail-screen .wa-composer .icon-btn{width:42px;height:42px;flex:0 0 42px;border-radius:14px}
+.gestion-order-detail-screen .field{margin-top:12px}
+.gestion-order-detail-screen .field label{font-size:12px}
+.gestion-order-detail-screen .notice{padding:10px 12px;font-size:12px}
+@media(max-width:650px){
+ .gestion-main>.screen.gestion-order-detail-screen{gap:10px;padding:12px 12px calc(100px + env(safe-area-inset-bottom))!important}
+ .order-hero{padding:15px;border-radius:18px}
+ .order-client-avatar{width:42px;height:42px;flex-basis:42px;border-radius:14px}
+ .order-client-copy b{font-size:15px}
+ .order-total-line strong{font-size:21px}
+ .order-section{padding:14px!important;border-radius:17px!important}
+ .order-section-head h2{font-size:16px!important}
+ .order-status-options button{font-size:11px;min-height:46px}
+ .gestion-order-detail-screen .wa-chat{max-height:340px}
+ .order-call{margin-left:54px}
+}
