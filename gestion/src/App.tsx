@@ -699,6 +699,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
   const [gmsg, setGmsg] = useState("");
   const [cr, setCr] = useState({ client: "", desc: "", ids: [] as number[], total: "" });
   const [cq, setCq] = useState("");
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [catalogCategory, setCatalogCategory] = useState("all");
   const [cs, setCs] = useState<string | null>(null);
   const [showArchivedClients, setShowArchivedClients] = useState(false);
   const [nw, setNw] = useState({ t: "", b: "", cat: "infos", file: null as File | null });
@@ -1183,10 +1185,30 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <span className="nexo-client-avatar">{(c.name||"?").trim().charAt(0).toLowerCase()}</span><span className="nexo-client-copy"><b>{c.name}</b><small>{c.phone||"Téléphone non renseigné"}</small></span><span className="chev">›</span></button>)}</div>
         </section><p className="nexo-sync-note">© NEXO GESTION · Données synchronisées</p></div>;
     }
-    if (tab === 6) return <div className="screen nexo-catalog-screen"><div className="nexo-page-heading"><div><span>NEXO GROUP</span><h1>Catalogue</h1></div><button type="button" aria-label="Gérer les prestations" onClick={()=>{setTab(4);setMore("services");}}><LayoutGrid size={24}/></button></div>
-      <section className="nexo-list-card"><div className="nexo-list-title"><h2>Prestations</h2><span>{s.services.length}</span></div>
-        {s.services.map(x=><div className="nexo-catalog-row" key={x.id}><span className="nexo-catalog-icon">{x.icon&&/^(https?:\/\/|data:image\/)/i.test(x.icon)?<img src={x.icon} alt=""/>:x.icon||"▦"}</span><span className="nexo-catalog-copy"><b>{x.name}</b><small>{x.desc||"Aucune description"}</small></span><span className="nexo-catalog-price">{x.price?fcfa(x.price):"Sur devis"}</span></div>)}
-        <button className="btn" onClick={()=>{setTab(4);setMore("services");}}>Gérer le catalogue</button></section><p className="nexo-sync-note">© NEXO GESTION · Données synchronisées</p></div>;
+    if (tab === 6) {
+      const catalogItems = s.services.filter((item) => {
+        const matchesText = (item.name + " " + (item.desc || "")).toLocaleLowerCase().includes(catalogQuery.toLocaleLowerCase());
+        const matchesCategory = catalogCategory === "all" || (item.category || "secretariat_documents") === catalogCategory;
+        return matchesText && matchesCategory;
+      });
+      const categories = [{ value: "all", label: "Tout" }, ...SERVICE_CATEGORIES.map((category) => ({ value: category.value, label: category.label }))];
+      return <div className="screen nexo-catalog-screen">
+        <div className="nexo-page-heading"><div><span>NEXO GROUP · ESPACE CATALOGUE</span><h1>Services & produits</h1><p>Gérez les prestations proposées aux clients.</p></div><button type="button" aria-label="Gérer le catalogue" onClick={()=>{setTab(4);setMore("services");}}><Plus size={24}/></button></div>
+        <section className="nexo-catalog-hero"><span className="nexo-catalog-eyebrow">CATALOGUE NEXO</span><h2>Tout votre catalogue, au même endroit.</h2><p>Retrouvez les prestations et produits, leurs tarifs et leur disponibilité.</p><div className="nexo-catalog-hero-stats"><span><b>{s.services.length}</b> éléments</span><span><b>{s.services.filter(x=>x.active).length}</b> actifs</span><span><b>{s.services.filter(x=>!x.active).length}</b> désactivés</span></div></section>
+        <label className="nexo-search-field nexo-catalog-search"><Search size={22}/><input value={catalogQuery} onChange={e=>setCatalogQuery(e.target.value)} placeholder="Rechercher un service ou produit…"/></label>
+        <div className="nexo-catalog-categories">{categories.map(category=><button type="button" key={category.value} className={catalogCategory===category.value?"active":""} onClick={()=>setCatalogCategory(category.value)}>{category.label}</button>)}</div>
+        <section className="nexo-catalog-items">
+          <div className="nexo-list-title"><h2>Explorer le catalogue</h2><span>{catalogItems.length} élément(s)</span></div>
+          {catalogItems.length===0 ? <Empty text="Aucun élément ne correspond à votre recherche."/> : catalogItems.map((x,i)=><article className="nexo-catalog-card" key={x.id}>
+            <span className={"nexo-catalog-icon nexo-catalog-icon-gradient tone-"+(i%4)}>{x.icon&&/^(https?:\/\/|data:image\/)/i.test(x.icon)?<img src={x.icon} alt=""/>:x.icon||<FileText size={25}/>}</span>
+            <span className="nexo-catalog-copy"><b>{x.name}</b><small>{x.desc||"Une prestation proposée par NEXO."}</small><span className="nexo-catalog-meta">{x.kind==="produit"?"Produit numérique":x.kind==="materiel"?"Matériel informatique":"Prestation"} · {(x.category||"secretariat_documents").replaceAll("_"," ")}</span></span>
+            <span className="nexo-catalog-card-side"><b>{x.price?fcfa(x.price):"Sur devis"}</b><small className={x.active?"is-active":"is-disabled"}>{x.active?"Disponible":"Désactivé"}</small></span>
+          </article>)}
+        </section>
+        <button className="nexo-catalog-manage" onClick={()=>{setTab(4);setMore("services");}}><Plus size={19}/> Ajouter ou gérer les prestations</button>
+        <p className="nexo-sync-note">© NEXO GESTION · Données synchronisées</p>
+      </div>;
+    }
 
     if (tab === 2) return (
       <div className="screen gestion-vitrine-screen">
@@ -1297,9 +1319,15 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         </button>)}
       </Sheet>}
 
-      {tab === 4 && more === "msgs" && <Sheet title="Messages" close={() => setMore(null)}>
-        {withMsgs.length === 0 ? <Empty text="Aucune conversation" /> : [...withMsgs].reverse().map((o) => <button key={o.id} className="list-row" onClick={() => { go(1); setOpen(o.id); }}>
-          <div className="grow"><div className="bold">{o.client}</div><div className="muted small">{o.msgs[o.msgs.length - 1].text}</div></div><span className="chev">›</span></button>)}</Sheet>}
+      {tab === 4 && more === "msgs" && <section className="screen nexo-messages-screen">
+        <div className="nexo-page-heading"><div><span>NEXO GROUP · MESSAGERIE</span><h1>Discussions</h1><p>Vos conversations avec les clients.</p></div><button type="button" aria-label="Actualiser les messages" onClick={()=>{void reload();toast("Messagerie actualisée");}}><History size={23}/></button></div>
+        <button type="button" className="nexo-support-card" onClick={()=>setMore("inbox")}><span className="nexo-message-avatar support">C</span><span className="nexo-message-copy"><b>Équipe NEXO</b><small>Assistance et renseignements</small></span><span className="nexo-message-chevron">›</span></button>
+        <div className="nexo-messages-section-title">DISCUSSIONS DE COMMANDES <span>{withMsgs.length}</span></div>
+        {withMsgs.length===0 ? <Empty text="Aucune discussion de commande pour le moment."/> : [...withMsgs].reverse().map((o,i)=><button type="button" key={o.id} className="nexo-order-message-card" onClick={()=>{go(1);setOpen(o.id);}}>
+          <span className={"nexo-message-avatar tone-"+(i%4)}><FileText size={24}/></span><span className="nexo-message-copy"><b>{short(o.num)}</b><small>{o.msgs[o.msgs.length-1]?.text || "Ouvrir la discussion"}</small></span><span className="nexo-message-chevron">›</span>
+        </button>)}
+        <p className="nexo-sync-note">© NEXO GESTION · Discussions synchronisées</p>
+      </section>}
 
       {tab === 4 && more === "clients" && <Sheet title={cl ? cl.name : "Clients"} close={() => { setMore(null); setCs(null); }}>
         {!cl ? <><div className="row" style={{alignItems:"end",gap:8}}><div className="field grow"><input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Rechercher un client…" /></div>
