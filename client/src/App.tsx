@@ -2597,8 +2597,13 @@ function Main({ mode, user, toast, openClient, guest = false, onAuth }: { mode: 
     if (!manifestLink.parentNode) document.head.appendChild(manifestLink);
     return () => URL.revokeObjectURL(manifestUrl);
   }, [mode]);
-  if (err) return <Offline retry={reload} />;
-  return mode === "client" ? <Client s={s} user={user} toast={toast} reload={reload} guest={guest} onAuth={onAuth} /> : <Gestion s={s} user={user} toast={toast} reload={reload} openClient={openClient} />;
+  if (err && !guest) return <Offline retry={reload} />;
+  return <>
+    {err && guest && <div role="status" className="notice" style={{ margin: "12px auto", width: "min(100% - 24px, 760px)" }}>
+      Le catalogue met plus de temps à répondre. Vous pouvez déjà ouvrir un compte ou vous connecter. <button type="button" className="btn small second" onClick={reload}>Réessayer</button>
+    </div>}
+    {mode === "client" ? <Client s={s} user={user} toast={toast} reload={reload} guest={guest} onAuth={onAuth} /> : <Gestion s={s} user={user} toast={toast} reload={reload} openClient={openClient} />}
+  </> ;
 }
 
 export default function App() {
