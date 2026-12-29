@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "./version";
-import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell, Home, ShoppingBag, UsersRound, BriefcaseBusiness, Store as StoreIcon, MoreHorizontal, Headset, ShoppingCart, Clock3, CircleCheck, Star, FileText, Send, History, LayoutGrid, Search, UserCircle, CalendarDays, Coins, Scale, ArrowRight, ChartNoAxesColumnIncreasing, BellRing } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Image as ImageIcon, Wallet, Settings, CreditCard, Receipt, Wrench, Bell, Home, ShoppingBag, UsersRound, BriefcaseBusiness, Store as StoreIcon, MoreHorizontal, Headset, ShoppingCart, Clock3, CircleCheck, Star, FileText, Send, History, LayoutGrid, Search, UserCircle, CalendarDays, Coins, Scale, ArrowRight, ChartNoAxesColumnIncreasing, BellRing, Plus } from "lucide-react";
 import "./style.css";
 import ManagementHub from "./ManagementHub";
 import CollaboratorPortal from "./CollaboratorPortal";
