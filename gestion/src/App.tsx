@@ -1041,7 +1041,7 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         icon: service.icon,
         count: s.orders.filter((o) => o.item.toLowerCase().includes(service.name.toLowerCase())).length,
       })).sort((a, b) => b.count - a.count).slice(0, 3);
-      const recentOrders = [...s.orders].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).slice(0, 4);
+      const recentOrders = [...s.orders].sort((a, b) => +new Date(b.iso) - +new Date(a.iso)).slice(0, 6);
       const chartMonths = s.months.slice(-6);
       const maxOrders = Math.max(1, ...chartMonths.map((m) => s.orders.filter((o) => {
         const d = new Date(o.iso); return d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "").toLowerCase().startsWith(m.m.slice(0,3).toLowerCase());
@@ -1065,6 +1065,16 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <div className="dashboard-title-wrap"><span className="dashboard-title-icon"><LayoutDashboard size={30}/></span><div><h1>Tableau de bord</h1></div></div>
             <label className="dashboard-period"><CalendarDays size={19}/><select aria-label="Période du tableau de bord" value={period} onChange={(e)=>setPeriod(e.target.value)}><option value="Ce mois">Ce mois-ci</option><option value="Aujourd’hui">Aujourd’hui</option><option value="7 jours">7 derniers jours</option><option value="6 mois">6 derniers mois</option></select></label>
           </div>
+          <section className="nexo-mobile-recent card">
+            <div className="nexo-mobile-section-head"><h2>Dernières commandes</h2><button type="button" onClick={() => go(1)}>Tout voir</button></div>
+            {recentOrders.length === 0 ? <Empty text="Aucune commande pour le moment" /> : recentOrders.map((o) => (
+              <button type="button" key={o.id} className="nexo-mobile-order" onClick={() => setOpen(o.id)}>
+                <span className="nexo-mobile-order-icon"><ShoppingBag size={25}/></span>
+                <span className="nexo-mobile-order-main"><b>{short(o.num)}</b><small>{o.client} · {o.date}</small></span>
+                <span className="nexo-mobile-order-meta"><b>{o.priceFinalized ? fcfa(o.total) : "À confirmer"}</b><Badge k={o.status}/></span>
+              </button>
+            ))}
+          </section>
           <section className="nexo-urgent-panel">
             <div className="nexo-urgent-head">
               <div><h2>À traiter</h2><span>Les éléments qui demandent ton attention</span></div>
@@ -1185,6 +1195,28 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
         </div>);
     }
 
+    if (tab === 5) {
+      const clients = s.clients.filter((c) => !c.archivedAt && (c.name + " " + c.phone).toLowerCase().includes(cq.toLowerCase()))
+        .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+      return (
+        <div className="screen nexo-clients-screen">
+          <div className="nexo-clients-heading"><div><span>NEXO GROUP</span><h1>Clients</h1></div><button type="button" aria-label="Actualiser les clients" onClick={() => void reload()}><History size={25}/></button></div>
+          <section className="nexo-clients-card">
+            <div className="nexo-clients-card-title"><h2>Clients</h2><span>{clients.length}</span></div>
+            <label className="nexo-clients-search"><Search size={22}/><input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Rechercher un client" /></label>
+            {clients.length === 0 ? <Empty text="Aucun client trouvé" /> : clients.map((c) => (
+              <button type="button" key={c.id} className="nexo-client-row" onClick={() => { setCs(c.id); setTab(4); setMore("clients"); }}>
+                <span className="nexo-client-avatar">{(c.name || "?").trim().charAt(0).toLowerCase()}</span>
+                <span className="nexo-client-info"><b>{c.name}</b><small>{c.phone || "Téléphone non renseigné"}</small></span>
+                <span className="chev">›</span>
+              </button>
+            ))}
+          </section>
+          <p className="nexo-sync-note">© NEXO GESTION · Données synchronisées</p>
+        </div>
+      );
+    }
+
     if (tab === 2) return (
       <div className="screen gestion-vitrine-screen">
         <h1>Vitrine</h1>
@@ -1252,7 +1284,8 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
 
   const withMsgs = s.orders.filter((o) => o.msgs.length > 0);
   const cl = s.clients.find((c) => c.id === cs);
-  const navTabs: [ReactNode, string][] = [[<LayoutDashboard size={22}/>, "Tableau"], [<ShoppingBag size={22}/>, "Commandes"], [<StoreIcon size={22}/>, "Vitrine"], [<Wallet size={22}/>, "Finances"], [<MoreHorizontal size={22}/>, "Plus"]];
+  const navTabs: [ReactNode, string][] = [[<Home size={22}/>, "Accueil"], [<ShoppingBag size={22}/>, "Commandes"], [<UsersRound size={22}/>, "Clients"], [<LayoutGrid size={22}/>, "Catalogue"], [<MoreHorizontal size={22}/>, "Plus"]];
+  const mobileNavActive = tab === 5 ? 2 : tab === 4 && more === "services" ? 3 : tab === 2 || tab === 3 ? 4 : tab;
   return (
     <>
       <div className="gestion-layout">
@@ -1276,7 +1309,12 @@ function Gestion({ s, user, toast, reload, openClient }: { s: Store; user: Profi
             <button type="button" className="gestion-live-alert-close" aria-label="Fermer l’alerte" onClick={() => setLiveAlert(null)}>×</button>
           </div>}
           {body()}
-          <TabBar on={tab} set={(i) => go(i)} tabs={navTabs} />
+          <TabBar on={mobileNavActive} set={(i) => {
+            if (i === 2) { setTab(5); setMore(null); setOpen(null); }
+            else if (i === 3) { setTab(4); setMore("services"); }
+            else if (i === 4) { setTab(4); setMore(null); }
+            else { go(i); setMore(null); }
+          }} tabs={navTabs} />
         </main>
       </div>
 
