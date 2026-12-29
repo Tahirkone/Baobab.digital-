@@ -2693,136 +2693,122 @@ body { background:var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Rob
   }
 }
 
-/* NEXO mobile lists */
-.nexo-home-orders{padding:18px 18px 8px!important;background:#fff;border:1px solid #dfe7f1;border-radius:20px}
-.nexo-home-orders .dashboard-panel-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.nexo-home-orders .dashboard-panel-title h2{font-size:20px;color:#1d2d49}.nexo-home-orders .dashboard-link{color:#2167c7;font-weight:700}
-.nexo-order-list{display:flex;flex-direction:column}
-.nexo-order-row{display:flex;align-items:center;gap:13px;width:100%;min-width:0;padding:14px 0;border-top:1px solid #e9edf2;background:transparent;text-align:left}
-.nexo-order-symbol,.nexo-client-avatar{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border-radius:19px;background:#eaf2ff;color:#2167c7}
-.nexo-order-description,.nexo-order-value,.nexo-client-copy{display:flex;flex-direction:column;min-width:0;gap:5px}
-.nexo-order-description{flex:1}.nexo-order-description b,.nexo-client-copy b{font-size:16px;color:#1d2d49}
-.nexo-order-description small,.nexo-client-copy small{font-size:13px;color:#8993a1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nexo-order-value{align-items:flex-end;white-space:nowrap}.nexo-order-value>b{font-size:15px;color:#1d2d49}.nexo-order-value .badge{padding:5px 10px;border-radius:18px;font-size:11px}
-.nexo-page-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
-.nexo-page-heading>div>span{color:#7188ad;font-size:12px;font-weight:800;letter-spacing:2px}.nexo-page-heading h1{margin-top:5px;color:#1d2d49;font-size:29px}
-.nexo-page-heading>button{display:grid;place-items:center;width:58px;height:58px;border:1px solid #e0e9f4;border-radius:18px;background:#fff;color:#2167c7}
-.nexo-list-card{padding:20px;border:1px solid #dce6f1;border-radius:22px;background:#fff;box-shadow:0 2px 7px rgba(20,55,95,.04)}
-.nexo-list-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.nexo-list-title h2{font-size:20px;color:#1d2d49}.nexo-list-title>span{font-size:16px;color:#8993a1}
-.nexo-search-field{display:flex;align-items:center;gap:12px;min-height:54px;margin-bottom:8px;padding:0 14px;border:1px solid #dce5ef;border-radius:17px;background:#f7faff;color:#8c98a8}
-.nexo-search-field input{width:100%;min-width:0;min-height:48px;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;font-size:16px}
-.nexo-client-row{display:flex;align-items:center;gap:14px;width:100%;padding:17px 4px;border-top:1px solid #e9edf2;background:transparent;text-align:left}
-.nexo-client-avatar{font-size:25px;font-weight:700}.nexo-client-copy{flex:1}.nexo-sync-note{margin:40px 0 12px!important;color:#a5afbd;font-size:13px;text-align:center}
-.nexo-catalog-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #e9edf2}
-.nexo-catalog-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:#eaf2ff;color:#2167c7;overflow:hidden}.nexo-catalog-icon img{width:100%;height:100%;object-fit:cover}
-.nexo-catalog-copy{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.nexo-catalog-copy b{color:#1d2d49}.nexo-catalog-copy small{color:#8993a1;overflow:hidden;text-overflow:ellipsis}
-.nexo-catalog-price{font-size:13px;font-weight:700;color:#1d2d49;white-space:nowrap}
-@media(max-width:650px){
- .gestion-main>.tabbar{position:fixed;z-index:80;right:0;bottom:0;left:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));min-height:76px;padding:6px 8px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid #e1e7ef;background:rgba(255,255,255,.98)}
- .gestion-main>.tabbar .tab{min-width:0;min-height:62px;gap:3px;padding:8px 2px;border-radius:16px;color:#7d899a;font-size:11px;font-weight:650}
- .gestion-main>.tabbar .tab-icon{display:grid;place-items:center;width:100%}.gestion-main>.tabbar .tab.on{background:#eaf2ff;color:#2167c7}
- .gestion-main>.screen{padding-bottom:104px}.nexo-home-orders{padding:16px 14px 6px!important}
- .nexo-order-symbol,.nexo-client-avatar{flex-basis:52px;width:52px;height:52px;border-radius:17px}
- .nexo-order-description b,.nexo-client-copy b{font-size:15px}.nexo-order-description small,.nexo-client-copy small{font-size:12px}
- .nexo-order-value>b{font-size:14px}.nexo-list-card{padding:16px}
- .gestion-orders-screen,.nexo-clients-screen,.nexo-catalog-screen{background:#eef4ff!important}.gestion-orders-filters{margin-top:10px}
+
+/* NEXO GESTION — harmonisation finale avec l'identité NEXO CLIENT */
+:root {
+  --primary:#1762df;
+  --dark:#12366f;
+  --accent:#f2a51a;
+  --bg:#f1f5ff;
+  --surface:#ffffff;
+  --soft:#e8f0ff;
+  --text:#172b49;
+  --muted:#74839a;
+  --border:#dce6f4;
+  --radius:20px;
+  --shadow:0 5px 18px rgba(28,69,132,.07);
+}
+body,.app,.gestion-layout,.gestion-main { background:var(--bg); color:var(--text); }
+.header,.gestion-main > .header { background:#fff; border-color:var(--border); }
+.header .brand,.gestion-main > .header .brand { color:var(--dark)!important; }
+.screen h1,.screen h2,.panel h2,.panel h3 { color:var(--dark); }
+.card,.list-row,.tile,.watch,.dashboard-panel,.dashboard-kpi,.account-group,
+.panel,.support-client-panel,.support-conversation-panel {
+  border:1px solid var(--border);
+  border-radius:20px;
+  background:#fff;
+  box-shadow:var(--shadow);
+}
+.card,.panel { padding:17px; }
+.btn,.primary,.settings-form button[type="submit"] {
+  background:var(--primary);
+  color:#fff;
+  border-radius:14px;
+  min-height:48px;
+  font-weight:750;
+}
+.btn.second,.secondary { background:#fff; color:var(--primary); border:1px solid #cbdaf0; }
+.field input,.field select,.field textarea,.settings-form input,.settings-form select,.settings-form textarea {
+  border:1px solid var(--border);
+  border-radius:13px;
+  background:#fff;
+  min-height:46px;
+  color:var(--text);
+}
+.list-row,.service-row { border:1px solid var(--border); border-radius:18px; background:#fff; box-shadow:var(--shadow); }
+.ico,.service-icon,.kpi-icon { background:var(--soft); color:var(--primary); border-radius:16px; }
+.tabbar { background:#fff; border-top:1px solid var(--border); box-shadow:0 -5px 20px rgba(28,69,132,.06); }
+.tab { color:#7b899e; }
+.tab.on { color:var(--primary); background:var(--soft); border-radius:16px; }
+.badge { border-radius:999px; }
+.empty { border:1px dashed #cbdaf0; border-radius:18px; background:#fff; }
+
+/* Catalogue et modules de gestion : cartes et formulaires lisibles */
+.panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.panel-head h2 { font-size:20px; line-height:1.25; }
+.panel-head small { display:block; margin-top:4px; color:var(--muted); font-size:13px; }
+.panel .back { margin:2px 0 14px; }
+.settings-form { display:grid; gap:12px; padding:15px; border:1px solid var(--border); border-radius:18px; background:#f8faff; }
+.settings-form h3 { color:var(--dark); font-size:16px; }
+.settings-form label { display:grid; gap:6px; color:var(--dark); font-size:13px; font-weight:700; }
+.service-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px; margin:9px 0; }
+.service-row > div:first-child,.service-row > span { min-width:0; }
+.service-row b { color:var(--dark); line-height:1.35; }
+.service-row small { display:block; margin-top:4px; color:var(--muted); line-height:1.4; }
+.plan-switches { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.plan-switches button { border:1px solid var(--border); border-radius:12px; padding:9px; background:var(--soft); color:var(--primary); }
+.check-row { display:flex; align-items:center; gap:10px; padding:12px; border-radius:14px; background:var(--soft); }
+
+/* Messagerie : liste des conversations et fil de discussion */
+.support-inbox-page { background:var(--bg); }
+.support-inbox-heading { padding:16px 18px!important; background:transparent; }
+.support-inbox-heading h2 { color:var(--dark); font-size:24px!important; font-weight:850; letter-spacing:-.5px; }
+.support-client-panel { padding:12px!important; }
+.support-client-list { display:flex; flex-direction:column; gap:10px; padding:4px!important; }
+.support-client-list > * { border:1px solid var(--border)!important; border-radius:18px!important; background:#fff!important; box-shadow:var(--shadow); }
+.support-conversation-panel { background:#fff!important; }
+.support-thread { background-color:#f3f7ff!important; background-image:radial-gradient(#dce7f7 .8px,transparent .8px)!important; background-size:16px 16px!important; }
+.support-message { border-radius:18px!important; box-shadow:0 2px 8px rgba(20,55,105,.06); }
+.support-message.admin { background:#e4efff!important; color:#163b70!important; }
+.support-message.client { background:#fff!important; border:1px solid var(--border)!important; }
+.support-composer { background:#fff!important; border-top:1px solid var(--border)!important; }
+.support-composer textarea { border:1px solid var(--border)!important; border-radius:24px!important; background:#f7f9fd!important; }
+.support-refresh { border:1px solid var(--border)!important; border-radius:14px!important; background:#fff!important; color:var(--primary)!important; }
+.chat.wa-chat { background:#f3f7ff; border-color:var(--border); }
+.wa-composer { border-radius:24px; border-color:var(--border); }
+.wa-composer .icon-btn { background:var(--soft); color:var(--primary); }
+@media(max-width:700px) {
+  .screen { padding-left:14px; padding-right:14px; }
+  .card,.panel { padding:14px; border-radius:18px; }
+  .support-inbox-heading { padding:12px 14px!important; }
+  .support-inbox-heading h2 { font-size:21px!important; }
+  .support-client-list { gap:9px; }
+  .service-row { align-items:flex-start; padding:12px; }
 }
 
 
-/* NEXO GESTION — catalogue et messagerie alignés sur l'expérience NEXO CLIENT */
-.nexo-catalog-screen,.nexo-messages-screen{background:linear-gradient(180deg,#f2f7ff 0%,#f8faff 55%,#f5f7fc 100%)!important;min-height:calc(100dvh - 76px);padding:20px 18px 110px!important}
-.nexo-catalog-screen .nexo-page-heading,.nexo-messages-screen .nexo-page-heading{margin:0 0 20px!important;align-items:center!important}
-.nexo-catalog-screen .nexo-page-heading h1,.nexo-messages-screen .nexo-page-heading h1{font-size:clamp(25px,5vw,32px)!important;font-weight:850!important;letter-spacing:-1px!important;margin:5px 0!important}
-.nexo-catalog-screen .nexo-page-heading p,.nexo-messages-screen .nexo-page-heading p{margin-top:4px;color:#71839c;font-size:13px}
-.nexo-catalog-screen .nexo-page-heading>button,.nexo-messages-screen .nexo-page-heading>button{width:54px!important;height:54px!important;border-radius:17px!important;background:#fff!important;border:1px solid #dce7f7!important;box-shadow:0 5px 16px rgba(29,78,145,.08)!important}
-.nexo-catalog-hero{position:relative;overflow:hidden;margin:0 0 18px;padding:24px 22px 20px;border-radius:25px;background:linear-gradient(118deg,#0756c9 0%,#246fe9 55%,#7058dc 100%);color:#fff;box-shadow:0 15px 34px rgba(28,93,206,.2)}
-.nexo-catalog-hero:before,.nexo-catalog-hero:after{content:"";position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.09)}
-.nexo-catalog-hero:before{width:220px;height:220px;right:-85px;top:-125px}.nexo-catalog-hero:after{width:150px;height:150px;right:40px;bottom:-115px;border:1px solid rgba(255,255,255,.22);background:transparent}
-.nexo-catalog-eyebrow{position:relative;z-index:1;font-size:10px;font-weight:850;letter-spacing:2px;color:#c6eaff}
-.nexo-catalog-hero h2{position:relative;z-index:1;margin:10px 0 7px!important;max-width:390px;color:#fff!important;font-size:23px!important;line-height:1.15!important;letter-spacing:-.6px}
-.nexo-catalog-hero p{position:relative;z-index:1;margin:0;max-width:440px;color:#e7f1ff;font-size:13px;line-height:1.55}
-.nexo-catalog-hero-stats{position:relative;z-index:1;display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
-.nexo-catalog-hero-stats span{padding:7px 11px;border:1px solid rgba(255,255,255,.25);border-radius:30px;background:rgba(255,255,255,.13);color:#f5f9ff;font-size:11px}
-.nexo-catalog-hero-stats b{margin-right:3px;color:#fff;font-size:13px}
-.nexo-catalog-search{min-height:54px!important;margin:0 0 15px!important;border-radius:17px!important;background:#fff!important;box-shadow:0 5px 18px rgba(24,66,125,.045)}
-.nexo-catalog-categories{display:flex;gap:9px;overflow-x:auto;padding:2px 1px 12px;margin:0 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.nexo-catalog-categories::-webkit-scrollbar{display:none}
-.nexo-catalog-categories button{flex:0 0 auto;min-height:42px;padding:0 17px;border:1px solid #dce6f3;border-radius:28px;background:#fff;color:#526a89;font-size:12px;font-weight:750;white-space:nowrap;box-shadow:0 3px 10px rgba(26,68,125,.04)}
-.nexo-catalog-categories button.active{border-color:transparent;background:linear-gradient(115deg,#1265df,#6858dc);color:#fff;box-shadow:0 7px 16px rgba(41,99,215,.22)}
-.nexo-catalog-items{padding:17px 16px 8px;border:1px solid #dce6f3;border-radius:23px;background:rgba(255,255,255,.96);box-shadow:0 5px 20px rgba(25,61,110,.045)}
-.nexo-catalog-items .nexo-list-title{margin-bottom:11px}
-.nexo-catalog-items .nexo-list-title h2{font-size:19px!important;font-weight:850!important}
-.nexo-catalog-items .nexo-list-title>span{font-size:12px;color:#7d8ca2}
-.nexo-catalog-card{display:flex;align-items:center;gap:12px;min-width:0;padding:14px 0;border-top:1px solid #edf1f6}
-.nexo-catalog-icon-gradient{width:58px!important;height:58px!important;flex:0 0 58px!important;border-radius:18px!important;color:#fff!important;box-shadow:0 6px 14px rgba(26,91,190,.12)}
-.nexo-catalog-icon-gradient img{width:100%;height:100%;object-fit:cover;border-radius:18px}
-.nexo-catalog-icon-gradient.tone-0{background:linear-gradient(135deg,#0875e9,#2850c8)!important}.nexo-catalog-icon-gradient.tone-1{background:linear-gradient(135deg,#256be8,#7953db)!important}.nexo-catalog-icon-gradient.tone-2{background:linear-gradient(135deg,#0c9dba,#2466d6)!important}.nexo-catalog-icon-gradient.tone-3{background:linear-gradient(135deg,#5571dc,#8b55d5)!important}
-.nexo-catalog-copy{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
-.nexo-catalog-copy b{overflow:hidden;color:#18345d;font-size:14px;font-weight:850;text-overflow:ellipsis}
-.nexo-catalog-copy small{display:-webkit-box;overflow:hidden;color:#718198;font-size:11px;line-height:1.45;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.nexo-catalog-meta{color:#8a9ab0;font-size:9px;text-transform:capitalize}
-.nexo-catalog-card-side{display:flex;flex:0 0 auto;flex-direction:column;align-items:flex-end;gap:7px;max-width:108px}
-.nexo-catalog-card-side>b{color:#1761c8;font-size:12px;font-weight:900;white-space:nowrap}
-.nexo-catalog-card-side>small{padding:4px 8px;border-radius:20px;font-size:9px;font-weight:800;white-space:nowrap}
-.nexo-catalog-card-side .is-active{background:#e8f7ef;color:#168453}.nexo-catalog-card-side .is-disabled{background:#f0f2f6;color:#78869a}
-.nexo-catalog-manage{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;margin-top:14px;border:0;border-radius:15px;background:linear-gradient(110deg,#1265df,#6858dc);color:#fff;font-size:13px;font-weight:850;box-shadow:0 8px 18px rgba(41,99,215,.18)}
-.nexo-messages-screen{padding-top:20px!important}
-.nexo-support-card,.nexo-order-message-card{display:flex;align-items:center;gap:14px;width:100%;min-width:0;margin:0 0 13px;padding:16px 15px;border:1px solid #dce6f3;border-radius:22px;background:rgba(255,255,255,.96);text-align:left;box-shadow:0 6px 18px rgba(22,59,111,.055)}
-.nexo-support-card{min-height:106px;margin-bottom:27px}
-.nexo-message-avatar{display:grid;place-items:center;width:58px;height:58px;flex:0 0 58px;border-radius:50%;background:linear-gradient(135deg,#146fe8,#7551dc);color:#fff;font-size:21px;font-weight:850;box-shadow:0 7px 16px rgba(34,91,195,.17)}
-.nexo-message-avatar.support{width:62px;height:62px;flex-basis:62px;font-size:24px}
-.nexo-message-avatar.tone-1{background:linear-gradient(135deg,#2d70e8,#8056d9)}.nexo-message-avatar.tone-2{background:linear-gradient(135deg,#078bb9,#4f64dc)}.nexo-message-avatar.tone-3{background:linear-gradient(135deg,#506cdb,#8a55d4)}
-.nexo-message-copy{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
-.nexo-message-copy b{overflow:hidden;color:#17365f;font-size:15px;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
-.nexo-message-copy small{display:-webkit-box;overflow:hidden;color:#7b8ba1;font-size:12px;line-height:1.45;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.nexo-message-chevron{flex:0 0 auto;color:#6e9ac9;font-size:29px;font-weight:300;line-height:1}
-.nexo-messages-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 8px 15px;color:#3976b9;font-size:11px;font-weight:900;letter-spacing:1.5px}
-.nexo-messages-section-title span{padding:4px 9px;border-radius:20px;background:#e7f0ff;color:#2167c7;font-size:10px;letter-spacing:0}
-.nexo-order-message-card{min-height:100px;padding:14px 15px}
-.nexo-order-message-card .nexo-message-avatar{width:54px;height:54px;flex-basis:54px;border-radius:50%}
-.nexo-messages-screen .empty{margin-top:10px}
-
-/* Messagerie support : bulles et zone de réponse inspirées de NEXO CLIENT */
-.support-inbox-page{background:linear-gradient(180deg,#f3f7ff 0%,#f8faff 100%)!important}
-.support-inbox-page .support-inbox-heading{padding:14px 18px!important;background:transparent!important}
-.support-inbox-page .support-inbox-heading h2{color:#18365f!important;font-size:21px!important;font-weight:850!important}
-.support-inbox-page .support-client-panel{padding:13px!important;border:1px solid #dce6f3!important;border-radius:22px!important;background:rgba(255,255,255,.96)!important;box-shadow:0 6px 20px rgba(22,59,111,.05)!important}
-.support-inbox-page .support-list-heading{padding:5px 5px 12px!important;color:#1b3b66!important}
-.support-inbox-page .support-search input{min-height:48px!important;border:1px solid #dce6f3!important;border-radius:15px!important;background:#f7faff!important}
-.support-inbox-page .support-client-list{gap:9px!important;padding:5px 1px!important}
-.support-inbox-page .support-client-item{display:flex!important;align-items:center!important;gap:12px!important;min-height:86px!important;margin:0 0 9px!important;padding:13px!important;border:1px solid #e0e9f5!important;border-radius:19px!important;background:#fff!important;box-shadow:0 4px 13px rgba(23,62,120,.045)!important}
-.support-inbox-page .support-client-item.active{border-color:#9bbcf1!important;background:#f3f7ff!important}
-.support-inbox-page .support-avatar{display:grid!important;place-items:center!important;width:52px!important;height:52px!important;flex:0 0 52px!important;border:0!important;border-radius:50%!important;background:linear-gradient(135deg,#176ee8,#7655dc)!important;color:#fff!important;font-size:20px!important;font-weight:850!important}
-.support-inbox-page .support-client-copy b{color:#18365f!important;font-size:14px!important;font-weight:850!important}
-.support-inbox-page .support-client-copy small,.support-inbox-page .support-client-preview{color:#7b8ba1!important;font-size:11px!important}
-.support-inbox-page .support-client-reference{display:none!important}
-.support-inbox-page .support-conversation-panel{border:1px solid #dce6f3!important;border-radius:22px!important;background:#f7f9ff!important;box-shadow:0 6px 20px rgba(22,59,111,.05)!important}
-.support-inbox-page .support-conversation-header{background:rgba(255,255,255,.97)!important;border-bottom:1px solid #e4ebf5!important}
-.support-inbox-page .support-avatar.large{width:44px!important;height:44px!important;flex-basis:44px!important}
-.support-inbox-page .support-thread{background-color:#f5f8ff!important;background-image:radial-gradient(#dce8f7 1px,transparent 1px)!important;background-size:19px 19px!important}
-.support-inbox-page .support-message{border:1px solid #dce6f3!important;border-radius:18px 18px 18px 5px!important;background:#fff!important;color:#1c3556!important;box-shadow:0 5px 16px rgba(23,62,120,.06)!important}
-.support-inbox-page .from-team .support-message{border-color:#cdddf8!important;border-radius:18px 18px 5px 18px!important;background:linear-gradient(135deg,#e8f1ff,#e9e9ff)!important}
-.support-inbox-page .support-sender{color:#315d98!important}
-.support-inbox-page .support-composer{border-top:1px solid #e0e8f3!important;background:rgba(255,255,255,.98)!important}
-.support-inbox-page .support-composer textarea{border:1px solid #dce6f3!important;border-radius:18px!important;background:#f7faff!important;padding:12px 14px!important}
-.support-inbox-page .support-send{min-height:44px!important;border-radius:14px!important;background:linear-gradient(110deg,#176ee8,#7256dc)!important}
-@media(max-width:700px){
- .nexo-catalog-screen,.nexo-messages-screen{padding:15px 13px 110px!important;min-height:calc(100dvh - 66px)}
- .nexo-catalog-hero{padding:21px 18px 18px;border-radius:22px}
- .nexo-catalog-hero h2{font-size:21px!important}
- .nexo-catalog-items{padding:14px 13px 7px;border-radius:20px}
- .nexo-catalog-card{gap:10px;padding:13px 0}
- .nexo-catalog-icon-gradient{width:51px!important;height:51px!important;flex-basis:51px!important;border-radius:16px!important}
- .nexo-catalog-copy b{font-size:13px}.nexo-catalog-copy small{font-size:10px}
- .nexo-catalog-card-side{max-width:92px}.nexo-catalog-card-side>b{font-size:11px}
- .nexo-support-card,.nexo-order-message-card{border-radius:20px;padding:14px 13px}
- .nexo-support-card{min-height:92px}
- .nexo-message-avatar{width:52px;height:52px;flex-basis:52px}
- .nexo-message-copy b{font-size:14px}.nexo-message-copy small{font-size:11px}
- .support-inbox-page .support-client-panel,.support-inbox-page .support-conversation-panel{border-radius:0!important}
- .support-inbox-page .support-client-item{min-height:78px!important}
- .support-inbox-page .support-conversation-header{padding:11px 12px!important}
- .support-inbox-page .support-thread{padding:14px 11px!important}
- .support-inbox-page .support-message{max-width:90%!important;padding:11px 13px 9px!important;font-size:14px!important}
- .support-inbox-page .support-composer{padding:10px 11px max(12px,env(safe-area-inset-bottom))!important}
+/* NEXO GESTION — pages mobiles harmonisées avec NEXO CLIENT */
+.gestion-messages-screen { display:flex; flex-direction:column; gap:16px; padding-top:22px; }
+.gestion-page-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.gestion-page-heading h1 { margin-top:7px; font-size:clamp(25px,6vw,32px); letter-spacing:-.7px; }
+.gestion-page-heading p { margin-top:6px; line-height:1.45; }
+.gestion-eyebrow { color:#6683a9; font-size:11px; font-weight:800; letter-spacing:2px; }
+.gestion-message-summary { display:flex; align-items:center; gap:10px; padding:14px 16px; border:1px solid #dbe6f5; border-radius:17px; background:#eaf2ff; color:#315b91; font-size:13px; }
+.gestion-message-summary b { display:grid; place-items:center; width:34px; height:34px; border-radius:12px; background:#fff; color:#1e5fe6; font-size:17px; }
+.gestion-message-card { display:flex; align-items:center; gap:13px; width:100%; min-width:0; padding:16px 14px; border:1px solid var(--border); border-radius:20px; background:#fff; box-shadow:0 3px 14px rgba(11,42,111,.06); text-align:left; }
+.gestion-message-avatar { display:grid; place-items:center; flex:0 0 52px; width:52px; height:52px; border-radius:17px; background:#eaf2ff; color:#2466c4; }
+.gestion-message-copy { display:flex; flex:1; flex-direction:column; gap:4px; min-width:0; }
+.gestion-message-copy b { color:#17365f; font-size:15px; }
+.gestion-message-copy small { color:#7a8798; font-size:12px; }
+.gestion-message-copy span { overflow:hidden; color:#66758a; font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
+.gestion-message-arrow { color:#6e94c2; font-size:27px; line-height:1; }
+.gestion-message-support { display:flex; align-items:center; justify-content:center; gap:9px; margin-top:4px; }
+.gestion-messages-screen .empty { padding:34px 16px; }
+.management-hub-screen { max-width:none !important; padding-top:20px; }
+.management-hub-screen .card { border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow); }
+.management-hub-screen h1, .management-hub-screen h2, .management-hub-screen h3 { color:var(--dark); }
+.management-hub-screen .field input, .management-hub-screen .field select, .management-hub-screen .field textarea { min-height:48px; background:#fff; }
+@media (max-width:700px) {
+  .gestion-messages-screen { padding:20px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .gestion-message-card { padding:14px 12px; }
 }
