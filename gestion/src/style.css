@@ -1396,7 +1396,7 @@ body { overflow: hidden; }
 
 
 /* CYBER GESTION — finition commune des fenêtres, formulaires et espaces Plus */
-.gestion-app .scrim { background:rgba(10,29,52,.52); backdrop-filter:blur(3px); }
+.gestion-layout .scrim { background:rgba(10,29,52,.52); backdrop-filter:blur(3px); }
 .gestion-app .sheet { border:1px solid #d8e5f1; border-radius:18px 18px 0 0; background:#fff; box-shadow:0 -12px 38px rgba(13,48,82,.16); }
 .gestion-app .sheet > h2 { color:#173f6d; font-size:19px; font-weight:800; }
 .gestion-app .sheet .card { margin:12px 0; border:1px solid #dce7f2; border-radius:11px; background:#fff; box-shadow:0 2px 8px rgba(25,65,105,.035); }
@@ -2935,7 +2935,7 @@ body,.app,.gestion-layout,.gestion-main { background:var(--bg); color:var(--text
 
 
 /* NEXO GESTION — panneaux Clients/Catalogue lisibles sur mobile */
-.gestion-app .scrim{
+.gestion-layout .scrim{
   position:fixed!important;
   inset:0!important;
   z-index:120!important;
@@ -2945,7 +2945,7 @@ body,.app,.gestion-layout,.gestion-main { background:var(--bg); color:var(--text
   padding:0!important;
   overflow:hidden!important;
 }
-.gestion-app .scrim>.sheet{
+.gestion-layout .scrim>.sheet{
   box-sizing:border-box!important;
   width:100%!important;
   max-width:100%!important;
@@ -2959,12 +2959,12 @@ body,.app,.gestion-layout,.gestion-main { background:var(--bg); color:var(--text
   padding:12px 16px calc(28px + env(safe-area-inset-bottom, 0px))!important;
   flex:0 1 auto!important;
 }
-.gestion-app .scrim>.sheet>*{min-width:0;max-width:100%;box-sizing:border-box}
-.gestion-app .scrim>.sheet>.handle{flex:0 0 5px}
-.gestion-app .scrim>.sheet>h2{margin-top:12px!important;line-height:1.25}
-.gestion-app .scrim>.sheet .catalogue-accordion-body{padding-bottom:16px}
+.gestion-layout .scrim>.sheet>*{min-width:0;max-width:100%;box-sizing:border-box}
+.gestion-layout .scrim>.sheet>.handle{flex:0 0 5px}
+.gestion-layout .scrim>.sheet>h2{margin-top:12px!important;line-height:1.25}
+.gestion-layout .scrim>.sheet .catalogue-accordion-body{padding-bottom:16px}
 @media(max-width:650px){
- .gestion-app .scrim>.sheet{
+ .gestion-layout .scrim>.sheet{
    border-radius:24px 24px 0 0!important;
    max-height:calc(100dvh - max(8px, env(safe-area-inset-top, 0px)))!important;
    padding-left:14px!important;
