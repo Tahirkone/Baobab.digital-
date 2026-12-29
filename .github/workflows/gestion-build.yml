@@ -116,3 +116,5 @@ jobs:
           done
           echo "::error::CYBER GESTION live deployment did not return the expected PWA assets."
           exit 1
+
+# Redéploiement de la fiche commande NEXO GESTION — 29 décembre 2026.
