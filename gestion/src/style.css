@@ -3100,3 +3100,38 @@ body,.app,.gestion-layout,.gestion-main { background:var(--bg); color:var(--text
     box-sizing: border-box !important;
   }
 }
+
+
+/* NEXO GESTION — raccourcis d'accueil plus compacts sur téléphone */
+@media (max-width: 650px) {
+  .cyber-dashboard .dashboard-quick {
+    padding: 13px !important;
+  }
+  .cyber-dashboard .dashboard-quick .dashboard-panel-title {
+    min-height: 30px !important;
+    margin-bottom: 9px !important;
+  }
+  .cyber-dashboard .dashboard-quick .dashboard-panel-title h2 {
+    font-size: 15px !important;
+  }
+  .cyber-dashboard .dashboard-quick .quick-grid {
+    gap: 8px !important;
+  }
+  .cyber-dashboard .dashboard-quick .quick-grid button {
+    min-height: 76px !important;
+    padding: 9px 7px !important;
+    gap: 5px !important;
+    border-radius: 10px !important;
+  }
+  .cyber-dashboard .dashboard-quick .quick-grid button > svg {
+    width: 23px !important;
+    height: 23px !important;
+    stroke-width: 2 !important;
+  }
+  .cyber-dashboard .dashboard-quick .quick-grid button span {
+    max-width: 100px !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    font-weight: 700 !important;
+  }
+}
