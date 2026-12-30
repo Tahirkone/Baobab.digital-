@@ -1,7 +1,17 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { Capacitor } from "@capacitor/core";
+import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import App from "./App";
 import "./cyber-theme.css";
+
+// Signale immédiatement le démarrage du bundle natif.
+// Limité à NEXO CLIENT : la PWA et NEXO GESTION ne sont pas affectées.
+if (Capacitor.isNativePlatform() && import.meta.env.VITE_APP === "client") {
+  void CapacitorUpdater.notifyAppReady().catch((error) => {
+    console.error("NEXO OTA app-ready signal failed:", error);
+  });
+}
 
 type BoundaryState = { failed: boolean; detail: string };
 class StartupBoundary extends React.Component<React.PropsWithChildren, BoundaryState> {
@@ -41,29 +51,20 @@ if (rootElement) {
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
     let refreshing = false;
-
-    // Quand une nouvelle version prend le contrôle, recharge une seule fois
-    // pour afficher immédiatement les nouveaux fichiers dans la PWA.
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (refreshing) return;
       refreshing = true;
       window.location.reload();
     });
-
     navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
       .then((registration) => {
-        // Vérifie la version en ligne dès l'ouverture, puis à chaque retour dans l'app.
-        const checkForUpdate = () => registration.update().catch((error) => {
-          console.warn("NEXO PWA update check failed:", error);
-        });
+        const checkForUpdate = () => registration.update().catch((error) => console.warn("NEXO PWA update check failed:", error));
         checkForUpdate();
         document.addEventListener("visibilitychange", () => {
           if (document.visibilityState === "visible") checkForUpdate();
         });
         window.addEventListener("pageshow", checkForUpdate);
       })
-      .catch((error) => {
-        console.error("Service worker registration failed:", error);
-      });
+      .catch((error) => console.error("Service worker registration failed:", error));
   });
 }
