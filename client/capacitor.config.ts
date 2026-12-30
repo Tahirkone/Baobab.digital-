@@ -5,16 +5,15 @@ const config: CapacitorConfig = {
   appName: "NEXO",
   webDir: "dist",
   bundledWebRuntime: false,
-  android: {
-    backgroundColor: "#FFFFFF",
-  },
-  // Les requêtes Supabase dans Android passent par la couche HTTP native,
-  // afin d’éviter les blocages CORS propres à WebView.
+  android: { backgroundColor: "#FFFFFF" },
   plugins: {
-    CapacitorHttp: {
-      enabled: true,
-    },
-  },
+    CapacitorHttp: { enabled: true },
+    CapacitorUpdater: {
+      autoUpdate: "atBackground",
+      updateUrl: "https://cyber-client-live.konetahir10.workers.dev/ota/check",
+      appReadyTimeout: 10000,
+      resetWhenUpdate: true
+    }
+  }
 };
-
 export default config;
