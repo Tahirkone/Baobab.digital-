@@ -91,7 +91,8 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
     guest ? Promise.resolve({ data: [], error: null }) : sb.from("client_popular_services").select("service_id,order_count,quantity").order("order_count", { ascending: false }).order("quantity", { ascending: false }).limit(4),
     (quick || guest) ? Promise.resolve({ data: [], error: null }) : admin ? sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").order("created_at", { ascending: false }).limit(100) : sb.from("orders").select("id,number,client_id,status,total_fcfa,price_finalized,created_at,description,client_hidden_at,delivery_method,delivery_status,delivery_city,delivery_address,delivery_instructions,delivery_fee_fcfa,pickup_point_id").eq("client_id", userId).is("client_hidden_at", null).order("created_at", { ascending: false }),
     admin ? sb.from("profiles").select("id,first_name,last_name,phone").eq("role", "client").limit(300) : Promise.resolve({ data: [], error: null }),
-    guest ? Promise.resolve({ data: [], error: null }) : (admin ? sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count") : sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").eq("status", "publiee")).order("published_at", { ascending: false }).limit(30),
+    // Les actualités publiées sont publiques : elles doivent aussi être chargées sur l’accueil sans compte.
+    (admin ? sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count") : sb.from("news").select("id,title,body,image_url,category,status,published_at,likes_count").eq("status", "publiee")).order("published_at", { ascending: false }).limit(30),
     guest ? Promise.resolve({ data: [], error: null }) : (admin ? sb.from("ads").select("id,title,image_url,active,sort_order") : sb.from("ads").select("id,title,image_url,active,sort_order").eq("active", true)).order("sort_order").limit(30),
     sb.from("app_settings").select("*").eq("id", 1).maybeSingle(),
     admin ? sb.from("expenses").select("id,description,amount_fcfa,expense_date").order("expense_date", { ascending: false }).limit(200) : Promise.resolve({ data: [], error: null }),
@@ -102,7 +103,8 @@ async function loadStore(role: string, userId: string, quick = false, guest = fa
     guest ? Promise.resolve({ data: [], error: null }) : admin ? sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active").order("sort_order").order("city") : sb.from("cyber_pickup_points").select("id,name,city,address,instructions,active").eq("active", true).order("sort_order").order("city"),
   ]);
   // Les tendances sont facultatives : une vue statistique indisponible ne doit jamais bloquer l'ouverture du catalogue client.
-  for (const r of guest ? [sv] : [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints]) if (r.error) throw r.error;
+  // Même en mode invité, les prestations et les actualités publiques doivent être disponibles.
+  for (const r of guest ? [sv, news] : [sv, ord, profiles, news, ads, settings, expenses, payments, notifications, promotions, wallet, pickupPoints]) if (r.error) throw r.error;
   const orderIds = (ord.data ?? []).map((o: any) => o.id);
   const [items, files, messages, likes, clientPayments] = await Promise.all([
     !quick && orderIds.length ? sb.from("order_items").select("id,order_id,service_id,name_snapshot,quantity").in("order_id", orderIds) : Promise.resolve({ data: [], error: null }),
