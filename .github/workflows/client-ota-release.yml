@@ -1,0 +1,81 @@
+name: Publish NEXO CLIENT automatic update
+
+on:
+  push:
+    branches:
+      - cyber-adaptation
+    paths:
+      - "client/**"
+      - ".github/workflows/client-ota-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nexo-client-ota-release
+  cancel-in-progress: false
+
+jobs:
+  publish-ota:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    env:
+      VITE_SUPABASE_URL: https://viqburwdsjdatystlaxf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_yV-CuI1nBGz0W3cUrIC94w_xqQp_pV9
+      VITE_APP: client
+      VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install NEXO CLIENT dependencies
+        run: npm install --no-audit --no-fund
+      - name: Set unique OTA version
+        run: |
+          VERSION="2.${GITHUB_RUN_NUMBER}.0"
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          echo "OTA_VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Build NEXO CLIENT
+        run: npm run build
+      - name: Package OTA bundle and calculate integrity checksum
+        run: |
+          set -euo pipefail
+          npx --yes @capgo/cli@latest bundle zip --path dist --json 2>&1 | tee /tmp/capgo-zip.log
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          log = Path("/tmp/capgo-zip.log").read_text()
+          matches = re.findall(r'\{[^{}]*"checksum"[^{}]*\}', log, re.S)
+          if not matches:
+              raise SystemExit("Le CLI Capgo n'a pas fourni de checksum JSON exploitable.")
+          info = json.loads(matches[-1])
+          checksum = info.get("checksum")
+          if not checksum:
+              raise SystemExit("Checksum OTA absent.")
+          archives = [p for p in Path(".").rglob("*.zip") if ".git" not in p.parts and "node_modules" not in p.parts]
+          if not archives:
+              raise SystemExit("Archive OTA générée introuvable.")
+          archive = max(archives, key=lambda p: p.stat().st_mtime)
+          Path("nexo-client-update.zip").write_bytes(archive.read_bytes())
+          Path("nexo-client-update.json").write_text(json.dumps({
+              "version": os.environ["OTA_VERSION"],
+              "checksum": checksum
+          }))
+          print(f"Archive OTA prête : {archive} ({archive.stat().st_size} octets)")
+          PY
+          test -s nexo-client-update.zip
+          test -s nexo-client-update.json
+      - name: Publish OTA bundle as a GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="nexo-client-ota-v${OTA_VERSION}"
+          gh release create "$TAG" nexo-client-update.zip nexo-client-update.json \
+            --title "NEXO CLIENT OTA ${OTA_VERSION}" \
+            --notes "Mise à jour automatique des fichiers web de NEXO CLIENT. Aucun téléchargement d'APK requis pour cette version."
