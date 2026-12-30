@@ -3,38 +3,13 @@
   "private": true,
   "version": "1.0.1",
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview",
-    "android:add": "cap add android",
-    "android:sync": "cap sync android"
-  },
+  "scripts": {"dev":"vite","build":"tsc -b && vite build","preview":"vite preview","android:add":"cap add android","android:sync":"cap sync android"},
   "dependencies": {
-    "@capacitor/core": "7.4.3",
-    "@supabase/supabase-js": "2.57.0",
-    "lucide-react": "0.468.0",
-    "react": "19.0.0",
-    "react-dom": "19.0.0",
-    "react-router-dom": "7.1.1",
-    "qrcode.react": "^4.2.0",
-    "@capacitor/push-notifications": "7.0.2",
-    "@capacitor/inappbrowser": "latest-7",
-    "pdf-lib": "^1.17.1",
-    "docx": "^9.5.1",
-    "mammoth": "^1.9.0",
-    "xlsx": "^0.18.5",
-    "jspdf": "^3.0.2",
-    "pdfjs-dist": "^4.10.38",
-    "tesseract.js": "^6.0.1"
+    "@capacitor/core":"7.4.3",
+    "@capgo/capacitor-updater":"^7.0.0",
+    "@supabase/supabase-js":"2.57.0",
+    "lucide-react":"0.468.0","react":"19.0.0","react-dom":"19.0.0","react-router-dom":"7.1.1","qrcode.react":"^4.2.0",
+    "@capacitor/push-notifications":"7.0.2","@capacitor/inappbrowser":"latest-7","pdf-lib":"^1.17.1","docx":"^9.5.1","mammoth":"^1.9.0","xlsx":"^0.18.5","jspdf":"^3.0.2","pdfjs-dist":"^4.10.38","tesseract.js":"^6.0.1"
   },
-  "devDependencies": {
-    "@capacitor/android": "7.4.3",
-    "@capacitor/cli": "7.4.3",
-    "@types/react": "19.0.0",
-    "@types/react-dom": "19.0.0",
-    "@vitejs/plugin-react": "4.3.4",
-    "typescript": "5.7.2",
-    "vite": "6.0.7"
-  }
+  "devDependencies": {"@capacitor/android":"7.4.3","@capacitor/cli":"7.4.3","@types/react":"19.0.0","@types/react-dom":"19.0.0","@vitejs/plugin-react":"4.3.4","typescript":"5.7.2","vite":"6.0.7"}
 }
